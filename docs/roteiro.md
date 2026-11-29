@@ -95,6 +95,12 @@ existe e a validação científica ficam **para o final**.
 - [x] Início: doação à vista, num espaço pequeno reservado no canto direito, ao lado dos projetos (xícara de café
       desenhada e a palavra "Doe"). (1.2, junto com o mascote e a ajuda "Como usar o SIAPP")
 - [ ] Mascote: dicas curtas e pré-determinadas dentro de cada aba (hoje ele fica só no Início e abre a ajuda geral).
+- [ ] Achar o arquivo que acabou de baixar (29/11, anotado para depois). Hoje dá para abrir as pastas pelo botão de
+      pasta no topo, mas nada indica isso. Ideias do Ruan: (1) quando um download termina, o botão de pasta ganha um
+      sinal de novidade, como uma notificação, até a pessoa abrir; (2) a linha de baixo, que diz a última ação ("Baixado
+      tal item…") e mostra o caminho, vira link: clicar nela abre a pasta do arquivo (o Ruan tentou isso por intuição e
+      não funcionou); (3) pensar em outras formas de deixar claro onde ficou o que foi baixado (por exemplo, "Abrir a
+      pasta" no aviso de download concluído e no histórico).
 - [ ] Documentos: repensar o desenho do editor de palavra e do Dicionário do projeto (20/11). Quem usa não sabe se está
       corrigindo a leitura do OCR ("Corrigir em todos os documentos") ou ensinando uma palavra certa ao SIAPP ("Adicionar
       ao dicionário"), porque os dois botões ficam juntos no mesmo editor. Por enquanto, só a ajuda "Como usar o
