@@ -12,6 +12,7 @@ from motor import operador as mop
 from motor import formatos
 from motor import perfis as mpf
 from motor import pocos as mpo
+from motor import pressoes as mpr
 from motor import projeto as mp
 from motor import testemunho as mtm
 
@@ -54,7 +55,11 @@ class PerfisAPI:
                           "bytes": a["bytes"], "inventariado": bool(p and not p.get("erro")),
                           "n_curvas": p["n_curvas"] if p else 0,
                           "topo_m": p["topo_m"] if p else None, "base_m": p["base_m"] if p else None,
-                          "corrida": self._corrida_do_arquivo(a["poco_id"], os.path.basename(a["rel"]), cache)})
+                          "corrida": self._corrida_do_arquivo(a["poco_id"], os.path.basename(a["rel"]), cache),
+                          # 1.5: teste de formação a cabo (RFT, SFT, MDT…) é DLIS, mas não é perfil: as pressões
+                          # aparecem na ficha do poço
+                          "teste_cabo": mpr.tipo_pelo_nome(a["rel"]) == "wft"})
+        saida.sort(key=lambda x: x["teste_cabo"])           # os testes a cabo vão para o fim da lista
         return {"perfis": saida}
 
     @resposta_segura

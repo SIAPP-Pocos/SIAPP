@@ -146,6 +146,7 @@ def test_perfis_inventario_grafico_intervalo_exportar(janela, tmp_path):
     p.mouse.down()
     p.mouse.move(caixa["x"] + 30, caixa["y"] + 200)
     p.mouse.up()
+    p.click("#pf-acoes-faixa >> text=Salvar como intervalo ou topo…")
     assert p.input_value("#pf-int-topo") and p.input_value("#pf-int-base")
     p.fill("#pf-int-nome", "Reservatório A")
     p.click("#pf-form-int button")
@@ -1134,7 +1135,7 @@ def test_configuracoes_cores_diagnostico_exportacoes_historico(janela, monkeypat
     assert janela.api._preferencias().ler()["abrir_ao_iniciar"] is False
     # exportações
     p.click("#btn-exportacoes")
-    janela.esperar("document.querySelectorAll('#exp-lista .pasta-linha').length === 4")
+    janela.esperar("document.querySelectorAll('#exp-lista .pasta-linha').length === 5")
     p.click("#exp-lista .pasta-linha:has-text('sig') button")
     janela.esperar("document.getElementById('status').textContent.includes('aberta no Explorador')")
     assert abertas and abertas[-1].endswith("sig")
@@ -1458,7 +1459,11 @@ def test_perfis_busca_sugestao_cabecalho_e_faixa(janela, tmp_path):
     p.mouse.move(caixa["x"] + 30, caixa["y"] + 180)
     assert p.is_visible("#pf-faixa-sel") and " m" in p.text_content("#pf-faixa-sel")
     p.mouse.up()
-    assert p.is_hidden("#pf-faixa-sel") and p.input_value("#pf-int-topo")
+    # 1.5: o trecho fica marcado, com o que fazer com ele
+    assert p.is_visible("#pf-faixa-sel") and p.is_visible("#pf-acoes-faixa")
+    assert not p.input_value("#pf-int-topo")
+    p.click("#pf-acoes-faixa >> text=Salvar como intervalo ou topo…")
+    assert p.is_hidden("#pf-faixa-sel") and p.input_value("#pf-int-topo") and p.input_value("#pf-int-base")
     assert not janela.erros_js, janela.erros_js
 
 
@@ -2977,4 +2982,96 @@ def test_enviar_para_a_comunidade_pelo_github(janela, monkeypatch):
     p.evaluate("carregarEnvios(true)")
     janela.esperar("document.getElementById('com-envios').textContent.includes('Aceito')")
     assert "foi aceito" in janela.status()
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_mensagem_leva_ao_arquivo_e_pastas_mostram_o_que_saiu(janela, monkeypatch):
+    """1.5: "Salvo… exportacoes/x.csv" na linha de baixo leva até o arquivo; o botão Pastas ganha um ponto e lista o
+    que acabou de sair; o aviso e o histórico têm "Mostrar na pasta"."""
+    from ponte import arquivos as pa
+    abertos = []
+    monkeypatch.setattr(pa, "_mostrar_no_sistema", abertos.append)
+    p = janela.page
+    abrir_projeto(janela)
+    import os
+    pasta = janela.api._projeto.pasta
+    os.makedirs(os.path.join(pasta, "exportacoes"), exist_ok=True)
+    open(os.path.join(pasta, "exportacoes", "curvas.csv"), "w").close()
+    assert "Pastas" in p.text_content("#btn-exportacoes")
+    p.evaluate("status('Salvo na pasta do projeto: exportacoes/curvas.csv', 'ok')")
+    assert "com-pasta" in p.get_attribute("#status", "class")
+    assert "com-aviso" in p.get_attribute("#btn-exportacoes", "class")
+    p.click("#status")
+    for _ in range(50):
+        janela.descarregar()
+        if abertos:
+            break
+        p.wait_for_timeout(100)
+    assert abertos and abertos[-1].endswith("curvas.csv")
+    p.click("#btn-exportacoes")
+    janela.esperar("document.querySelector('#exp-lista .recente') !== null")
+    assert "Acabou de sair" in p.text_content("#exp-lista") and "curvas.csv" in p.text_content("#exp-lista .recente")
+    assert "bruto" in p.text_content("#exp-lista")
+    assert "com-aviso" not in p.get_attribute("#btn-exportacoes", "class")
+    p.click("#exp-fechar")
+    p.click("#btn-historico")
+    assert p.locator("#hist-lista .link-botao").count() >= 1
+    # mensagem comum (sem caminho): a linha de baixo continua abrindo o histórico
+    p.evaluate("status('O texto foi lido', 'ok')")
+    assert "com-pasta" not in (p.get_attribute("#status", "class") or "")
+    assert not janela.erros_js, janela.erros_js
+
+
+
+def test_perfil_regua_leitura_tela_cheia_e_teste_a_cabo(janela, tmp_path):
+    """1.5: clique fixa a régua (barra com os valores); o cartão de leitura mostra uma curva por linha, com unidade;
+    arrastar e "Aproximar neste trecho" muda a janela; tela cheia e Esc; o teste a cabo (RFT) vai para a ficha."""
+    from test_perfis import las_exemplo
+    p = janela.page
+    abrir_projeto(janela)
+    pasta = tmp_path / "ambiente_teste" / "bruto" / "Potiguar" / "7-GMR-13-RN" / "Perfis"
+    pasta.mkdir(parents=True)
+    las_exemplo(pasta / "7gmr13.las")
+    janela.api._abrir_projeto(str(tmp_path / "ambiente_teste"))
+    janela.api._banco.registrar_arquivo("bruto/Potiguar/7-GMR-13-RN/Teste de Formacao a Cabo/7gmr13_rft-1.dlis",
+                                        bacia="Potiguar", poco_id="7-GMR-13-RN", tipo="perfil", bytes_=1000)
+    p.click("#aba-perfis")
+    janela.esperar("document.querySelectorAll('#lista-perfis button').length === 2")
+    assert "pressões (teste a cabo)" in p.text_content("#lista-perfis li:last-child")
+    assert "teste(s) de formação a cabo" in p.text_content("#pf-resumo")
+    p.click("#lista-perfis li:first-child button")
+    janela.esperar("document.querySelectorAll('#pf-trilhas canvas:not(#pf-nav)').length === 3", 30)
+    assert p.is_visible("#pf-mouse") and "arraste" in p.text_content("#pf-mouse")
+    cv = p.locator("#pf-trilhas canvas:not(#pf-nav)").nth(1)
+    cx = cv.bounding_box()
+    p.mouse.move(cx["x"] + 30, cx["y"] + 120)
+    assert p.is_visible("#pf-leitura")
+    assert p.locator("#pf-leitura .pf-leit-mnem").count() == 2 and " m" in p.text_content("#pf-leitura .pf-leit-cab")
+    p.mouse.click(cx["x"] + 30, cx["y"] + 120)                                 # régua
+    janela.esperar("!document.getElementById('pf-regua').hidden")
+    assert p.evaluate("pf.regua !== null") and "GR" in p.text_content("#pf-regua")
+    p.mouse.move(cx["x"] + 30, cx["y"] + 200)
+    assert "da régua" in p.text_content("#pf-leitura")
+    p.click("#pf-regua >> text=Tirar a régua")
+    assert p.is_hidden("#pf-regua")
+    # arrastar e aproximar
+    cv = p.locator("#pf-trilhas canvas:not(#pf-nav)").nth(1)
+    cx = cv.bounding_box()
+    faixa0 = p.evaluate("pf.base - pf.topo")
+    p.mouse.move(cx["x"] + 30, cx["y"] + 100)
+    p.mouse.down()
+    p.mouse.move(cx["x"] + 30, cx["y"] + 200)
+    p.mouse.up()
+    p.click("#pf-acoes-faixa >> text=Aproximar neste trecho")
+    janela.esperar(f"pf.base - pf.topo < {faixa0} * 0.5")
+    # tela cheia
+    p.click("#pf-tela-cheia")
+    assert "pf-tela-cheia" in p.get_attribute("#pf-painel", "class")
+    assert p.is_hidden(".pf-ferramentas") and "Sair" in p.text_content("#pf-tela-cheia")
+    p.keyboard.press("Escape")
+    p.keyboard.press("Escape")
+    janela.esperar("!document.getElementById('pf-painel').classList.contains('pf-tela-cheia')")
+    # o teste a cabo leva à ficha do poço
+    p.click("#lista-perfis li:last-child button")
+    janela.esperar("document.getElementById('status').textContent.includes('teste de formação a cabo')")
     assert not janela.erros_js, janela.erros_js

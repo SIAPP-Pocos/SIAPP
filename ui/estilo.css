@@ -1878,3 +1878,61 @@ html[data-tema="escuro"] .com-novidade { background: #15263a; border-color: #2b4
 .envio-estado.est-mudanca { background: #fff4e0; border-color: #f0c987; color: #8a5a00; }
 .envio-estado.est-recusado, .envio-estado.est-nao_aceito { background: #fdecea; border-color: #f2b8b2; color: #9b2c22; }
 .envio-detalhe { white-space: pre-wrap; font-size: 12px; margin: 4px 0 0; max-height: 120px; overflow: auto; }
+
+/* ---------- 1.5: achar o que acabou de ser baixado ou gravado ---------- */
+#status.com-pasta { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+#status.com-pasta:hover { text-decoration-style: solid; }
+#btn-exportacoes { position: relative; }
+#btn-exportacoes.com-aviso::after { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px;
+  border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px var(--painel); }
+.aviso .aviso-pasta { color: inherit; font-weight: 700; text-decoration: underline; margin-left: 4px; }
+.exp-titulo { margin: 8px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.pasta-linha.recente code { font-weight: 700; }
+.lista-msgs li .link-botao { margin-left: 8px; white-space: nowrap; }
+
+/* ---------- 1.5: dica "?" que abre ao passar o mouse (ou com Tab), mais visível que o title ---------- */
+.dica-icone { position: relative; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%;
+  border: 1px solid var(--linha); color: var(--suave); font: 700 11px var(--sans); cursor: help; vertical-align: middle;
+  background: var(--painel); }
+.dica-icone:hover, .dica-icone:focus { color: var(--destaque); border-color: var(--destaque); outline: none; }
+.dica-icone::after { content: attr(data-dica); position: absolute; z-index: 50; bottom: calc(100% + 8px); left: 50%;
+  transform: translateX(-50%); width: 300px; padding: 8px 10px; border-radius: 6px; background: #1c2227; color: #fff;
+  font: 400 12px/1.45 var(--sans); text-align: left; white-space: normal; box-shadow: 0 6px 18px rgba(0,0,0,.25);
+  opacity: 0; pointer-events: none; transition: opacity .12s; }
+.dica-icone:hover::after, .dica-icone:focus::after { opacity: 1; }
+
+/* ---------- 1.5: perfil — tela cheia, rolar para o lado, leitura, régua e trecho marcado ---------- */
+.pf-trilha { min-width: 170px; }                        /* largas o bastante para ler; sobrando, rola para o lado */
+.pf-trilha.pf-navegador { min-width: 38px; }
+.pf-trilha.pf-eixo { min-width: 64px; }
+.pf-navegador, .pf-eixo { position: sticky; z-index: 2; background: #fff; }
+.pf-navegador { left: 0; }
+.pf-eixo { left: 38px; box-shadow: 2px 0 0 var(--linha); }
+#pf-painel.pf-tela-cheia { position: fixed; inset: 0; z-index: 900; background: var(--fundo); overflow: auto;
+  padding: 12px max(16px, 2vw); }
+#pf-painel.pf-tela-cheia .pf-ferramentas, #pf-painel.pf-tela-cheia .nota-agp, #pf-painel.pf-tela-cheia .pf-dica { display: none; }
+body.sem-rolagem { overflow: hidden; }
+.pf-mouse { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin: 6px 0 2px; font-size: 12px;
+  color: var(--suave); }
+.pf-mouse kbd { font: 600 11px var(--sans); border: 1px solid var(--linha); border-bottom-width: 2px; border-radius: 4px;
+  padding: 0 4px; background: var(--painel); color: var(--tinta); }
+.pf-leitura { padding: 8px 10px; border-radius: 6px; max-width: 360px; background: rgba(28, 34, 39, .95);
+  box-shadow: 0 6px 18px rgba(0,0,0,.3); font: 12px var(--sans); }
+.pf-leit-cab { display: flex; gap: 10px; align-items: baseline; margin-bottom: 4px; }
+.pf-leit-cab strong { font: 700 14px var(--mono); }
+.pf-leit-delta { color: #ffb3a7; font-size: 11.5px; }
+.pf-leit-topo { color: #9be3b3; margin-bottom: 4px; font-size: 11.5px; }
+.pf-leit-grade { display: grid; grid-template-columns: 18px auto auto auto; gap: 2px 8px; align-items: center; }
+.pf-leit-amostra { width: 18px; height: 0; }
+.pf-leit-mnem { font: 700 11.5px var(--mono); filter: brightness(1.6) saturate(.8); }
+.pf-leit-valor { font: 12px var(--mono); text-align: right; }
+.pf-leit-un { color: #b9c2c8; font-size: 11px; }
+.pf-regua { display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 6px; padding: 6px 10px;
+  border: 1px solid #e3b3ab; border-left: 4px solid #c0392b; border-radius: 6px; background: #fdf6f4; color: #1c2227; }
+.pf-regua-rotulo { font-weight: 700; color: #c0392b; }
+.pf-regua-corpo { flex: 1; }
+.pf-regua-lista { display: flex; flex-wrap: wrap; gap: 2px 14px; font: 12px var(--mono); }
+.pf-regua-item strong { font-weight: 700; }
+.pf-acoes-faixa { position: absolute; z-index: 4; display: flex; gap: 6px; align-items: center; padding: 6px;
+  background: #fff; border: 1px solid var(--linha); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.pf-regua[hidden] { display: none; }

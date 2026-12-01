@@ -385,14 +385,14 @@ function janelasMudaram(abertas) {
 // ---------------------------------------------------------------- histórico de mensagens
 const historicoStatus = [];
 
-function anotarStatus(texto, tipo) {
+function anotarStatus(texto, tipo, alvo = null) {
   if (!texto) return;
   const agora = new Date();
   const hora = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const ultimo = historicoStatus[historicoStatus.length - 1];
   if (ultimo && ultimo.texto === texto) return;
   if (ultimo && tipo === "trab" && ultimo.tipo === "trab") historicoStatus.pop();     // progresso: só o último
-  historicoStatus.push({ hora, texto, tipo });
+  historicoStatus.push({ hora, texto, tipo, alvo });
   if (historicoStatus.length > 200) historicoStatus.shift();
   if ($("ini-msgs")) desenharMensagens($("ini-msgs"), 5);
   if (!$("historico").hidden) desenharMensagens($("hist-lista"), 200);
@@ -405,6 +405,13 @@ function desenharMensagens(ul, n) {
   for (const m of lista) {
     const li = el("li", m.tipo || "");
     li.append(el("span", "hora", m.hora), el("span", "", m.texto));
+    if (m.alvo) {                                               // 1.5: a mensagem leva até o arquivo
+      const b = el("button", "link-botao", "Mostrar na pasta");
+      b.type = "button";
+      b.title = m.alvo;
+      b.onclick = () => mostrarNaPasta(m.alvo);
+      li.appendChild(b);
+    }
     ul.appendChild(li);
   }
 }
@@ -418,9 +425,37 @@ function alternarPopover(id, desenhar) {
 }
 
 // ---------------------------------------------------------------- exportações
+// 1.5: o que o SIAPP baixou ou gravou nesta sessão aparece no topo do botão "Pastas", que ganha um ponto até ser aberto
+const arquivosNovos = [];
+
+function lembrarArquivoNovo(rel, texto) {
+  const i = arquivosNovos.findIndex((x) => x.rel === rel);
+  if (i >= 0) arquivosNovos.splice(i, 1);
+  arquivosNovos.unshift({ rel, texto, hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) });
+  arquivosNovos.length = Math.min(arquivosNovos.length, 8);
+  if ($("exportacoes").hidden) $("btn-exportacoes").classList.add("com-aviso");
+  else desenharExportacoes();
+}
+
+function marcarPastasVistas() { $("btn-exportacoes").classList.remove("com-aviso"); }
+
 async function desenharExportacoes() {
+  marcarPastasVistas();
   const box = limpar($("exp-lista"));
   if (!projetoAberto) { box.appendChild(el("p", "ajuda", "Abra o projeto primeiro.")); return; }
+  if (arquivosNovos.length) {
+    box.appendChild(el("h4", "exp-titulo", "Acabou de sair"));
+    for (const a of arquivosNovos) {
+      const linha = el("div", "pasta-linha recente");
+      const txt = el("div", "");
+      txt.append(el("code", "", a.rel.split("/").pop() || a.rel), el("small", "ajuda bloco", `${a.hora} · ${a.rel}`));
+      const b = el("button", "btn secundario pequeno", "Mostrar na pasta");
+      b.onclick = () => mostrarNaPasta(a.rel);
+      linha.append(txt, b);
+      box.appendChild(linha);
+    }
+    box.appendChild(el("h4", "exp-titulo", "Pastas do projeto"));
+  }
   const r = await chamar(null, "pastas_exportacao");
   if (!r.ok) return;
   for (const p of r.pastas) {
@@ -619,7 +654,8 @@ function ligarJanelas() {
   ligar("btn-exportacoes", "onclick", () => alternarPopover("exportacoes", desenharExportacoes));
   ligar("exp-fechar", "onclick", () => { $("exportacoes").hidden = true; });
   ligar("btn-historico", "onclick", () => alternarPopover("historico", () => desenharMensagens($("hist-lista"), 200)));
-  ligar("status", "onclick", () => alternarPopover("historico", () => desenharMensagens($("hist-lista"), 200)));
+  ligar("status", "onclick", () => (alvoStatus ? mostrarNaPasta(alvoStatus)
+                                                : alternarPopover("historico", () => desenharMensagens($("hist-lista"), 200))));
   ligar("hist-fechar", "onclick", () => { $("historico").hidden = true; });
   ligar("ini-historico", "onclick", () => alternarPopover("historico", () => desenharMensagens($("hist-lista"), 200)));
   ligar("btn-config", "onclick", () => abrirConfig("config"));

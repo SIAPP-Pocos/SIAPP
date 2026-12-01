@@ -15,10 +15,13 @@ async function carregarPerfis() {
   const r = await chamar(null, "perfis");
   if (!r.ok) return;
   const ul = limpar($("lista-perfis"));
+  const nTestes = r.perfis.filter((p) => p.teste_cabo).length;
   $("pf-resumo").textContent = r.perfis.length
-    ? `${r.perfis.length} arquivo(s) de perfil baixado(s).`
+    ? `${r.perfis.length - nTestes} arquivo(s) de perfil baixado(s)` +
+      (nTestes ? ` e ${nTestes} teste(s) de formação a cabo (pressões, no fim da lista).` : ".")
     : "Nenhum DLIS, LIS ou LAS baixado ainda. Baixe na Acervo › Catálogo do REATE (pasta de perfis do poço).";
   for (const p of r.perfis) {
+    if (p.teste_cabo) { ul.appendChild(itemTesteCabo(p)); continue; }
     const b = el("button");
     b.dataset.rel = p.rel;
     if (pf.rel === p.rel) b.classList.add("ativo");
@@ -43,6 +46,29 @@ async function carregarPerfis() {
     ul.appendChild(li);
   }
   filtrarPerfisPorPoco();
+}
+
+// 1.5: teste de formação a cabo (RFT, SFT, MDT…): é DLIS, mas registra a pressão no tempo, parado em cada
+// profundidade, e não curvas ao longo do poço. Não abre como perfil: leva às pressões, na ficha do poço.
+function itemTesteCabo(p) {
+  const b = el("button", "pf-teste-cabo");
+  b.dataset.rel = p.rel;
+  const info = el("span", "d-info");
+  info.append(el("span", "", p.poco || "—"), el("span", "", tamanho(p.bytes)),
+              el("span", "selo pressao", "pressões (teste a cabo)"));
+  b.append(el("span", "d-nome", p.nome), info);
+  b.title = "Teste de formação a cabo (RFT, SFT, MDT…): a sonda para em cada profundidade e mede a pressão da " +
+            "formação. Não é um perfil ao longo do poço, por isso não abre aqui. Clique para ver as pressões na " +
+            "ficha do poço (4. Poços).";
+  b.onclick = () => {
+    if (!p.poco) { status("Não sei de que poço é este teste. Abra o poço em 4. Poços.", "erro"); return; }
+    status(`${p.nome}: teste de formação a cabo. As pressões estão na ficha do poço ${p.poco}, em "Pressões".`, "ok");
+    irPara("mapa", "abrirFicha", p.poco);
+  };
+  const li = el("li");
+  li.dataset.chave = chaveBuscaPoco(`${p.poco || ""} ${p.nome}`);
+  li.appendChild(b);
+  return li;
 }
 
 // Filtro da lista de arquivos (0.59): por poço ou nome, em qualquer grafia (7-GMR-0013 = gmr13)
@@ -90,6 +116,8 @@ function mostrarPerfil(r) {
   // sem litologia no AGP: a descrição de calha do PAG (geólogo de poço) faz a trilha
   if (!pf.litoAgp.length && (pf.form.litologia_calha || []).length) { pf.litoAgp = pf.form.litologia_calha; pf.litoFonte = "calha"; }
   pf.selecao = r.padrao.slice();
+  pf.regua = null;
+  mostrarBarraRegua();
   pf.limites = [r.inventario.topo_m, r.inventario.base_m];
   pf.topo = pf.limites[0];
   pf.base = pf.limites[1];
@@ -306,7 +334,20 @@ let ALTURA_TRILHAS = 560;
 const PX_POR_MM = 96 / 25.4;          // tela padrão do Windows (96 ppp)
 
 function calcularAlturaTrilhas() {
+  // 1.5: na tela cheia, as trilhas ocupam a janela toda (menos o cabeçalho e a linha das legendas)
+  if ($("pf-painel") && $("pf-painel").classList.contains("pf-tela-cheia")) {
+    return Math.round(Math.max(360, window.innerHeight - 200 - ($("pf-regua").hidden ? 0 : $("pf-regua").offsetHeight)));
+  }
   return Math.round(Math.max(360, Math.min(1400, window.innerHeight - 230)));
+}
+
+function alternarTelaCheiaPerfil(ligar) {
+  const painel = $("pf-painel");
+  const sim = ligar === undefined ? !painel.classList.contains("pf-tela-cheia") : ligar;
+  painel.classList.toggle("pf-tela-cheia", sim);
+  document.body.classList.toggle("sem-rolagem", sim);
+  $("pf-tela-cheia").querySelector("span").textContent = sim ? "Sair da tela cheia" : "Tela cheia";
+  if (pf.dados.length) desenharTrilhas();
 }
 
 function desenharTrilhas() {
@@ -402,6 +443,7 @@ function desenharTrilhas() {
       g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
       if (!t) g.fillText(numero(p, grade < 1 ? 1 : 0), 4, y - 2);
     }
+    desenharRegua(g, w, yDe);
     if (!t) {          // eixo: nome das unidades do AGP no topo de cada uma
       g.fillStyle = "#2f7d4f"; g.font = "600 10px Segoe UI, system-ui, sans-serif";
       for (const u of pf.toposAgp || []) {
@@ -586,14 +628,117 @@ function desenharFatosNaTrilha(g, w, yDe) {
   }
 }
 
-// rolar, aproximar, ler valores e marcar intervalo com o mouse
+// ------------------------------------------------------------------ leitura de valores (1.5)
+// Os valores de todas as curvas numa profundidade, na ordem das trilhas, com cor, unidade e casas decimais legíveis.
+function casasLegiveis(v) {
+  const a = Math.abs(v);
+  return a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : 4;
+}
+
+function leituraEm(prof) {
+  const linhas = [];
+  for (const t of trilhasDe(pf.dados)) {
+    for (const c of t.curvas) {
+      let melhor = Infinity, v = null;
+      for (let i = 0; i < c.prof.length; i++) {
+        const d = Math.abs(c.prof[i] - prof);
+        if (d < melhor) { melhor = d; v = c.valores[i]; }
+      }
+      const fam = pf.familias[c.familia] || {};
+      const e = c._e || escalaDe(c);
+      linhas.push({ mnem: c.mnemonico, nome: fam.nome || "", unidade: c.unidade || "", cor: e.cor,
+                    tracejado: e.tracejado, bandeira: fam.faixa !== undefined,
+                    texto: v === null ? "sem leitura" : fam.faixa !== undefined ? (v === 1 ? "sim" : "não")
+                                      : numero(v, casasLegiveis(v)) });
+    }
+  }
+  return linhas;
+}
+
+function cartaoLeitura(caixa, prof, extra) {
+  limpar(caixa);
+  const cab = el("div", "pf-leit-cab");
+  cab.appendChild(el("strong", "", `${numero(prof, 2)} m`));
+  const twt = twtNaProf(prof);
+  if (twt !== null) cab.appendChild(el("span", "", `TWT ${numero(twt, 1)} ms`));
+  if (pf.regua !== null && pf.regua !== undefined && extra !== "regua") {
+    const d = prof - pf.regua;
+    cab.appendChild(el("span", "pf-leit-delta", `${d >= 0 ? "+" : "−"}${numero(Math.abs(d), 2)} m da régua`));
+  }
+  caixa.appendChild(cab);
+  const tol = (4 / ALTURA_TRILHAS) * (pf.base - pf.topo);
+  const topoAgp = (pf.toposAgp || []).find((u) => Math.abs(u.topo - prof) <= tol);
+  if (topoAgp) {
+    caixa.appendChild(el("div", "pf-leit-topo", `Topo (AGP): ${topoAgp.nome}` +
+      [topoAgp.fonte, topoAgp.qualidade].filter(Boolean).map((x) => ` · ${x}`).join("")));
+  }
+  if (extra === "regua") {                                   // na barra da régua: em linha, para caber
+    const lista = el("div", "pf-regua-lista");
+    for (const l of leituraEm(prof)) {
+      const item = el("span", "pf-regua-item");
+      const nome = el("strong", "", l.mnem);
+      nome.style.color = l.cor;
+      item.append(nome, document.createTextNode(` ${l.texto}${l.bandeira || !l.unidade ? "" : " " + l.unidade}`));
+      if (l.nome) item.title = l.nome;
+      lista.appendChild(item);
+    }
+    caixa.appendChild(lista);
+    return;
+  }
+  const grade = el("div", "pf-leit-grade");
+  for (const l of leituraEm(prof)) {
+    const amostra = el("span", "pf-leit-amostra");
+    amostra.style.borderTop = `2px ${l.tracejado ? "dashed" : "solid"} ${l.cor}`;
+    const nome = el("span", "pf-leit-mnem", l.mnem);
+    nome.style.color = l.cor;
+    if (l.nome) nome.title = l.nome;
+    grade.append(amostra, nome, el("span", "pf-leit-valor", l.texto), el("span", "pf-leit-un", l.bandeira ? "" : l.unidade));
+  }
+  caixa.appendChild(grade);
+}
+
+function posicionarCartao(caixa, x, y) {
+  const w = caixa.offsetWidth, h = caixa.offsetHeight;
+  const esq = x + 16 + w > window.innerWidth - 8 ? x - 16 - w : x + 16;
+  const cima = y + 14 + h > window.innerHeight - 8 ? Math.max(8, y - 14 - h) : y + 14;
+  caixa.style.left = Math.max(8, esq) + "px";
+  caixa.style.top = cima + "px";
+}
+
+// Régua: uma profundidade fixada com um clique; a barra acima das trilhas mostra os valores ali.
+function desenharRegua(g, w, yDe) {
+  if (pf.regua === null || pf.regua === undefined || pf.regua < pf.topo || pf.regua > pf.base) return;
+  const y = Math.round(yDe(pf.regua)) + 0.5;
+  g.save();
+  g.strokeStyle = "#c0392b"; g.lineWidth = 1.6; g.setLineDash([7, 4]);
+  g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+  g.restore();
+}
+
+function mostrarBarraRegua() {
+  const barra = $("pf-regua");
+  if (!barra) return;
+  const tem = pf.regua !== null && pf.regua !== undefined;
+  barra.hidden = !tem;
+  if (!tem) return;
+  limpar(barra);
+  const corpo = el("div", "pf-regua-corpo");
+  cartaoLeitura(corpo, pf.regua, "regua");
+  const tirar = el("button", "link-botao", "Tirar a régua");
+  tirar.type = "button";
+  tirar.onclick = () => { pf.regua = null; mostrarBarraRegua(); desenharTrilhas(); };
+  barra.append(el("span", "pf-regua-rotulo", "Régua"), corpo, tirar);
+}
+
+// ------------------------------------------------------------------ mouse e teclado no perfil
+// Clique: fixa a régua · arraste: marca um trecho (aproximar ou salvar como intervalo) · dois cliques: aproxima ·
+// roda (depois de clicar no perfil): anda · Ctrl + roda: zoom · Shift + roda: rola para o lado.
 function ligarInteracao(box, yDe) {
   const faixa = pf.base - pf.topo;
   const profDe = (y) => pf.topo + (y / ALTURA_TRILHAS) * faixa;
   let leitura = $("pf-leitura");
   if (!leitura) { leitura = el("div", "pf-leitura"); leitura.id = "pf-leitura"; document.body.appendChild(leitura); }
   let arraste = null;
-  // faixa marcada enquanto arrasta (todas as trilhas), com as profundidades
   const yNa = (ev) => {
     const cv0 = box.querySelector("canvas");
     return Math.max(0, Math.min(ALTURA_TRILHAS, ev.clientY - cv0.getBoundingClientRect().top));
@@ -617,22 +762,57 @@ function ligarInteracao(box, yDe) {
     f.style.width = box.scrollWidth + "px";
     f.hidden = false;
     f.firstChild.textContent = `${numero(profDe(a), 2)} – ${numero(profDe(b), 2)} m (${numero(profDe(b) - profDe(a), 2)} m)`;
+    return f;
   };
-  const esconderFaixa = () => { const f = $("pf-faixa-sel"); if (f) f.hidden = true; };
-  // 0.64: a roda só anda no perfil depois de clicar nele (ou com Shift); sem isso, a página rola normalmente.
-  // Ctrl+roda: zoom no ponto do mouse. Com o perfil ativo: ↑ ↓, PgUp PgDn, + − e Esc.
+  const esconderFaixa = () => {
+    const f = $("pf-faixa-sel");
+    if (f) f.hidden = true;
+    const a = $("pf-acoes-faixa");
+    if (a) a.remove();
+  };
+  // depois de arrastar: o que fazer com o trecho marcado
+  const acoesFaixa = (a, b) => {
+    const f = mostrarFaixa((a - pf.topo) / faixa * ALTURA_TRILHAS, (b - pf.topo) / faixa * ALTURA_TRILHAS);
+    const barra = el("div", "pf-acoes-faixa");
+    barra.id = "pf-acoes-faixa";
+    const botao = (rotulo, classe, acao) => {
+      const x = el("button", classe, rotulo);
+      x.type = "button";
+      x.onmousedown = (e) => e.stopPropagation();
+      x.onclick = (e) => { e.stopPropagation(); acao(); };
+      barra.appendChild(x);
+      return x;
+    };
+    botao("Aproximar neste trecho", "btn pequeno", () => { esconderFaixa(); definirJanela(a, b); });
+    botao("Salvar como intervalo ou topo…", "btn secundario pequeno", () => {
+      esconderFaixa();
+      $("pf-int-topo").value = numero(a, 2);
+      $("pf-int-base").value = numero(b, 2);
+      $("pf-int-nome").scrollIntoView({ block: "center", behavior: "smooth" });
+      $("pf-int-nome").focus({ preventScroll: true });
+      status(`Trecho ${numero(a, 2)}–${numero(b, 2)} m: escolha o tipo, dê um nome e salve.`, "ok");
+    });
+    botao("×", "fechar", esconderFaixa).title = "Desmarcar (Esc)";
+    barra.style.top = (parseFloat(f.style.top) + parseFloat(f.style.height) + 6) + "px";
+    barra.style.left = (box.scrollLeft + 110) + "px";
+    box.appendChild(barra);
+  };
   box.tabIndex = 0;
   const ativar = (sim) => { pf.ativo = sim; box.classList.toggle("ativo", sim); if (sim) box.focus({ preventScroll: true }); };
   ativar(!!pf.ativo && document.activeElement === box);
-  box.onmouseleave = () => { if (arraste) { arraste = null; esconderFaixa(); } ativar(false); };
+  box.onmouseleave = () => { if (arraste) { arraste = null; esconderFaixa(); } leitura.hidden = true; ativar(false); };
   box.onkeydown = (ev) => {
-    if (!pf.ativo) return;
     const k = ev.key;
-    if (k === "ArrowDown" || k === "ArrowUp") andarJanela(k === "ArrowDown" ? 0.1 : -0.1);
+    if (k === "Escape") {
+      if ($("pf-acoes-faixa")) esconderFaixa();
+      else if (pf.ativo) ativar(false);
+      else return;
+    } else if (!pf.ativo) return;
+    else if (k === "ArrowDown" || k === "ArrowUp") andarJanela(k === "ArrowDown" ? 0.1 : -0.1);
+    else if (k === "ArrowRight" || k === "ArrowLeft") box.scrollLeft += k === "ArrowRight" ? 160 : -160;
     else if (k === "PageDown" || k === "PageUp") andarJanela(k === "PageDown" ? 0.9 : -0.9);
     else if (k === "+" || k === "=") zoomJanela(0.8);
     else if (k === "-") zoomJanela(1.25);
-    else if (k === "Escape") ativar(false);
     else return;
     ev.preventDefault();
     ev.stopPropagation();
@@ -644,45 +824,41 @@ function ligarInteracao(box, yDe) {
         zoomJanela(ev.deltaY > 0 ? 1.25 : 0.8, profDe(ev.offsetY));
         return;
       }
-      if (!pf.ativo && !ev.shiftKey) { dicaRodaPerfil(box); return; }       // deixa a página rolar
+      // para o lado (Shift + roda, ou o gesto lateral do touchpad): o navegador rola as trilhas
+      if (ev.shiftKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
+      if (!pf.ativo) { dicaRodaPerfil(box); return; }                       // deixa a página rolar
       ev.preventDefault();
-      andarJanela(0.15 * Math.sign(ev.deltaY || ev.deltaX));
+      andarJanela(0.15 * Math.sign(ev.deltaY));
     };
-    cv.onmousedown = (ev) => { ev.preventDefault(); ativar(true); arraste = { y0: yNa(ev) }; };
+    cv.onmousedown = (ev) => {
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      if ($("pf-acoes-faixa")) esconderFaixa();
+      ativar(true);
+      arraste = { y0: yNa(ev) };
+    };
     cv.onmouseup = (ev) => {
+      if (!arraste) return;
       const y = yNa(ev);
-      esconderFaixa();
-      if (arraste && Math.abs(y - arraste.y0) > 6) {
-        const a = profDe(Math.min(arraste.y0, y)), b = profDe(Math.max(arraste.y0, y));
-        $("pf-int-topo").value = numero(a, 2);
-        $("pf-int-base").value = numero(b, 2);
-        $("pf-int-nome").focus();
-        status(`Intervalo ${numero(a, 2)}–${numero(b, 2)} m marcado: dê um nome e salve.`, "ok");
-      }
+      const y0 = arraste.y0;
       arraste = null;
+      if (Math.abs(y - y0) > 6) {                                   // arrastou: trecho marcado
+        acoesFaixa(profDe(Math.min(y0, y)), profDe(Math.max(y0, y)));
+      } else {                                                      // clicou: fixa ou tira a régua
+        const prof = profDe(y);
+        const tol = (5 / ALTURA_TRILHAS) * faixa;
+        pf.regua = pf.regua !== null && pf.regua !== undefined && Math.abs(pf.regua - prof) <= tol ? null : prof;
+        mostrarBarraRegua();
+        desenharTrilhas();
+      }
     };
+    cv.ondblclick = (ev) => { ev.preventDefault(); pf.regua = null; mostrarBarraRegua(); zoomJanela(0.5, profDe(yNa(ev))); };
     cv.onmouseleave = () => { leitura.hidden = true; };
     cv.onmousemove = (ev) => {
       if (arraste && Math.abs(yNa(ev) - arraste.y0) > 2) mostrarFaixa(arraste.y0, yNa(ev));
-      const prof = profDe(yNa(ev));
-      const partes = [`${numero(prof, 2)} m`];
-      const twt = twtNaProf(prof);
-      if (twt !== null) partes[0] += ` · TWT ${numero(twt, 1)} ms`;
-      // perto de um topo do AGP: nome, fonte e qualidade
-      const tol = (4 / ALTURA_TRILHAS) * faixa;
-      const topoAgp = (pf.toposAgp || []).find((u) => Math.abs(u.topo - prof) <= tol);
-      if (topoAgp) {
-        partes.push(`topo AGP: ${topoAgp.nome}` + [topoAgp.fonte, topoAgp.qualidade].filter(Boolean).map((x) => ` · ${x}`).join(""));
-      }
-      for (const c of pf.dados) {
-        let i = 0, melhor = Infinity, v = null;
-        for (; i < c.prof.length; i++) { const d = Math.abs(c.prof[i] - prof); if (d < melhor) { melhor = d; v = c.valores[i]; } }
-        if (v !== null) partes.push(`${c.mnemonico} ${numero(v, 3)}`);
-      }
-      leitura.textContent = partes.join(" · ");
+      cartaoLeitura(leitura, profDe(yNa(ev)));
       leitura.hidden = false;
-      leitura.style.left = ev.clientX + 14 + "px";
-      leitura.style.top = ev.clientY + 12 + "px";
+      posicionarCartao(leitura, ev.clientX, ev.clientY);
     };
   }
 }
@@ -783,7 +959,7 @@ function dicaRodaPerfil(box) {
   pf.dicaMostrada = Date.now();
   let d = $("pf-dica-roda");
   if (!d) { d = el("div", "pf-dica-roda"); d.id = "pf-dica-roda"; }
-  d.textContent = "Para andar no perfil com a roda: clique nele (ou segure Shift). Ctrl + roda: zoom.";
+  d.textContent = "Para andar no perfil com a roda: clique nele primeiro. Ctrl + roda: zoom. Shift + roda: rola para o lado.";
   if (d.parentElement !== box) box.appendChild(d);
   d.hidden = false;
   clearTimeout(pf.esperaDica);
@@ -850,6 +1026,12 @@ function ligarPerfis() {
   };
   $("pf-form-int").onsubmit = salvarIntervalo;
   $("pf-las").onclick = () => exportarCurvas("las", $("pf-las"));
+  $("pf-tela-cheia").onclick = () => alternarTelaCheiaPerfil();
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && $("pf-painel").classList.contains("pf-tela-cheia") && !$("pf-acoes-faixa") && !pf.ativo) {
+      alternarTelaCheiaPerfil(false);
+    }
+  });
   $("pf-csv").onclick = () => exportarCurvas("csv", $("pf-csv"));
   window.addEventListener("resize", () => { if (!$("vista-perfis").hidden && pf.dados.length) desenharTrilhas(); });
 }

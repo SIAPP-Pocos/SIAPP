@@ -7,9 +7,19 @@ import subprocess
 import sys
 
 from motor import arquivos_baixados as mab
+from motor import projeto as mp
 
 from .base import ErroUsuario, resposta_segura
 from .comunidade import _abrir_no_sistema
+
+
+def _mostrar_no_sistema(alvo: str) -> None:
+    """Arquivo: o Explorador abre a pasta com ele selecionado. Pasta: abre a pasta."""
+    if sys.platform == "win32" and os.path.isfile(alvo):
+        # a forma que o Explorador entende; um caminho do Windows não pode ter aspas, então nada escapa delas
+        subprocess.Popen(f'explorer /select,"{alvo}"')                    # noqa: S603 — caminho dentro do projeto
+    else:
+        _abrir_no_sistema(alvo if os.path.isdir(alvo) else os.path.dirname(alvo))
 
 
 class ArquivosAPI:
@@ -46,11 +56,22 @@ class ArquivosAPI:
         alvo = caminho if os.path.exists(caminho) else os.path.dirname(caminho)
         if not os.path.exists(alvo):
             raise ErroUsuario("A pasta do arquivo não existe mais.")
-        if sys.platform == "win32" and os.path.isfile(alvo):
-            subprocess.Popen(f'explorer /select,"{alvo}"')              # noqa: S603 — caminho dentro do projeto
-        else:
-            _abrir_no_sistema(alvo if os.path.isdir(alvo) else os.path.dirname(alvo))
+        _mostrar_no_sistema(alvo)
         return {}
+
+    @resposta_segura
+    def mostrar_na_pasta(self, rel: str):
+        """1.5: abre o Explorador no que uma mensagem citou (arquivo selecionado, ou a pasta), em qualquer lugar
+        dentro da pasta do projeto. Se o arquivo não existe mais, abre a pasta mais próxima que existe."""
+        self._exigir_projeto()
+        raiz = os.path.realpath(self._projeto.pasta)
+        alvo = os.path.realpath(os.path.join(raiz, mp.rel_padrao(str(rel or ""))))
+        if os.path.commonpath([alvo, raiz]) != raiz:
+            raise ErroUsuario("Esse caminho não fica dentro da pasta do projeto.")
+        while not os.path.exists(alvo) and alvo != raiz:
+            alvo = os.path.dirname(alvo)
+        _mostrar_no_sistema(alvo)
+        return {"rel": self._projeto.rel(alvo)}
 
     @resposta_segura
     def impacto_apagar_arquivo(self, rel: str):

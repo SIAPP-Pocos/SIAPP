@@ -146,21 +146,43 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 1.4.1 — versões de teste
+## 1.5 — achar o que foi gravado, perfis mais fáceis de ler e versões de teste
 
-Esta é a primeira versão publicada como teste ("Set as a pre-release"). Como a 1.4.0 ainda não conhece o canal de
-teste, instale a 1.4.1 uma vez pelo instalador (página da versão › `SIAPP-1.4.1-instalador.exe`).
+Esta é a primeira versão publicada como teste ("Set as a pre-release"). Como a 1.4 ainda não conhece o canal de
+teste, instale a 1.5.0 uma vez pelo instalador (página da versão › `SIAPP-1.5.0-instalador.exe`).
 
+**Versões de teste**
 - [ ] Configurações: marque **Receber também as versões de teste**. Ajuda › Procurar versão nova: "Você já tem a
-      versão mais nova do SIAPP (1.4.1)".
-- [ ] Desmarque a opção: continua igual (a 1.4.1 já é a mais nova). A partir da próxima versão de teste, só quem
+      versão mais nova do SIAPP (1.5.0)".
+- [ ] Desmarque a opção: continua igual (a 1.5.0 já é a mais nova). A partir da próxima versão de teste, só quem
       marcou recebe o aviso "Saiu o SIAPP … (versão de teste)".
-- [ ] Antes de enviar para a comunidade de novo: no GitHub, organização SIAPP-Pocos › Settings › GitHub Apps ›
-      **SIAPP Comunidade** › Configure. Em "Permissions" deve aparecer **Read and write access to issues**; em
-      "Repository access", **Comunidade**. Se a página pedir para aceitar permissões novas ("Review request"),
-      aceite.
-- [ ] Comunidade › Contribuir › **Enviar para a comunidade**: "Enviado para a comunidade (pedido nº …)". Se ainda
-      der erro, a mensagem nova explica e nada é perdido.
+
+**Achar o arquivo**
+- [ ] 1. Acervo: baixe um documento. No fim, a linha de baixo diz "Clique aqui para ver na pasta". Clique: o
+      Explorer abre na pasta do poço, com o arquivo selecionado.
+- [ ] O botão **Pastas** (ícone de pasta no topo) ganhou um ponto. Abra: "Acabou de sair" lista o arquivo; "Mostrar
+      na pasta" funciona; a lista "Pastas do projeto" começa por **bruto** (arquivos baixados). O ponto some.
+- [ ] Exporte algo (por exemplo, uma seção ou uma planilha): o aviso no canto tem **Mostrar na pasta**.
+- [ ] Histórico (canto de baixo): as linhas que citam arquivo têm **Mostrar na pasta**.
+
+**Perfis**
+- [ ] Abra um perfil com várias curvas. **Clique** numa profundidade: aparece a linha vermelha tracejada e, acima das
+      trilhas, o valor de cada curva naquela profundidade. Clique de novo: some.
+- [ ] Passe o mouse: o quadro de valores segue a ordem das trilhas e não mostra números com casas demais.
+- [ ] **Arraste** num trecho: aparecem "Aproximar neste trecho" e "Salvar como intervalo ou topo…". O segundo
+      preenche topo e base no formulário de intervalos. **Dois cliques** aproximam.
+- [ ] Com muitas trilhas (ou a janela estreita): **Shift + roda** e as setas ← → andam para o lado; a coluna de
+      profundidade fica parada.
+- [ ] **Tela cheia**: as trilhas ocupam a janela; **Esc** volta.
+- [ ] O **?** ao lado de "passo" (exportar e avaliação) mostra a explicação ao passar o mouse.
+- [ ] Um poço com RFT/MDT baixado (pasta "Teste de Formacao a Cabo"): o arquivo fica no fim da lista, com o selo
+      "pressões (teste a cabo)", e o clique leva à ficha do poço.
+
+**Comunidade** (se ainda não fez na 1.4)
+- [ ] No GitHub, organização SIAPP-Pocos › Settings › GitHub Apps › **SIAPP Comunidade** › Configure. Em
+      "Permissions" deve aparecer **Read and write access to issues**; em "Repository access", só **Comunidade**.
+- [ ] Comunidade › Contribuir › **Enviar para a comunidade**: "Enviado para a comunidade (pedido nº …)". O título do
+      pedido no GitHub usa singular e plural certos.
 
 ## 1.4 — enviar para a comunidade pelo GitHub
 

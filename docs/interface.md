@@ -29,7 +29,7 @@ some (classe `sem-lateral`).
 - **Buscar poço** (Ctrl+K): nome em qualquer grafia — `7-GMR-0013`, `gmr13`, nome do operador, apelido. Procura no cadastro da
   ANP, nos apelidos e nas pastas do REATE fora do cadastro (`motor/pocos.py`, `buscar`; API `buscar_pocos`). Enter abre a ficha.
 - **⋯**: Dividir a janela, Abrir em janela.
-- **Exportações**, **Ajuda** e **Configurações**.
+- **Pastas** (o que você baixou e o que o SIAPP gravou; ganha um ponto quando sai algo novo), **Ajuda** e **Configurações**.
 - Cabe numa linha até 1.180 px de largura: primeiro somem os rótulos dos botões, depois a tecla da busca e o nome "SIAPP".
 
 Menu **Ajuda**: Como usar o SIAPP (1.2), Guia do REATE (saiu do Início), Limites e confiabilidade (idem), Atalhos de
@@ -43,7 +43,7 @@ teclado, Diagnóstico, Novidades, Sobre (com a versão, que saiu da barra) e Apo
 | Início | Ctrl+0 |
 | Abas 1 a 6 | Ctrl+1 … Ctrl+6 |
 | Ação principal da tela (Conectar, Processar, Calcular, Montar…) | Ctrl+Enter |
-| Exportações | Ctrl+E |
+| Pastas | Ctrl+E |
 | Configurações | Ctrl+, |
 | Menu Ajuda | F1 |
 | Recolher ou abrir a barra lateral | Ctrl+B |

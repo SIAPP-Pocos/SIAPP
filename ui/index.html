@@ -46,7 +46,7 @@
           <button class="acao" id="btn-janela" title="Abre a aba ativa numa janela própria, para outro monitor"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 3H3v10h10V6"></path><path d="M7 9l7-7M9 2h5v5"></path></svg><span>Abrir em janela</span></button>
         </div>
       </div>
-      <button class="acao" id="btn-exportacoes" title="Exportações: pastas com o que o SIAPP exporta" aria-label="Exportações"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1.5 4.5h5l1.5 1.5h6.5v7.5h-13z"></path></svg><span class="rotulo-largo">Exportações</span></button>
+      <button class="acao" id="btn-exportacoes" title="Pastas: o que você baixou e o que o SIAPP gravou" aria-label="Pastas"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1.5 4.5h5l1.5 1.5h6.5v7.5h-13z"></path></svg><span class="rotulo-largo">Pastas</span></button>
       <div class="menu">
         <button class="acao" id="btn-ajuda" type="button" aria-haspopup="menu" aria-expanded="false" title="Ajuda (F1)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.5"></circle><path d="M6.2 6.2a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4"></path><circle cx="8" cy="11.6" r=".5" fill="currentColor"></circle></svg><span class="rotulo-largo">Ajuda</span></button>
         <div class="menu-pop menu-ajuda" role="menu" hidden>
@@ -912,13 +912,21 @@
               <option value="500">1:500</option><option value="1000">1:1000</option><option value="2000">1:2000</option>
               <option value="5000">1:5000</option>
             </select>
+            <button class="btn secundario pequeno" id="pf-tela-cheia" title="Mostrar o perfil na janela inteira (Esc para sair)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"></path></svg> <span>Tela cheia</span></button>
           </div>
         </div>
         <p class="pg-aviso" id="pf-aviso" hidden></p>
+        <div class="pf-regua" id="pf-regua" hidden></div>
         <div class="pf-trilhas" id="pf-trilhas"></div>
         <div class="pf-lito-legenda" id="pf-lito-legenda" hidden></div>
-        <p class="ajuda pf-dica">Roda do mouse: rolar · Ctrl + roda: aproximar · arraste na vertical: marcar um intervalo.
-          Linhas verdes tracejadas: topos do AGP (passe o mouse no eixo de profundidade); marrons pontilhadas: topos do RFP; faixa vermelha à direita: intervalo canhoneado (RFCP).</p>
+        <p class="pf-mouse" id="pf-mouse"><strong>No perfil:</strong>
+          <span><kbd>clique</kbd> fixa a régua de leitura</span>
+          <span><kbd>arraste</kbd> marca um trecho (aproximar ou salvar)</span>
+          <span><kbd>dois cliques</kbd> aproximam ali</span>
+          <span><kbd>roda</kbd> anda (depois de clicar)</span>
+          <span><kbd>Ctrl</kbd> + <kbd>roda</kbd> zoom</span>
+          <span><kbd>Shift</kbd> + <kbd>roda</kbd> para o lado</span></p>
+        <p class="ajuda pf-dica">Linhas verdes tracejadas: topos do AGP (passe o mouse no eixo de profundidade); marrons pontilhadas: topos do RFP; faixa vermelha à direita: intervalo canhoneado (RFCP).</p>
         <details class="nota-agp" id="pf-nota-agp" hidden>
           <summary>O que são "fonte" e "qualidade" dos topos do AGP (ex.: "AGP antigo", "questionável")?</summary>
           <div class="nota-agp-texto"></div>
@@ -944,6 +952,7 @@
             <p class="ajuda">Profundidade em metros, todas as curvas numa grade comum. Falhas do original continuam como nulo.</p>
             <div class="linha">
               <label class="pf-passo">passo <input id="pf-passo" type="text" inputmode="decimal"> m</label>
+              <span class="dica-icone" tabindex="0" role="note" aria-label="O que é o passo" data-dica="Passo é a distância entre duas linhas do arquivo exportado: com 0,1524 m, há um valor de cada curva a cada 15,24 cm de profundidade. Vem preenchido com o passo do próprio perfil (o mais comum é 0,1524 m, meio pé). Um passo maior deixa o arquivo menor, mas perde detalhe; um menor não cria informação nova, só repete valores.">?</span>
               <button class="btn secundario" id="pf-las">LAS</button>
               <button class="btn secundario" id="pf-csv">CSV</button>
             </div>
@@ -1007,7 +1016,7 @@
                 <div class="av-par"><label>Vsh ≤ <input id="av-corte_vsh" type="text" inputmode="decimal"></label><label>φ ≥ <input id="av-corte_phi" type="text" inputmode="decimal"></label><label>Sw ≤ <input id="av-corte_sw" type="text" inputmode="decimal"></label></div>
                 <h4>Controle de qualidade</h4>
                 <div class="av-par"><label>cáliper − broca > (pol) <input id="av-qc_cali_pol" type="text" inputmode="decimal"></label><label>|DRHO| > (g/cm³) <input id="av-qc_drho" type="text" inputmode="decimal"></label>
-                  <label>broca (pol) <input id="av-bs_pol" type="text" inputmode="decimal" placeholder="da curva BS"></label><label>passo (m) <input id="av-passo" type="text" inputmode="decimal" placeholder="do GR"></label></div>
+                  <label>broca (pol) <input id="av-bs_pol" type="text" inputmode="decimal" placeholder="da curva BS"></label><label>passo (m) <input id="av-passo" type="text" inputmode="decimal" placeholder="do GR"> <span class="dica-icone" tabindex="0" role="note" aria-label="O que é o passo" data-dica="Passo é a distância entre duas leituras das curvas (o mais comum é 0,1524 m, meio pé). As curvas são postas numa grade com esse passo, e as espessuras (reservatório, net pay) somam um passo por leitura que passa nos cortes. Em branco, o SIAPP usa o passo do GR.">?</span></label></div>
               </div>
             </div>
             <div class="linha">
@@ -1911,8 +1920,8 @@
         </ul>
   </template>
 
-  <div class="popover" id="exportacoes" hidden role="dialog" aria-label="Exportações">
-    <div class="pop-cab"><strong>Exportações</strong><button class="fechar" id="exp-fechar" aria-label="Fechar">×</button></div>
+  <div class="popover" id="exportacoes" hidden role="dialog" aria-label="Pastas">
+    <div class="pop-cab"><strong>Pastas</strong><button class="fechar" id="exp-fechar" aria-label="Fechar">×</button></div>
     <div id="exp-lista"></div>
   </div>
 

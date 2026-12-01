@@ -33,6 +33,7 @@ _FUNCAO_JS = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,60}$")
 
 # Pastas que o SIAPP preenche com o que exporta (aba Projeto e botão Exportações).
 PASTAS_EXPORTACAO = [
+    ("bruto", "arquivos baixados do REATE, numa pasta por bacia e por poço"),
     ("exportacoes", "CSV, LAS e figuras das abas (curvas, levantamento, produção, seções, blocos)"),
     ("execucoes", "cada seção, bloco 3D e viabilidade calculados, com a memória de cálculo"),
     ("sig", "camadas geográficas em GeoJSON e shapefile, para o QGIS"),

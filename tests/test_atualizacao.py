@@ -149,7 +149,7 @@ def test_aviso_depois_que_o_instalador_trocou_a_versao(api):
 
 
 def test_canal_de_teste_ve_a_pre_release_mais_nova(monkeypatch):
-    """1.4.1: com "Receber versões de teste", vale a de número maior entre as normais e as de teste."""
+    """1.5.0: com "Receber versões de teste", vale a de número maior entre as normais e as de teste."""
     lista = [{"tag_name": "v1.4.0", "prerelease": False, "assets": [], "body": "normal"},
              {"tag_name": "v1.4.2", "prerelease": True, "assets": [], "body": "teste"},
              {"tag_name": "v9.9.9", "draft": True, "assets": []}]

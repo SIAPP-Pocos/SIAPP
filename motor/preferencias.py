@@ -46,7 +46,7 @@ PADRAO = {
     "projetos": [],            # pastas de projeto conhecidas, além da principal e das de projetos/
     "atualizar_ao_abrir": True,  # o atalho traz a versão nova do GitHub antes de abrir (lançador, pasta clonada)
     "avisar_versao_nova": True,  # 1.3: procura versão nova do SIAPP ao abrir (uma vez por dia) e avisa
-    "versoes_de_teste": False,   # 1.4.1: também as versões de teste (pre-release no GitHub), para quem testa antes
+    "versoes_de_teste": False,   # 1.5.0: também as versões de teste (pre-release no GitHub), para quem testa antes
     "larguras": {},            # {vista: px} largura da barra lateral escolhida arrastando a borda
     "ficha_cheia": False,      # a ficha do poço na largura toda, no lugar do mapa (0.60)
 }

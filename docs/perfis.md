@@ -60,7 +60,22 @@ medida antes da calculada: `AT90` antes de `RT`) e, no empate, a com mais dados.
   todos os cabeçalhos têm a mesma altura — as trilhas começam na mesma linha e a profundidade
   fica alinhada entre elas.
 - **Arrastar** na vertical mostra a faixa sendo marcada, em todas as trilhas, com topo, base e
-  espessura.
+  espessura. Ao soltar (arrasto de mais de 6 px), a faixa fica e aparecem **Aproximar neste
+  trecho** e **Salvar como intervalo ou topo…** (preenche `#pf-int-topo`/`#pf-int-base` e leva ao
+  nome do intervalo); "×" descarta.
+- **Clique** fixa a **régua de leitura** (linha vermelha tracejada em todas as trilhas) e mostra, na
+  barra `#pf-regua`, o valor de cada curva naquela profundidade, na ordem das trilhas
+  (`leituraEm`). Outro clique tira. As casas decimais seguem a ordem de grandeza do valor
+  (`casasLegiveis`), também no quadro que acompanha o mouse.
+- **Dois cliques** aproximam (metade da janela) em volta do ponto. **Ctrl + roda**: zoom. **Shift +
+  roda**, roda horizontal ou setas ← →: rolagem lateral, com o navegador e o eixo de profundidade
+  presos à esquerda (`position: sticky`). A roda sozinha só anda depois de clicar no perfil; antes,
+  mostra a dica.
+- **Tela cheia** (1.5.0): `#pf-painel.pf-tela-cheia` ocupa a janela e recalcula a altura das
+  trilhas; Esc sai quando não há faixa marcada.
+- **Testes a cabo** (RFT, SFT, MDT…): `ponte/perfis.py` marca `teste_cabo` pelo tipo
+  (`pressoes.tipo_pelo_nome == "wft"`). Eles vão para o fim da lista, não abrem como perfil e o clique
+  leva à ficha do poço, onde estão as pressões ([pressoes.md](pressoes.md)).
 - **Topos do AGP** (linhas verdes tracejadas): passar o mouse no eixo mostra o nome, a fonte e
   a qualidade. "Fonte" e "qualidade" são do próprio AGP (ver a nota "O que são fonte e
   qualidade" na tela): a qualidade é a nota do intérprete da ANP — bom, regular,

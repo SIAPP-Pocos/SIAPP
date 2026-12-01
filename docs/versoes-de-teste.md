@@ -1,4 +1,4 @@
-# Versões de teste (desde a 1.4.1)
+# Versões de teste (desde a 1.5.0)
 
 Toda versão nova sai primeiro **como teste**, só para quem marcou em Configurações "Receber também as versões de
 teste". Só depois de testada no Windows ela vira a versão de todo mundo. Assim, um erro que os testes automáticos não

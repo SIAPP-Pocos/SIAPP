@@ -303,6 +303,8 @@ async function baixarSelecionados() {
 }
 
 
+let ultimoBaixado = null;      // 1.5: o último arquivo que terminou de baixar (a mensagem final leva até ele)
+
 // Chamado pelo motor (siapp.py → evaluate_js) a cada evento da fila.
 window.eventoDownload = function (ev) {
   const item = arquivosGaveta.get(ev.caminho);   // só existe se o poço estiver aberto
@@ -321,6 +323,7 @@ window.eventoDownload = function (ev) {
   } else if (ev.tipo === "fim") {
     $("dl-barra").style.width = "100%";
     if (item) { item.no.rel = ev.arquivo_local; item.no.tipo = ev.tipo_arquivo; marcarArquivo(item, "baixado"); }
+    if (ev.arquivo_local) { ultimoBaixado = ev.arquivo_local; lembrarArquivoNovo(ev.arquivo_local, ev.nome); }
   } else if (ev.tipo === "erro") {
     if (item) { marcarArquivo(item, "erro"); item.selo.title = ev.erro; }
     status(ev.erro, "erro");
@@ -333,8 +336,10 @@ window.eventoDownload = function (ev) {
     if (ev.ja_existiam) partes.push(`${ev.ja_existiam} já existia(m)`);
     if (ev.cancelados) partes.push(`${ev.cancelados} cancelado(s)`);
     if (ev.erros) partes.push(`${ev.erros} com erro`);
+    const alvo = ultimoBaixado || "bruto";
+    ultimoBaixado = null;
     status(`Downloads encerrados: ${partes.join(" · ") || "nada a fazer"}. ` +
-           `Arquivos na pasta bruto do projeto.`, ev.erros ? "erro" : "ok");
+           "Clique aqui para ver na pasta (bruto, numa pasta por bacia e por poço).", ev.erros ? "erro" : "ok", alvo);
   }
 };
 

@@ -265,7 +265,7 @@ const ATALHOS = [
   ["m6", "6 · Modelo 3D", "Ctrl+6", () => trocarAba("bloco")],
   ["atualizar", "Reler a aba do projeto (normalmente ela só relê quando algo mudou)", "F5", () => atualizarAbas()],
   ["principal", "Ação principal da tela (Conectar, Processar, Calcular, Montar…)", "Ctrl+Enter", acaoPrincipal],
-  ["exportacoes", "Exportações", "Ctrl+E", () => clicar("btn-exportacoes")],
+  ["exportacoes", "Pastas", "Ctrl+E", () => clicar("btn-exportacoes")],
   ["config", "Configurações", "Ctrl+,", () => abrirConfig("config")],
   ["ajuda", "Menu Ajuda", "F1", () => clicar("btn-ajuda")],
   ["lateral", "Recolher ou abrir a barra lateral", "Ctrl+B", () => {
@@ -461,25 +461,33 @@ function ligarAvisosPrimeiraVez() {
 // competir com o rodapé a cada clique.
 let inicioTrabalho = 0;
 
-function mostrarAviso(texto, tipo) {
+function mostrarAviso(texto, tipo, alvo = null) {
   if (tipo === "trab") { if (!inicioTrabalho) inicioTrabalho = Date.now(); return; }
   const longo = inicioTrabalho && Date.now() - inicioTrabalho > 3000;
   inicioTrabalho = 0;
   if (!texto || !(tipo === "erro" || (tipo === "ok" && longo))) return;
-  avisoNoCanto(texto, tipo);
+  avisoNoCanto(texto, tipo, alvo);
 }
 
-function avisoNoCanto(texto, tipo = "ok") {
+function avisoNoCanto(texto, tipo = "ok", alvo = null) {
   const caixa = $("avisos");
   if (!caixa) return;
-  for (const a of caixa.children) if (a.textContent === texto) return;     // a mesma mensagem já está lá
+  for (const a of caixa.children) if (a.dataset.texto === texto) return;     // a mesma mensagem já está lá
   while (caixa.children.length >= 3) caixa.firstChild.remove();
   const a = el("div", "aviso " + tipo, texto);
+  a.dataset.texto = texto;
   a.setAttribute("role", tipo === "erro" ? "alert" : "status");
   a.title = "Clique para fechar";
   a.onclick = () => a.remove();
+  if (alvo) {                                                   // 1.5: leva até o arquivo
+    const b = el("button", "link-botao aviso-pasta", "Mostrar na pasta");
+    b.type = "button";
+    b.onclick = (e) => { e.stopPropagation(); mostrarNaPasta(alvo); a.remove(); };
+    a.append(document.createTextNode(" "), b);
+  }
   caixa.appendChild(a);
-  setTimeout(() => { a.classList.add("saindo"); setTimeout(() => a.remove(), 300); }, tipo === "erro" ? 7000 : 4000);
+  setTimeout(() => { a.classList.add("saindo"); setTimeout(() => a.remove(), 300); },
+             tipo === "erro" ? 7000 : alvo ? 9000 : 4000);
 }
 
 // O atalho trouxe uma versão nova ao abrir (lançador, 0.58): avisa uma vez.

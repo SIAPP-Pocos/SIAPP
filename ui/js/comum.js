@@ -9,12 +9,34 @@ let baciaAnterior = "";     // última bacia usada neste projeto (siapp.json)
 let baciaConectada = "";    // bacia conectada agora (Acervo › Catálogo)
 
 // ------------------------------------------------------------------ status
-function status(texto, tipo = "") {
-  $("status").textContent = texto;
-  $("status").title = `${texto}\n(clique para ver as mensagens desta sessão)`;
+// 1.5: uma mensagem que fala de um arquivo ou pasta do projeto ("Salvo na pasta do projeto: exportacoes/x.csv") leva
+// até ele: clicar na linha de baixo, no aviso ou no histórico abre o Explorador com o arquivo selecionado.
+const RE_ALVO = /\b((?:exportacoes|execucoes|sig|contribuicoes|catalogo|bruto|texto)(?:[\\/][^\s,;:()"“”]+)+)/;
+let alvoStatus = null;
+
+function alvoDoTexto(texto) {
+  const m = RE_ALVO.exec(String(texto || ""));
+  return m ? m[1].replace(/[\\]/g, "/").replace(/\.+$/, "") : null;
+}
+
+function status(texto, tipo = "", alvo = null) {
+  if (tipo !== "trab" && tipo !== "erro") alvo = alvo || alvoDoTexto(texto);
+  else alvo = alvo || null;
+  alvoStatus = alvo;
+  const s = $("status");
+  s.textContent = texto;
+  s.classList.toggle("com-pasta", Boolean(alvo));
+  s.title = alvo ? `${texto}\n(clique para mostrar na pasta: ${alvo})` : `${texto}\n(clique para ver as mensagens desta sessão)`;
   document.querySelector(".rodape").className = "rodape " + tipo;
-  if (typeof anotarStatus === "function") anotarStatus(texto, tipo);
-  if (typeof mostrarAviso === "function") mostrarAviso(texto, tipo);
+  if (typeof anotarStatus === "function") anotarStatus(texto, tipo, alvo);
+  if (typeof mostrarAviso === "function") mostrarAviso(texto, tipo, alvo);
+  if (alvo && typeof lembrarArquivoNovo === "function") lembrarArquivoNovo(alvo, texto);
+}
+
+async function mostrarNaPasta(rel) {
+  const r = await chamar(null, "mostrar_na_pasta", rel);
+  if (r.ok && typeof marcarPastasVistas === "function") marcarPastasVistas();
+  return r;
 }
 
 function liberar(idEtapa) { $(idEtapa).classList.remove("bloqueada"); }

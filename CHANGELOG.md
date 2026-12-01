@@ -5,16 +5,34 @@ versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
-### Corrigido
-- O título do envio para a comunidade usa singular e plural certos ("1 correção, 1 palavra").
 
-## [1.4.1] — 2026-11-22
+## [1.5.0] — 2026-12-01
+Fica mais fácil achar o que o SIAPP grava e ler os perfis com calma.
 ### Adicionado
+- **Mostrar na pasta**: toda mensagem que fala de um arquivo ou pasta (a linha de baixo da janela, o aviso no canto e
+  o Histórico) agora leva até ele. Clique e o Windows abre a pasta com o arquivo já selecionado. Depois de baixar
+  documentos, a linha de baixo diz "Clique aqui para ver na pasta".
+- O botão de pasta no topo virou **Pastas**. Ele ganha um ponto quando sai arquivo novo e mostra primeiro o que
+  **acabou de sair**. A lista agora inclui a pasta dos **arquivos baixados do REATE** (uma pasta por bacia e por poço).
+- **Perfis em tela cheia**: botão **Tela cheia** acima das trilhas; **Esc** volta.
+- **Régua de leitura nos perfis**: clique numa profundidade e aparece uma linha com o valor de todas as curvas naquele
+  ponto. Clique de novo para tirar.
+- **Arrastar no perfil** marca um trecho e oferece **Aproximar neste trecho** ou **Salvar como intervalo ou topo…**
+  (preenche topo e base para você dar o nome). Dois cliques aproximam no ponto.
+- **Andar para o lado nos perfis** quando há muitas trilhas: **Shift + roda** ou as setas ← →. A coluna de
+  profundidade fica parada na tela. Um quadro abaixo das trilhas resume o que cada gesto do mouse faz.
+- Um **?** ao lado de **passo** (na exportação e na avaliação) explica o que ele muda.
 - Em Configurações, **Receber também as versões de teste**: para quem quer ajudar a testar as novidades antes de todo
   mundo. As versões de teste podem ter erros; quem não marca essa opção só recebe versões já testadas.
+### Alterado
+- O quadro com os valores ao passar o mouse no perfil ficou mais claro: as curvas vêm na ordem das trilhas e com
+  casas decimais que dá para ler.
+- **Testes de pressão a cabo (RFT, SFT, MDT…)** não aparecem mais como perfil que não abre. Eles ficam no fim da
+  lista com o selo "pressões (teste a cabo)", e um clique leva às pressões na ficha do poço (4. Poços).
 ### Corrigido
 - **Enviar para a comunidade**: quando o GitHub ainda não deixa o envio entrar, a mensagem agora explica o que houve,
   diz que nada foi perdido e sugere **Exportar pacote** enquanto isso.
+- O título do envio para a comunidade usa singular e plural certos ("1 correção, 1 palavra").
 
 ## [1.4.0] — 2026-11-22
 Agora dá para mandar o seu trabalho para a base comunitária sem sair do SIAPP.

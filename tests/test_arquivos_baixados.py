@@ -187,3 +187,23 @@ def test_lixeira_de_verdade_no_windows(tmp_path):
     assert not alvo.exists()
     with pytest.raises(OSError):
         mab.enviar_para_lixeira(str(tmp_path / "nao_existe_mesmo.txt"))
+
+
+def test_mostrar_na_pasta_so_dentro_do_projeto(api, monkeypatch):
+    """1.5: a mensagem leva até o arquivo; nunca abre nada fora da pasta do projeto."""
+    import os
+
+    from ponte import arquivos as pa
+    api.escolher_pasta()
+    abertos = []
+    monkeypatch.setattr(pa, "_mostrar_no_sistema", abertos.append)
+    pasta = api._projeto.pasta
+    os.makedirs(os.path.join(pasta, "exportacoes", "curvas"), exist_ok=True)
+    open(os.path.join(pasta, "exportacoes", "curvas", "a.csv"), "w").close()
+    assert api.mostrar_na_pasta("exportacoes/curvas/a.csv") == {"ok": True, "rel": "exportacoes/curvas/a.csv"}
+    assert abertos[-1].endswith("a.csv")
+    # apagado depois da mensagem: abre a pasta mais próxima que existe
+    assert api.mostrar_na_pasta("exportacoes/curvas/sumiu.csv")["rel"] == "exportacoes/curvas"
+    assert not api.mostrar_na_pasta("../fora.txt")["ok"]
+    assert not api.mostrar_na_pasta("exportacoes/../../fora")["ok"]
+    assert len(abertos) == 2
