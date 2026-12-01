@@ -158,3 +158,16 @@ def test_busca_dentro_de_documentos_escolhidos_e_campo_na_lista(api, tmp_path):
     assert api.buscar_documentos("circulacao", True, [])["resultados"] == []
     docs = {d["rel"]: d for d in api.documentos()["documentos"]}
     assert docs[a]["campo"] == "GUAMARÉ" and docs[b]["campo"] == "" and docs[b]["bacia"] == "Alagoas"
+
+
+def test_linhas_da_pagina_uma_faixa_por_linha_sem_emendar():
+    """1.6.0 (linha a linha): texto corrido não é emendado; cada linha traz a sua caixa."""
+    frase1 = "O revestimento foi descido sem problemas e a cimen-"
+    frase2 = "tação ocorreu com retorno de pasta na superfície."
+    ws = caixas(0.10, 0.10, frase1) + caixas(0.115, 0.10, frase2) + [[0.5, 0.3, 0.502, 0.31, "|"]]
+    linhas = ml.linhas_da_pagina(ws)
+    assert [L["texto"] for L in linhas] == [frase1, frase2]          # a sujeira "|" fica de fora
+    x0, y0, x1, y1 = linhas[0]["caixa"]
+    assert x0 == 0.10 and abs(y0 - 0.10) < 1e-6 and abs(y1 - 0.112) < 1e-6 and x1 > 0.4
+    assert linhas[1]["caixa"][1] > linhas[0]["caixa"][1]
+    assert ml.linhas_da_pagina([]) == []

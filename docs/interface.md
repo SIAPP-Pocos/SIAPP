@@ -9,7 +9,7 @@ layout) e `ui/estilo.css` (seção "interface (0.57)").
 |---|---|---|
 | Início | abrir o projeto, números, últimas mensagens | Projeto |
 | 1 Acervo | catálogo e levantamento do REATE, busca por tipo, meus arquivos; em **Mais**: cadastro e produção da ANP, camadas, dados consolidados | Dados |
-| 2 Documentos | ler, buscar, corrigir o OCR, transcrever | Documentos |
+| 2 Documentos | ler (lado a lado ou linha a linha), buscar, corrigir e ensinar palavras, guardar dados do poço | Documentos |
 | 3 Perfis | curvas, intervalo-alvo, avaliação | Perfis |
 | 4 Poços | mapa, filtros, ficha do poço | Mapa |
 | 5 Correlação | seção estratigráfica | Interpretação › Seção |

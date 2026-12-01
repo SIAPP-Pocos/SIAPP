@@ -172,7 +172,7 @@ o índice guarda na coluna corrigida; a coluna `original` continua com o que o O
 lista de possíveis erros (com o vocabulário técnico e as palavras que o acervo repete 3+ vezes) e para a
 legibilidade da página. Nas pastas antigas, páginas manuscritas ou de gráfico dão 10–35% de palavras
 conhecidas; formulários datilografados, 50–85%; PDFs com texto embutido, 90–100%. Descrições de amostra em
-inglês (pastas dos anos 60) aparecem como possíveis erros: é só "Adicionar ao dicionário".
+inglês (pastas dos anos 60) aparecem como possíveis erros: é só "Ensinar a palavra ao SIAPP".
 
 ### Como funcionaria no SIAPP
 
@@ -239,3 +239,41 @@ Três níveis, do mais barato ao mais robusto — o resultado é sempre **candid
   passadas). A caixa "Segunda leitura das páginas ruins" em Documentos desliga isso.
 - **Limites que continuam**: manuscrito, tabela e carimbo; números do OCR não são confiáveis (ver acima).
 - Documentos já lidos não são relidos sozinhos.
+
+## Leitura da página, palavras e dados do poço (1.6.0)
+
+**Leitura.** Com uma página aberta, `#vista-docs` ganha a classe `lendo`: a coluna da busca (`.principal`) some e o
+painel da página (`#painel-pagina`) ocupa o espaço, dividido em duas colunas que rolam sozinhas (`#pg-col-img` com a
+imagem, `#pg-col-lado` com as abas **Texto da página** e **Dados do poço**). O botão **Busca** põe a busca por cima
+(`mostra-busca`); Esc ou × fecha; abrir um resultado também fecha. Documento sem texto abre direto em Dados do poço.
+
+**Linha a linha** (`#pg-linhas`). `layout.linhas_da_pagina` devolve as linhas como estão no papel (a mesma limpeza e o
+mesmo agrupamento de `reconstruir`, sem emendar linhas nem abrir parágrafos), cada uma com a caixa; `ver_pagina` manda
+`linhas` = caixa + segmentos já corrigidos. A tela mostra o recorte da imagem (fundo posicionado, `recorteDaPagina`)
+em cima do texto lido. Todas as linhas usam a mesma faixa horizontal e a escala de uma página com 1150 px de largura,
+para a letra sair do mesmo tamanho. Linha com palavra corrigida ou desconhecida fica marcada ("Só as linhas com
+dúvida"). Página revisada à mão continua mostrando as linhas do OCR (a revisão não tem caixas).
+
+**Editor de palavra.** Duas perguntas separadas: **O SIAPP leu errado** (forma certa → `corrigir_palavra`, vale em todos
+os documentos; "Reescrever a página" para mudar só uma página) e **A leitura está certa** (`adicionar_palavra`: a
+palavra vira conhecida e palavra-chave da busca, deixa de ser possível erro e o corretor passa a puxar leituras
+parecidas para ela; `manter_original` desfaz uma correção automática). Em cima, o recorte da palavra na imagem: a
+n-ésima ocorrência da palavra (na ordem do texto) entre as caixas do OCR; sem caixa, o recorte não aparece. A lateral
+"Dicionário do projeto" virou **Palavras que o SIAPP conhece** (Palavras ensinadas, Correções, Lidas certo, Da
+comunidade).
+
+**Dados do poço** (antes "Transcrever um dado"). Três passos: marcar a caixa, escolher o que é, conferir e guardar. O
+padrão é **Anotação** (tipo `observacao`): só guarda nome, valor, unidade e profundidade, sem exigir formação. Cada tipo
+mostra só os seus campos (`CAMPOS_FATO`, fatos.js) e diz onde o dado aparece:
+
+| Tipo | Onde aparece |
+|---|---|
+| Anotação, Elevação da mesa rotativa | só no poço (ficha do poço); nenhuma ferramenta usa |
+| Topo de formação | Correlação (seção), trilhas de Perfis, comparação de topos do poço |
+| Intervalo-alvo | Perfis (avaliação por intervalo), zonas produtoras do Modelo 3D |
+| Propriedade de fluido | Viabilidade (fluidos do campo) |
+| Revestimento, Teste de formação, Canhoneio, Contato de fluido, Profundidade final | marca na trilha de Perfis |
+| Trecho do texto | no poço, como citação |
+
+Campo escondido para o tipo escolhido não é enviado. A sugestão do OCR vai para o valor (anotação, propriedade, mesa
+rotativa) ou para topo/base (os tipos de profundidade).

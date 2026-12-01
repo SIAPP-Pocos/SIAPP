@@ -11,11 +11,40 @@ const TIPOS_FATO = {
   mesa_rotativa: "Elevação da mesa rotativa",
   contato_fluido: "Contato de fluido",
   propriedade_fluido: "Propriedade de fluido (API, densidade do gás…)",
-  observacao: "Observação",
+  observacao: "Anotação",
   trecho: "Trecho do texto (citação)",
 };
 
 const ORIGEM_FATO = { local: "seu", pacote: "pacote", base: "comunidade" };
+
+// 1.6.0: o formulário mostra só os campos do tipo escolhido e diz onde o dado aparece.
+// nome: [rótulo, exemplo]; topo: rótulo da profundidade; base/valor/trecho: mostra o campo.
+const PERFIS_TRILHA = "Aparece como marca na trilha de profundidade em 3. Perfis.";
+const CAMPOS_FATO = {
+  observacao: { opcao: "Anotação: só guardar o valor", nome: ["O que é", "ex.: pressão estática, peso da lama, nível de óleo"],
+                topo: "Profundidade (m), se tiver", base: true, valor: true,
+                uso: "Só fica guardado no poço, para achar e conferir depois. Nenhuma ferramenta usa sozinha." },
+  topo_formacao: { nome: ["Formação", "ex.: Formação Açu, Membro Mossoró"], topo: "Topo (m)",
+                   uso: "Usado em 5. Correlação (seção estratigráfica), nas trilhas de 3. Perfis e na comparação de topos do poço." },
+  intervalo_alvo: { nome: ["Nome do intervalo", "ex.: Reservatório A"], topo: "Topo (m)", base: true,
+                    uso: "Usado em 3. Perfis (avaliação por intervalo) e nas zonas produtoras do 6. Modelo 3D." },
+  propriedade_fluido: { nome: ["Propriedade", "ex.: Grau API do óleo"], topo: "Profundidade (m), se tiver", base: true, valor: true,
+                        lista: true, uso: "Usado na Viabilidade (fluidos do campo)." },
+  revestimento: { nome: ["Descrição", "ex.: sapata 9 5/8 pol"], topo: "Profundidade da sapata (m)", uso: PERFIS_TRILHA },
+  teste_formacao: { nome: ["Descrição", "ex.: TF nº 1, recuperou óleo"], topo: "Topo (m)", base: true, valor: true, uso: PERFIS_TRILHA },
+  canhoneio: { topo: "Topo (m)", base: true, uso: PERFIS_TRILHA },
+  contato_fluido: { nome: ["Contato", "ex.: contato óleo-água"], topo: "Profundidade (m)", uso: PERFIS_TRILHA },
+  profundidade_final: { topo: "Profundidade final (m)", uso: PERFIS_TRILHA },
+  mesa_rotativa: { valor: true, uso: "Só fica guardado no poço. Nenhuma ferramenta usa ainda." },
+  trecho: { nome: ["Assunto", "ex.: perda de circulação na fase de 12 1/4 pol"], trecho: true,
+            uso: "Fica guardado no poço como citação, com a página." },
+};
+const GRUPOS_FATO = [
+  [null, ["observacao"]],
+  ["Usados nas ferramentas do SIAPP", ["topo_formacao", "intervalo_alvo", "propriedade_fluido", "revestimento",
+                                       "teste_formacao", "canhoneio", "contato_fluido", "profundidade_final"]],
+  ["Só guardar", ["mesa_rotativa", "trecho"]],
+];
 
 function profFato(f) {
   const t = f.prof_topo, b = f.prof_base;
@@ -90,7 +119,8 @@ function iniciarTranscricao(r) {
 function desenharFatosPagina() {
   $("tr-n").textContent = tr.fatos.length;
   const lista = limpar($("tr-lista"));
-  if (tr.fatos.length) {
+  if (!tr.fatos.length) lista.appendChild(el("p", "ajuda", "Nenhum ainda."));
+  else {
     lista.appendChild(tabelaFatos(tr.fatos, async (f) => {
       const r = await chamar(null, "remover_fato", f.id);
       if (r.ok) { tr.fatos = tr.fatos.filter((x) => x.id !== f.id); desenharFatosPagina(); }
@@ -123,7 +153,7 @@ function caixaAtual() {
 
 function limparCaixa() {
   tr.caixa = null;
-  $("tr-caixa-info").textContent = "Sem caixa marcada.";
+  $("tr-caixa-info").textContent = "Desenhe uma caixa em volta do valor, na imagem ao lado.";
   const atual = $("tr-caixa");
   if (atual) atual.remove();
 }
@@ -150,12 +180,22 @@ async function sugerirTrecho(caixa) {
 }
 
 function ajustarCamposTranscricao() {
-  const trecho = $("tr-tipo").value === "trecho";
-  for (const id of ["tr-valor", "tr-unidade"]) $(id).closest("label").hidden = trecho;
-  $("tr-trecho").closest("label").hidden = !trecho;
-  $("tr-nome").placeholder = trecho ? "assunto, ex.: perda de circulação na fase de 12 1/4 pol."
-    : "ex.: Formação Açu, sapata 9 5/8 pol., Grau API do óleo";
+  const c = CAMPOS_FATO[$("tr-tipo").value] || CAMPOS_FATO.observacao;
+  const mostrar = (id, sim) => { $(id).closest("label").hidden = !sim; };
+  mostrar("tr-nome", Boolean(c.nome));
+  if (c.nome) { $("tr-nome-txt").textContent = c.nome[0]; $("tr-nome").placeholder = c.nome[1]; }
+  if (c.lista) $("tr-nome").setAttribute("list", "tr-nomes-fluido"); else $("tr-nome").removeAttribute("list");
+  mostrar("tr-topo", Boolean(c.topo));
+  if (c.topo) $("tr-topo-txt").textContent = c.topo;
+  mostrar("tr-base", Boolean(c.base));
+  mostrar("tr-valor", Boolean(c.valor));
+  mostrar("tr-unidade", Boolean(c.valor));
+  mostrar("tr-trecho", Boolean(c.trecho));
+  $("tr-uso").textContent = c.uso;
 }
+
+// Dados do poço só aceitam caixa desenhada com a aba aberta.
+function transcrevendo() { return !$("tr-box").hidden; }
 
 function sugerirDoOCR(caixa) {
   if ($("tr-tipo").value === "trecho") { sugerirTrecho(caixa); return; }
@@ -179,21 +219,30 @@ function sugerirDoOCR(caixa) {
     $(id).value = valor;
     $(id).classList.add("sugestao");
   };
-  sugerir("tr-topo", numeros[0]);
-  if (numeros.length > 1) sugerir("tr-base", numeros[1]);
-  if (letras.length >= 3) sugerir("tr-nome", letras);
+  const c = CAMPOS_FATO[$("tr-tipo").value] || CAMPOS_FATO.observacao;
+  // anotação, propriedade, mesa rotativa: o número é o valor; os outros tipos guardam profundidades
+  if (c.valor && !c.base || $("tr-tipo").value === "observacao" || $("tr-tipo").value === "propriedade_fluido") {
+    sugerir("tr-valor", numeros[0]);
+  } else {
+    if (c.topo) sugerir("tr-topo", numeros[0]);
+    if (c.base && numeros.length > 1) sugerir("tr-base", numeros[1]);
+  }
+  if (c.nome && letras.length >= 3) sugerir("tr-nome", letras);
 }
 
 function ligarTranscricao() {
   const sel = $("tr-tipo");
-  for (const [k, v] of Object.entries(TIPOS_FATO)) sel.appendChild(new Option(v, k));
+  for (const [grupo, tipos] of GRUPOS_FATO) {
+    const destino = grupo ? sel.appendChild(Object.assign(document.createElement("optgroup"), { label: grupo })) : sel;
+    for (const k of tipos) destino.appendChild(new Option(CAMPOS_FATO[k].opcao || TIPOS_FATO[k], k));
+  }
   for (const inp of document.querySelectorAll("#tr-form input, #tr-form textarea")) inp.addEventListener("input", () => inp.classList.remove("sugestao"));
   sel.addEventListener("change", ajustarCamposTranscricao);
   ajustarCamposTranscricao();
 
   const quadro = $("pg-quadro");
   quadro.onmousedown = (ev) => {
-    if (!$("tr-box").open || ev.button !== 0) return;
+    if (!transcrevendo() || ev.button !== 0) return;
     ev.preventDefault();
     tr.arraste = pontoNormalizado(ev);
   };
@@ -213,7 +262,6 @@ function ligarTranscricao() {
   };
   quadro.onmouseup = terminar;
   quadro.onmouseleave = terminar;
-  $("tr-box").addEventListener("toggle", () => quadro.classList.toggle("marcando", $("tr-box").open));
 
   $("tr-limpar").onclick = () => {
     for (const id of ["tr-nome", "tr-topo", "tr-base", "tr-valor", "tr-unidade", "tr-obs", "tr-trecho"]) {
@@ -225,10 +273,12 @@ function ligarTranscricao() {
   $("tr-form").onsubmit = async (ev) => {
     ev.preventDefault();
     if (!tr.rel) return;
-    const num = (id) => $(id).value.trim().replace(/\.(?=\d{3}(\D|$))/g, "");
-    const dados = { tipo: $("tr-tipo").value, poco: $("tr-poco").value, nome: $("tr-nome").value,
-                    prof_topo: num("tr-topo"), prof_base: num("tr-base"), valor: $("tr-valor").value,
-                    unidade: $("tr-unidade").value, observacao: $("tr-obs").value, caixa: tr.caixa };
+    // campo escondido para o tipo escolhido não vai (sobra de outro tipo)
+    const val = (id) => ($(id).closest("label").hidden ? "" : $(id).value);
+    const num = (id) => val(id).trim().replace(/\.(?=\d{3}(\D|$))/g, "");
+    const dados = { tipo: $("tr-tipo").value, poco: $("tr-poco").value, nome: val("tr-nome"),
+                    prof_topo: num("tr-topo"), prof_base: num("tr-base"), valor: val("tr-valor"),
+                    unidade: val("tr-unidade"), observacao: $("tr-obs").value, caixa: tr.caixa };
     if (dados.tipo === "trecho") {
       dados.observacao = $("tr-trecho").value;
       dados.valor = dados.unidade = "";
@@ -239,6 +289,6 @@ function ligarTranscricao() {
     tr.fatos = r.fatos;
     $("tr-limpar").click();
     desenharFatosPagina();
-    status(`${TIPOS_FATO[r.fato.tipo]} salvo no poço ${r.fato.poco_id} (pág. ${r.fato.pagina}).`, "ok");
+    status(`${TIPOS_FATO[r.fato.tipo]} guardado no poço ${r.fato.poco_id} (pág. ${r.fato.pagina}).`, "ok");
   };
 }

@@ -216,6 +216,127 @@ function ligarDocumentos() {
   $("pg-edicao-salvar").onclick = salvarEdicaoPagina;
   $("pg-edicao-cancelar").onclick = cancelarEdicaoPagina;
   $("pg-edicao-auto").onclick = voltarTextoAutomatico;
+  // 1.6.0: leitura com a imagem e o texto lado a lado (ou linha a linha)
+  $("pg-aba-texto").onclick = () => mostrarAbaPagina("texto");
+  $("pg-aba-dados").onclick = () => mostrarAbaPagina("dados");
+  $("pg-ver-lado").onclick = () => trocarModoLeitura("lado");
+  $("pg-ver-linhas").onclick = () => trocarModoLeitura("linhas");
+  $("pg-busca").onclick = () => mostrarBuscaSobrePagina(!$("vista-docs").classList.contains("mostra-busca"));
+  $("pg-linhas-duvida").onchange = desenharLinhas;
+  $("busca-fechar").onclick = () => mostrarBuscaSobrePagina(false);
+  $("ed-so-pagina").onclick = () => { if (modoLeitura !== "lado") trocarModoLeitura("lado"); abrirEdicaoPagina(); };
+}
+
+// ------------------------------------------------- leitura (1.6.0)
+// A página aberta ocupa o lugar da busca: imagem à esquerda, texto ou dados do poço à
+// direita, cada lado rolando sozinho. "Linha a linha" põe cada faixa da imagem em cima do
+// texto lido nela. A busca volta por cima, no botão "Busca".
+let abaPagina = "texto";        // "texto" | "dados"
+let modoLeitura = "lado";       // "lado" | "linhas"
+
+function mostrarAbaPagina(pedida) {
+  // documento sem texto: só os dados do poço, sem esquecer a aba que a pessoa escolheu
+  const aba = pedida === "texto" && paginaAtual && !paginaAtual.processado ? "dados" : pedida;
+  if (aba === "dados" && modoLeitura !== "lado") trocarModoLeitura("lado");
+  if (aba === pedida) abaPagina = aba;
+  const texto = aba === "texto";
+  $("pg-aba-texto").classList.toggle("ativa", texto);
+  $("pg-aba-texto").setAttribute("aria-selected", String(texto));
+  $("pg-aba-dados").classList.toggle("ativa", !texto);
+  $("pg-aba-dados").setAttribute("aria-selected", String(!texto));
+  $("pg-texto-box").hidden = !texto || !(paginaAtual && paginaAtual.processado);
+  $("tr-box").hidden = texto;
+  $("pg-quadro").classList.toggle("marcando", !texto);
+  if (texto) limparCaixa(); else fecharEditor();
+}
+
+function trocarModoLeitura(modo) {
+  if (modo === "linhas" && edicaoPaginaSuja()) {
+    mensagemEdicao("Salve ou cancele a edição do texto antes de trocar o modo.");
+    return;
+  }
+  if (modo === "linhas" && !(paginaAtual && paginaAtual.processado && (paginaAtual.linhas || []).length)) {
+    status("Linha a linha precisa do texto da página: processe o documento primeiro.", "erro");
+    return;
+  }
+  modoLeitura = modo;
+  const linhas = modo === "linhas";
+  $("pg-ver-lado").classList.toggle("ativo", !linhas);
+  $("pg-ver-linhas").classList.toggle("ativo", linhas);
+  if (linhas) { fecharEdicaoPagina(); if (abaPagina === "dados") mostrarAbaPagina("texto"); }
+  fecharEditor();
+  $("pg-corpo").hidden = linhas;
+  $("pg-linhas").hidden = !linhas;
+  if (linhas) desenharLinhas();
+}
+
+function mostrarBuscaSobrePagina(ligar) {
+  $("vista-docs").classList.toggle("mostra-busca", Boolean(ligar) && !$("painel-pagina").hidden);
+  $("pg-busca").classList.toggle("ativo", $("vista-docs").classList.contains("mostra-busca"));
+  if (ligar) $("busca").focus();
+}
+
+// Recorte da imagem da página: um elemento com a página de fundo, posicionada na caixa.
+// `caixa` em 0–1; `folga` (fração da altura da caixa) em volta. A altura sai da largura
+// (aspect-ratio), então o recorte acompanha a coluna.
+// `largura`: px do recorte quando a página inteira tivesse `largura` px de largura (escala
+// de leitura fixa); `alturaMax`: limita a altura (o recorte encolhe, sem deformar).
+function recorteDaPagina(elem, caixa, folga = 0.35, { largura = null, alturaMax = null } = {}) {
+  const img = $("pg-img");
+  const nw = img.naturalWidth || 1, nh = img.naturalHeight || 1;
+  const h = caixa[3] - caixa[1];
+  const fx = Math.min(0.02, folga * h * nh / nw), fy = folga * h;
+  const x0 = Math.max(0, caixa[0] - fx), x1 = Math.min(1, caixa[2] + fx);
+  const y0 = Math.max(0, caixa[1] - fy), y1 = Math.min(1, caixa[3] + fy);
+  const w = Math.max(x1 - x0, 1e-3), hh = Math.max(y1 - y0, 1e-3);
+  elem.style.backgroundImage = `url("${img.src}")`;
+  elem.style.backgroundSize = `${100 / w}% ${100 / hh}%`;
+  elem.style.backgroundPosition = `${w < 1 ? 100 * x0 / (1 - w) : 0}% ${hh < 1 ? 100 * y0 / (1 - hh) : 0}%`;
+  elem.style.aspectRatio = `${w * nw} / ${hh * nh}`;
+  const aspecto = (w * nw) / (hh * nh);
+  let px = largura ? w * largura : null;
+  if (alturaMax) px = Math.min(px || alturaMax * aspecto, alturaMax * aspecto);
+  if (px) elem.style.width = `${Math.round(px)}px`;
+}
+
+function linhaTemDuvida(L, erros) {
+  return L.segmentos.some((sg) => typeof sg !== "string"
+    || [...sg.matchAll(RE_TOKEN)].some((m) => erros.has(norm(m[0]))));
+}
+
+function desenharLinhas() {
+  if ($("pg-linhas-lista").contains($("editor"))) { fecharEditor(); $("pg-texto").before($("editor")); }
+  const lista = limpar($("pg-linhas-lista"));
+  const r = paginaAtual;
+  if (!r || !r.processado) return;
+  const img = $("pg-img");
+  if (!img.complete || !img.naturalWidth) {          // o recorte precisa do tamanho da imagem
+    img.addEventListener("load", () => { if (modoLeitura === "linhas") desenharLinhas(); }, { once: true });
+    return;
+  }
+  const erros = new Set((r.possiveis_erros || []).map((e) => norm(e.palavra)));
+  const soDuvida = $("pg-linhas-duvida").checked;
+  let n = 0, duvida = 0;
+  // todas as linhas com a mesma faixa horizontal: a letra sai do mesmo tamanho em todas
+  const xs = Math.min(...(r.linhas || []).map((L) => L.caixa[0]));
+  const xe = Math.max(...(r.linhas || []).map((L) => L.caixa[2]));
+  for (const L of r.linhas || []) {
+    const comDuvida = linhaTemDuvida(L, erros);
+    if (comDuvida) duvida++;
+    if (soDuvida && !comDuvida) continue;
+    n++;
+    const item = el("div", "pg-linha" + (comDuvida ? " duvida" : ""));
+    const corte = el("div", "pg-linha-img");
+    corte.setAttribute("role", "img");
+    corte.setAttribute("aria-label", "Linha na imagem");
+    recorteDaPagina(corte, [xs, L.caixa[1], xe, L.caixa[3]], 0.3, { largura: 1150 });
+    const texto = el("div", "pg-linha-txt");
+    pintarSegmentos(texto, L.segmentos, erros);
+    item.append(corte, texto);
+    lista.appendChild(item);
+  }
+  if (!n) lista.appendChild(el("p", "ajuda", soDuvida ? "Nenhuma linha com dúvida nesta página." : "O OCR não achou linhas nesta página."));
+  $("pg-linhas-resumo").textContent = `${(r.linhas || []).length} linha(s) · ${duvida} com palavra corrigida ou desconhecida`;
 }
 
 // A caixa "Segunda leitura das páginas ruins" (0.53): ligada por padrão.
@@ -355,6 +476,8 @@ async function abrirPagina(rel, pagina, termo) {
   }
   const meu = ++pedidoPagina;
   $("painel-pagina").hidden = false;
+  $("vista-docs").classList.add("lendo");
+  mostrarBuscaSobrePagina(false);
   $("pg-num").textContent = "carregando…";
   const r = await chamar(null, "ver_pagina", rel, pagina, termo || "");
   if (meu !== pedidoPagina || !r.ok) return;
@@ -372,12 +495,19 @@ async function abrirPagina(rel, pagina, termo) {
   $("pg-aviso").hidden = r.metodo !== "ocr";
   $("pg-pendente").hidden = r.processado;
   $("pg-processar").disabled = false;
-  $("pg-texto-box").hidden = !r.processado;
   $("pg-img").src = r.imagem;
+  $("pg-ver-linhas").disabled = !(r.processado && (r.linhas || []).length);
+  $("pg-ver-linhas").title = $("pg-ver-linhas").disabled ? "Precisa do texto da página: processe o documento"
+    : "Cada linha da imagem com o texto lido logo embaixo: bom para conferir";
+  $("pg-aba-texto").disabled = !r.processado;
+  $("pg-aba-texto").title = r.processado ? "" : "Documento ainda sem texto: processe para ver o texto";
   desenharSumario(r);
   iniciarTranscricao(r);
   fecharEditor();
   fecharEdicaoPagina();
+  if (modoLeitura === "linhas" && $("pg-ver-linhas").disabled) modoLeitura = "lado";
+  trocarModoLeitura(modoLeitura);
+  mostrarAbaPagina(abaPagina);
   desenharTextoPagina();
   if (aposRedesenhar) { const f = aposRedesenhar; aposRedesenhar = null; f(); }
   document.querySelectorAll("#lista-docs button").forEach((b) => b.classList.toggle("ativo", b.dataset.rel === r.rel));
@@ -415,6 +545,7 @@ function fecharPagina() {
   }
   fecharEdicaoPagina();
   $("painel-pagina").hidden = true;
+  $("vista-docs").classList.remove("lendo", "mostra-busca");
   docAtual = null;
   paginaAtual = null;
   pedidoPagina++;
@@ -596,10 +727,17 @@ const RE_TOKEN = /[\p{L}\p{N}_-]+/gu;
 function desenharTexto(segmentos) {
   const corpo = $("pg-texto");
   corpo.innerHTML = "";
+  pintarSegmentos(corpo, segmentos);
+}
+
+// Texto clicável: palavras corrigidas coloridas, as outras abrem o editor ao clicar.
+// `erros` (opcional): palavras desconhecidas, sublinhadas (linha a linha).
+function pintarSegmentos(destino, segmentos, erros) {
   const frag = document.createDocumentFragment();
   for (const sg of segmentos) {
     if (typeof sg !== "string") {
       const c = el("span", "corr " + sg.tipo, sg.t);
+      c.dataset.orig = sg.orig;
       c.title = `O OCR leu: ${sg.orig}` + ORIGEM_CORRECAO[sg.tipo];
       c.onclick = () => abrirEditor(c, sg.orig, sg.tipo, sg.t);
       frag.appendChild(c);
@@ -608,18 +746,18 @@ function desenharTexto(segmentos) {
     let pos = 0;
     for (const m of sg.matchAll(RE_TOKEN)) {
       if (m.index > pos) frag.appendChild(document.createTextNode(sg.slice(pos, m.index)));
-      const w = el("span", "pal", m[0]);
+      const w = el("span", "pal" + (erros && erros.has(norm(m[0])) ? " desconhecida" : ""), m[0]);
       w.onclick = () => abrirEditor(w, m[0], null, m[0]);
       frag.appendChild(w);
       pos = m.index + m[0].length;
     }
     if (pos < sg.length) frag.appendChild(document.createTextNode(sg.slice(pos)));
   }
-  corpo.appendChild(frag);
+  destino.appendChild(frag);
 }
 
 const ORIGEM_CORRECAO = {
-  auto: " (corrigida pelo dicionário)",
+  auto: " (corrigida pelo SIAPP)",
   usuario: " (corrigida por você)",
   comunidade: " (corrigida pela comunidade)",
 };
@@ -627,11 +765,16 @@ const ORIGEM_CORRECAO = {
 let edicao = null;   // {orig, tipo}
 
 function abrirEditor(span, orig, tipo, atual) {
-  document.querySelectorAll("#pg-texto .sel").forEach((x) => x.classList.remove("sel"));
+  document.querySelectorAll("#pg-texto .sel, #pg-linhas .sel").forEach((x) => x.classList.remove("sel"));
   span.classList.add("sel");
   edicao = { orig, tipo };
+  // em "linha a linha", o editor aparece logo abaixo da linha clicada
+  const linha = span.closest(".pg-linha");
+  if (linha) linha.after($("editor"));
+  else if ($("editor").parentElement !== $("pg-texto-box")) $("pg-texto").before($("editor"));
+  mostrarRecortePalavra(span, orig);
   $("ed-orig").textContent = orig;
-  $("ed-estado").textContent = tipo === "auto" ? `→ corrigida pelo dicionário para “${atual}”`
+  $("ed-estado").textContent = tipo === "auto" ? `→ corrigida pelo SIAPP para “${atual}”`
                              : tipo === "usuario" ? `→ você corrigiu para “${atual}”`
                              : tipo === "comunidade" ? `→ corrigida pela comunidade para “${atual}”` : "";
   $("ed-para").value = atual;
@@ -658,7 +801,32 @@ function abrirEditor(span, orig, tipo, atual) {
 function fecharEditor() {
   $("editor").hidden = true;
   edicao = null;
-  document.querySelectorAll("#pg-texto .sel").forEach((x) => x.classList.remove("sel"));
+  document.querySelectorAll("#pg-texto .sel, #pg-linhas .sel").forEach((x) => x.classList.remove("sel"));
+}
+
+// A palavra na imagem, ao lado do que o SIAPP leu: acha a caixa da n-ésima ocorrência
+// (na ordem do texto) entre as palavras do OCR. Sem caixa (texto revisado à mão, palavra
+// partida), o recorte não aparece.
+function mostrarRecortePalavra(span, orig) {
+  const rec = $("ed-recorte");
+  const palavras = (paginaAtual && paginaAtual.palavras) || [];
+  const alvo = norm(orig);
+  const raiz = span.closest(".pg-linha-txt, #pg-texto");
+  const antes = raiz ? [...raiz.querySelectorAll(".pal, .corr")].filter((x) => x.compareDocumentPosition(span) & 4) : [];
+  let n = 0;
+  if (raiz && raiz.id === "pg-texto") n = antes.filter((x) => norm(x.dataset.orig || x.textContent) === alvo).length;
+  const iguais = palavras.filter((w) => norm(String(w[4]).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")) === alvo);
+  let caixa = iguais[Math.min(n, iguais.length - 1)];
+  const linha = span.closest(".pg-linha");
+  if (linha && paginaAtual.linhas) {
+    const L = paginaAtual.linhas[[...linha.parentElement.children].indexOf(linha)];
+    const naLinha = L && iguais.find((w) => (w[1] + w[3]) / 2 >= L.caixa[1] && (w[1] + w[3]) / 2 <= L.caixa[3]);
+    if (naLinha) caixa = naLinha;
+  }
+  rec.hidden = !caixa;
+  $("ed-recorte-rotulo").hidden = !caixa;
+  $("ed-leu-txt").hidden = Boolean(caixa);
+  if (caixa) recorteDaPagina(rec, caixa, 0.25, { alturaMax: 64 });
 }
 
 // Chamado uma vez depois que a página é redesenhada (ver abrirPagina).
@@ -673,11 +841,9 @@ async function aposVocabulario(r, msg, palavra) {
   status(`${msg} ${r.paginas_atualizadas} página(s) atualizadas em todos os documentos.`, "ok");
   carregarAtalhos();
   if (docAtual) {
-    const rolagem = { texto: $("pg-texto").scrollTop, painel: $("painel-pagina").scrollTop };
-    const voltar = () => {
-      $("pg-texto").scrollTop = rolagem.texto;
-      $("painel-pagina").scrollTop = rolagem.painel;
-    };
+    const rolaveis = ["pg-texto", "painel-pagina", "pg-col-img", "pg-col-lado", "pg-linhas"];
+    const rolagem = Object.fromEntries(rolaveis.map((id) => [id, $(id).scrollTop]));
+    const voltar = () => { for (const id of rolaveis) $(id).scrollTop = rolagem[id]; };
     aposRedesenhar = () => {
       voltar();
       // a imagem nova ainda carrega e muda a altura do painel: volta de novo quando chegar
@@ -743,7 +909,7 @@ async function adicionarDoEditor() {
   const palavra = $("ed-para").value.trim();
   if (!palavra) return;
   const r = await chamar($("ed-adicionar"), "adicionar_palavra", palavra);
-  aposVocabulario(r, `“${palavra}” entrou no dicionário.`);
+  aposVocabulario(r, `O SIAPP agora conhece “${palavra}” (também é palavra-chave da busca).`, palavra);
 }
 
 // ------------------------------------------------ palavras-chave (atalhos)
@@ -799,8 +965,8 @@ function desenharDicionario(d) {
     const c = el("span", "chip-dic", p);
     const x = el("button", "x", "×");
     x.type = "button";
-    x.title = "Remover do dicionário";
-    x.onclick = async () => aposVocabulario(await chamar(null, "remover_palavra", p), `“${p}” saiu do dicionário.`);
+    x.title = "Esquecer esta palavra (deixa de ser palavra-chave)";
+    x.onclick = async () => aposVocabulario(await chamar(null, "remover_palavra", p), `O SIAPP esqueceu “${p}”.`);
     c.appendChild(x);
     chips.appendChild(c);
   }
@@ -819,7 +985,7 @@ function desenharDicionario(d) {
   $("n-ign").textContent = d.ignorar.length;
   for (const w of d.ignorar) {
     ign.appendChild(itemDic(w, async () =>
-      aposVocabulario(await chamar(null, "remover_ignorar", w), `“${w}” volta a ser corrigida pelo dicionário.`),
+      aposVocabulario(await chamar(null, "remover_ignorar", w), `“${w}” volta a ser corrigida pelo SIAPP.`),
       "Voltar a corrigir automaticamente"));
   }
   if (!d.ignorar.length) ign.appendChild(el("li", "vazio-lista", "Nenhuma."));
@@ -842,7 +1008,7 @@ async function adicionarPalavra(ev) {
   if (!palavra) return;
   const r = await chamar(null, "adicionar_palavra", palavra);
   if (r.ok) $("nova-palavra").value = "";
-  aposVocabulario(r, `“${palavra}” entrou no dicionário.`);
+  aposVocabulario(r, `O SIAPP agora conhece “${palavra}” (também é palavra-chave da busca).`);
 }
 
 // Chamado pelo motor a cada evento da fila de processamento.

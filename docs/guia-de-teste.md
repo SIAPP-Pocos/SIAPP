@@ -146,6 +146,34 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
+## 1.6 — Documentos: imagem e texto juntos, palavras e dados do poço
+
+Use um documento escaneado já processado (com texto) e um ainda sem texto.
+
+**Leitura**
+- [ ] 2. Documentos › clique num documento: a página ocupa a tela, com a imagem à esquerda e o texto à direita. Role
+      cada lado: um não mexe no outro. A busca e as palavras-chave saíram da frente.
+- [ ] **Busca**: a busca aparece por cima da página. Busque algo e clique num resultado: a página abre e a busca some.
+      **Busca** de novo e depois **Esc** (ou o ×): volta à página.
+- [ ] **Linha a linha**: cada linha da imagem aparece com o texto embaixo, letras do mesmo tamanho em todas. Marque **Só
+      as linhas com dúvida**. Clique numa palavra: o quadro abre logo abaixo da linha. **Lado a lado** volta.
+- [ ] Documento sem texto: abre direto em **Dados do poço**; "Texto da página" e "Linha a linha" ficam apagados.
+
+**Palavras**
+- [ ] Clique numa palavra: aparece o recorte dela na imagem, e duas colunas, "O SIAPP leu errado" e "A leitura está
+      certa". Corrija uma palavra lida errado: ela fica azul nesta e nas outras páginas.
+- [ ] Numa palavra certa que o SIAPP não conhecia (nome de formação), **Ensinar a palavra ao SIAPP**: ela aparece em
+      "Palavras que o SIAPP conhece › Palavras ensinadas" e nas palavras-chave da busca.
+- [ ] Numa palavra verde (corrigida pelo SIAPP), **Desfazer a correção automática**: ela vai para "Lidas certo".
+- [ ] "Reescrever a página" (no quadro da palavra ou acima do texto) abre a edição da página inteira.
+
+**Dados do poço**
+- [ ] Aba **Dados do poço**: o tipo já vem em "Anotação: só guardar o valor". Desenhe uma caixa em volta de um número:
+      ele vai para **Valor**. Escreva o que é, guarde: aparece em "Guardados desta página" e na ficha do poço.
+- [ ] Troque o tipo: cada um mostra só os campos dele e diz onde aparece (Topo de formação pede formação e topo e
+      cita Correlação e Perfis; Canhoneio, só topo e base).
+- [ ] Viabilidade › um fluido › abrir a página: a aba Dados do poço abre com "Propriedade de fluido" preenchida.
+
 ## 1.5 — achar o que foi gravado, perfis mais fáceis de ler e versões de teste
 
 Esta é a primeira versão publicada como teste ("Set as a pre-release"). Como a 1.4 ainda não conhece o canal de

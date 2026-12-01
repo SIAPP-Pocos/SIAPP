@@ -219,6 +219,28 @@ def reconstruir(palavras: list, conhecida=None) -> str:
     return "\n".join(saida).strip()
 
 
+def linhas_da_pagina(palavras: list, conhecida=None) -> list[dict]:
+    """As linhas da página como estão no papel, para a revisão "linha a linha" (1.6.0):
+    [{"caixa": [x0, y0, x1, y1], "texto": "..."}], de cima para baixo. Mesma limpeza e mesmo
+    agrupamento de `reconstruir`, mas sem emendar linhas nem abrir parágrafos: cada item
+    corresponde a uma faixa da imagem."""
+    ps = [_Palavra(w) for w in palavras if str(w[4]).strip()]
+    if not ps:
+        return []
+    hmed = median(p.h for p in ps)
+    ps = [p for p in ps if not _sujeira(p.t) and p.h < 4 * hmed]
+    saida = []
+    for L in _linhas(ps):
+        if len(L) == 1 and len(L[0].t) <= 2 and not L[0].t.isdigit():
+            continue
+        L = _sem_isoladas(_juntar_partidas(L, conhecida))
+        if not L:
+            continue
+        caixa = [min(q.x0 for q in L), min(q.y0 for q in L), max(q.x1 for q in L), max(q.y1 for q in L)]
+        saida.append({"caixa": [round(v, 4) for v in caixa], "texto": _texto_da_linha(L)})
+    return saida
+
+
 def conhecida_por(*vocabularios) -> callable:
     """Função `conhecida` a partir de conjuntos de palavras (normalizadas sem acento)."""
     todas = set()

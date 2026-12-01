@@ -1014,11 +1014,12 @@ function abrirPaginaFluido(x, grandeza) {
 // Na janela de Documentos (esta ou outra): abre a página com a transcrição preenchida.
 async function prepararPaginaFluido(x, grandeza, info) {
   await abrirPagina(x.doc, x.pagina, grandeza === "api" ? "API" : "densidade");
-  $("tr-box").open = true;
+  mostrarAbaPagina("dados");
   $("tr-tipo").value = "propriedade_fluido";
+  ajustarCamposTranscricao();
   $("tr-nome").value = info.rotulo || "";
   $("tr-poco").value = x.poco;
   $("tr-unidade").value = info.unidade || "";
-  status("Desenhe a caixa em volta do valor na imagem, confira e salve. Depois volte à aba Viabilidade e clique em " +
+  status("Desenhe a caixa em volta do valor na imagem, confira e guarde. Depois volte à aba Viabilidade e clique em " +
          "\"Procurar de novo\".", "ok");
 }

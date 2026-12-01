@@ -178,7 +178,7 @@ def test_transcricao_com_caixa_e_sugestao(janela, tmp_path):
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 1")
     p.click("#lista-docs button")
     janela.esperar("document.getElementById('pg-num').textContent.includes('1 de 1')")
-    p.click("#tr-box summary")
+    p.click("#pg-aba-dados")
     assert p.input_value("#tr-poco") == "7-GMR-13-RN"
     p.select_option("#tr-tipo", "revestimento")
     p.locator("#painel-pagina").evaluate("e => e.scrollTop = 0")
@@ -1266,6 +1266,9 @@ def test_lista_agrupada_filtro_e_busca_no_escopo(janela, tmp_path):
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 3")
     p.click(f"#lista-docs button[data-rel='{rels[0]}']")
     janela.esperar("document.getElementById('pg-num').textContent.includes('de 3')")
+    # 1.6.0: com a página aberta, a busca fica escondida; o botão Busca a traz por cima
+    assert not p.is_visible("#busca")
+    p.click("#pg-busca")
     p.select_option("#busca-escopo", "este")
     p.click("#btn-buscar")
     janela.esperar("document.querySelectorAll('#resultados button').length === 2")
@@ -1308,10 +1311,13 @@ def test_editar_texto_da_pagina_e_possiveis_erros(janela, tmp_path):
     assert "Segundo parágrafo" in p.inner_text("#pg-texto")
     assert p.is_hidden("#pg-erros-box")
     assert "1 revisada" in p.text_content(f"#lista-docs button[data-rel='{rels[2]}']")
+    p.click("#pg-busca")
     p.fill("#busca", "testemunhagem")
     p.select_option("#busca-escopo", "todos")
     p.click("#btn-buscar")
     janela.esperar("document.querySelectorAll('#resultados button').length === 1")
+    p.keyboard.press("Escape")                               # Esc fecha só a busca por cima
+    assert not p.is_visible("#busca") and p.is_visible("#painel-pagina")
     # voltar ao texto automático: dois cliques
     p.click("#pg-editar")
     p.click("#pg-edicao-auto")
@@ -1330,7 +1336,7 @@ def test_transcrever_trecho_de_texto_livre(janela, tmp_path):
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 3")
     p.evaluate(f"abrirPagina({rels[0]!r}, 1, '')")
     janela.esperar("document.getElementById('pg-num').textContent === 'pág 1 de 3'")
-    p.click("#tr-box summary")
+    p.click("#pg-aba-dados")
     p.select_option("#tr-tipo", "trecho")
     assert p.is_visible("#tr-trecho") and p.is_hidden("#tr-valor")
     p.evaluate("sugerirDoOCR([0, 0, 1, 0.2])")
@@ -3074,4 +3080,64 @@ def test_perfil_regua_leitura_tela_cheia_e_teste_a_cabo(janela, tmp_path):
     # o teste a cabo leva à ficha do poço
     p.click("#lista-perfis li:last-child button")
     janela.esperar("document.getElementById('status').textContent.includes('teste de formação a cabo')")
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_leitura_lado_a_lado_linha_a_linha_editor_e_dados_do_poco(janela, tmp_path):
+    """1.6.0: a página aberta toma o lugar da busca; texto e dados do poço em abas ao lado da
+    imagem; linha a linha; editor com "leu errado" × "está certa"; anotação como padrão."""
+    p = janela.page
+    abrir_projeto(janela)
+    rels = _docs_de_teste(janela, tmp_path)
+    p.click("#aba-docs")
+    janela.esperar("document.querySelectorAll('#lista-docs button').length === 3")
+    p.evaluate(f"abrirPagina({rels[0]!r}, 1, '')")
+    janela.esperar("document.getElementById('pg-num').textContent === 'pág 1 de 3'")
+    janela.esperar("document.getElementById('pg-img').complete && document.getElementById('pg-img').naturalWidth > 0")
+    # lado a lado: a busca sai da frente; imagem e texto visíveis juntos
+    assert not p.is_visible("#busca") and p.is_visible("#pg-quadro") and p.is_visible("#pg-texto")
+    img, txt = p.locator("#pg-col-img").bounding_box(), p.locator("#pg-col-lado").bounding_box()
+    assert txt["x"] >= img["x"] + img["width"] - 2 and abs(txt["y"] - img["y"]) < 5
+    assert "ativa" in p.get_attribute("#pg-aba-texto", "class") and not p.is_visible("#tr-box")
+    # a busca volta por cima e o Esc a fecha
+    p.click("#pg-busca")
+    assert p.is_visible("#busca")
+    p.keyboard.press("Escape")
+    assert not p.is_visible("#busca") and p.is_visible("#painel-pagina")
+    # editor: duas perguntas separadas e a palavra recortada da imagem
+    p.locator("#pg-texto .pal", has_text="circulacao").click()
+    assert p.is_visible("#editor .ed-errado") and p.is_visible("#editor .ed-certo")
+    assert "Corrigir em todos os documentos" in p.text_content("#ed-form")
+    assert "palavra-chave da busca" in p.text_content("#editor .ed-certo")
+    if p.evaluate("(paginaAtual.palavras || []).length"):
+        assert p.is_visible("#ed-recorte") and "url(" in p.get_attribute("#ed-recorte", "style")
+    p.click("#ed-adicionar")
+    janela.esperar("document.getElementById('dic-palavras').textContent.includes('circulacao')")
+    # linha a linha: cada faixa da imagem com o texto; o editor abre embaixo da linha
+    p.click("#pg-ver-linhas")
+    assert p.is_visible("#pg-linhas") and not p.is_visible("#pg-corpo")
+    janela.esperar("document.querySelectorAll('#pg-linhas .pg-linha').length >= 1")
+    assert "circulacao" in p.text_content("#pg-linhas .pg-linha >> nth=0")
+    assert "url(" in p.get_attribute("#pg-linhas .pg-linha-img >> nth=0", "style")
+    p.locator("#pg-linhas .pal", has_text="fase").click()
+    assert p.evaluate("document.getElementById('pg-linhas').contains(document.getElementById('editor'))")
+    p.click("#pg-ver-lado")
+    assert p.is_visible("#pg-corpo") and not p.is_visible("#pg-linhas")
+    # dados do poço: anotação é o padrão; cada tipo mostra os seus campos e onde aparece
+    p.click("#pg-aba-dados")
+    assert p.is_visible("#tr-box") and not p.is_visible("#pg-texto-box")
+    assert p.input_value("#tr-tipo") == "observacao"
+    assert "Só fica guardado" in p.text_content("#tr-uso") and p.is_visible("#tr-valor")
+    p.select_option("#tr-tipo", "topo_formacao")
+    assert p.text_content("#tr-nome-txt") == "Formação" and not p.is_visible("#tr-valor")
+    assert "Correlação" in p.text_content("#tr-uso")
+    p.select_option("#tr-tipo", "observacao")
+    p.fill("#tr-nome", "Peso da lama")
+    p.fill("#tr-valor", "9,2")
+    p.fill("#tr-unidade", "lb/gal")
+    p.click("#tr-form button[type=submit]")
+    janela.esperar("document.getElementById('tr-n').textContent === '1'")
+    f = janela.api._banco.fatos(fonte_rel=rels[0], pagina=1)[0]
+    assert f["tipo"] == "observacao" and f["valor"] == "9,2" and f["nome"] == "Peso da lama"
+    assert "Anotação" in p.text_content("#tr-lista")
     assert not janela.erros_js, janela.erros_js

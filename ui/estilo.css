@@ -1936,3 +1936,102 @@ body.sem-rolagem { overflow: hidden; }
 .pf-acoes-faixa { position: absolute; z-index: 4; display: flex; gap: 6px; align-items: center; padding: 6px;
   background: #fff; border: 1px solid var(--linha); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
 .pf-regua[hidden] { display: none; }
+
+/* ================================================================ Documentos: leitura (1.6.0) */
+/* A página aberta toma o lugar da busca: imagem à esquerda e, à direita, o texto ou os dados
+   do poço — cada lado rola sozinho. A busca volta por cima, no botão "Busca". */
+#vista-docs { position: relative; }
+#vista-docs.lendo > .principal { display: none; }
+#vista-docs.lendo.mostra-busca > .principal {
+  display: block; position: absolute; z-index: 30; top: 10px; right: 12px; bottom: 10px; width: min(540px, 46%);
+  background: var(--painel); border: 1px solid var(--linha); border-radius: 10px; box-shadow: 0 14px 40px rgba(20, 29, 48, .22);
+}
+.pg-barra { flex-wrap: wrap; row-gap: 6px; }
+.pg-barra .pg-modo-ver { margin-left: auto; }
+.pg-barra .pg-modo-ver button { padding: 5px 10px; }
+.pg-barra .pg-modo-ver button:disabled { opacity: .5; cursor: default; }
+.pg-barra #pg-ampliar { margin-left: 0; }
+#pg-busca.ativo { border-color: var(--destaque); background: var(--destaque-claro); color: var(--destaque); }
+#painel-pagina { width: auto; display: flex; flex-direction: column; overflow: hidden; padding: 14px 18px 0; }
+#painel-pagina[hidden] { display: none; }
+#painel-pagina > .g-cab, #painel-pagina > .pg-barra, #painel-pagina > .pg-achados, #painel-pagina > .pg-aviso { flex: none; }
+.pg-corpo {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(340px, 1fr);
+  margin: 4px -18px 0; border-top: 1px solid var(--linha);
+}
+.pg-corpo[hidden] { display: none; }
+.pg-col-img { min-height: 0; overflow: auto; background: var(--fundo); padding: 14px; }
+.pg-col-lado { min-height: 0; overflow-y: auto; padding: 0 16px 16px; border-left: 1px solid var(--linha);
+  display: flex; flex-direction: column; }
+.pg-abas { position: sticky; top: 0; z-index: 2; display: flex; gap: 2px; flex: none; background: var(--painel);
+  border-bottom: 1px solid var(--linha); margin: 0 -16px 10px; padding: 0 10px; }
+.pg-aba { border: 0; border-bottom: 3px solid transparent; background: none; padding: 11px 12px 8px; cursor: pointer;
+  color: var(--suave); font: 600 13px var(--sans); display: inline-flex; gap: 6px; align-items: center; }
+.pg-aba:hover:not(:disabled) { color: var(--tinta); }
+.pg-aba.ativa { color: var(--tinta); border-bottom-color: var(--destaque); }
+.pg-aba:disabled { opacity: .5; cursor: default; }
+#painel-pagina .pg-texto { margin-top: 0; border-top: 0; padding-top: 0; display: flex; flex-direction: column;
+  flex: 1; min-height: 0; }
+#painel-pagina .pg-texto[hidden] { display: none; }
+#painel-pagina .pg-texto-corpo { max-height: none; flex: 1 1 280px; min-height: 180px; font-size: 12.5px; }
+@media (max-width: 1100px) {
+  .pg-corpo { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  .pg-col-img, .pg-col-lado { overflow: visible; }
+  .pg-col-lado { border-left: 0; border-top: 1px solid var(--linha); }
+}
+
+/* linha a linha: cada faixa da imagem com o texto lido embaixo */
+.pg-linhas { flex: 1; min-height: 0; overflow-y: auto; margin: 4px -18px 0; padding: 12px 18px 18px;
+  border-top: 1px solid var(--linha); background: var(--fundo); }
+.pg-linhas[hidden] { display: none; }
+.pg-linhas-cab { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; max-width: 1000px; margin: 0 auto 10px; }
+.pg-linhas-cab .ajuda { margin: 0; }
+.pg-linhas-lista { display: grid; gap: 8px; max-width: 1000px; margin: 0 auto; }
+.pg-linha { background: var(--painel); border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; }
+.pg-linha.duvida { border-color: var(--aviso-linha); }
+.pg-linha.duvida .pg-linha-txt { background: var(--aviso-fundo); }
+.pg-linha-img { width: 100%; background-repeat: no-repeat; background-color: #fff; border-bottom: 1px dashed var(--linha); }
+.pg-linha-txt { padding: 6px 12px; font: 13px/1.7 var(--mono); white-space: pre-wrap; color: var(--tinta); }
+.pg-linhas .editor { margin: -2px 0 4px; }
+.pal.desconhecida { text-decoration: underline wavy var(--erro); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+/* editor de palavra: corrigir a leitura × a leitura está certa */
+.ed-cab { display: flex; gap: 12px; align-items: center; }
+.ed-cab .fechar { margin-left: auto; align-self: flex-start; }
+.ed-recorte { flex: none; width: 190px; max-width: 45%; background-repeat: no-repeat; background-color: #fff;
+  border: 1px solid var(--linha); border-radius: 4px; }
+.ed-recorte[hidden] { display: none; }
+.ed-leu { display: grid; gap: 2px; font-size: 13px; min-width: 0; }
+.ed-leu [hidden] { display: none; }
+.ed-leu code { font: 600 13px var(--mono); background: var(--fundo); padding: 1px 6px; border-radius: 4px; }
+.ed-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); border: 1px solid var(--linha);
+  border-radius: 8px; overflow: hidden; }
+.ed-col { padding: 10px 12px; display: grid; gap: 7px; align-content: start; }
+.ed-col h4 { margin: 0; font-size: 13.5px; }
+.ed-col .ajuda { margin: 0; font-size: 12px; }
+.ed-col > .btn { justify-self: start; }
+.ed-col > .btn[hidden] { display: none; }
+.ed-certo { background: var(--painel2, var(--fundo)); box-shadow: -1px 0 0 var(--linha); }
+.ed-form { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* dados do poço nesta página */
+#tr-box.transcrever { margin-top: 0; border: 0; padding: 0; background: none; }
+#tr-box[hidden] { display: none; }
+.tr-intro { margin: 0 0 12px !important; }
+.tr-passo { display: flex; gap: 10px; align-items: flex-start; }
+.tr-num { flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--destaque); color: var(--sobre-destaque);
+  font: 600 12px/22px var(--sans); text-align: center; }
+.tr-passo > div { display: grid; gap: 4px; font-size: 13px; color: var(--tinta); min-width: 0; }
+.tr-passo .ajuda { margin: 0; font-weight: 400; font-size: 12px; }
+.tr-tipo-box label { font-size: 13px; color: var(--tinta); }
+.tr-tipo-box select { font: 13px var(--sans); padding: 6px 8px; border: 1px solid var(--linha); border-radius: 6px;
+  background: var(--campo); color: var(--tinta); max-width: 100%; }
+.tr-form .tr-poco-rot input { max-width: 220px; }
+.tr-guardados { margin: 18px 0 6px; font-size: 13px; }
+.tr-form label[hidden] { display: none; }
+#painel-pagina .pg-texto-cab > strong { display: none; }   /* a aba já diz "Texto da página" */
+.pg-linha-img { max-width: 100%; }
+.ed-recorte { max-width: 45%; }
+.busca-fechar { display: none; }
+#vista-docs.mostra-busca .busca-fechar { display: block; position: absolute; top: 8px; right: 8px; }
+#vista-docs.mostra-busca > .principal { padding-top: 40px; }

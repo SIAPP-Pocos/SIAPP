@@ -98,7 +98,7 @@ async function iniciar() {
   ligar("pg-prox", "onclick", () => docAtual && abrirPagina(docAtual.rel, docAtual.pagina + 1, termoAtual));
   ligar("pg-abrir", "onclick", () => docAtual && chamar($("pg-abrir"), "abrir_arquivo", docAtual.rel));
   ligar("pg-ampliar", "onclick", () => docAtual && abrirVisor(docAtual.rel, docAtual.pagina));
-  ligar("pg-img", "ondblclick", () => docAtual && !$("tr-box").open && abrirVisor(docAtual.rel, docAtual.pagina));
+  ligar("pg-img", "ondblclick", () => docAtual && $("tr-box").hidden && abrirVisor(docAtual.rel, docAtual.pagina));
   ligar("pg-processar", "onclick", processarEste);
   ligar("ed-form", "onsubmit", salvarCorrecao);
   ligar("ed-manter", "onclick", manterOriginal);
@@ -138,6 +138,7 @@ async function iniciar() {
     } else if (!$("vista-docs").hidden) {
       if (!$("pg-edicao").hidden) { if (!edicaoPaginaSuja()) cancelarEdicaoPagina(); }
       else if (!$("editor").hidden) fecharEditor();
+      else if ($("vista-docs").classList.contains("mostra-busca")) mostrarBuscaSobrePagina(false);
       else if (!$("painel-pagina").hidden) fecharPagina();
     } else if (!$("vista-dados").hidden && !$("gaveta").hidden) fecharGaveta();
     else if (!$("vista-mapa").hidden && !$("ficha").hidden) fecharFicha();

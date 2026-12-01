@@ -6,6 +6,26 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
 
+## [1.6.0] — 2026-12-01
+A tela de Documentos foi refeita para ler o texto junto com a imagem e deixar claro o que cada botão faz.
+### Adicionado
+- **Imagem e texto lado a lado**: ao abrir uma página, ela ocupa a tela toda. A imagem fica à esquerda e o texto à
+  direita, cada lado rolando sozinho, sem precisar descer para reler. A busca sai da frente e volta por cima da página
+  no botão **Busca** (Esc fecha).
+- **Linha a linha**: cada linha da imagem aparece com o que o SIAPP leu logo embaixo, para conferir sem procurar. As
+  linhas com palavra corrigida ou desconhecida ficam marcadas, e **Só as linhas com dúvida** mostra só elas.
+- Ao clicar numa palavra, o SIAPP mostra **a palavra recortada da imagem** ao lado do que ele leu.
+### Alterado
+- O quadro da palavra separa as duas situações: **O SIAPP leu errado** (escreva a forma certa e corrija em todos os
+  documentos) e **A leitura está certa** (ensine a palavra ao SIAPP). Ensinar uma palavra também a torna palavra-chave
+  da busca; o quadro diz isso.
+- "Dicionário do projeto" agora se chama **Palavras que o SIAPP conhece**, com as listas Palavras ensinadas,
+  Correções, Lidas certo e Da comunidade, cada uma explicada.
+- "Transcrever um dado desta página" virou a aba **Dados do poço**, ao lado do texto, em três passos: marque na imagem,
+  diga o que é, confira e guarde. O padrão é **Anotação**, que só guarda o valor (sem pedir formação). Cada tipo mostra
+  só os campos dele e diz em que ferramenta o dado aparece (por exemplo, topo de formação: Correlação e Perfis).
+- "Editar o texto" virou **Reescrever a página**, para não confundir com corrigir uma palavra.
+
 ## [1.5.0] — 2026-12-01
 Fica mais fácil achar o que o SIAPP grava e ler os perfis com calma.
 ### Adicionado

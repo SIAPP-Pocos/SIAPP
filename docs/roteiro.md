@@ -101,7 +101,7 @@ existe e a validação científica ficam **para o final**.
       tal item…") e mostra o caminho, vira link: clicar nela abre a pasta do arquivo (o Ruan tentou isso por intuição e
       não funcionou); (3) pensar em outras formas de deixar claro onde ficou o que foi baixado (por exemplo, "Abrir a
       pasta" no aviso de download concluído e no histórico).
-- [ ] Documentos: repensar o desenho do editor de palavra e do Dicionário do projeto (20/11). Quem usa não sabe se está
+- [x] Documentos: repensar o desenho do editor de palavra e do Dicionário do projeto (20/11; feito na 1.6: "O SIAPP leu errado" × "A leitura está certa", "Palavras que o SIAPP conhece"). Quem usa não sabe se está
       corrigindo a leitura do OCR ("Corrigir em todos os documentos") ou ensinando uma palavra certa ao SIAPP ("Adicionar
       ao dicionário"), porque os dois botões ficam juntos no mesmo editor. Por enquanto, só a ajuda "Como usar o
       SIAPP" explica a diferença.

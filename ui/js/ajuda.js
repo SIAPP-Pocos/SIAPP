@@ -63,17 +63,20 @@ const COMO_USAR = [
         "tempo. Com muitos documentos e pouca pressa de qualidade, desmarque para terminar antes.",
       "Escreva na busca (por exemplo, cimentação ou perda de circulação) e clique em **Buscar**. A busca ignora " +
         "acentos e tolera erros do OCR.",
-      "Clique num resultado para abrir a página. **Ampliar** mostra a página em tela cheia, com zoom.",
-      "Viu uma palavra lida errado? Clique nela, escreva a forma certa e clique em **Corrigir em todos os documentos**. " +
-        "Isso troca aquela leitura errada em todos os documentos do projeto (a palavra fica azul).",
-      "**Adicionar ao dicionário** é outra coisa: serve quando a palavra está certa, mas o SIAPP não a conhecia (um " +
-        "nome de formação, uma sigla). Ela entra no **Dicionário do projeto**, vira atalho de busca e ajuda o SIAPP a " +
-        "corrigir sozinho leituras parecidas (essas ficam verdes).",
-      "Para guardar um número, abra **Transcrever um dado desta página**, desenhe uma caixa em volta do valor, " +
-        "confira cada dígito na imagem e clique em **Salvar dado**. O dado fica com a página e a caixa como fonte.",
+      "Clique num resultado para abrir a página: a imagem fica à esquerda e o texto à direita, cada lado rolando " +
+        "sozinho. **Linha a linha** põe cada linha da imagem em cima do texto lido nela, bom para conferir. **Busca** " +
+        "traz a busca de volta por cima da página, e **Ampliar** mostra a página em tela cheia, com zoom.",
+      "Clique numa palavra do texto. Se o SIAPP **leu errado**, escreva a forma certa e clique em **Corrigir em todos " +
+        "os documentos**: aquela leitura errada é trocada em todos os documentos do projeto (a palavra fica azul).",
+      "Se a leitura **está certa** e é um termo do seu trabalho (um nome de formação, uma sigla), clique em " +
+        "**Ensinar a palavra ao SIAPP**. Ela vai para **Palavras que o SIAPP conhece**, vira palavra-chave da busca e o SIAPP " +
+        "passa a corrigir sozinho leituras parecidas (essas ficam verdes).",
+      "Para guardar um número ou nome do poço, abra **Dados do poço** (ao lado do texto), desenhe uma caixa em volta " +
+        "do valor, escolha o que é e confira cada dígito na imagem. **Anotação** só guarda o valor; os outros tipos " +
+        "dizem em que ferramenta o dado aparece.",
     ],
-    dica: "Resumindo: corrigir troca o que o OCR leu errado; o dicionário ensina ao SIAPP uma palavra certa que ele " +
-      "ainda não conhecia. Se uma correção automática (verde) estiver errada, clique nela e use **O OCR estava certo**.",
+    dica: "Resumindo: corrigir troca o que o OCR leu errado; ensinar diz ao SIAPP que uma palavra certa existe. Se uma " +
+      "correção automática (verde) estiver errada, clique nela e use **Desfazer a correção automática**.",
     ir: ["Ir a Documentos", "docs"],
   },
   {
