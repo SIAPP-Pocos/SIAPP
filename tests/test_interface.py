@@ -241,12 +241,18 @@ def test_tif_sem_processar_abre_amplia_e_arquivo_qualquer_abre_fora(janela, tmp_
     # outro tipo de arquivo: programa do computador
     (pasta / "notas.txt").write_text("x")
     abertos = []
-    monkeypatch.setattr("ponte.documentos.subprocess.Popen", lambda args: abertos.append(args))
-    monkeypatch.setattr("ponte.documentos.sys.platform", "linux")
+    monkeypatch.setattr("ponte.comunidade.subprocess.Popen", lambda args: abertos.append(args))
+    monkeypatch.setattr("ponte.comunidade.sys.platform", "linux")       # 1.6.1: abre pelo ponto comum
     p.evaluate("abrirBaixado('bruto/Potiguar/1-AURI-12-RN/Perfil Convencional/notas.txt')")
     janela.descarregar()
     janela.esperar("document.getElementById('status').textContent.includes('programa do computador')")
     assert abertos and abertos[0][1].endswith("notas.txt")
+    # programa não abre por aqui (1.6.1)
+    (pasta / "instalar.bat").write_text("echo x")
+    p.evaluate("abrirBaixado('bruto/Potiguar/1-AURI-12-RN/Perfil Convencional/instalar.bat')")
+    janela.descarregar()
+    janela.esperar("document.getElementById('status').textContent.includes('só abre por aqui')")
+    assert len(abertos) == 1
     assert not janela.erros_js, janela.erros_js
 
 
@@ -3174,3 +3180,31 @@ def test_tirar_o_que_nao_e_texto_e_juntar_so_nesta_pagina(janela, tmp_path):
     assert not p.evaluate("document.body.classList.contains('aguardando')")
     assert not p.is_visible("#pg-ajustes")
     assert not janela.erros_js, janela.erros_js
+
+
+def test_tela_nao_executa_html_vindo_de_fora(janela):
+    """1.6.1: a política de conteúdo bloqueia script injetado em HTML; as figuras SVG entram limpas; o texto
+    das dicas do mapa é escapado. A ponte do pywebview (que usa new Function) continua funcionando."""
+    p = janela.page
+    abrir_projeto(janela)
+    p.evaluate("""() => document.body.insertAdjacentHTML('beforeend',
+        '<img id="xss" src="data:," onerror="window.__xss = 1"><div id="xss2" onclick="window.__xss = 2"></div>')""")
+    p.wait_for_timeout(300)
+    p.evaluate("document.getElementById('xss2').click()")
+    assert p.evaluate("window.__xss === undefined")
+    assert p.evaluate("new Function('return 2')()") == 2
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>window.__xss = 3</script>'
+           '<rect width="5" height="5" onload="window.__xss = 4"/><a href="javascript:window.__xss=5"><text>t</text></a>'
+           '<use href="#ok"/><foreignObject><div>x</div></foreignObject>'
+           '<a href="#"><set attributeName="href" to="https://exemplo.com"/><text>clique</text></a>'
+           '<animate attributeName="href" to="javascript:1"/></svg>')
+    p.evaluate("(svg) => { const d = document.createElement('div'); d.id = 'fig-teste'; document.body.appendChild(d);"
+               " colocarSvg(d, svg); }", svg)
+    html = p.inner_html("#fig-teste")
+    assert "<script" not in html and "onload" not in html and "javascript:" not in html and "foreignObject" not in html
+    assert "<set" not in html and "<animate" not in html and "<a " not in html and "exemplo.com" not in html
+    assert 'href="#ok"' in html and "<rect" in html
+    assert p.evaluate("window.__xss === undefined")
+    assert p.evaluate("escaparHtml('<img src=x onerror=1> & \"\\'')") == "&lt;img src=x onerror=1&gt; &amp; &quot;&#39;"
+    assert p.evaluate("colocarSvg(document.getElementById('fig-teste'), '<b>não é svg</b>') === undefined")
+    assert p.inner_html("#fig-teste") == ""

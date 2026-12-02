@@ -34,6 +34,7 @@ from urllib.parse import quote, unquote
 
 import requests
 
+from . import seguranca
 from .texto import sem_acento as _sem_acento
 import urllib3.util.connection as _u3_conexao
 
@@ -526,6 +527,9 @@ class ClienteREATE:
                             if bloco:
                                 f.write(bloco)
                                 feito += len(bloco)
+                                if tamanho_esperado and feito > tamanho_esperado:
+                                    raise ErroREATE(f"{nome}: o portal mandou mais dados do que o tamanho anunciado. "
+                                                    f"Download interrompido; peça de novo.")
                                 if progresso:
                                     progresso(feito, tamanho_esperado)
                 break                                           # stream terminou
@@ -546,6 +550,7 @@ class ClienteREATE:
             raise ErroREATE(f"{nome}: recebidos {final} bytes, o portal informa {tamanho_esperado}. "
                             f"Arquivo parcial mantido; peça de novo para continuar.")
         os.replace(parcial, destino)
+        seguranca.marcar_vindo_da_internet(destino, URL_BASE)      # o Windows trata como baixado da internet
         return {"status": "baixado", "bytes": final}
 
 

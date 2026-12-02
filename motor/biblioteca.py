@@ -17,6 +17,7 @@ diferentes são casados pela profundidade (sobreposição de metade ou mais).
 
 from __future__ import annotations
 
+import json
 import os
 
 from . import avaliacao as mav
@@ -94,12 +95,29 @@ def _numero(x) -> bool:
 
 def validar(item: dict) -> list[str]:
     """Erros de uma interpretação vinda de um pacote (lista vazia = válida)."""
-    rot = f"interpretação {item.get('id', '?')} ({item.get('poco', '?')})"
     if not isinstance(item, dict):
         return ["Interpretação inválida."]
+    rot = f"interpretação {str(item.get('id', '?'))[:40]} ({str(item.get('poco', '?'))[:40]})"
     erros = []
-    if not str(item.get("poco", "")).strip():
+    texto = lambda x, n: x is None or (isinstance(x, str) and len(x) <= n)      # noqa: E731
+    if not (isinstance(item.get("poco"), str) and item["poco"].strip() and len(item["poco"]) <= 80):
         erros.append(f"{rot}: sem poço.")
+    # 1.6.1: tipos e tamanhos de tudo o que vai para o banco e para a tela
+    if not texto(item.get("criado_em"), 40) or not texto(item.get("siapp_versao"), 40):
+        erros.append(f"{rot}: data ou versão inválida.")
+    arq = item.get("arquivo")
+    if arq is not None and (not isinstance(arq, dict)
+                            or not all(texto(arq.get(k), 600) for k in ("sha256", "caminho_remoto", "bacia", "nome"))):
+        erros.append(f"{rot}: arquivo inválido.")
+    for campo in ("metodos", "curvas_usadas", "parametros_automaticos"):
+        if item.get(campo) is not None and not isinstance(item.get(campo), dict):
+            erros.append(f"{rot}: {campo} inválido.")
+    if item.get("passo_m") is not None and not (_numero(item["passo_m"]) and 0 < item["passo_m"] <= 10):
+        erros.append(f"{rot}: passo inválido.")
+    if len(json.dumps(item.get("parametros_automaticos") or {}, default=str)) > 20_000:
+        erros.append(f"{rot}: parâmetros automáticos grandes demais.")
+    if erros:
+        return erros
     if not isinstance(item.get("id"), str) or len(item["id"]) < 8:
         erros.append(f"{rot}: sem identificador.")
     if len(str(item.get("titulo") or "")) > TITULO_MAX:
@@ -113,6 +131,9 @@ def validar(item: dict) -> list[str]:
     if len(ints) > INTERVALOS_MAX:
         erros.append(f"{rot}: mais de {INTERVALOS_MAX} intervalos.")
     for i in ints:
+        if not isinstance(i, dict) or not texto(i.get("nome"), 120) or not texto(i.get("origem"), 40):
+            erros.append(f"{rot}: intervalo inválido.")
+            continue
         t, b = (i or {}).get("topo"), (i or {}).get("base")
         if not (_numero(t) and _numero(b) and -100 <= t < b <= PROF_MAX_M):
             erros.append(f"{rot}: intervalo {(i or {}).get('nome', '?')!r} com topo e base inválidos.")
@@ -121,6 +142,9 @@ def validar(item: dict) -> list[str]:
                 erros.append(f"{rot}: {k} não é número.")
                 break
     for k, v in (item.get("metodos") or {}).items():
+        if not isinstance(v, str):
+            erros.append(f"{rot}: método inválido.")
+            continue
         if k not in ("vsh", "phi", "sw") or (v not in mav.NOMES_METODO and v != "auto"):
             erros.append(f"{rot}: método desconhecido {k}={v!r}.")
     par = item.get("parametros")
@@ -133,7 +157,8 @@ def validar(item: dict) -> list[str]:
             elif v is not None and not (_numero(v) or (isinstance(v, str) and len(v) <= 40)):
                 erros.append(f"{rot}: parâmetro {k} inválido.")
     for papel, c in (item.get("curvas_usadas") or {}).items():
-        if papel not in mav.PAPEIS or not isinstance(c, dict) or not str(c.get("mnemonico", "")).strip():
+        if (papel not in mav.PAPEIS or not isinstance(c, dict) or not isinstance(c.get("mnemonico"), str)
+                or not c["mnemonico"].strip() or len(json.dumps(c, default=str)) > 2000):
             erros.append(f"{rot}: curva {papel!r} inválida.")
     return erros
 

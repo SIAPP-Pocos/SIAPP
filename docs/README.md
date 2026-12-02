@@ -32,6 +32,7 @@ dados e quais são os limites.
 | Documento | O que tem |
 |---|---|
 | [Arquitetura](arquitetura.md) | Motor, ponte e interface; banco do projeto; como as partes conversam |
+| [Segurança](seguranca.md) | O que protege o computador de quem usa: arquivos de fora, comunidade, atualização |
 | [Lançador](lancador.md) | Como o SIAPP abre a partir do código (desenvolvimento) |
 | [Roteiro](roteiro.md) | O que já foi feito e o que falta |
 | [Como contribuir](../CONTRIBUTING.md) | Ramos, testes, mensagens de commit |

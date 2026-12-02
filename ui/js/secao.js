@@ -137,7 +137,7 @@ function mostrarSecao(r) {
   $("sec-painel").hidden = false;
   $("sec-exportado").textContent = "";
   // o SVG é gerado pelo próprio SIAPP (motor/secao.py), com todo texto escapado
-  $("sec-figura").innerHTML = r.svg;
+  colocarSvg($("sec-figura"), r.svg);
   // seção larga (muitos poços): tamanho real com rolagem, senão o texto fica ilegível
   const svg = $("sec-figura").querySelector("svg");
   const larga = svg && Number(svg.getAttribute("width")) > $("sec-figura").clientWidth * 1.35;

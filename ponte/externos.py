@@ -282,7 +282,7 @@ class ExternosAPI:
         caminho = os.path.realpath(os.path.join(self._projeto.pasta, str(rel or "")))
         if not caminho.startswith(base + os.sep) or not os.path.exists(caminho):
             raise ErroUsuario("Memória de cálculo não encontrada.")
-        _abrir_no_sistema(caminho)
+        _abrir_no_sistema(caminho, proprio=True)          # HTML gravado pelo próprio SIAPP
         return {}
 
     @resposta_segura

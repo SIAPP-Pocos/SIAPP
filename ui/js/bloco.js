@@ -591,7 +591,7 @@ async function desenharMapa2d(formato) {
     return;
   }
   const mesmoMapa = bl.m2d && bl.m2d.nome === nome && bl.m2d.ident === bl.ultimo;
-  $("bl-m2d-fig").innerHTML = r.svg;
+  colocarSvg($("bl-m2d-fig"), r.svg);
   bl.m2d = { nome, ident: bl.ultimo, leitura: r.leitura, min: r.min, max: r.max,
              vista: mesmoMapa ? bl.m2d.vista : null };          // trocar cor ou opção mantém o zoom; outro mapa, ajusta
   $("bl-m2d-info").textContent = `${r.titulo}: de ${numero(r.min, 1)} a ${numero(r.max, 1)} m, ${r.n_curvas} curvas a cada ${numero(r.intervalo_m, 1)} m.`;

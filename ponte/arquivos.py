@@ -8,6 +8,8 @@ import sys
 
 from motor import arquivos_baixados as mab
 from motor import projeto as mp
+from motor import reate as mreate
+from motor import seguranca as mseg
 
 from .base import ErroUsuario, resposta_segura
 from .comunidade import _abrir_no_sistema
@@ -16,8 +18,8 @@ from .comunidade import _abrir_no_sistema
 def _mostrar_no_sistema(alvo: str) -> None:
     """Arquivo: o Explorador abre a pasta com ele selecionado. Pasta: abre a pasta."""
     if sys.platform == "win32" and os.path.isfile(alvo):
-        # a forma que o Explorador entende; um caminho do Windows não pode ter aspas, então nada escapa delas
-        subprocess.Popen(f'explorer /select,"{alvo}"')                    # noqa: S603 — caminho dentro do projeto
+        # lista de argumentos: o caminho vai como um argumento só, nunca como parte de um comando montado
+        subprocess.Popen(["explorer", "/select,", os.path.normpath(alvo)])  # noqa: S603 — caminho dentro do projeto
     else:
         _abrir_no_sistema(alvo if os.path.isdir(alvo) else os.path.dirname(alvo))
 
@@ -44,7 +46,11 @@ class ArquivosAPI:
         if not os.path.isfile(caminho):
             raise ErroUsuario("O arquivo não está mais no disco (apagado ou movido).")
         if not mab.pode_abrir(caminho):
-            raise ErroUsuario("Por segurança o SIAPP não abre programas nem scripts. Use \u201cMostrar na pasta\u201d.")
+            raise ErroUsuario(mseg.MENSAGEM_NAO_ABRE)
+        try:                                               # baixado do REATE: abre como "vindo da internet"
+            mseg.preparar_baixado(caminho, mreate.URL_BASE)
+        except PermissionError as e:
+            raise ErroUsuario(str(e)) from e
         _abrir_no_sistema(caminho)
         self._projeto.registrar("abriu_arquivo_baixado", rel=self._projeto.rel(caminho))
         return {}

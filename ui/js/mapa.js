@@ -34,7 +34,7 @@ function criarMapa() {
   camadaPocos.on("mouseover", (e) => {
     const m = e.layer;
     if (!m.pocoId || m.getTooltip()) return;
-    m.bindTooltip(`${m.pocoId}${m.campo ? " · " + m.campo : ""}`, { direction: "top" }).openTooltip();
+    m.bindTooltip(escaparHtml(`${m.pocoId}${m.campo ? " · " + m.campo : ""}`), { direction: "top" }).openTooltip();
   });
   camadaDestaques = L.layerGroup().addTo(mapa);
   mapa.on("click", cliqueLinha);
@@ -242,7 +242,7 @@ function desenharDestaques() {
   camadaDestaques.clearLayers();
   for (const [id, d] of destaques) {
     const m = L.circleMarker([d.lat, d.lon], { radius: 8, weight: 2.5, color: "#1c2227", fillColor: d.cor, fillOpacity: 1 });
-    m.bindTooltip(id, { permanent: true, direction: "right", className: "rot-destaque", offset: [8, 0] });
+    m.bindTooltip(escaparHtml(id), { permanent: true, direction: "right", className: "rot-destaque", offset: [8, 0] });
     m.on("click", () => abrirFicha(id));
     m.addTo(camadaDestaques);
   }
@@ -389,7 +389,7 @@ async function buscarPocosLinha() {
   }
   r.pocos.forEach((p, i) => {
     L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "ml-poco", html: `<span>${i + 1}</span>`, iconSize: [18, 18] }) })
-      .bindTooltip(`${i + 1}. ${p.id} · ${numero(p.t_km, 1)} km da ponta A`).addTo(linhaMapa.camada);
+      .bindTooltip(escaparHtml(`${i + 1}. ${p.id} · ${numero(p.t_km, 1)} km da ponta A`)).addTo(linhaMapa.camada);
   });
   $("ml-instrucao").hidden = true;
   $("ml-resumo").textContent = r.encontrados

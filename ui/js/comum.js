@@ -172,3 +172,54 @@ function notaFonteAgp(caixa) {
   caixa.appendChild(ul);
   return caixa;
 }
+
+
+// ------------------------------------------------------------- segurança (1.6.1)
+// Texto que veio de fora (nome de poço, camada do mapa, base da comunidade) nunca entra na tela
+// como HTML: o Leaflet põe as dicas do mapa como HTML, então elas passam por aqui.
+function escaparHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+}
+
+// Figuras SVG que o motor desenha (seção, mapa 2D): entram na tela só com os elementos de desenho
+// (lista de permitidos) e sem nada que execute código ou navegue — sem atributos on*, sem links nem
+// animações que troquem atributos (1.6.1).
+const SVG_PERMITIDOS = new Set(["svg", "g", "defs", "rect", "line", "polyline", "polygon", "path", "circle",
+  "ellipse", "text", "tspan", "title", "desc", "pattern", "clippath", "mask", "lineargradient", "radialgradient",
+  "stop", "marker", "symbol", "use"]);
+
+function svgLimpo(texto) {
+  const doc = new DOMParser().parseFromString(String(texto || ""), "image/svg+xml");
+  const raiz = doc.documentElement;
+  if (!raiz || raiz.nodeName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) return null;
+  for (const n of [...raiz.querySelectorAll("*")]) {
+    if (!SVG_PERMITIDOS.has(n.nodeName.toLowerCase())) n.remove();
+  }
+  for (const n of [raiz, ...raiz.querySelectorAll("*")]) {
+    for (const a of [...n.attributes]) {
+      const nome = a.name.toLowerCase(), valor = a.value.replace(/\s+/g, "").toLowerCase();
+      if (nome.startsWith("on") || ((nome === "href" || nome.endsWith(":href")) && !valor.startsWith("#"))
+          || valor.startsWith("javascript:") || valor.includes("url(http") || valor.includes("url(//")) {
+        n.removeAttribute(a.name);
+      }
+    }
+  }
+  return document.importNode(raiz, true);
+}
+
+function colocarSvg(destino, texto) {
+  limpar(destino);
+  const svg = svgLimpo(texto);
+  if (svg) destino.appendChild(svg);
+}
+
+// Link para fora: só endereço https:// (o pywebview entrega o clique ao sistema, e outro esquema — file:,
+// ms-…, um protocolo de programa — poderia abrir um programa). Endereço que não é https fica sem link (1.6.1).
+function hrefSeguro(a, url) {
+  const u = String(url || "");
+  if (/^https:\/\/[^\s/@\\]+(\/|$)/i.test(u)) a.href = u;
+  else a.removeAttribute("href");
+  a.target = "_blank";
+  a.rel = "noopener";
+  return a;
+}

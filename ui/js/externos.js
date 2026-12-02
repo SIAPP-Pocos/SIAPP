@@ -311,10 +311,6 @@ function popupSig(props, nome) {
   return `<strong>${escaparHtml(nome)}</strong><table class="pp-tabela">${linhas}</table>`;
 }
 
-function escaparHtml(s) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
-}
-
 async function mostrarCamadaSig(id, ligar) {
   if (!mapa) return;
   if (!ligar) {
@@ -444,14 +440,14 @@ function desenharViabilidadeNoMapa(rel) {
   if (!mapaVb) return;
   if (sig.vb) mapaVb.removeLayer(sig.vb);
   const g = L.layerGroup();
-  const poli = L.polygon(rel.poligono, { color: "#f1c40f", weight: 3, fillOpacity: 0.08 }).bindTooltip(rel.campo);
+  const poli = L.polygon(rel.poligono, { color: "#f1c40f", weight: 3, fillOpacity: 0.08 }).bindTooltip(escaparHtml(rel.campo));
   g.addLayer(poli);
   const pontos = rel.poligono.slice();
   for (const d of rel.distancias) {
     if (!d.baixada || d.distancia_km == null || d.toca_o_campo) continue;
     const e = ESTILO_CAMADA[d.id] || { cor: "#333" };
     const linha = L.polyline([d.ponto_campo, d.ponto_feicao], { color: e.cor, weight: 1.5, dashArray: "4 4" });
-    linha.bindTooltip(`${d.rotulo}: ${numero(d.distancia_km, 1)} km`, { className: "vb-rotulo" });
+    linha.bindTooltip(escaparHtml(`${d.rotulo}: ${numero(d.distancia_km, 1)} km`), { className: "vb-rotulo" });
     g.addLayer(linha);
     g.addLayer(L.circleMarker(d.ponto_feicao, { radius: 4, color: e.cor, fillOpacity: 1 }));
     if (d.distancia_km < 150) pontos.push(d.ponto_feicao);
@@ -895,8 +891,8 @@ async function desenharAreasNoMapa(res) {
     },
     onEachFeature: (f, camada) => {
       const l = porIndice.get(pos.get(f));
-      if (l) camada.bindTooltip(`${l.nome}: ${l.toca ? "toca ou atravessa" : numero(l.distancia_km, 1) + " km"}` +
-        ` até ${res.rotulo_alvo} · R$ ${numero(l.custo_r / 1e6, 1)} mi`);
+      if (l) camada.bindTooltip(escaparHtml(`${l.nome}: ${l.toca ? "toca ou atravessa" : numero(l.distancia_km, 1) + " km"}` +
+        ` até ${res.rotulo_alvo} · R$ ${numero(l.custo_r / 1e6, 1)} mi`));
     },
   }).addTo(mapaVb);
   $("mapa-vb-vazio").hidden = true;

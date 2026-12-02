@@ -114,9 +114,7 @@ function abrirVersaoNova() {
     botoes.push(b);
   }
   const pagina = el("a", "btn secundario", "Página da versão");
-  pagina.href = r.pagina;
-  pagina.target = "_blank";        // o pywebview abre no navegador do sistema
-  pagina.rel = "noopener";
+  hrefSeguro(pagina, r.pagina);    // o pywebview abre no navegador do sistema
   botoes.push(pagina);
   botoes.push(botaoDialogo("Pular esta versão", "btn secundario", async () => {
     await chamar(null, "pular_versao", r.versao);

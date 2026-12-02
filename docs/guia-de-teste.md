@@ -146,7 +146,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 1.6.1 — tirar o que não é texto e juntar palavras partidas
+## 1.6.1 — tirar o que não é texto, juntar palavras partidas e segurança
 
 - [ ] Numa página com logo ou carimbo lido como letra: clique na "letra" › **Não é texto: tirar**. Ela some do texto e,
       acima dele, aparece "Nesta página: 1 marca tirada". As outras páginas não mudam.
@@ -156,6 +156,20 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Clique numa palavra, apague a forma certa e clique em Corrigir: o quadro explica o que usar, sem erro.
 - [ ] Baixe um documento: a linha de baixo diz só "Clique aqui para ver na pasta."
 - [ ] Abra uma página em Documentos: não há mais o botão "Linha a linha"; o botão **Busca** fica à direita da barra.
+
+**Segurança**
+- [ ] Baixe um .xls ou .doc do portal e abra pelo SIAPP (Arquivos baixados › Abrir, ou "No computador" em Documentos):
+      o Office abre em **modo protegido** (faixa amarela). Botão direito no arquivo › Propriedades: aparece
+      "Este arquivo veio de outro computador".
+- [ ] Um arquivo antigo (baixado antes desta versão), aberto pelo SIAPP: ganha a mesma marca.
+- [ ] Coloque um arquivo `teste.bat` ou `teste.xyz` numa pasta de `bruto` e tente abrir pela lista de Arquivos
+      baixados: aparece "Por segurança, o SIAPP só abre por aqui documentos, imagens…"; "Mostrar na pasta" funciona.
+- [ ] Comunidade › Baixar a base mais recente: aplica normalmente (a mensagem só fala de itens deixados de fora se
+      houver algum).
+- [ ] Mapa, seção estratigráfica e Modelo 3D › mapa 2D: tudo aparece como antes (dicas dos poços, figuras, mapas de
+      fundo das ruas e do satélite).
+- [ ] Ajuda › Procurar versão nova: continua achando a versão (com "Receber versões de teste" marcado, acha a de
+      teste).
 - [ ] Corrija uma palavra em todos os documentos: enquanto trabalha, o cursor do mouse mostra que está carregando.
 - [ ] **Reescrever a página**: o Salvar fica no alto. Escreva algo: aparece "Alterações não salvas". Ctrl+S salva.
 

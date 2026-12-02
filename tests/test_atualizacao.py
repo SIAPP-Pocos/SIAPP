@@ -37,7 +37,7 @@ class _GitHub(http.server.BaseHTTPRequestHandler):
                 "body": "### Adicionado\n- **Coisa nova** na `aba`.\n  continua aqui.\n\n---\n**Instalar:** baixe…",
                 "assets": [{"name": f"SIAPP-{self.versao}-codigo-fonte.zip", "size": 1, "browser_download_url": "x"},
                            {"name": nome, "size": len(CONTEUDO), "digest": self.digest,
-                            "browser_download_url": f"http://127.0.0.1:{porta}/inst"}]}).encode()
+                            "browser_download_url": f"http://127.0.0.1:{porta}/download/v{self.versao}/{nome}"}]}).encode()
         else:
             corpo = self.corpo_arquivo
         self.send_response(200)
@@ -64,7 +64,7 @@ def test_comparar_versoes():
 def test_consultar_acha_o_instalador_e_limpa_as_notas(github):
     info = mat.consultar("1.3.0", github)
     assert info["nova"] and info["versao"] == "9.1.0" and info["atual"] == "1.3.0"
-    assert info["instalador"] == {"nome": "SIAPP-9.1.0-instalador.exe", "url": github.replace("latest", "inst"),
+    assert info["instalador"] == {"nome": "SIAPP-9.1.0-instalador.exe", "url": github.replace("latest", "download/v9.1.0/SIAPP-9.1.0-instalador.exe"),
                                   "bytes": len(CONTEUDO), "sha256": SHA}
     assert info["notas"].startswith("### Adicionado") and "Instalar" not in info["notas"]
     assert mat.consultar("9.1.0", github)["nova"] is False
@@ -72,7 +72,12 @@ def test_consultar_acha_o_instalador_e_limpa_as_notas(github):
     assert mat.consultar("1.3.0", github) is None
 
 
-def test_baixar_confere_o_sha256(github, tmp_path):
+def _prefixo(github):
+    return github.rsplit("/", 1)[0] + "/download/"                         # o GitHub falso dos testes
+
+
+def test_baixar_confere_o_sha256(github, tmp_path, monkeypatch):
+    monkeypatch.setattr(mat, "PREFIXO_DOWNLOAD", _prefixo(github))
     info = mat.consultar("1.3.0", github)
     vistos = []
     caminho = mat.baixar(info, str(tmp_path), lambda feito, total: vistos.append((feito, total)))
@@ -85,6 +90,27 @@ def test_baixar_confere_o_sha256(github, tmp_path):
         mat.baixar(info, str(tmp_path))
     assert os.listdir(tmp_path) == []
     assert mat.comando_instalar("C:/x/i.exe")[1:] == list(mat.PARAMETROS_INSTALADOR)
+
+
+def test_so_baixa_do_repositorio_com_sha256_e_versao_mais_nova(github, tmp_path, monkeypatch):
+    """1.6.1: endereço fora de SIAPP-Pocos/SIAPP, nome estranho, sem SHA-256 ou versão que não é mais nova: nada baixa."""
+    info = mat.consultar("1.3.0", github)
+    with pytest.raises(mat.ErroAtualizacao, match="não vem da página de versões"):
+        mat.baixar(info, str(tmp_path))                                    # o servidor falso não é o GitHub
+    monkeypatch.setattr(mat, "PREFIXO_DOWNLOAD", _prefixo(github))
+    for ruim in ({**info, "instalador": {**info["instalador"], "sha256": ""}},
+                 {**info, "instalador": {**info["instalador"], "nome": "outro.exe"}},
+                 {**info, "atual": info["versao"]},
+                 {**info, "versao": "9.9.9"},                                   # endereço de outra versão
+                 {**info, "instalador": {**info["instalador"],
+                                         "url": _prefixo(github) + "../../x/v9.1.0/SIAPP-9.1.0-instalador.exe"}}):
+        with pytest.raises(mat.ErroAtualizacao):
+            mat.baixar(ruim, str(tmp_path))
+    assert os.listdir(tmp_path) == []
+    assert not mat.seguranca.url_permitida("https://github.com@evil.example/SIAPP-Pocos/SIAPP/releases/download/x",
+                                           ("https://github.com/SIAPP-Pocos/SIAPP/releases/download/",))
+    assert mat.seguranca.url_permitida("https://github.com/SIAPP-Pocos/SIAPP/releases/download/v9.0.0/SIAPP-9.0.0-instalador.exe",
+                                       ("https://github.com/SIAPP-Pocos/SIAPP/releases/download/",))
 
 
 def test_sem_instalador_anexado():
@@ -128,6 +154,7 @@ def test_ponte_baixa_instala_e_fecha(api, monkeypatch, tmp_path):
         instalador.write_bytes(b"x" * 10)
         return str(instalador)
     monkeypatch.setattr(mat, "baixar", baixar)
+    monkeypatch.setattr(mat, "confere", lambda caminho, inst: open(caminho, "rb").read() == b"x" * 10)
     abertos, timers = [], []
     monkeypatch.setattr(pa.subprocess, "Popen", lambda cmd, **k: abertos.append(cmd))
     monkeypatch.setattr(pa.threading, "Timer", lambda s, f: timers.append(f) or type("T", (), {"start": lambda self: None})())
@@ -135,6 +162,9 @@ def test_ponte_baixa_instala_e_fecha(api, monkeypatch, tmp_path):
     assert api.verificar_versao(True)["pode_instalar"] is True
     assert api.trabalho_em_andamento() == {"ok": True, "downloads": False, "leitura": False}
     assert api.baixar_versao() == {"ok": True, "pronto": True, "versao": "9.1.0"}
+    instalador.write_bytes(b"trocado")                                         # 1.6.1: mudou depois do download
+    assert "mudou desde o download" in api.instalar_versao()["erro"] and abertos == []
+    instalador.write_bytes(b"x" * 10)
     assert api.instalar_versao() == {"ok": True, "fechando": True}
     assert abertos == [[str(instalador), *mat.PARAMETROS_INSTALADOR]] and len(timers) == 1
     assert api._estado_versao()["instalando"] == {"de": mp.VERSAO_SIAPP, "para": "9.1.0"}

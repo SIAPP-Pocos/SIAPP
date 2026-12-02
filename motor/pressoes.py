@@ -535,12 +535,19 @@ def ler_tfr_zip(dados_zip: bytes, nome: str = "") -> dict:
     """ZIP do teste de formação: relatório(s) PDF e registros .TPR, inclusive em ZIPs internos."""
     import pymupdf
     relatorio, manometros, outros, avisos = None, [], [], []
+    lido = [0, 0]          # bytes descompactados e arquivos, somando os ZIPs internos (limite de segurança)
 
     def percorrer(z: zipfile.ZipFile, prefixo: str, nivel: int):
         nonlocal relatorio
         for info in z.infolist():
             if info.is_dir():
                 continue
+            lido[1] += 1
+            if lido[1] > 5000 or lido[0] + info.file_size > 1024 ** 3:
+                avisos.append(f"{prefixo or nome}: passa do limite de segurança (5000 arquivos ou 1 GB "
+                              f"descompactado); o resto foi ignorado")
+                return
+            lido[0] += info.file_size
             caminho = prefixo + info.filename
             base = info.filename.rsplit("/", 1)[-1]
             ext = base.rsplit(".", 1)[-1].lower() if "." in base else ""

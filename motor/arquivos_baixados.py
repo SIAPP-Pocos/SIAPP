@@ -19,15 +19,11 @@ from datetime import datetime
 from . import dados_poco as mdp
 from . import formatos
 from . import pocos as mpo
+from . import seguranca
 from .banco import Banco
 
 NOME_REGISTRO = "registro_downloads.json"
 NOMES_REGISTRO = (NOME_REGISTRO, "registro_downloads.mudancas.jsonl")
-
-# Programas e scripts: o SIAPP nunca os abre (só "Mostrar na pasta"). Um arquivo baixado de fora pode ter qualquer nome.
-EXECUTAVEIS = {".exe", ".bat", ".cmd", ".com", ".msi", ".scr", ".ps1", ".psm1", ".psd1", ".vbs", ".vbe", ".js", ".jse",
-               ".wsf", ".wsh", ".hta", ".lnk", ".jar", ".reg", ".dll", ".sys", ".cpl", ".pif", ".msc", ".appx", ".msix",
-               ".gadget", ".application", ".url", ".chm", ".iso", ".vhd", ".vhdx"}
 
 CATEGORIAS = {"documento": "Documento (PDF, imagem)", "perfil": "Perfil de poço", "planilha": "Planilha",
               "sismica": "Sísmica (SEG-Y)", "texto": "Texto / dados (txt, json, xml)", "compactado": "Compactado (zip…)",
@@ -59,7 +55,8 @@ ONDE_TEXTO = "Aba Documentos (busca e leitura)"
 
 
 def pode_abrir(nome: str) -> bool:
-    return os.path.splitext(nome)[1].lower() not in EXECUTAVEIS
+    """Só documentos, imagens, planilhas e dados abrem no programa padrão (lista de permitidos, 1.6.1)."""
+    return seguranca.pode_abrir(nome)
 
 
 def rotulo_formato(ext: str, formato_perfil: str | None = None) -> str:

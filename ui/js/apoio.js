@@ -6,11 +6,7 @@
 const REPO_SIAPP = "https://github.com/SIAPP-Pocos/SIAPP";
 
 function linkExterno(rotulo, url) {
-  const a = el("a", "", rotulo);
-  a.href = url;
-  a.target = "_blank";           // o pywebview abre no navegador do sistema
-  a.rel = "noopener";
-  return a;
+  return hrefSeguro(el("a", "", rotulo), url);     // o pywebview abre no navegador do sistema
 }
 
 // Linha "rótulo | campo | Copiar" cujo valor pode mudar depois (o "copia e cola" muda com o valor escolhido)

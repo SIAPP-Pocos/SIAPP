@@ -1,0 +1,85 @@
+# Segurança
+
+O SIAPP lê arquivos de terceiros (portal REATE, pacotes e base da comunidade, camadas de mapa) e se atualiza sozinho.
+Este documento diz o que ele faz para que nada disso vire um risco para o computador de quem usa. Para avisar de uma
+falha, veja [SECURITY.md](../SECURITY.md).
+
+## A tela e o motor
+
+A tela (HTML e JavaScript) conversa com o motor (Python) pela ponte do pywebview, e o motor tem acesso ao disco. Por
+isso, o que vem de fora nunca entra na tela como código:
+
+- **Política de conteúdo** (`ui/index.html`): só roda script dos arquivos do próprio SIAPP. Script escrito no meio do
+  HTML e atributos como `onclick` são bloqueados pelo navegador. A exceção `unsafe-eval` existe porque a ponte do
+  pywebview monta as funções com `new Function`; o código do SIAPP não usa `eval`. O único script em linha, o mapa de
+  importação do Three.js, entra pelo seu hash (o teste `tests/test_seguranca.py` confere que o hash bate).
+- **Texto de fora é texto**: a interface monta os elementos com `textContent`. As dicas do mapa (o Leaflet as trata
+  como HTML) passam por `escaparHtml` (`ui/js/comum.js`).
+- **Figuras SVG** do motor (seção estratigráfica, mapa 2D) entram por `colocarSvg`, que deixa só elementos de
+  desenho (lista de permitidos: sem `<script>`, `<foreignObject>`, `<a>`, `<set>`, `<animate>`) e tira atributos
+  `on…`, links que não sejam internos (`#…`) e `url(http…)`.
+- **Links para fora** (`hrefSeguro`): só endereços `https://`. O pywebview entrega o clique ao sistema, e outro esquema
+  (`file:`, protocolos de programa) poderia abrir um programa.
+- **A janela não sai da interface** (`_guardar_navegacao`, `ponte/janelas.py`): se algo levar a janela a uma página
+  de fora, ela volta para a interface local; as janelas destacadas nascem sempre do endereço local. Uma página de fora
+  nunca fica com acesso ao motor.
+- **Preferências**: a tela só muda as preferências de aparência e comportamento (`PREFERENCIAS_DA_TELA`); as pastas de
+  projeto e a geometria das janelas são do motor.
+- A ponte só expõe métodos (nenhum objeto interno), e cada método que recebe um caminho confere que ele está dentro do
+  projeto (`Projeto.caminho_seguro`, `realpath` + `commonpath`).
+
+## Arquivos
+
+- **Abrir no programa do computador** (`motor/seguranca.py`, `pode_abrir`): só uma lista de tipos permitidos —
+  documentos, imagens, planilhas, dados, compactados. Programa, script, atalho ou tipo desconhecido não abre por aqui,
+  em nenhuma tela (a regra fica no ponto comum, `_abrir_no_sistema`); a pessoa usa "Mostrar na pasta". Página HTML,
+  SVG e XML abrem no navegador, onde script roda: só os que o próprio SIAPP gravou (`proprio=True`, como a memória de
+  cálculo da viabilidade).
+- **Marca "veio da internet"** (Windows): todo arquivo baixado do REATE ganha a marca `Zone.Identifier` (zona 3), a
+  mesma que o navegador põe. O Office abre esses arquivos em modo protegido e não roda macro. Arquivo baixado antes da
+  1.6.1 ganha a marca na primeira vez que é aberto pelo SIAPP. Tipo do Office que pode ter macro (`.xls`, `.xlsm`,
+  `.doc`, `.ppt`) só abre pelo SIAPP se a marca foi gravada (em disco que não aceita a marca, como pendrive FAT, não
+  abre por aqui).
+- **Mostrar na pasta** chama o Explorador com uma lista de argumentos: o caminho nunca vira parte de um comando montado
+  como texto.
+- **Nomes vindos do REATE** viram caminhos limpos (`Projeto.destino_bruto`): sem `..`, sem caracteres proibidos, sempre
+  dentro de `bruto/`. O download não passa do tamanho anunciado pelo portal.
+- **ZIP** (camadas de mapa, testes de formação): leitura com limite de quantidade de arquivos, de tamanho de cada um e
+  de tamanho total descompactado (`seguranca.ler_zip`); nada é extraído para o disco com o nome que vem no ZIP.
+
+## Comunidade
+
+- **Pacote de contribuição** (`comunidade.validar_pacote`): além do formato, confere tipos, quantidades (até 50 mil
+  itens por lista) e tamanhos (palavra até 80 caracteres, texto até 2000; arquivo até 20 MB). O que não passa não é
+  importado.
+- **Base comunitária** (`comunidade.baixar_base` e `aplicar_base`): só baixa das versões do repositório
+  `SIAPP-Pocos/Comunidade`, até 300 MB, e confere o SHA-256 que o GitHub publica para o arquivo. Antes de aplicar,
+  confere que o arquivo é íntegro, tem as tabelas esperadas e nenhum gatilho ou visão, e passa cada linha pelas mesmas
+  regras de um pacote; a linha que não passa fica de fora (e é contada na mensagem). Um item da base nunca toma o
+  lugar de um dado seu ou de um pacote importado com o mesmo identificador. O esquema do arquivo não roda função
+  (`trusted_schema = OFF`).
+- **O que vai no pacote**: o documento é citado pelo endereço no REATE e pelo SHA-256, nunca pela pasta do computador
+  (que pode ter o nome de usuário do Windows).
+- **Acesso ao GitHub** para enviar contribuições: guardado cifrado pelo Windows (DPAPI), com o mínimo de permissão
+  (pedidos no repositório Comunidade). Ver [comunidade.md](comunidade.md).
+
+## Atualização
+
+`motor/atualizacao.py` só baixa o instalador quando:
+
+- o endereço é exatamente `https://github.com/SIAPP-Pocos/SIAPP/releases/download/vX.Y.Z/SIAPP-X.Y.Z-instalador.exe`
+  (sem `..`, escapes ou consulta), da mesma versão anunciada;
+- o endereço e o SHA-256 vêm de uma consulta nova ao GitHub na hora de baixar (não do que ficou guardado no disco);
+- a versão é mais nova que a instalada (nunca volta para uma versão antiga);
+- o GitHub publicou o SHA-256 do arquivo, e o arquivo baixado tem esse SHA-256 e o tamanho anunciado — conferido de
+  novo logo antes de rodar o instalador.
+
+O SHA-256 garante que o arquivo chegou inteiro, não quem o publicou: quem controlar a conta do GitHub controla a
+versão publicada. Por isso as contas e a organização usam verificação em duas etapas e as etiquetas `v*` são
+protegidas.
+
+## Cadeia de fornecimento
+
+- As ações do GitHub (checkout, setup-python, upload-artifact) estão fixadas pelo código exato (SHA), com a versão em
+  comentário; o Dependabot propõe as atualizações uma vez por mês, e os testes rodam antes de aceitar.
+- O workflow de testes roda só com permissão de leitura.

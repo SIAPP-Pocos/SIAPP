@@ -149,6 +149,7 @@ def main():
     icone.aplicar(janela)            # ícone do SIAPP no lugar do ícone do python.exe
     janela.events.shown += lambda *_: passos.avisar_abertura()    # a janelinha do lançador some
     api._vigiar_geometria(janela, "principal")
+    api._guardar_navegacao(janela)           # 1.6.1: a janela não sai da interface do SIAPP
     janela.events.closing += api._ao_fechar_principal
     # http_server=True serve a pasta ui/ por um servidor local interno, o que
     # garante que index.html carregue estilo.css e os scripts em qualquer sistema.

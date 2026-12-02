@@ -21,12 +21,16 @@ import re
 
 import requests
 
+from . import seguranca
+
 REPOSITORIO = "SIAPP-Pocos/SIAPP"
 URL_ULTIMA = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 # versões de teste (marcadas como "pre-release" no GitHub): só quem liga "Receber versões de teste" vê
 URL_VERSOES = f"https://api.github.com/repos/{REPOSITORIO}/releases?per_page=20"
 PAGINA_VERSOES = f"https://github.com/{REPOSITORIO}/releases/latest"
 RE_INSTALADOR = re.compile(r"^SIAPP-(\d+\.\d+\.\d+)-instalador\.exe$")
+# o instalador só vem das versões publicadas no próprio repositório (1.6.1)
+PREFIXO_DOWNLOAD = f"https://github.com/{REPOSITORIO}/releases/download/"
 # /SILENT: sem perguntas, só a barra de progresso; /REABRIR: o instalador abre o SIAPP no fim (siapp.iss)
 PARAMETROS_INSTALADOR = ("/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/REABRIR")
 TAMANHO_MAXIMO = 600 * 1024 * 1024
@@ -99,12 +103,13 @@ def _sha256(caminho: str) -> str:
     return h.hexdigest()
 
 
-def _confere(caminho: str, inst: dict) -> bool:
-    if not os.path.isfile(caminho):
+def confere(caminho: str, inst: dict) -> bool:
+    """Tamanho e SHA-256 iguais aos publicados. Sem SHA-256 publicado, nunca confere (1.6.1)."""
+    if not os.path.isfile(caminho) or not inst.get("sha256"):
         return False
     if inst.get("bytes") and os.path.getsize(caminho) != inst["bytes"]:
         return False
-    return not inst.get("sha256") or _sha256(caminho) == inst["sha256"]
+    return _sha256(caminho) == inst["sha256"]
 
 
 def baixar(info: dict, pasta: str, progresso=lambda feito, total: None, timeout: float = 60) -> str:
@@ -114,9 +119,19 @@ def baixar(info: dict, pasta: str, progresso=lambda feito, total: None, timeout:
         raise ErroAtualizacao("Esta versão ainda não tem o instalador anexado. Tente de novo daqui a alguns minutos.")
     if inst.get("bytes", 0) > TAMANHO_MAXIMO:
         raise ErroAtualizacao("O instalador anunciado é grande demais; baixe pela página da versão.")
+    esperado = f"{PREFIXO_DOWNLOAD}v{info.get('versao')}/{inst.get('nome')}"     # exatamente esta versão
+    if (not seguranca.url_permitida(inst["url"], (PREFIXO_DOWNLOAD,)) or inst["url"] != esperado
+            or not RE_INSTALADOR.match(inst.get("nome") or "")
+            or RE_INSTALADOR.match(inst["nome"]).group(1) != info.get("versao")):
+        raise ErroAtualizacao("O instalador anunciado não vem da página de versões do SIAPP. Nada foi baixado.")
+    if not inst.get("sha256"):
+        raise ErroAtualizacao("O GitHub não informou a assinatura (SHA-256) do instalador. Tente de novo mais tarde "
+                              "ou baixe pela página da versão.")
+    if not mais_nova(str(info.get("versao") or ""), str(info.get("atual") or "0")):
+        raise ErroAtualizacao("Esta não é uma versão mais nova que a sua. Nada foi baixado.")
     os.makedirs(pasta, exist_ok=True)
     destino = os.path.join(pasta, inst["nome"])
-    if _confere(destino, inst):
+    if confere(destino, inst):
         progresso(inst.get("bytes", 0), inst.get("bytes", 0))
         return destino
     parcial = destino + ".part"
@@ -129,12 +144,12 @@ def baixar(info: dict, pasta: str, progresso=lambda feito, total: None, timeout:
                 for bloco in r.iter_content(512 * 1024):
                     f.write(bloco)
                     feito += len(bloco)
-                    if feito > TAMANHO_MAXIMO:
+                    if feito > TAMANHO_MAXIMO or (inst.get("bytes") and feito > inst["bytes"]):
                         raise ErroAtualizacao("O download passou do tamanho esperado e foi interrompido.")
                     progresso(feito, total)
     except requests.exceptions.RequestException as e:
         raise ErroAtualizacao(f"O download parou ({type(e).__name__}). Tente de novo.") from e
-    if not _confere(parcial, inst):
+    if not confere(parcial, inst):
         try:
             os.remove(parcial)
         except OSError:

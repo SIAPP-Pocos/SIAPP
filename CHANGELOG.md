@@ -6,7 +6,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
 
-## [1.6.1] — 2026-12-01
+## [1.6.1] — 2026-12-02
 ### Adicionado
 - No quadro da palavra, **Não é texto: tirar**: quando o SIAPP lê um logo, uma mancha ou um carimbo como letra, um
   clique tira aquilo do texto da página.
@@ -24,6 +24,18 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 ### Corrigido
 - Deixar a forma certa em branco não dá mais erro: o quadro explica o que usar para tirar ou juntar.
 - A mensagem depois de baixar documentos ficou mais curta: "Clique aqui para ver na pasta."
+### Segurança
+- Os arquivos baixados do portal ficam marcados como **vindos da internet** no Windows, como faz o navegador: o Word e
+  o Excel os abrem em modo protegido, sem rodar macros.
+- **Abrir no computador** só abre documentos, imagens, planilhas e dados, em todas as telas. Programas, scripts e
+  atalhos ficam para "Mostrar na pasta", e você decide.
+- A **base da comunidade** e os **pacotes de contribuição** passam por mais conferências antes de entrar no seu
+  projeto. A base só vem do repositório Comunidade, conferida pelo GitHub. O que estiver fora do formato fica de fora,
+  e a mensagem avisa quantos itens foram deixados.
+- A **atualização automática** só instala o SIAPP publicado no repositório oficial, com o arquivo conferido, e nunca
+  volta para uma versão mais antiga.
+- A tela do programa não executa nada que venha de arquivos de fora (nomes de poço, camadas do mapa, figuras).
+- Como avisar de uma falha sem expô-la: veja SECURITY.md no repositório.
 
 ## [1.6.0] — 2026-12-01
 A tela de Documentos foi refeita para ler o texto junto com a imagem e deixar claro o que cada botão faz.

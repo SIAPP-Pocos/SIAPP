@@ -17,6 +17,7 @@ from motor import biblioteca as mbib
 from motor import comunidade as mc
 from motor import painel as mpainel
 from motor import projeto as mp
+from motor import seguranca as mseg
 
 from .base import ErroUsuario, resposta_segura
 
@@ -358,7 +359,12 @@ class ComunidadeAPI:
         return {"paginas_atualizadas": n}
 
 
-def _abrir_no_sistema(caminho: str):
+def _abrir_no_sistema(caminho: str, proprio: bool = False):
+    """Abre a pasta, ou o arquivo no programa padrão. Arquivo só de tipo permitido (documento, imagem,
+    planilha, dados): programa, script, atalho ou tipo desconhecido não abre por aqui (1.6.1). `proprio`:
+    arquivo que o próprio SIAPP gravou (página HTML da memória de cálculo, figura SVG)."""
+    if os.path.isfile(caminho) and not mseg.pode_abrir(caminho, proprio):
+        raise ErroUsuario(mseg.MENSAGEM_NAO_ABRE)
     if sys.platform.startswith("win"):
         os.startfile(caminho)   # noqa: S606 — pasta dentro do projeto
     elif sys.platform == "darwin":

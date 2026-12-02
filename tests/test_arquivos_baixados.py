@@ -9,6 +9,7 @@ import pytest
 import petrofisica_util as pu
 from motor import arquivos_baixados as mab
 from ponte import arquivos as ponte_arquivos
+from ponte.base import ErroUsuario
 
 POCO = "1-SIAPP-1-RN"
 BASE = f"bruto/Potiguar/{POCO}"
@@ -39,8 +40,10 @@ def por_nome(r):
 
 
 def test_extensoes_e_formatos():
-    assert mab.pode_abrir("a.pdf") and mab.pode_abrir("a.xls") and mab.pode_abrir("a.sgy")
-    for ruim in ("a.exe", "A.BAT", "x.vbs", "x.ps1", "x.lnk", "x.js", "x.msi", "x.dll", "x.iso"):
+    assert mab.pode_abrir("a.pdf") and mab.pode_abrir("a.xls") and mab.pode_abrir("a.sgy") and mab.pode_abrir("A.TIF")
+    # 1.6.1: lista de permitidos — programa, script, atalho e tipo desconhecido não abrem
+    for ruim in ("a.exe", "A.BAT", "x.vbs", "x.ps1", "x.lnk", "x.js", "x.msi", "x.dll", "x.iso", "x.hta",
+                 "x.settingcontent-ms", "x.library-ms", "x.xll", "x.scf", "x.appref-ms", "x.xyz", "semextensao"):
         assert not mab.pode_abrir(ruim)
     assert mab.rotulo_formato(".dlis", "dlis") == "DLIS" and mab.rotulo_formato(".tif", "lis") == "LIS (em .tif)"
     assert mab.rotulo_formato(".sgy") == "SEG-Y" and mab.rotulo_formato(".xyz") == "arquivo .xyz"
@@ -92,7 +95,7 @@ def test_abrir_recusa_programas_e_caminhos_de_fora_e_usa_o_programa_padrao(api, 
     monkeypatch.setattr(ponte_arquivos, "_abrir_no_sistema", lambda c: abertos.append(c))
     ok = api.abrir_arquivo_baixado(f"{BASE}/Pasta de Poco/notas.txt")
     assert ok["ok"] and abertos == [os.path.join(raiz, *BASE.split("/"), "Pasta de Poco", "notas.txt")]
-    assert "não abre programas" in api.abrir_arquivo_baixado(f"{BASE}/Pasta de Poco/instalar.exe")["erro"]
+    assert "só abre por aqui" in api.abrir_arquivo_baixado(f"{BASE}/Pasta de Poco/instalar.exe")["erro"]
     assert "fora" in api.abrir_arquivo_baixado("../projeto.sqlite")["erro"] or "não está" in api.abrir_arquivo_baixado("../projeto.sqlite")["erro"]
     assert "não está" in api.abrir_arquivo_baixado("bruto/../../x.txt")["erro"]
     assert "não está mais no disco" in api.abrir_arquivo_baixado(f"{BASE}/Pasta de Poco/sumiu.txt")["erro"]
@@ -106,7 +109,8 @@ def test_mostrar_na_pasta_seleciona_o_arquivo_no_explorer(api, monkeypatch):
     monkeypatch.setattr(ponte_arquivos, "_abrir_no_sistema", lambda c: chamadas.append(("pasta", c)))
     monkeypatch.setattr(sys, "platform", "win32")
     r = api.mostrar_arquivo_na_pasta(f"{BASE}/Pasta de Poco/notas.txt")
-    assert r["ok"] and chamadas[0].startswith('explorer /select,"') and chamadas[0].endswith('notas.txt"')
+    # 1.6.1: lista de argumentos (o caminho nunca vira parte de um comando montado como texto)
+    assert r["ok"] and chamadas[0][:2] == ["explorer", "/select,"] and chamadas[0][2].endswith("notas.txt")
     monkeypatch.setattr(sys, "platform", "linux")
     api.mostrar_arquivo_na_pasta(f"{BASE}/Pasta de Poco/notas.txt")
     assert chamadas[1][0] == "pasta" and chamadas[1][1].endswith("Pasta de Poco")
@@ -207,3 +211,48 @@ def test_mostrar_na_pasta_so_dentro_do_projeto(api, monkeypatch):
     assert not api.mostrar_na_pasta("../fora.txt")["ok"]
     assert not api.mostrar_na_pasta("exportacoes/../../fora")["ok"]
     assert len(abertos) == 2
+
+
+def test_nenhum_caminho_abre_programa_no_computador(api, monkeypatch):
+    """1.6.1: a regra fica no ponto comum (_abrir_no_sistema): o visor de documentos, os esquemas, o AGP e as
+    exportações também não abrem programa nem script, mesmo que o arquivo esteja dentro do projeto."""
+    from ponte import comunidade as ponte_com
+    raiz = montar(api)
+    chamadas = []
+    monkeypatch.setattr(subprocess, "Popen", lambda cmd, *a, **k: chamadas.append(cmd))
+    monkeypatch.setattr(sys, "platform", "linux")
+    exe = os.path.join(raiz, *BASE.split("/"), "Pasta de Poco", "instalar.exe")
+    with pytest.raises(ErroUsuario, match="só abre por aqui"):
+        ponte_com._abrir_no_sistema(exe)
+    assert "só abre por aqui" in api.abrir_arquivo(f"{BASE}/Pasta de Poco/instalar.exe")["erro"]
+    assert chamadas == []
+    ponte_com._abrir_no_sistema(os.path.dirname(exe))              # pasta abre
+    assert chamadas == [["xdg-open", os.path.dirname(exe)]]
+
+
+def test_marca_de_internet_so_no_windows(tmp_path, monkeypatch):
+    from motor import seguranca as mseg
+    f = tmp_path / "a.pdf"
+    f.write_bytes(b"%PDF")
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert mseg.marcar_vindo_da_internet(str(f), "https://reate.cprm.gov.br/arquivos") is False
+    assert not mseg.tem_marca_da_internet(str(f))
+    monkeypatch.setattr(sys, "platform", "win32")                  # em disco que não é NTFS: o "arquivo:fluxo"
+    escritos = {}
+    real_open = open
+
+    def abrir(caminho, modo="r", *a, **k):
+        if str(caminho).endswith(":Zone.Identifier") and "w" in modo:
+            import io
+
+            class F(io.StringIO):
+                def close(self):
+                    escritos[caminho] = self.getvalue()
+                    super().close()
+            return F()
+        return real_open(caminho, modo, *a, **k)
+    monkeypatch.setattr("builtins.open", abrir)
+    assert mseg.marcar_vindo_da_internet(str(f), "https://reate.cprm.gov.br/arquivos\r\nZoneId=0") is True
+    texto = escritos[str(f) + ":Zone.Identifier"]
+    linhas = texto.split("\r\n")
+    assert [x for x in linhas if x.startswith("ZoneId=")] == ["ZoneId=3"]   # quebra de linha não injeta outra zona

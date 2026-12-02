@@ -1,5 +1,6 @@
 """Contribuições: exportar, importar (com prévia e conflitos), desfazer e base."""
 import functools
+import hashlib
 import http.server
 import json
 import os
@@ -88,7 +89,7 @@ def test_aplicar_base_substitui_a_anterior(banco, tmp_path):
     montar_base(str(tmp_path / "base1.sqlite"), [p], "v2026.10.0")
     r = mc.aplicar_base(alvo, str(tmp_path / "base1.sqlite"))
     assert r == {"versao": "v2026.10.0", "contribuicoes": 1, "vocabulario": 3, "fatos": 1, "apelidos": 0,
-                 "interpretacoes": 0}
+                 "interpretacoes": 0, "recusados": 0}
     assert alvo.vocab_efetivo()["origens"] == {"BARIGIRAS": "base"}
     assert alvo.fatos()[0]["caixa"] == [0.1, 0.2, 0.4, 0.25]
     montar_base(str(tmp_path / "base2.sqlite"), [], "v2026.11.0")         # base nova, vazia
@@ -107,6 +108,7 @@ def test_base_invalida(banco, tmp_path):
 class _GitHubFalso(http.server.BaseHTTPRequestHandler):
     base_bytes = b""
     publicada = True
+    digest = ""                 # vazio: o SHA-256 certo do arquivo
 
     def log_message(self, *a):
         pass
@@ -119,7 +121,8 @@ class _GitHubFalso(http.server.BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             corpo = json.dumps({"tag_name": "v2026.10.0", "published_at": "2026-10-16T10:00:00Z",
-                                "assets": [{"name": "siapp-dados.sqlite",
+                                "assets": [{"name": "siapp-dados.sqlite", "size": len(self.base_bytes),
+                                            "digest": "sha256:" + (self.digest or hashlib.sha256(self.base_bytes).hexdigest()),
                                             "browser_download_url": f"http://127.0.0.1:{porta}/b"}]})
             self.send_response(200)
             self.end_headers()
@@ -130,7 +133,8 @@ class _GitHubFalso(http.server.BaseHTTPRequestHandler):
             self.wfile.write(self.base_bytes)
 
 
-def test_baixar_base_do_github(tmp_path, banco):
+def test_baixar_base_do_github(tmp_path, banco, monkeypatch):
+    monkeypatch.setattr(mc, "PREFIXO_DOWNLOAD", "http://127.0.0.1:")
     fazer_trabalho(banco)
     montar_base(str(tmp_path / "pub.sqlite"), [mc.montar_pacote(banco, AUTOR, "0.7.0")])
     _GitHubFalso.base_bytes = (tmp_path / "pub.sqlite").read_bytes()
@@ -140,12 +144,23 @@ def test_baixar_base_do_github(tmp_path, banco):
     try:
         info = mc.baixar_base(str(tmp_path / "baixada.sqlite"), url=url)
         assert info["versao"] == "v2026.10.0"
+        # 1.6.1: arquivo que não confere com o SHA-256 publicado não é aplicado
+        _GitHubFalso.digest = "0" * 64
+        with pytest.raises(mc.ErroComunidade, match="não confere"):
+            mc.baixar_base(str(tmp_path / "adulterada.sqlite"), url=url)
+        assert not (tmp_path / "adulterada.sqlite").exists()
+        _GitHubFalso.digest = ""
+        # e endereço fora do repositório Comunidade nem é baixado
+        monkeypatch.setattr(mc, "PREFIXO_DOWNLOAD", "https://github.com/SIAPP-Pocos/Comunidade/releases/download/")
+        with pytest.raises(mc.ErroComunidade, match="não é do repositório"):
+            mc.baixar_base(str(tmp_path / "fora.sqlite"), url=url)
         assert mc.aplicar_base(mb.Banco(str(tmp_path / "d.sqlite")), str(tmp_path / "baixada.sqlite"))["fatos"] == 1
         _GitHubFalso.publicada = False
         with pytest.raises(mc.ErroComunidade, match="ainda não foi publicada"):
             mc.baixar_base(str(tmp_path / "x.sqlite"), url=url)
     finally:
         _GitHubFalso.publicada = True
+        _GitHubFalso.digest = ""
         srv.shutdown()
 
 
@@ -254,7 +269,8 @@ class _GitHubComResumo(http.server.BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(corpo).encode())
 
 
-def test_novidades_da_base(banco, tmp_path):
+def test_novidades_da_base(banco, tmp_path, monkeypatch):
+    monkeypatch.setattr(mc, "PREFIXO_DOWNLOAD", "http://127.0.0.1:")
     p, outro = _pacote_e_outro_projeto(banco, tmp_path)            # outro aplicou a v2026.11.0, com o pacote p
     novo = {"id": "outro-pacote", "autor": "Maria Souza", "instituicao": "UFRN", "criado_em": "2026-11-20",
             "correcoes": 2, "palavras": 0, "fatos": 5, "interpretacoes": 1, "pocos": ["1-X-1-RN"]}

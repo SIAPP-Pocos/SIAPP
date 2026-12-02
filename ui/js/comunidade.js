@@ -223,7 +223,8 @@ async function atualizarBase(botao, funcao) {
   }
   status(`Base ${r.resumo.versao} aplicada: ${r.resumo.contribuicoes} contribuição(ões), ` +
          `${r.resumo.fatos} dado(s)` + (r.resumo.interpretacoes ? `, ${r.resumo.interpretacoes} interpretação(ões)` : "") +
-         `. ${r.paginas_atualizadas} página(s) atualizadas.`, "ok");
+         `. ${r.paginas_atualizadas} página(s) atualizadas.` +
+         (r.resumo.recusados ? ` ${r.resumo.recusados} item(ns) fora do formato esperado ficaram de fora.` : ""), "ok");
   carregarContribuir();
 }
 

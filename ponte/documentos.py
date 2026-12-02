@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import os
-import subprocess
-import sys
 
 from motor import dicionario as mdic
 from motor import documentos as md
 from motor import formatos
 from motor import layout as ml
 from motor import projeto as mp
+from motor import reate as mreate
+from motor import seguranca as mseg
 from motor import vocabulario as mvoc
 
 from .base import PASTA_TESSDATA, ErroUsuario, resposta_segura
+from .comunidade import _abrir_no_sistema
 
 
 class DocumentosAPI:
@@ -334,12 +335,11 @@ class DocumentosAPI:
         caminho = self._projeto.caminho_seguro(mp.rel_padrao(rel))
         if not os.path.isfile(caminho):
             raise ErroUsuario(f"Arquivo não encontrado: {rel}")
-        if sys.platform.startswith("win"):
-            os.startfile(caminho)   # noqa: S606 — caminho validado dentro de bruto/
-        elif sys.platform == "darwin":
-            subprocess.Popen(["open", caminho])
-        else:
-            subprocess.Popen(["xdg-open", caminho])
+        try:                                               # baixado do REATE: abre como "vindo da internet"
+            mseg.preparar_baixado(caminho, mreate.URL_BASE)
+        except PermissionError as e:
+            raise ErroUsuario(str(e)) from e
+        _abrir_no_sistema(caminho)                         # só tipos permitidos
         return {}
 
     def _emitir_documento(self, evento: dict):

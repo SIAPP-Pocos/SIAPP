@@ -22,6 +22,7 @@ from datetime import datetime
 
 from motor import preferencias as mpf
 from motor import projeto as mp
+from motor import registro
 
 from . import base, icone
 from .base import ErroUsuario, resposta_segura
@@ -40,6 +41,18 @@ PASTAS_EXPORTACAO = [
     ("contribuicoes", "pacotes para a base comunitária"),
 ]
 
+
+
+
+def _eh_local(url: str) -> bool:
+    """Endereço do servidor local do pywebview (a interface do SIAPP)."""
+    return str(url or "").startswith(("http://127.0.0.1:", "http://localhost:", "http://127.0.0.1/", "http://localhost/"))
+
+# o que a tela pode mudar em salvar_preferencias (o resto, como pastas de projeto e geometria, é do motor)
+PREFERENCIAS_DA_TELA = frozenset({
+    "paleta", "tema", "fonte", "abrir_ao_iniciar", "lembrar_arranjo", "recolhidas", "layout", "bloco", "atalhos",
+    "avisos_vistos", "atualizar_ao_abrir", "avisar_versao_nova", "versoes_de_teste", "larguras", "ficha_cheia",
+})
 
 class JanelasAPI:
     _janelas: dict = {}
@@ -65,8 +78,13 @@ class JanelasAPI:
 
     @resposta_segura
     def salvar_preferencias(self, mudancas: dict):
+        """Só as preferências que a tela muda. Pastas de projeto, geometria e janelas abertas são do motor
+        (1.6.1: a tela não escolhe que pasta vira projeto)."""
         if not isinstance(mudancas, dict):
             raise ErroUsuario("Preferências em formato inválido.")
+        fora = sorted(k for k in mudancas if k not in PREFERENCIAS_DA_TELA)
+        if fora:
+            raise ErroUsuario(f"Preferência que não se muda por aqui: {', '.join(map(str, fora))[:120]}.")
         p = self._preferencias().atualizar(mudancas)
         if any(k in mudancas for k in ("paleta", "tema", "fonte")):
             self._js("preferenciasMudaram", p)     # todas as janelas mudam de cor juntas
@@ -135,15 +153,36 @@ class JanelasAPI:
             pass
 
     def _url_base(self) -> str:
-        """Endereço da interface que a janela principal está mostrando (servidor local)."""
+        """Endereço da interface que a janela principal está mostrando (servidor local). Só vale endereço do
+        próprio computador (1.6.1): uma janela que tenha saído para outra página não leva as novas junto."""
         url = ""
         try:
             url = self._janela.get_current_url() or ""
         except Exception:
             pass
-        if not url.startswith("http"):
-            url = os.path.join(base.PASTA_APP, "ui", "index.html")
+        if not _eh_local(url):
+            url = getattr(self, "_url_local", "") or os.path.join(base.PASTA_APP, "ui", "index.html")
         return url.split("?")[0].split("#")[0]
+
+    def _guardar_navegacao(self, janela) -> None:
+        """A janela do SIAPP só mostra a interface do próprio SIAPP (servidor local). Se algo a levar para uma
+        página de fora (um link que escapou), ela volta para a interface: uma página de fora nunca fica com
+        acesso ao motor (1.6.1)."""
+        def carregou(*_):
+            try:
+                url = janela.get_current_url() or ""
+            except Exception:  # noqa: BLE001
+                return
+            if _eh_local(url):
+                if not getattr(self, "_url_local", ""):
+                    self._url_local = url.split("?")[0].split("#")[0]
+            elif url.startswith(("http://", "https://")) and getattr(self, "_url_local", ""):
+                registro.log.warning("a janela saiu da interface (%s): voltando", url[:200])
+                janela.load_url(self._url_local)
+        try:
+            janela.events.loaded += carregou
+        except AttributeError:
+            pass
 
     @resposta_segura
     def abrir_janela(self, aba: str):
@@ -160,6 +199,7 @@ class JanelasAPI:
             min_size=(640, 420), **self._kwargs_geometria(g))
         self._janelas[aba] = janela
         self._vigiar_geometria(janela, aba)
+        self._guardar_navegacao(janela)
         from ponte import icone
         icone.aplicar(janela)
         try:

@@ -34,6 +34,7 @@ SHA-256 e pelo caminho no portal.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -43,6 +44,7 @@ import unicodedata
 import requests
 
 from . import biblioteca as mbib
+from . import seguranca
 from .banco import Banco, agora, com_fuso, novo_id
 from .vocabulario import normalizar
 
@@ -51,6 +53,16 @@ VERSAO_FORMATO = 3
 VERSOES_ACEITAS = (1, 2, 3)
 LICENCA = "CC-BY-4.0"
 URL_ULTIMA_BASE = "https://api.github.com/repos/SIAPP-Pocos/Comunidade/releases/latest"
+# só se baixa a base e o resumo das versões do próprio repositório Comunidade (1.6.1)
+PREFIXO_DOWNLOAD = "https://github.com/SIAPP-Pocos/Comunidade/releases/download/"
+BASE_MAX_BYTES = 300 * 1024 * 1024
+RESUMO_MAX_BYTES = 5 * 1024 * 1024
+TABELAS_BASE = {"meta", "vocab", "fatos", "apelidos", "contribuicoes"}      # + "interpretacoes" (formato 3)
+# limites de um pacote de contribuição (1.6.1): o que passa disso não é trabalho de uma pessoa
+PACOTE_MAX_BYTES = 20 * 1024 * 1024
+ITENS_MAX = 50_000
+PALAVRA_MAX = 80
+TEXTO_MAX = 2000
 NOME_ARQUIVO_BASE = "siapp-dados.sqlite"
 NOME_RESUMO_BASE = "resumo.json"          # o que tem na base, publicado junto (repositório Comunidade, 21/11)
 
@@ -182,39 +194,103 @@ def gravar_pacote(banco: Banco, pacote: dict, pasta: str) -> str:
 _RE_LETRA = re.compile(r"[A-Za-zÀ-ÿ]")
 
 
+def _texto_ok(x, maximo: int, vazio: bool = True) -> bool:
+    return isinstance(x, str) and len(x) <= maximo and (vazio or bool(x.strip()))
+
+
+def erros_correcao(c) -> list[str]:
+    if not isinstance(c, dict) or not _texto_ok(c.get("de"), PALAVRA_MAX) or not _texto_ok(c.get("para"), PALAVRA_MAX):
+        return [f"Correção inválida: {str(c)[:60]!r}."]
+    de = c["de"]
+    if len(de) < 3 or not _RE_LETRA.search(de) or not c["para"].strip():
+        return [f"Correção inválida: {de!r} → {c.get('para')!r} "
+                f"(números e palavras curtas não se corrigem em todos os documentos)."]
+    return []
+
+
+def erros_fato(f) -> list[str]:
+    if not isinstance(f, dict):
+        return ["Dado transcrito inválido."]
+    rotulo = f"fato {str(f.get('id', '?'))[:40]} ({str(f.get('poco', '?'))[:40]})"
+    erros = []
+    if f.get("tipo") not in TIPOS_FATO:
+        erros.append(f"{rotulo}: tipo desconhecido {str(f.get('tipo'))[:40]!r}.")
+    if not _texto_ok(f.get("poco"), PALAVRA_MAX, vazio=False):
+        erros.append(f"{rotulo}: sem poço.")
+    if not _texto_ok(f.get("id"), PALAVRA_MAX, vazio=False):
+        erros.append(f"{rotulo}: sem identificador.")
+    for campo in ("nome", "valor", "unidade", "observacao", "criado_em"):
+        x = f.get(campo)
+        if x is not None and not (isinstance(x, (int, float)) or _texto_ok(x, TEXTO_MAX)):
+            erros.append(f"{rotulo}: {campo} longo demais ou inválido.")
+    for campo in ("prof_topo", "prof_base"):
+        x = f.get(campo)
+        if x is not None and not (isinstance(x, (int, float)) and not isinstance(x, bool) and -100 <= x <= PROF_MAX_M):
+            erros.append(f"{rotulo}: {campo} fora do intervalo (−100 a {PROF_MAX_M} m).")
+    if (isinstance(f.get("prof_topo"), (int, float)) and isinstance(f.get("prof_base"), (int, float))
+            and f["prof_base"] < f["prof_topo"]):
+        erros.append(f"{rotulo}: base acima do topo.")
+    fonte = f.get("fonte")
+    if fonte is not None and (not isinstance(fonte, dict) or len(json.dumps(fonte, default=str)) > TEXTO_MAX):
+        erros.append(f"{rotulo}: fonte inválida.")
+    elif isinstance(fonte, dict):
+        cx, pg = fonte.get("caixa"), fonte.get("pagina")
+        if cx is not None and not (isinstance(cx, list) and len(cx) == 4
+                                   and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in cx)):
+            erros.append(f"{rotulo}: caixa inválida.")
+        if pg is not None and not (isinstance(pg, int) and not isinstance(pg, bool) and 1 <= pg <= 100_000):
+            erros.append(f"{rotulo}: página inválida.")
+        if not all(x is None or isinstance(x, str) for x in (fonte.get("sha256"), fonte.get("caminho_remoto"),
+                                                            fonte.get("bacia"))):
+            erros.append(f"{rotulo}: fonte inválida.")
+    return erros
+
+
 def validar_pacote(p) -> list[str]:
-    """Erros que impedem a importação (lista vazia = válido)."""
+    """Erros que impedem a importação (lista vazia = válido). Confere também tipos, quantidades e tamanhos:
+    um pacote é texto de outra pessoa e entra no seu banco (1.6.1)."""
     if not isinstance(p, dict) or p.get("formato") != FORMATO:
         return ["Não é um pacote de contribuição do SIAPP."]
+    v = p.get("vocabulario") or {}
+    listas = {"vocabulario": v, "palavras": v.get("palavras", []) if isinstance(v, dict) else None,
+              "correcoes": v.get("correcoes", []) if isinstance(v, dict) else None,
+              "manter_original": v.get("manter_original", []) if isinstance(v, dict) else None,
+              "fatos": p.get("fatos", []), "apelidos": p.get("apelidos", []),
+              "interpretacoes": p.get("interpretacoes", [])}
+    for nome, x in listas.items():
+        if nome == "vocabulario":
+            if not isinstance(x, dict):
+                return ["O vocabulário do pacote está num formato inválido."]
+        elif not isinstance(x, list):
+            return [f"A lista {nome} do pacote está num formato inválido."]
+        elif len(x) > ITENS_MAX:
+            return [f"O pacote tem itens demais em {nome} ({len(x)}; o limite é {ITENS_MAX})."]
     erros = []
     if p.get("versao_formato") not in VERSOES_ACEITAS:
         erros.append(f"Versão de formato não suportada: {p.get('versao_formato')!r} "
                      f"(este SIAPP lê até a {VERSAO_FORMATO}). Atualize o SIAPP.")
     if not isinstance(p.get("id"), str) or len(p["id"]) < 8:
         erros.append("Pacote sem identificador (id).")
-    if not ((p.get("autor") or {}).get("nome") or "").strip():
+    autor = p.get("autor") if isinstance(p.get("autor"), dict) else {}
+    if not _texto_ok(autor.get("nome"), 200, vazio=False):
         erros.append("Pacote sem autor.")
     if p.get("licenca") != LICENCA:
         erros.append(f"Licença deve ser {LICENCA}.")
-    v = p.get("vocabulario") or {}
+    for k in ("instituicao", "orcid"):
+        if not _texto_ok(autor.get(k) or "", 200):
+            erros.append("Autor do pacote inválido.")
+            break
+    for w in v.get("palavras", []) + v.get("manter_original", []):
+        if not _texto_ok(w, PALAVRA_MAX, vazio=False):
+            erros.append(f"Palavra inválida: {str(w)[:60]!r}.")
     for c in v.get("correcoes", []):
-        de = str(c.get("de", ""))
-        if len(de) < 3 or not _RE_LETRA.search(de) or not str(c.get("para", "")).strip():
-            erros.append(f"Correção inválida: {de!r} → {c.get('para')!r} "
-                         f"(números e palavras curtas não se corrigem em todos os documentos).")
+        erros.extend(erros_correcao(c))
     for f in p.get("fatos", []):
-        rotulo = f"fato {f.get('id', '?')} ({f.get('poco', '?')})"
-        if f.get("tipo") not in TIPOS_FATO:
-            erros.append(f"{rotulo}: tipo desconhecido {f.get('tipo')!r}.")
-        if not str(f.get("poco", "")).strip():
-            erros.append(f"{rotulo}: sem poço.")
-        for campo in ("prof_topo", "prof_base"):
-            x = f.get(campo)
-            if x is not None and not (isinstance(x, (int, float)) and -100 <= x <= PROF_MAX_M):
-                erros.append(f"{rotulo}: {campo} fora do intervalo (−100 a {PROF_MAX_M} m).")
-        if (isinstance(f.get("prof_topo"), (int, float)) and isinstance(f.get("prof_base"), (int, float))
-                and f["prof_base"] < f["prof_topo"]):
-            erros.append(f"{rotulo}: base acima do topo.")
+        erros.extend(erros_fato(f))
+    for a in p.get("apelidos", []):
+        if not isinstance(a, dict) or not _texto_ok(a.get("apelido"), PALAVRA_MAX, False) \
+                or not _texto_ok(a.get("poco"), PALAVRA_MAX, False):
+            erros.append(f"Apelido inválido: {str(a)[:60]!r}.")
     inter = p.get("interpretacoes", [])
     if inter and p.get("versao_formato", 0) < 3:
         erros.append("Interpretações de perfil só existem no formato 3.")
@@ -225,6 +301,9 @@ def validar_pacote(p) -> list[str]:
 
 def ler_pacote(caminho: str) -> dict:
     try:
+        if os.path.getsize(caminho) > PACOTE_MAX_BYTES:
+            raise ErroComunidade(f"{os.path.basename(caminho)} passa de {PACOTE_MAX_BYTES // (1024 * 1024)} MB: "
+                                 "não parece um pacote de contribuição.")
         with open(caminho, encoding="utf-8") as f:
             p = json.load(f)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
@@ -334,9 +413,20 @@ def importar(banco: Banco, p: dict, arquivo: str = "") -> dict:
 # ===================================================================== base
 def aplicar_base(banco: Banco, caminho_sqlite: str) -> dict:
     """Substitui tudo o que veio da base anterior pela base compilada."""
+    if os.path.getsize(caminho_sqlite) > BASE_MAX_BYTES:
+        raise ErroComunidade("O arquivo passa do tamanho de uma base comunitária.")
     try:
         b = sqlite3.connect(f"file:{caminho_sqlite}?mode=ro", uri=True)
         b.row_factory = sqlite3.Row
+        b.execute("PRAGMA trusted_schema = OFF")        # nada no esquema do arquivo roda função
+        # 1.6.1: só as tabelas esperadas, sem gatilhos nem visões, e o arquivo íntegro
+        objetos = {(r["type"], r["name"]) for r in b.execute("SELECT type, name FROM sqlite_master")}
+        if any(t in ("trigger", "view") for t, _ in objetos):
+            raise ErroComunidade("A base tem gatilhos ou visões: não é uma base compilada pelo repositório Comunidade.")
+        if not TABELAS_BASE <= {n for t, n in objetos if t == "table"}:
+            raise ErroComunidade("O arquivo não é uma base compilada do repositório Comunidade.")
+        if b.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+            raise ErroComunidade("A base comunitária está corrompida. Baixe de novo.")
         meta = {r["chave"]: r["valor"] for r in b.execute("SELECT chave, valor FROM meta")}
         if meta.get("formato") != "siapp-dados-base":
             raise ErroComunidade("O arquivo não é uma base compilada do repositório Comunidade.")
@@ -353,12 +443,44 @@ def aplicar_base(banco: Banco, caminho_sqlite: str) -> dict:
         b.close()
     except sqlite3.DatabaseError as e:
         raise ErroComunidade(f"Base comunitária ilegível: {e}") from e
+    # cada linha passa pelas mesmas regras de um pacote; a que não passa fica de fora (e é contada)
+    recusados = 0
+    vocab_ok = []
+    for r in vocab:
+        if r.get("tipo") == "correcao":
+            ok = not erros_correcao({"de": r.get("de"), "para": r.get("para")})
+        else:
+            ok = _texto_ok(r.get("de"), PALAVRA_MAX, vazio=False)
+        if ok:
+            vocab_ok.append(r)
+        recusados += not ok
+    fatos_ok = []
+    for f in fatos:
+        ok = isinstance(f, dict) and not erros_fato({k: f.get(k) for k in (
+            "id", "tipo", "poco", "nome", "valor", "unidade", "observacao", "prof_topo", "prof_base")})
+        try:
+            if ok and f.get("caixa"):
+                cx = json.loads(f["caixa"])
+                ok = isinstance(cx, list) and len(cx) == 4 and all(isinstance(x, (int, float)) for x in cx)
+        except (TypeError, ValueError):
+            ok = False
+        if ok:
+            fatos_ok.append(f)
+        recusados += not ok
+    apelidos_ok = [a for a in apelidos if _texto_ok(a.get("apelido"), PALAVRA_MAX, False)
+                   and _texto_ok(a.get("poco"), PALAVRA_MAX, False)]
+    recusados += len(apelidos) - len(apelidos_ok)
+    vocab, fatos, apelidos = vocab_ok, fatos_ok, apelidos_ok
     versao = meta.get("versao_base") or meta.get("gerado_em", "?")
     pid = f"base:{versao}"
     tipos = {"palavra": "palavra", "correcao": "correcao", "manter_original": "ignorar"}
     with banco.conexao() as c:
         for t in ("vocab", "fatos", "apelidos", "interpretacoes"):
             c.execute(f"DELETE FROM {t} WHERE origem = 'base'")
+        # um item da base nunca toma o lugar de um seu ou de um pacote que você importou (mesmo id)
+        ids_fatos = {r[0] for r in c.execute("SELECT id FROM fatos")}
+        ids_interp = {r[0] for r in c.execute("SELECT id FROM interpretacoes")}
+        fatos = [f for f in fatos if f["id"] not in ids_fatos]
         c.execute("DELETE FROM pacotes WHERE tipo = 'base'")
         for r in vocab:
             if r["tipo"] in tipos:
@@ -383,16 +505,27 @@ def aplicar_base(banco: Banco, caminho_sqlite: str) -> dict:
                 item = json.loads(r["dados"])
             except (TypeError, json.JSONDecodeError):
                 continue
-            if mbib.validar(item):
+            if mbib.validar(item) or item.get("id") in ids_interp:
                 continue
             banco.salvar_interpretacao(mbib.de_pacote(item, r.get("autor") or "", "base", pid), c)
             n_interp += 1
         resumo = {"versao": versao, "contribuicoes": n_contrib, "vocabulario": len(vocab),
-                  "fatos": len(fatos), "apelidos": len(apelidos), "interpretacoes": n_interp}
+                  "fatos": len(fatos), "apelidos": len(apelidos), "interpretacoes": n_interp,
+                  "recusados": recusados}
         banco.registrar_pacote(pid, "base", arquivo=os.path.basename(caminho_sqlite),
                                criado_em=meta.get("gerado_em", ""), resumo=resumo, c=c)
         banco.definir_meta("base_contribuicoes", json.dumps(ids_contrib), c)   # para saber o que é novo (1.3)
     return resumo
+
+
+def _ler_limitado(resposta, limite: int) -> bytes:
+    partes, n = [], 0
+    for bloco in resposta.iter_content(64 * 1024):
+        n += len(bloco)
+        if n > limite:
+            raise ErroComunidade("Resposta grande demais.")
+        partes.append(bloco)
+    return b"".join(partes)
 
 
 def consultar_base(url: str = URL_ULTIMA_BASE, timeout: float = 10) -> dict | None:
@@ -409,14 +542,15 @@ def consultar_base(url: str = URL_ULTIMA_BASE, timeout: float = 10) -> dict | No
     rel = r.json()
     info = {"versao": rel.get("tag_name") or "", "publicada_em": rel.get("published_at") or "", "resumo": None}
     asset = next((a for a in rel.get("assets", []) if a.get("name") == NOME_RESUMO_BASE), None)
-    if asset:
+    if asset and seguranca.url_permitida(asset.get("browser_download_url"), (PREFIXO_DOWNLOAD,)):
         try:
-            d = requests.get(asset["browser_download_url"], timeout=timeout)
-            if d.status_code == 200 and len(d.content) < 5_000_000:
-                resumo = d.json()
-                if isinstance(resumo, dict) and resumo.get("formato") == "siapp-dados-resumo":
-                    info["resumo"] = resumo
-        except (requests.exceptions.RequestException, ValueError):
+            with requests.get(asset["browser_download_url"], stream=True, timeout=timeout) as d:
+                if d.status_code == 200:
+                    dados = _ler_limitado(d, RESUMO_MAX_BYTES)
+                    resumo = json.loads(dados.decode("utf-8"))
+                    if isinstance(resumo, dict) and resumo.get("formato") == "siapp-dados-resumo":
+                        info["resumo"] = resumo
+        except (requests.exceptions.RequestException, ValueError, ErroComunidade):
             pass                       # sem o resumo, avisa só que há versão nova
     return info
 
@@ -459,14 +593,32 @@ def baixar_base(destino: str, url: str = URL_ULTIMA_BASE, timeout: float = 30) -
     asset = next((a for a in rel.get("assets", []) if a.get("name") == NOME_ARQUIVO_BASE), None)
     if asset is None:
         raise ErroComunidade(f"A versão {rel.get('tag_name')} não traz {NOME_ARQUIVO_BASE}.")
+    # 1.6.1: só do repositório Comunidade, com tamanho e SHA-256 conferidos com o que o GitHub publica
+    if not seguranca.url_permitida(asset.get("browser_download_url"), (PREFIXO_DOWNLOAD,)):
+        raise ErroComunidade("O endereço da base não é do repositório Comunidade. Nada foi baixado.")
+    digest = str(asset.get("digest") or "")
+    sha = digest.split(":", 1)[1].lower() if digest.startswith("sha256:") else ""
+    if not sha:
+        raise ErroComunidade("O GitHub não informou a assinatura (SHA-256) da base. Tente de novo mais tarde.")
+    if int(asset.get("size") or 0) > BASE_MAX_BYTES:
+        raise ErroComunidade("A base anunciada é grande demais.")
     os.makedirs(os.path.dirname(destino), exist_ok=True)
+    h = hashlib.sha256()
     try:
         with requests.get(asset["browser_download_url"], stream=True, timeout=(30, 120)) as d:
             d.raise_for_status()
+            feito = 0
             with open(destino + ".part", "wb") as f:
                 for bloco in d.iter_content(256 * 1024):
+                    feito += len(bloco)
+                    if feito > BASE_MAX_BYTES:
+                        raise ErroComunidade("O download da base passou do tamanho esperado e foi interrompido.")
+                    h.update(bloco)
                     f.write(bloco)
     except requests.exceptions.RequestException as e:
         raise ErroComunidade(f"Falha ao baixar a base ({type(e).__name__}).") from e
+    if h.hexdigest() != sha:
+        os.remove(destino + ".part")
+        raise ErroComunidade("A base baixada não confere com a publicada no GitHub (SHA-256). Nada foi aplicado.")
     os.replace(destino + ".part", destino)
     return {"versao": rel.get("tag_name"), "publicada_em": rel.get("published_at")}

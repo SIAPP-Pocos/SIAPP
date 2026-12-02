@@ -94,6 +94,14 @@ class AtualizacaoAPI:
         info = self._info_versao
         if not info or not info.get("nova"):
             raise ErroUsuario("Procure a versão nova de novo (Ajuda › Procurar versão nova).")
+        # 1.6.1: o endereço e o SHA-256 do instalador vêm do GitHub agora, não do que ficou guardado no disco
+        try:
+            fresca = mat.consultar(mp.VERSAO_SIAPP, teste=bool(self._preferencias().ler().get("versoes_de_teste")))
+        except mat.ErroAtualizacao as e:
+            raise ErroUsuario(str(e)) from e
+        if not fresca or fresca.get("versao") != info.get("versao") or not fresca.get("nova"):
+            raise ErroUsuario("A versão publicada mudou. Procure a versão nova de novo (Ajuda › Procurar versão nova).")
+        info = self._info_versao = fresca
         if not self._pode_instalar(info):
             raise ErroUsuario("Daqui só dá para atualizar o SIAPP instalado. Baixe pela página da versão.")
         total_mb = max(1, round((info["instalador"].get("bytes") or 0) / 1e6))
@@ -117,6 +125,8 @@ class AtualizacaoAPI:
         caminho, info = self._instalador_baixado, self._info_versao
         if not caminho or not os.path.isfile(caminho) or not info:
             raise ErroUsuario("Baixe a versão nova primeiro.")
+        if not mat.confere(caminho, info.get("instalador") or {}):      # 1.6.1: confere de novo antes de rodar
+            raise ErroUsuario("O instalador baixado mudou desde o download. Baixe a versão nova de novo.")
         if not self._pode_instalar(info):
             raise ErroUsuario("Daqui só dá para atualizar o SIAPP instalado.")
         self._guardar_estado_versao(instalando={"de": mp.VERSAO_SIAPP, "para": info["versao"]})

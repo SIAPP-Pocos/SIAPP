@@ -144,9 +144,12 @@ def test_reabrir_o_arranjo_e_fechar_tudo_com_a_principal(api, monkeypatch):
     api._janela.get_current_url = lambda: "http://127.0.0.1:5555/index.html"
     assert api._preferencias().ler()["lembrar_arranjo"] is False      # 0.59: padrão desligado (reabre no padrão)
     api.salvar_preferencias({"lembrar_arranjo": True})
-    api.salvar_preferencias({"abertas": ["mapa", "perfis"],
-                             "janelas": {"mapa": {"x": 100, "y": 80, "largura": 900, "altura": 650},
-                                         "perfis": {"x": 4000, "y": 80, "largura": 900, "altura": 650}}})
+    api._preferencias().atualizar({"abertas": ["mapa", "perfis"],       # o motor grava isso ao fechar
+                                   "janelas": {"mapa": {"x": 100, "y": 80, "largura": 900, "altura": 650},
+                                               "perfis": {"x": 4000, "y": 80, "largura": 900, "altura": 650}}})
+    # a tela não muda pastas de projeto nem a geometria (1.6.1)
+    assert not api.salvar_preferencias({"projetos": ["\\\\servidor\\pasta"]})["ok"]
+    assert not api.salvar_preferencias({"projeto_atual": "C:/"})["ok"]
     r = api.restaurar_janelas()
     assert r["abertas"] == ["mapa", "perfis"] and len(criadas) == 2
     assert criadas[0].kw["x"] == 100 and criadas[0].kw["width"] == 900
@@ -250,3 +253,31 @@ def test_ficha_cheia():
     assert mpf.normalizar({})["ficha_cheia"] is False
     assert mpf.normalizar({"ficha_cheia": True})["ficha_cheia"] is True
     assert mpf.normalizar({"ficha_cheia": "sim"})["ficha_cheia"] is False
+
+
+def test_janela_que_sai_da_interface_volta(api):
+    """1.6.1: se um link levar a janela a uma página de fora, ela volta para a interface do SIAPP; as janelas
+    destacadas nunca nascem com o endereço de fora."""
+    class Janela:
+        def __init__(self):
+            self.url, self.carregadas = "http://127.0.0.1:5555/index.html?x=1", []
+            self.events = type("E", (), {})()
+            self.events.loaded = self
+
+        def __iadd__(self, f):
+            self.f = f
+            return self
+
+        def get_current_url(self):
+            return self.url
+
+        def load_url(self, url):
+            self.carregadas.append(url)
+    j = Janela()
+    api._guardar_navegacao(j)
+    j.f()                                                      # primeira carga: guarda o endereço local
+    j.url = "https://exemplo.com/pagina"
+    j.f()
+    assert j.carregadas == ["http://127.0.0.1:5555/index.html"]
+    api._janela = j
+    assert api._url_base() == "http://127.0.0.1:5555/index.html"

@@ -28,6 +28,7 @@ import struct
 import zipfile
 import zlib
 
+from . import seguranca
 from .banco import agora
 from .producao import AGENTE, links
 
@@ -283,8 +284,12 @@ class ZipRemoto:
         bruto = self._faixa(off + 30 + nl + xl, off + 30 + nl + xl + csz - 1) if csz else b""
         if metodo == 0:
             return bruto
-        if metodo == 8:
-            return zlib.decompress(bruto, -15)
+        if metodo == 8:                    # 1.6.1: nunca mais que o tamanho declarado (nem 400 MB)
+            d = zlib.decompressobj(-15)
+            saida = d.decompress(bruto, min(usz, 400 * 1024 * 1024) + 1)
+            if len(saida) > min(usz, 400 * 1024 * 1024):
+                raise ErroCamadas(f"{nome} descompacta para mais do que o declarado.")
+            return saida
         raise ErroCamadas(f"Compressão {metodo} não suportada em {nome}.")
 
 
@@ -450,9 +455,10 @@ def baixar(pasta_projeto: str, ids: list[str], *, sessao=None, progresso=None, c
                 r = sessao.get(url, timeout=(30, 300), headers=AGENTE)
                 if r.status_code != 200:
                     raise ErroCamadas(f"A ANP respondeu HTTP {r.status_code}.")
+                if len(r.content) > 500 * 1024 * 1024:
+                    raise ErroCamadas("O arquivo da ANP é grande demais.")
                 z = zipfile.ZipFile(io.BytesIO(r.content))
-                arqs = {os.path.basename(n): z.read(n) for n in z.namelist()
-                        if re.search(r"\.(shp|shx|dbf|prj|cpg)$", n, re.I)}
+                arqs = {os.path.basename(n): v for n, v in seguranca.ler_zip(z, _eh_shapefile).items()}
                 shp = next(v for n, v in arqs.items() if n.lower().endswith(".shp"))
                 dbf = next(v for n, v in arqs.items() if n.lower().endswith(".dbf"))
                 cpg = next((v for n, v in arqs.items() if n.lower().endswith(".cpg")), None)
@@ -486,6 +492,10 @@ def catalogo_com_estado(pasta_projeto: str | None) -> list[dict]:
              "baixada": idx.get(c["id"])} for c in CATALOGO]
 
 
+def _eh_shapefile(nome: str) -> bool:
+    return bool(re.search(r"\.(shp|shx|dbf|prj|cpg)$", nome, re.I))
+
+
 def wfs_geojson(sessao, url: str, camada: str, timeout: float = 300) -> dict:
     """Todas as feições de uma camada WFS (GeoServer), em WGS84, como GeoJSON."""
     r = sessao.get(url, timeout=(30, timeout), headers=AGENTE,
@@ -512,7 +522,7 @@ def importar(pasta_projeto: str, ident: str, caminho: str) -> dict:
     try:
         if nome.lower().endswith(".zip"):
             z = zipfile.ZipFile(caminho)
-            arqs = {os.path.basename(n): z.read(n) for n in z.namelist() if re.search(r"\.(shp|shx|dbf|prj|cpg)$", n, re.I)}
+            arqs = {os.path.basename(n): v for n, v in seguranca.ler_zip(z, _eh_shapefile).items()}
             shp = next((v for n, v in arqs.items() if n.lower().endswith(".shp")), None)
             dbf = next((v for n, v in arqs.items() if n.lower().endswith(".dbf")), None)
             cpg = next((v for n, v in arqs.items() if n.lower().endswith(".cpg")), None)

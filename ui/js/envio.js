@@ -36,9 +36,7 @@ async function entrarNoGithub() {
   c.appendChild(codigo);
   c.appendChild(el("p", "", "2. Abra o GitHub, cole o código e clique em Continue e depois em Authorize."));
   const abrir = el("a", "btn", "Copiar o código e abrir o GitHub");
-  abrir.href = r.url;
-  abrir.target = "_blank";               // o pywebview abre no navegador do sistema
-  abrir.rel = "noopener";
+  hrefSeguro(abrir, r.url);              // o pywebview abre no navegador do sistema
   abrir.onclick = () => { copiarParaDoacao(r.codigo, abrir); };
   c.appendChild(abrir);
   c.appendChild(el("p", "", "3. Volte para cá: esta janela fecha sozinha quando o GitHub autorizar."));
@@ -138,9 +136,7 @@ async function carregarEnvios(atualizar = true, silencioso = false) {
                  el("span", "", `nº ${e.numero} · ${dataCurta(e.enviado_em)} · ${descreverItens(e.itens)}`));
     if (e.url) {
       const a = el("a", "", "Ver no GitHub");
-      a.href = e.url;
-      a.target = "_blank";
-      a.rel = "noopener";
+      hrefSeguro(a, e.url);
       linha.appendChild(a);
     }
     li.appendChild(linha);
