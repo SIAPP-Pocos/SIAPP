@@ -19,6 +19,8 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 ### Alterado
 - Em **Reescrever a página**, o botão **Salvar texto** fica no alto, ao lado de um aviso ("Alterações não salvas"), e
   **Ctrl+S** também salva. Antes ele ficava embaixo do texto e parecia que escrever já salvava.
+### Removido
+- O modo **Linha a linha** de Documentos saiu. A leitura fica só com a imagem e o texto lado a lado.
 ### Corrigido
 - Deixar a forma certa em branco não dá mais erro: o quadro explica o que usar para tirar ou juntar.
 - A mensagem depois de baixar documentos ficou mais curta: "Clique aqui para ver na pasta."

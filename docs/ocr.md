@@ -247,13 +247,6 @@ painel da página (`#painel-pagina`) ocupa o espaço, dividido em duas colunas q
 imagem, `#pg-col-lado` com as abas **Texto da página** e **Dados do poço**). O botão **Busca** põe a busca por cima
 (`mostra-busca`); Esc ou × fecha; abrir um resultado também fecha. Documento sem texto abre direto em Dados do poço.
 
-**Linha a linha** (`#pg-linhas`). `layout.linhas_da_pagina` devolve as linhas como estão no papel (a mesma limpeza e o
-mesmo agrupamento de `reconstruir`, sem emendar linhas nem abrir parágrafos), cada uma com a caixa; `ver_pagina` manda
-`linhas` = caixa + segmentos já corrigidos. A tela mostra o recorte da imagem (fundo posicionado, `recorteDaPagina`)
-em cima do texto lido. Todas as linhas usam a mesma faixa horizontal e a escala de uma página com 1150 px de largura,
-para a letra sair do mesmo tamanho. Linha com palavra corrigida ou desconhecida fica marcada ("Só as linhas com
-dúvida"). Página revisada à mão continua mostrando as linhas do OCR (a revisão não tem caixas).
-
 **Editor de palavra.** Duas perguntas separadas: **O SIAPP leu errado** (forma certa → `corrigir_palavra`, vale em todos
 os documentos; "Reescrever a página" para mudar só uma página) e **A leitura está certa** (`adicionar_palavra`: a
 palavra vira conhecida e palavra-chave da busca, deixa de ser possível erro e o corretor passa a puxar leituras
@@ -281,6 +274,6 @@ rotativa) ou para topo/base (os tipos de profundidade).
 **Ajustes nas palavras do OCR (1.6.1).** Tabela `ajustes_palavra` (migração 12): por página, na ordem em que foram
 feitos, `apagar` (logo, mancha, carimbo lido como letra) e `juntar` (palavra partida: emenda com a seguinte da mesma
 linha, `layout.proxima_na_linha`). `layout.aplicar_ajustes` os refaz sobre as palavras guardadas sempre que a página é
-montada (texto, linha a linha, imagem, índice de busca, caixa de transcrição); ajuste que não acha mais a sua caixa
+montada (texto, imagem, índice de busca, caixa de transcrição); ajuste que não acha mais a sua caixa
 (documento processado de novo) é ignorado. A palavra é achada pela caixa do recorte mostrado no editor, então o que
 sai é o que a pessoa viu. Não vale em página reescrita à mão (sem caixas) e não vai para a comunidade.

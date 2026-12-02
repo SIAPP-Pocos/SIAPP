@@ -1947,10 +1947,7 @@ body.sem-rolagem { overflow: hidden; }
   background: var(--painel); border: 1px solid var(--linha); border-radius: 10px; box-shadow: 0 14px 40px rgba(20, 29, 48, .22);
 }
 .pg-barra { flex-wrap: wrap; row-gap: 6px; }
-.pg-barra .pg-modo-ver { margin-left: auto; }
-.pg-barra .pg-modo-ver button { padding: 5px 10px; }
-.pg-barra .pg-modo-ver button:disabled { opacity: .5; cursor: default; }
-.pg-barra #pg-ampliar { margin-left: 0; }
+.pg-barra #pg-busca { margin-left: auto; }
 #pg-busca.ativo { border-color: var(--destaque); background: var(--destaque-claro); color: var(--destaque); }
 #painel-pagina { width: auto; display: flex; flex-direction: column; overflow: hidden; padding: 14px 18px 0; }
 #painel-pagina[hidden] { display: none; }
@@ -1980,20 +1977,6 @@ body.sem-rolagem { overflow: hidden; }
   .pg-col-lado { border-left: 0; border-top: 1px solid var(--linha); }
 }
 
-/* linha a linha: cada faixa da imagem com o texto lido embaixo */
-.pg-linhas { flex: 1; min-height: 0; overflow-y: auto; margin: 4px -18px 0; padding: 12px 18px 18px;
-  border-top: 1px solid var(--linha); background: var(--fundo); }
-.pg-linhas[hidden] { display: none; }
-.pg-linhas-cab { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; max-width: 1000px; margin: 0 auto 10px; }
-.pg-linhas-cab .ajuda { margin: 0; }
-.pg-linhas-lista { display: grid; gap: 8px; max-width: 1000px; margin: 0 auto; }
-.pg-linha { background: var(--painel); border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; }
-.pg-linha.duvida { border-color: var(--aviso-linha); }
-.pg-linha.duvida .pg-linha-txt { background: var(--aviso-fundo); }
-.pg-linha-img { width: 100%; background-repeat: no-repeat; background-color: #fff; border-bottom: 1px dashed var(--linha); }
-.pg-linha-txt { padding: 6px 12px; font: 13px/1.7 var(--mono); white-space: pre-wrap; color: var(--tinta); }
-.pg-linhas .editor { margin: -2px 0 4px; }
-.pal.desconhecida { text-decoration: underline wavy var(--erro); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
 /* editor de palavra: corrigir a leitura × a leitura está certa */
 .ed-cab { display: flex; gap: 12px; align-items: center; }
@@ -2030,7 +2013,6 @@ body.sem-rolagem { overflow: hidden; }
 .tr-guardados { margin: 18px 0 6px; font-size: 13px; }
 .tr-form label[hidden] { display: none; }
 #painel-pagina .pg-texto-cab > strong { display: none; }   /* a aba já diz "Texto da página" */
-.pg-linha-img { max-width: 100%; }
 .ed-recorte { max-width: 45%; }
 .busca-fechar { display: none; }
 #vista-docs.mostra-busca .busca-fechar { display: block; position: absolute; top: 8px; right: 8px; }

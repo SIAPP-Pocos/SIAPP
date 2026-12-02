@@ -184,7 +184,7 @@ class DocumentosAPI:
                 "fatos": self._banco.fatos(documento=rel, pagina=pagina),
                 "sumario": md.sumario(caminho) if caminho.lower().endswith(".pdf") else []}
         if texto is None:
-            return {**base, "metodo": "imagem", "titulo": "", "segmentos": [], "palavras": [], "linhas": [],
+            return {**base, "metodo": "imagem", "titulo": "", "segmentos": [], "palavras": [],
                     "n_corrigidas": 0, "imagem": md.imagem_pagina(caminho, pagina, [])}
         ajustes = self._banco.ajustes(rel).get(pagina, [])
         p = self._com_ajustes(texto["paginas"][pagina - 1], ajustes)
@@ -220,9 +220,6 @@ class DocumentosAPI:
                 "palavras": p["palavras"],
                 "ajustes": {"apagadas": sum(a["acao"] == "apagar" for a in ajustes),
                             "juntadas": sum(a["acao"] == "juntar" for a in ajustes)},
-                # 1.6.0: revisão linha a linha — cada faixa da imagem com o texto lido nela, já corrigido
-                "linhas": [{"caixa": L["caixa"], "segmentos": corretor.segmentos(L["texto"])}
-                           for L in ml.linhas_da_pagina(p["palavras"], self._conhecida())],
                 "n_corrigidas": sum(isinstance(x, dict) for x in segmentos),
                 "n_corrigidas_imagem": len(corrigidas),
                 "imagem": md.imagem_pagina(caminho, pagina, palavras, termo, variacoes=variacoes,

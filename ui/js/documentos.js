@@ -216,32 +216,26 @@ function ligarDocumentos() {
   $("pg-edicao-salvar").onclick = salvarEdicaoPagina;
   $("pg-edicao-cancelar").onclick = cancelarEdicaoPagina;
   $("pg-edicao-auto").onclick = voltarTextoAutomatico;
-  // 1.6.0: leitura com a imagem e o texto lado a lado (ou linha a linha)
+  // 1.6.0: leitura com a imagem e o texto lado a lado
   $("pg-aba-texto").onclick = () => mostrarAbaPagina("texto");
   $("pg-aba-dados").onclick = () => mostrarAbaPagina("dados");
-  $("pg-ver-lado").onclick = () => trocarModoLeitura("lado");
-  $("pg-ver-linhas").onclick = () => trocarModoLeitura("linhas");
   $("pg-busca").onclick = () => mostrarBuscaSobrePagina(!$("vista-docs").classList.contains("mostra-busca"));
-  $("pg-linhas-duvida").onchange = desenharLinhas;
   $("pg-edicao-texto").addEventListener("input", marcarEdicaoPagina);
   $("pg-edicao-texto").addEventListener("keydown", (ev) => {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") { ev.preventDefault(); salvarEdicaoPagina(); }
   });
   $("busca-fechar").onclick = () => mostrarBuscaSobrePagina(false);
-  $("ed-so-pagina").onclick = () => { if (modoLeitura !== "lado") trocarModoLeitura("lado"); abrirEdicaoPagina(); };
+  $("ed-so-pagina").onclick = abrirEdicaoPagina;
 }
 
 // ------------------------------------------------- leitura (1.6.0)
 // A página aberta ocupa o lugar da busca: imagem à esquerda, texto ou dados do poço à
-// direita, cada lado rolando sozinho. "Linha a linha" põe cada faixa da imagem em cima do
-// texto lido nela. A busca volta por cima, no botão "Busca".
+// direita, cada lado rolando sozinho. A busca volta por cima, no botão "Busca".
 let abaPagina = "texto";        // "texto" | "dados"
-let modoLeitura = "lado";       // "lado" | "linhas"
 
 function mostrarAbaPagina(pedida) {
   // documento sem texto: só os dados do poço, sem esquecer a aba que a pessoa escolheu
   const aba = pedida === "texto" && paginaAtual && !paginaAtual.processado ? "dados" : pedida;
-  if (aba === "dados" && modoLeitura !== "lado") trocarModoLeitura("lado");
   if (aba === pedida) abaPagina = aba;
   const texto = aba === "texto";
   $("pg-aba-texto").classList.toggle("ativa", texto);
@@ -252,26 +246,6 @@ function mostrarAbaPagina(pedida) {
   $("tr-box").hidden = texto;
   $("pg-quadro").classList.toggle("marcando", !texto);
   if (texto) limparCaixa(); else fecharEditor();
-}
-
-function trocarModoLeitura(modo) {
-  if (modo === "linhas" && edicaoPaginaSuja()) {
-    mensagemEdicao("Salve ou cancele a edição do texto antes de trocar o modo.");
-    return;
-  }
-  if (modo === "linhas" && !(paginaAtual && paginaAtual.processado && (paginaAtual.linhas || []).length)) {
-    status("Linha a linha precisa do texto da página: processe o documento primeiro.", "erro");
-    return;
-  }
-  modoLeitura = modo;
-  const linhas = modo === "linhas";
-  $("pg-ver-lado").classList.toggle("ativo", !linhas);
-  $("pg-ver-linhas").classList.toggle("ativo", linhas);
-  if (linhas) { fecharEdicaoPagina(); if (abaPagina === "dados") mostrarAbaPagina("texto"); }
-  fecharEditor();
-  $("pg-corpo").hidden = linhas;
-  $("pg-linhas").hidden = !linhas;
-  if (linhas) desenharLinhas();
 }
 
 function mostrarBuscaSobrePagina(ligar) {
@@ -301,46 +275,6 @@ function recorteDaPagina(elem, caixa, folga = 0.35, { largura = null, alturaMax 
   let px = largura ? w * largura : null;
   if (alturaMax) px = Math.min(px || alturaMax * aspecto, alturaMax * aspecto);
   if (px) elem.style.width = `${Math.round(px)}px`;
-}
-
-function linhaTemDuvida(L, erros) {
-  return L.segmentos.some((sg) => typeof sg !== "string"
-    || [...sg.matchAll(RE_TOKEN)].some((m) => erros.has(norm(m[0]))));
-}
-
-function desenharLinhas() {
-  if ($("pg-linhas-lista").contains($("editor"))) { fecharEditor(); $("pg-texto").before($("editor")); }
-  const lista = limpar($("pg-linhas-lista"));
-  const r = paginaAtual;
-  if (!r || !r.processado) return;
-  const img = $("pg-img");
-  if (!img.complete || !img.naturalWidth) {          // o recorte precisa do tamanho da imagem
-    img.addEventListener("load", () => { if (modoLeitura === "linhas") desenharLinhas(); }, { once: true });
-    return;
-  }
-  const erros = new Set((r.possiveis_erros || []).map((e) => norm(e.palavra)));
-  const soDuvida = $("pg-linhas-duvida").checked;
-  let n = 0, duvida = 0;
-  // todas as linhas com a mesma faixa horizontal: a letra sai do mesmo tamanho em todas
-  const xs = Math.min(...(r.linhas || []).map((L) => L.caixa[0]));
-  const xe = Math.max(...(r.linhas || []).map((L) => L.caixa[2]));
-  for (const L of r.linhas || []) {
-    const comDuvida = linhaTemDuvida(L, erros);
-    if (comDuvida) duvida++;
-    if (soDuvida && !comDuvida) continue;
-    n++;
-    const item = el("div", "pg-linha" + (comDuvida ? " duvida" : ""));
-    const corte = el("div", "pg-linha-img");
-    corte.setAttribute("role", "img");
-    corte.setAttribute("aria-label", "Linha na imagem");
-    recorteDaPagina(corte, [xs, L.caixa[1], xe, L.caixa[3]], 0.3, { largura: 1150 });
-    const texto = el("div", "pg-linha-txt");
-    pintarSegmentos(texto, L.segmentos, erros);
-    item.append(corte, texto);
-    lista.appendChild(item);
-  }
-  if (!n) lista.appendChild(el("p", "ajuda", soDuvida ? "Nenhuma linha com dúvida nesta página." : "O OCR não achou linhas nesta página."));
-  $("pg-linhas-resumo").textContent = `${(r.linhas || []).length} linha(s) · ${duvida} com palavra corrigida ou desconhecida`;
 }
 
 // A caixa "Segunda leitura das páginas ruins" (0.53): ligada por padrão.
@@ -500,17 +434,12 @@ async function abrirPagina(rel, pagina, termo) {
   $("pg-pendente").hidden = r.processado;
   $("pg-processar").disabled = false;
   $("pg-img").src = r.imagem;
-  $("pg-ver-linhas").disabled = !(r.processado && (r.linhas || []).length);
-  $("pg-ver-linhas").title = $("pg-ver-linhas").disabled ? "Precisa do texto da página: processe o documento"
-    : "Cada linha da imagem com o texto lido logo embaixo: bom para conferir";
   $("pg-aba-texto").disabled = !r.processado;
   $("pg-aba-texto").title = r.processado ? "" : "Documento ainda sem texto: processe para ver o texto";
   desenharSumario(r);
   iniciarTranscricao(r);
   fecharEditor();
   fecharEdicaoPagina();
-  if (modoLeitura === "linhas" && $("pg-ver-linhas").disabled) modoLeitura = "lado";
-  trocarModoLeitura(modoLeitura);
   mostrarAbaPagina(abaPagina);
   mostrarAjustesPagina(r);
   desenharTextoPagina();
@@ -744,8 +673,7 @@ function desenharTexto(segmentos) {
 }
 
 // Texto clicável: palavras corrigidas coloridas, as outras abrem o editor ao clicar.
-// `erros` (opcional): palavras desconhecidas, sublinhadas (linha a linha).
-function pintarSegmentos(destino, segmentos, erros) {
+function pintarSegmentos(destino, segmentos) {
   const frag = document.createDocumentFragment();
   for (const sg of segmentos) {
     if (typeof sg !== "string") {
@@ -759,7 +687,7 @@ function pintarSegmentos(destino, segmentos, erros) {
     let pos = 0;
     for (const m of sg.matchAll(RE_TOKEN)) {
       if (m.index > pos) frag.appendChild(document.createTextNode(sg.slice(pos, m.index)));
-      const w = el("span", "pal" + (erros && erros.has(norm(m[0])) ? " desconhecida" : ""), m[0]);
+      const w = el("span", "pal", m[0]);
       w.onclick = () => abrirEditor(w, m[0], null, m[0]);
       frag.appendChild(w);
       pos = m.index + m[0].length;
@@ -778,13 +706,9 @@ const ORIGEM_CORRECAO = {
 let edicao = null;   // {orig, tipo}
 
 function abrirEditor(span, orig, tipo, atual) {
-  document.querySelectorAll("#pg-texto .sel, #pg-linhas .sel").forEach((x) => x.classList.remove("sel"));
+  document.querySelectorAll("#pg-texto .sel").forEach((x) => x.classList.remove("sel"));
   span.classList.add("sel");
   edicao = { orig, tipo };
-  // em "linha a linha", o editor aparece logo abaixo da linha clicada
-  const linha = span.closest(".pg-linha");
-  if (linha) linha.after($("editor"));
-  else if ($("editor").parentElement !== $("pg-texto-box")) $("pg-texto").before($("editor"));
   mostrarRecortePalavra(span, orig);
   $("ed-orig").textContent = orig;
   $("ed-estado").textContent = tipo === "auto" ? `→ corrigida pelo SIAPP para “${atual}”`
@@ -814,7 +738,7 @@ function abrirEditor(span, orig, tipo, atual) {
 function fecharEditor() {
   $("editor").hidden = true;
   edicao = null;
-  document.querySelectorAll("#pg-texto .sel, #pg-linhas .sel").forEach((x) => x.classList.remove("sel"));
+  document.querySelectorAll("#pg-texto .sel").forEach((x) => x.classList.remove("sel"));
 }
 
 // A palavra na imagem, ao lado do que o SIAPP leu: acha a caixa da n-ésima ocorrência
@@ -824,18 +748,12 @@ function mostrarRecortePalavra(span, orig) {
   const rec = $("ed-recorte");
   const palavras = (paginaAtual && paginaAtual.palavras) || [];
   const alvo = norm(orig);
-  const raiz = span.closest(".pg-linha-txt, #pg-texto");
+  const raiz = span.closest("#pg-texto");
   const antes = raiz ? [...raiz.querySelectorAll(".pal, .corr")].filter((x) => x.compareDocumentPosition(span) & 4) : [];
   let n = 0;
-  if (raiz && raiz.id === "pg-texto") n = antes.filter((x) => norm(x.dataset.orig || x.textContent) === alvo).length;
+  if (raiz) n = antes.filter((x) => norm(x.dataset.orig || x.textContent) === alvo).length;
   const iguais = palavras.filter((w) => norm(String(w[4]).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")) === alvo);
-  let caixa = iguais[Math.min(n, iguais.length - 1)];
-  const linha = span.closest(".pg-linha");
-  if (linha && paginaAtual.linhas) {
-    const L = paginaAtual.linhas[[...linha.parentElement.children].indexOf(linha)];
-    const naLinha = L && iguais.find((w) => (w[1] + w[3]) / 2 >= L.caixa[1] && (w[1] + w[3]) / 2 <= L.caixa[3]);
-    if (naLinha) caixa = naLinha;
-  }
+  const caixa = iguais[Math.min(n, iguais.length - 1)];
   rec.hidden = !caixa;
   $("ed-recorte-rotulo").hidden = !caixa;
   $("ed-leu-txt").hidden = Boolean(caixa);
@@ -863,7 +781,7 @@ async function aposVocabulario(r, msg, palavra) {
 // Reabre a página atual (texto novo) sem perder o ponto onde a pessoa estava lendo.
 function reabrirPaginaNoMesmoPonto(palavra) {
   if (docAtual) {
-    const rolaveis = ["pg-texto", "painel-pagina", "pg-col-img", "pg-col-lado", "pg-linhas"];
+    const rolaveis = ["pg-texto", "painel-pagina", "pg-col-img", "pg-col-lado"];
     const rolagem = Object.fromEntries(rolaveis.map((id) => [id, $(id).scrollTop]));
     const voltar = () => { for (const id of rolaveis) $(id).scrollTop = rolagem[id]; };
     aposRedesenhar = () => {

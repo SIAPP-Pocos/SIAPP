@@ -64,7 +64,7 @@ const COMO_USAR = [
       "Escreva na busca (por exemplo, cimentação ou perda de circulação) e clique em **Buscar**. A busca ignora " +
         "acentos e tolera erros do OCR.",
       "Clique num resultado para abrir a página: a imagem fica à esquerda e o texto à direita, cada lado rolando " +
-        "sozinho. **Linha a linha** põe cada linha da imagem em cima do texto lido nela, bom para conferir. **Busca** " +
+        "sozinho. **Busca** " +
         "traz a busca de volta por cima da página, e **Ampliar** mostra a página em tela cheia, com zoom.",
       "Clique numa palavra do texto. Se o SIAPP **leu errado**, escreva a forma certa e clique em **Corrigir em todos " +
         "os documentos**: aquela leitura errada é trocada em todos os documentos do projeto (a palavra fica azul).",

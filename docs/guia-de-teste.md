@@ -155,6 +155,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] **Desfazer** (acima do texto): as palavras voltam a ser como o OCR leu.
 - [ ] Clique numa palavra, apague a forma certa e clique em Corrigir: o quadro explica o que usar, sem erro.
 - [ ] Baixe um documento: a linha de baixo diz só "Clique aqui para ver na pasta."
+- [ ] Abra uma página em Documentos: não há mais o botão "Linha a linha"; o botão **Busca** fica à direita da barra.
 - [ ] Corrija uma palavra em todos os documentos: enquanto trabalha, o cursor do mouse mostra que está carregando.
 - [ ] **Reescrever a página**: o Salvar fica no alto. Escreva algo: aparece "Alterações não salvas". Ctrl+S salva.
 

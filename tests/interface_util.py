@@ -100,7 +100,8 @@ class JanelaTeste:
                 return
             self.page.wait_for_timeout(100)
         raise AssertionError(f"Condição não atingida em {timeout_s}s: {condicao_js}\n"
-                             f"status: {self.page.text_content('#status')}")
+                             f"status: {self.page.text_content('#status')}\n"
+                             f"erros de JavaScript: {self.erros_js[:5]}")
 
     def status(self) -> str:
         return self.page.text_content("#status") or ""

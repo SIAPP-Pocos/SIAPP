@@ -3085,7 +3085,7 @@ def test_perfil_regua_leitura_tela_cheia_e_teste_a_cabo(janela, tmp_path):
 
 def test_leitura_lado_a_lado_linha_a_linha_editor_e_dados_do_poco(janela, tmp_path):
     """1.6.0: a página aberta toma o lugar da busca; texto e dados do poço em abas ao lado da
-    imagem; linha a linha; editor com "leu errado" × "está certa"; anotação como padrão."""
+    imagem; editor com "leu errado" × "está certa"; anotação como padrão."""
     p = janela.page
     abrir_projeto(janela)
     rels = _docs_de_teste(janela, tmp_path)
@@ -3113,16 +3113,6 @@ def test_leitura_lado_a_lado_linha_a_linha_editor_e_dados_do_poco(janela, tmp_pa
         assert p.is_visible("#ed-recorte") and "url(" in p.get_attribute("#ed-recorte", "style")
     p.click("#ed-adicionar")
     janela.esperar("document.getElementById('dic-palavras').textContent.includes('circulacao')")
-    # linha a linha: cada faixa da imagem com o texto; o editor abre embaixo da linha
-    p.click("#pg-ver-linhas")
-    assert p.is_visible("#pg-linhas") and not p.is_visible("#pg-corpo")
-    janela.esperar("document.querySelectorAll('#pg-linhas .pg-linha').length >= 1")
-    assert "circulacao" in p.text_content("#pg-linhas .pg-linha >> nth=0")
-    assert "url(" in p.get_attribute("#pg-linhas .pg-linha-img >> nth=0", "style")
-    p.locator("#pg-linhas .pal", has_text="fase").click()
-    assert p.evaluate("document.getElementById('pg-linhas').contains(document.getElementById('editor'))")
-    p.click("#pg-ver-lado")
-    assert p.is_visible("#pg-corpo") and not p.is_visible("#pg-linhas")
     # dados do poço: anotação é o padrão; cada tipo mostra os seus campos e onde aparece
     p.click("#pg-aba-dados")
     assert p.is_visible("#tr-box") and not p.is_visible("#pg-texto-box")

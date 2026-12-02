@@ -752,10 +752,6 @@
           <label>ir à <input id="pg-ir" type="number" min="1" inputmode="numeric" aria-label="Ir para a página"></label>
         </form>
         <select id="pg-sumario" hidden title="Sumário do PDF (marcadores): ir para a seção" aria-label="Sumário do documento"></select>
-        <div class="segmentado pg-modo-ver" id="pg-modo-ver" role="group" aria-label="Como mostrar a página">
-          <button type="button" id="pg-ver-lado" class="ativo" title="A imagem e o texto lado a lado, cada um rolando sozinho">Lado a lado</button>
-          <button type="button" id="pg-ver-linhas" title="Cada linha da imagem com o texto lido logo embaixo: bom para conferir">Linha a linha</button>
-        </div>
         <button class="btn secundario" id="pg-busca" title="Mostrar a busca e os resultados por cima da página">Busca</button>
         <button class="btn secundario" id="pg-ampliar" title="Ver a página em tela cheia, com zoom (também: duplo clique na imagem)">Ampliar</button>
         <button class="btn secundario" id="pg-abrir" title="Abrir no programa do computador (leitor de PDF, visualizador de imagens)">No computador</button>
@@ -907,15 +903,6 @@
             <div id="tr-lista"><p class="ajuda">Nenhum ainda.</p></div>
           </section>
         </div>
-      </div>
-      <div class="pg-linhas" id="pg-linhas" hidden>
-        <div class="pg-linhas-cab">
-          <p class="ajuda">Cada linha da imagem com o que o SIAPP leu logo embaixo. Clique numa palavra para corrigir ou
-            ensinar. Para reescrever a página inteira, volte a "Lado a lado" › Reescrever a página.</p>
-          <label class="opcao"><input type="checkbox" id="pg-linhas-duvida"> Só as linhas com dúvida</label>
-          <span class="ajuda" id="pg-linhas-resumo"></span>
-        </div>
-        <div class="pg-linhas-lista" id="pg-linhas-lista"></div>
       </div>
     </aside>
   </main>
