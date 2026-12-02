@@ -339,7 +339,7 @@ window.eventoDownload = function (ev) {
     const alvo = ultimoBaixado || "bruto";
     ultimoBaixado = null;
     status(`Downloads encerrados: ${partes.join(" · ") || "nada a fazer"}. ` +
-           "Clique aqui para ver na pasta (bruto, numa pasta por bacia e por poço).", ev.erros ? "erro" : "ok", alvo);
+           "Clique aqui para ver na pasta.", ev.erros ? "erro" : "ok", alvo);
   }
 };
 

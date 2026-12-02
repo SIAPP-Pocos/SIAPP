@@ -223,6 +223,10 @@ function ligarDocumentos() {
   $("pg-ver-linhas").onclick = () => trocarModoLeitura("linhas");
   $("pg-busca").onclick = () => mostrarBuscaSobrePagina(!$("vista-docs").classList.contains("mostra-busca"));
   $("pg-linhas-duvida").onchange = desenharLinhas;
+  $("pg-edicao-texto").addEventListener("input", marcarEdicaoPagina);
+  $("pg-edicao-texto").addEventListener("keydown", (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") { ev.preventDefault(); salvarEdicaoPagina(); }
+  });
   $("busca-fechar").onclick = () => mostrarBuscaSobrePagina(false);
   $("ed-so-pagina").onclick = () => { if (modoLeitura !== "lado") trocarModoLeitura("lado"); abrirEdicaoPagina(); };
 }
@@ -508,6 +512,7 @@ async function abrirPagina(rel, pagina, termo) {
   if (modoLeitura === "linhas" && $("pg-ver-linhas").disabled) modoLeitura = "lado";
   trocarModoLeitura(modoLeitura);
   mostrarAbaPagina(abaPagina);
+  mostrarAjustesPagina(r);
   desenharTextoPagina();
   if (aposRedesenhar) { const f = aposRedesenhar; aposRedesenhar = null; f(); }
   document.querySelectorAll("#lista-docs button").forEach((b) => b.classList.toggle("ativo", b.dataset.rel === r.rel));
@@ -663,6 +668,7 @@ function abrirEdicaoPagina() {
   $("pg-edicao-auto").textContent = "Voltar ao texto automático";
   delete $("pg-edicao-auto").dataset.confirmar;
   mensagemEdicao("");
+  marcarEdicaoPagina();
   $("pg-edicao").hidden = false;
   $("pg-editar").disabled = true;
   $("pg-texto").hidden = true;
@@ -672,6 +678,13 @@ function abrirEdicaoPagina() {
   area.focus();
   area.setSelectionRange(0, 0);
   area.scrollTop = 0;
+}
+
+// Diz, no alto da edição, se há texto escrito e ainda não salvo.
+function marcarEdicaoPagina() {
+  const suja = textoAntesDaEdicao !== null && $("pg-edicao-texto").value !== textoAntesDaEdicao;
+  $("pg-edicao-estado").textContent = suja ? "Alterações não salvas" : "Nada mudou ainda";
+  $("pg-edicao-estado").classList.toggle("suja", suja);
 }
 
 function fecharEdicaoPagina() {
@@ -827,6 +840,9 @@ function mostrarRecortePalavra(span, orig) {
   $("ed-recorte-rotulo").hidden = !caixa;
   $("ed-leu-txt").hidden = Boolean(caixa);
   if (caixa) recorteDaPagina(rec, caixa, 0.25, { alturaMax: 64 });
+  if (edicao) edicao.caixa = caixa ? caixa.slice(0, 4) : null;
+  // tirar e juntar dependem de achar a palavra na imagem; texto reescrito à mão não tem caixas
+  $("ed-so-aqui").hidden = !caixa || (paginaAtual && paginaAtual.modo_texto === "revisado");
 }
 
 // Chamado uma vez depois que a página é redesenhada (ver abrirPagina).
@@ -840,6 +856,12 @@ async function aposVocabulario(r, msg, palavra) {
   desenharDicionario(r);
   status(`${msg} ${r.paginas_atualizadas} página(s) atualizadas em todos os documentos.`, "ok");
   carregarAtalhos();
+  reabrirPaginaNoMesmoPonto(palavra);
+  if (termoAtual && $("busca").value.trim()) buscar();
+}
+
+// Reabre a página atual (texto novo) sem perder o ponto onde a pessoa estava lendo.
+function reabrirPaginaNoMesmoPonto(palavra) {
   if (docAtual) {
     const rolaveis = ["pg-texto", "painel-pagina", "pg-col-img", "pg-col-lado", "pg-linhas"];
     const rolagem = Object.fromEntries(rolaveis.map((id) => [id, $(id).scrollTop]));
@@ -852,7 +874,6 @@ async function aposVocabulario(r, msg, palavra) {
     };
     abrirPagina(docAtual.rel, docAtual.pagina, termoAtual);
   }
-  if (termoAtual && $("busca").value.trim()) buscar();
 }
 
 function realcarPalavra(palavra) {
@@ -880,6 +901,12 @@ async function salvarCorrecao(ev) {
   ev.preventDefault();
   if (!edicao) return;
   const para = $("ed-para").value.trim();
+  if (!para) {
+    mensagemEditor("Escreva a forma certa. Se o que o SIAPP leu não é texto (logo, mancha, carimbo), use "
+      + "“Não é texto: tirar”; se é metade de uma palavra partida, “Juntar com a próxima”.");
+    $("ed-apagar").focus();
+    return;
+  }
   if (para === edicao.orig) {
     // igual ao que o OCR leu: numa palavra corrigida pelo dicionário/comunidade, é
     // "o OCR estava certo"; numa palavra comum, não há o que mudar
@@ -887,8 +914,40 @@ async function salvarCorrecao(ev) {
     mensagemEditor("A forma correta é igual ao que o OCR leu. Digite como a palavra deveria ser lida — ou feche, se já está certa.");
     return;
   }
-  const r = await chamar(null, "corrigir_palavra", edicao.orig, para);
+  const r = await chamar($("ed-form").querySelector("button[type=submit]"), "corrigir_palavra", edicao.orig, para);
   aposVocabulario(r, `“${edicao.orig}” agora é lida como “${para}”.`, para);
+}
+
+// 1.6.1: ajustes nas palavras do OCR, só nesta página (a caixa vem do recorte da imagem)
+async function ajustarPalavra(acao) {
+  if (!edicao || !docAtual) return;
+  if (!edicao.caixa) {
+    mensagemEditor("Não achei esta palavra na imagem. Use “Reescrever a página” para mudar o texto à mão.");
+    return;
+  }
+  const botao = $(acao === "apagar" ? "ed-apagar" : "ed-juntar");
+  const r = await chamar(botao, "ajustar_palavra", docAtual.rel, docAtual.pagina, acao, edicao.caixa);
+  if (!r.ok) return;
+  status(acao === "apagar" ? `“${edicao.orig}” saiu do texto desta página (não é texto).`
+    : `Juntei ${r.texto} nesta página. Se a palavra junta ainda estiver errada, clique nela para corrigir.`, "ok");
+  reabrirPaginaNoMesmoPonto(acao === "juntar" ? r.texto.split(" + ").join("") : null);
+}
+
+async function desfazerAjustesPagina() {
+  if (!docAtual) return;
+  const r = await chamar($("pg-ajustes-desfazer"), "desfazer_ajustes_pagina", docAtual.rel, docAtual.pagina);
+  if (!r.ok) return;
+  status("As palavras desta página voltaram a ser como o OCR leu.", "ok");
+  reabrirPaginaNoMesmoPonto(null);
+}
+
+function mostrarAjustesPagina(r) {
+  const a = (r && r.ajustes) || { apagadas: 0, juntadas: 0 };
+  const partes = [];
+  if (a.apagadas) partes.push(`${a.apagadas} ${a.apagadas === 1 ? "marca tirada" : "marcas tiradas"} (não é texto)`);
+  if (a.juntadas) partes.push(`${a.juntadas} ${a.juntadas === 1 ? "palavra juntada" : "palavras juntadas"}`);
+  $("pg-ajustes").hidden = !partes.length;
+  $("pg-ajustes-txt").textContent = `Nesta página: ${partes.join(", ")}.`;
 }
 
 async function manterOriginal() {

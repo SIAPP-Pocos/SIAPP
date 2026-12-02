@@ -277,3 +277,10 @@ mostra só os seus campos (`CAMPOS_FATO`, fatos.js) e diz onde o dado aparece:
 
 Campo escondido para o tipo escolhido não é enviado. A sugestão do OCR vai para o valor (anotação, propriedade, mesa
 rotativa) ou para topo/base (os tipos de profundidade).
+
+**Ajustes nas palavras do OCR (1.6.1).** Tabela `ajustes_palavra` (migração 12): por página, na ordem em que foram
+feitos, `apagar` (logo, mancha, carimbo lido como letra) e `juntar` (palavra partida: emenda com a seguinte da mesma
+linha, `layout.proxima_na_linha`). `layout.aplicar_ajustes` os refaz sobre as palavras guardadas sempre que a página é
+montada (texto, linha a linha, imagem, índice de busca, caixa de transcrição); ajuste que não acha mais a sua caixa
+(documento processado de novo) é ignorado. A palavra é achada pela caixa do recorte mostrado no editor, então o que
+sai é o que a pessoa viu. Não vale em página reescrita à mão (sem caixas) e não vai para a comunidade.

@@ -254,6 +254,18 @@ MIGRACOES: list[str] = [
         PRIMARY KEY (poco_id, tema, chave)
     );
     """,
+    # 12 — ajustes nas palavras do OCR de uma página (SIAPP 1.6.1): tirar o que não é texto
+    #      (logo, mancha, carimbo) e juntar palavra partida em duas. Valem só naquela página.
+    """
+    CREATE TABLE ajustes_palavra(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        rel TEXT NOT NULL, pagina INTEGER NOT NULL,
+        acao TEXT NOT NULL CHECK (acao IN ('apagar', 'juntar')),
+        x0 REAL NOT NULL, y0 REAL NOT NULL, x1 REAL NOT NULL, y1 REAL NOT NULL,
+        texto TEXT, autor TEXT, criado_em TEXT NOT NULL
+    );
+    CREATE INDEX ajustes_palavra_pagina ON ajustes_palavra(rel, pagina);
+    """,
 ]
 
 
@@ -690,6 +702,32 @@ class Banco:
             for r in c.execute("SELECT * FROM paginas_revisadas"):
                 out.setdefault(r["rel"], {})[r["pagina"]] = dict(r)
             return out
+
+    # ============================================================ ajustes nas palavras do OCR
+    def salvar_ajuste(self, rel: str, pagina: int, acao: str, caixa, texto: str = "",
+                      autor: str | None = None) -> None:
+        x0, y0, x1, y1 = (round(float(v), 4) for v in caixa)
+        with self.conexao() as c:
+            c.execute("""INSERT INTO ajustes_palavra (rel, pagina, acao, x0, y0, x1, y1, texto, autor, criado_em)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                      (rel, int(pagina), acao, x0, y0, x1, y1, texto, autor, agora()))
+
+    def remover_ajustes(self, rel: str, pagina: int) -> int:
+        with self.conexao() as c:
+            return c.execute("DELETE FROM ajustes_palavra WHERE rel = ? AND pagina = ?",
+                             (rel, int(pagina))).rowcount
+
+    def ajustes(self, rel: str | None = None) -> dict:
+        """{pagina: [{"acao", "caixa", "texto"}]} na ordem em que foram feitos; sem `rel`,
+        {rel: {pagina: […]}}."""
+        sql = "SELECT * FROM ajustes_palavra" + (" WHERE rel = ?" if rel is not None else "") + " ORDER BY id"
+        out: dict = {}
+        with self.conexao() as c:
+            for r in c.execute(sql, (rel,) if rel is not None else ()):
+                item = {"acao": r["acao"], "caixa": [r["x0"], r["y0"], r["x1"], r["y1"]], "texto": r["texto"] or ""}
+                destino = out if rel is not None else out.setdefault(r["rel"], {})
+                destino.setdefault(r["pagina"], []).append(item)
+        return out
 
     def contar(self, tabela: str, where: str = "", args=()) -> int:
         assert tabela.isidentifier()

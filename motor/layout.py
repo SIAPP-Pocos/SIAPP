@@ -219,6 +219,53 @@ def reconstruir(palavras: list, conhecida=None) -> str:
     return "\n".join(saida).strip()
 
 
+def _mesma_caixa(w, caixa, tol: float = 0.002) -> bool:
+    return all(abs(float(a) - float(b)) <= tol for a, b in zip(w[:4], caixa))
+
+
+def _mesma_linha(a, b) -> bool:
+    sobra = min(a[3], b[3]) - max(a[1], b[1])
+    return sobra > 0.4 * min(a[3] - a[1], b[3] - b[1])
+
+
+def achar_palavra(palavras: list, caixa) -> int | None:
+    """Índice da palavra do OCR com esta caixa (com folga de arredondamento)."""
+    return next((i for i, w in enumerate(palavras) if _mesma_caixa(w, caixa)), None)
+
+
+def proxima_na_linha(palavras: list, i: int) -> int | None:
+    """A palavra seguinte na mesma linha (a da direita mais perto), para juntar."""
+    a = palavras[i]
+    lado = [j for j, w in enumerate(palavras) if j != i and _mesma_linha(a, w) and w[0] >= a[0] + 0.5 * (a[2] - a[0])]
+    return min(lado, key=lambda j: palavras[j][0]) if lado else None
+
+
+def aplicar_ajustes(palavras: list, ajustes: list | None) -> list:
+    """Ajustes que a pessoa fez nas palavras do OCR de uma página (1.6.1), na ordem em que
+    foram feitos: "apagar" tira a palavra (logo, mancha, carimbo lido como letra); "juntar"
+    emenda a palavra com a seguinte da mesma linha (palavra partida em duas). Ajuste que não
+    acha mais a sua palavra (documento processado de novo) é ignorado."""
+    if not ajustes:
+        return palavras
+    ws = [list(w) for w in palavras]
+    for a in ajustes:
+        i = achar_palavra(ws, a["caixa"])
+        if i is None:
+            continue
+        if a["acao"] == "apagar":
+            del ws[i]
+        elif a["acao"] == "juntar":
+            j = proxima_na_linha(ws, i)
+            if j is None:
+                continue
+            p, q = ws[i], ws[j]
+            t1, t2 = str(p[4]), str(q[4])
+            texto = (t1[:-1] if t1.endswith("-") else t1) + t2
+            ws[i] = [min(p[0], q[0]), min(p[1], q[1]), max(p[2], q[2]), max(p[3], q[3]), texto, *p[5:]]
+            del ws[j]
+    return ws
+
+
 def linhas_da_pagina(palavras: list, conhecida=None) -> list[dict]:
     """As linhas da página como estão no papel, para a revisão "linha a linha" (1.6.0):
     [{"caixa": [x0, y0, x1, y1], "texto": "..."}], de cima para baixo. Mesma limpeza e mesmo

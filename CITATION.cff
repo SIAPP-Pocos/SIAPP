@@ -6,7 +6,7 @@ authors:
   - family-names: "Nobre"
     given-names: "Ruan da Silva"
     affiliation: "Universidade Federal de Alagoas (UFAL)"
-version: "1.6.0"
+version: "1.6.1"
 date-released: "2026-12-01"
 license: AGPL-3.0-only
 repository-code: "https://github.com/SIAPP-Pocos/SIAPP"

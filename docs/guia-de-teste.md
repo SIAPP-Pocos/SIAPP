@@ -146,6 +146,18 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
+## 1.6.1 — tirar o que não é texto e juntar palavras partidas
+
+- [ ] Numa página com logo ou carimbo lido como letra: clique na "letra" › **Não é texto: tirar**. Ela some do texto e,
+      acima dele, aparece "Nesta página: 1 marca tirada". As outras páginas não mudam.
+- [ ] Numa palavra partida em duas: clique na primeira parte › **Juntar com a próxima**. Aparece junta; se ainda
+      estiver errada, corrija normalmente.
+- [ ] **Desfazer** (acima do texto): as palavras voltam a ser como o OCR leu.
+- [ ] Clique numa palavra, apague a forma certa e clique em Corrigir: o quadro explica o que usar, sem erro.
+- [ ] Baixe um documento: a linha de baixo diz só "Clique aqui para ver na pasta."
+- [ ] Corrija uma palavra em todos os documentos: enquanto trabalha, o cursor do mouse mostra que está carregando.
+- [ ] **Reescrever a página**: o Salvar fica no alto. Escreva algo: aparece "Alterações não salvas". Ctrl+S salva.
+
 ## 1.6 — Documentos: imagem e texto juntos, palavras e dados do poço
 
 Use um documento escaneado já processado (com texto) e um ainda sem texto.

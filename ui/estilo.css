@@ -2035,3 +2035,17 @@ body.sem-rolagem { overflow: hidden; }
 .busca-fechar { display: none; }
 #vista-docs.mostra-busca .busca-fechar { display: block; position: absolute; top: 8px; right: 8px; }
 #vista-docs.mostra-busca > .principal { padding-top: 40px; }
+
+/* 1.6.1: tirar o que não é texto e juntar palavra partida (só nesta página) */
+.ed-so-aqui { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 6px; border-top: 1px dashed var(--linha); }
+.ed-so-aqui[hidden] { display: none; }
+.pg-ajustes { margin: 0 0 6px; font-size: 12px; color: var(--suave); display: flex; gap: 8px; align-items: center; }
+.pg-ajustes[hidden] { display: none; }
+
+/* 1.6.1: cursor de "carregando" na tela toda enquanto o motor trabalha num pedido */
+body.aguardando, body.aguardando * { cursor: progress !important; }
+/* reescrever a página: salvar no alto, com o aviso do que ainda não foi salvo */
+.pg-edicao-barra { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 8px 0; background: var(--painel); border-bottom: 1px solid var(--linha); margin-bottom: 6px; }
+.pg-edicao-estado { font-size: 12px; color: var(--suave); margin-right: auto; }
+.pg-edicao-estado.suja { color: var(--erro); font-weight: 600; }

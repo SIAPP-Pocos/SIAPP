@@ -103,6 +103,9 @@ async function iniciar() {
   ligar("ed-form", "onsubmit", salvarCorrecao);
   ligar("ed-manter", "onclick", manterOriginal);
   ligar("ed-desfazer", "onclick", desfazerCorrecao);
+  ligar("ed-apagar", "onclick", () => ajustarPalavra("apagar"));
+  ligar("ed-juntar", "onclick", () => ajustarPalavra("juntar"));
+  ligar("pg-ajustes-desfazer", "onclick", desfazerAjustesPagina);
   ligar("ed-adicionar", "onclick", adicionarDoEditor);
   ligar("ed-fechar", "onclick", fecharEditor);
   ligar("form-palavra", "onsubmit", adicionarPalavra);

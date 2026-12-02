@@ -3141,3 +3141,46 @@ def test_leitura_lado_a_lado_linha_a_linha_editor_e_dados_do_poco(janela, tmp_pa
     assert f["tipo"] == "observacao" and f["valor"] == "9,2" and f["nome"] == "Peso da lama"
     assert "Anotação" in p.text_content("#tr-lista")
     assert not janela.erros_js, janela.erros_js
+
+
+def test_tirar_o_que_nao_e_texto_e_juntar_so_nesta_pagina(janela, tmp_path):
+    """1.6.1: logo lida como letra sai do texto; palavra partida se junta; dá para desfazer."""
+    p = janela.page
+    abrir_projeto(janela)
+    rels = _docs_de_teste(janela, tmp_path)
+    p.click("#aba-docs")
+    janela.esperar("document.querySelectorAll('#lista-docs button').length === 3")
+    p.evaluate(f"abrirPagina({rels[0]!r}, 1, '')")
+    janela.esperar("document.getElementById('pg-num').textContent === 'pág 1 de 3'")
+    janela.esperar("document.getElementById('pg-img').complete && document.getElementById('pg-img').naturalWidth > 0")
+    # forma certa vazia: o quadro explica o que fazer em vez de dar erro
+    p.locator("#pg-texto .pal", has_text="perda").click()
+    p.fill("#ed-para", "")
+    p.click("#ed-form button[type=submit]")
+    assert "Não é texto" in p.text_content("#ed-msg") and p.is_visible("#ed-so-aqui")
+    p.click("#ed-apagar")
+    janela.esperar("!/\\bperda\\b/.test(document.getElementById('pg-texto').textContent)")
+    assert p.is_visible("#pg-ajustes") and "1 marca tirada" in p.text_content("#pg-ajustes")
+    p.locator("#pg-texto .pal", has_text="fase").click()
+    p.click("#ed-juntar")
+    janela.esperar("document.getElementById('pg-texto').textContent.includes('fasede')")
+    assert "1 palavra juntada" in p.text_content("#pg-ajustes")
+    p.click("#pg-ajustes-desfazer")
+    janela.esperar("/\\bperda\\b/.test(document.getElementById('pg-texto').textContent)")
+    # reescrever a página: salvar no alto, aviso do que não foi salvo, Ctrl+S salva
+    p.click("#pg-editar")
+    assert p.text_content("#pg-edicao-estado") == "Nada mudou ainda"
+    barra, area = p.locator(".pg-edicao-barra").bounding_box(), p.locator("#pg-edicao-texto").bounding_box()
+    assert barra["y"] < area["y"]
+    p.fill("#pg-edicao-texto", "Perda total de circulação a 62 m.")
+    assert p.text_content("#pg-edicao-estado") == "Alterações não salvas"
+    p.press("#pg-edicao-texto", "Control+s")
+    janela.esperar("document.getElementById('pg-edicao').hidden")
+    assert "Perda total" in p.text_content("#pg-texto")
+    # cursor de carregando enquanto um pedido demora
+    p.evaluate("marcarOcupado(true)")
+    janela.esperar("document.body.classList.contains('aguardando')")
+    p.evaluate("marcarOcupado(false)")
+    assert not p.evaluate("document.body.classList.contains('aguardando')")
+    assert not p.is_visible("#pg-ajustes")
+    assert not janela.erros_js, janela.erros_js

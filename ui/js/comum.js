@@ -41,8 +41,25 @@ async function mostrarNaPasta(rel) {
 
 function liberar(idEtapa) { $(idEtapa).classList.remove("bloqueada"); }
 
+// Enquanto o motor trabalha num pedido da pessoa, o cursor vira o de "carregando" na tela
+// toda (1.6.1): quem clicou não precisa procurar a mensagem lá embaixo para saber que
+// a ação está andando. Só aparece se passar de 150 ms, para não piscar nos pedidos rápidos.
+let pedidosEmAndamento = 0;
+let cursorEsperando = null;
+function marcarOcupado(ligar) {
+  pedidosEmAndamento = Math.max(0, pedidosEmAndamento + (ligar ? 1 : -1));
+  if (pedidosEmAndamento && !cursorEsperando) {
+    cursorEsperando = setTimeout(() => { if (pedidosEmAndamento) document.body.classList.add("aguardando"); }, 150);
+  } else if (!pedidosEmAndamento) {
+    clearTimeout(cursorEsperando);
+    cursorEsperando = null;
+    document.body.classList.remove("aguardando");
+  }
+}
+
 async function chamar(botao, fn, ...args) {
   if (botao) { botao.disabled = true; botao.classList.add("ocupado"); }
+  marcarOcupado(true);
   try {
     const r = await api[fn](...args);
     if (!r.ok) status(r.erro, "erro");
@@ -51,6 +68,7 @@ async function chamar(botao, fn, ...args) {
     status("Falha na comunicação com o motor: " + e, "erro");
     return { ok: false };
   } finally {
+    marcarOcupado(false);
     if (botao) { botao.disabled = false; botao.classList.remove("ocupado"); }
   }
 }

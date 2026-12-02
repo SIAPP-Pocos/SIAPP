@@ -54,15 +54,29 @@ class DocumentosAPI:
             return p["texto"]
         return ml.reconstruir(p["palavras"], self._conhecida()) or p["texto"]
 
-    def _com_texto_final(self, rel: str, paginas: list, revisoes: dict | None = None) -> list:
+    def _com_ajustes(self, p: dict, ajustes: list | None) -> dict:
+        """A página com as palavras do OCR depois dos ajustes da pessoa (tirar o que não é
+        texto, juntar palavra partida), 1.6.1."""
+        if not ajustes or not p.get("palavras"):
+            return p
+        return {**p, "palavras": ml.aplicar_ajustes(p["palavras"], ajustes)}
+
+    def _com_texto_final(self, rel: str, paginas: list, revisoes: dict | None = None,
+                         ajustes: dict | None = None) -> list:
         rev = self._banco.revisoes(rel) if revisoes is None else revisoes
-        return [{**p, "final": rev[p["pagina"]]["texto"] if p["pagina"] in rev else self._remontado(p)}
-                for p in paginas]
+        aj = self._banco.ajustes(rel) if ajustes is None else ajustes
+        saida = []
+        for p in paginas:
+            q = self._com_ajustes(p, aj.get(p["pagina"]))
+            saida.append({**p, "final": rev[p["pagina"]]["texto"] if p["pagina"] in rev else self._remontado(q)})
+        return saida
 
     def _docs_para_indice(self):
         todas = self._banco.revisoes()
+        ajustes = self._banco.ajustes()
         for rel, bacia, poco, nome, paginas in self._projeto.documentos_processados():
-            yield rel, bacia, poco, nome, self._com_texto_final(rel, paginas, todas.get(rel, {}))
+            yield rel, bacia, poco, nome, self._com_texto_final(rel, paginas, todas.get(rel, {}),
+                                                                ajustes.get(rel, {}))
 
     def _reindexar_tudo(self) -> int:
         self._esquecer_vocabulario()
@@ -172,7 +186,8 @@ class DocumentosAPI:
         if texto is None:
             return {**base, "metodo": "imagem", "titulo": "", "segmentos": [], "palavras": [], "linhas": [],
                     "n_corrigidas": 0, "imagem": md.imagem_pagina(caminho, pagina, [])}
-        p = texto["paginas"][pagina - 1]
+        ajustes = self._banco.ajustes(rel).get(pagina, [])
+        p = self._com_ajustes(texto["paginas"][pagina - 1], ajustes)
         variacoes = [v for e in self._indice.expandir(termo) for v in e["variacoes"]] if termo else []
         # destaque: casa com o que o OCR leu OU com a forma corrigida
         palavras = [[*w[:4], f"{w[4]} {self._corretor.corrigir(w[4])}"] for w in p["palavras"]]
@@ -203,6 +218,8 @@ class DocumentosAPI:
                 "possiveis_erros": erros,
                 "legibilidade": mdic.legibilidade(corrigido, lambda w: conhecida(w) or corpus(w)),
                 "palavras": p["palavras"],
+                "ajustes": {"apagadas": sum(a["acao"] == "apagar" for a in ajustes),
+                            "juntadas": sum(a["acao"] == "juntar" for a in ajustes)},
                 # 1.6.0: revisão linha a linha — cada faixa da imagem com o texto lido nela, já corrigido
                 "linhas": [{"caixa": L["caixa"], "segmentos": corretor.segmentos(L["texto"])}
                            for L in ml.linhas_da_pagina(p["palavras"], self._conhecida())],
@@ -220,7 +237,8 @@ class DocumentosAPI:
         if not texto or not 1 <= int(pagina) <= texto["n_paginas"]:
             return {"texto": ""}
         x0, y0, x1, y1 = (float(v) for v in caixa)
-        dentro = [w for w in texto["paginas"][int(pagina) - 1]["palavras"]
+        p = self._com_ajustes(texto["paginas"][int(pagina) - 1], self._banco.ajustes(mp.rel_padrao(rel)).get(int(pagina)))
+        dentro = [w for w in p["palavras"]
                   if x0 <= (w[0] + w[2]) / 2 <= x1 and y0 <= (w[1] + w[3]) / 2 <= y1]
         return {"texto": self._corretor.corrigir(ml.reconstruir(dentro, self._conhecida()))}
 
@@ -244,6 +262,47 @@ class DocumentosAPI:
         self._reindexar_documento(rel)
         self._projeto.registrar("revisou_pagina", documento=rel, pagina=pagina, caracteres=len(texto))
         return {"rel": rel, "pagina": pagina}
+
+    @resposta_segura
+    def ajustar_palavra(self, rel: str, pagina: int, acao: str, caixa: list):
+        """Só nesta página: "apagar" tira uma marca que o OCR leu como palavra (logo, mancha,
+        carimbo); "juntar" emenda a palavra com a seguinte da mesma linha. O OCR guardado não
+        muda: o ajuste é refeito sempre que a página é montada, e dá para desfazer."""
+        self._exigir_projeto()
+        rel = mp.rel_padrao(rel)
+        info = self._projeto.ler_texto(rel)
+        pagina = int(pagina)
+        if not info or not 1 <= pagina <= info["n_paginas"]:
+            raise ErroUsuario("Processe o documento antes de ajustar as palavras.")
+        if acao not in ("apagar", "juntar"):
+            raise ErroUsuario("Ajuste desconhecido.")
+        if not isinstance(caixa, (list, tuple)) or len(caixa) != 4:
+            raise ErroUsuario("Não achei esta palavra na imagem. Use “Reescrever a página”.")
+        atuais = ml.aplicar_ajustes(info["paginas"][pagina - 1].get("palavras") or [],
+                                    self._banco.ajustes(rel).get(pagina))
+        i = ml.achar_palavra(atuais, caixa)
+        if i is None:
+            raise ErroUsuario("Não achei esta palavra na imagem. Use “Reescrever a página”.")
+        texto = str(atuais[i][4])
+        if acao == "juntar":
+            j = ml.proxima_na_linha(atuais, i)
+            if j is None:
+                raise ErroUsuario(f"“{texto}” é a última palavra da linha: não há com o que juntar.")
+            texto = f"{texto} + {atuais[j][4]}"
+        self._banco.salvar_ajuste(rel, pagina, acao, atuais[i][:4], texto, self._autor())
+        self._reindexar_documento(rel)
+        self._projeto.registrar("ajustou_palavra", documento=rel, pagina=pagina, acao=acao, palavra=texto)
+        return {"rel": rel, "pagina": pagina, "acao": acao, "texto": texto}
+
+    @resposta_segura
+    def desfazer_ajustes_pagina(self, rel: str, pagina: int):
+        """Volta as palavras da página a como o OCR leu (desfaz "não é texto" e "juntar")."""
+        self._exigir_projeto()
+        rel = mp.rel_padrao(rel)
+        n = self._banco.remover_ajustes(rel, int(pagina))
+        if n:
+            self._reindexar_documento(rel)
+        return {"rel": rel, "pagina": int(pagina), "desfeitos": n}
 
     @resposta_segura
     def descartar_texto_pagina(self, rel: str, pagina: int):

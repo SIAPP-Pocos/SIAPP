@@ -801,17 +801,24 @@
         </div>
         <p class="pg-aviso" id="pg-ilegivel" hidden></p>
         <div class="pg-edicao" id="pg-edicao" hidden>
-          <p class="ajuda">Arrume quebras de linha, parágrafos e palavras olhando a imagem. O texto salvo passa a
-            valer nesta página e na busca; o que o OCR leu continua guardado (e a busca também acha).</p>
+          <div class="pg-edicao-barra">
+            <strong>Reescrevendo a página</strong>
+            <span class="pg-edicao-estado" id="pg-edicao-estado">Nada mudou ainda</span>
+            <button type="button" class="btn" id="pg-edicao-salvar" title="Salvar o texto (Ctrl+S)">Salvar texto</button>
+            <button type="button" class="btn secundario" id="pg-edicao-cancelar">Cancelar</button>
+          </div>
+          <p class="ajuda ed-msg" id="pg-edicao-msg" hidden></p>
+          <p class="ajuda">Arrume quebras de linha, parágrafos e palavras olhando a imagem. <strong>Nada é salvo
+            enquanto você escreve</strong>: clique em Salvar texto (ou Ctrl+S). O texto salvo passa a valer nesta página e
+            na busca; o que o OCR leu continua guardado (e a busca também acha).</p>
           <textarea id="pg-edicao-texto" rows="16" spellcheck="true" lang="pt-BR"></textarea>
           <div class="linha">
-            <button type="button" class="btn" id="pg-edicao-salvar">Salvar texto</button>
-            <button type="button" class="btn secundario" id="pg-edicao-cancelar">Cancelar</button>
             <button type="button" class="btn secundario" id="pg-edicao-auto" hidden
                     title="Apaga a sua revisão: a página volta ao texto arrumado automaticamente">Voltar ao texto automático</button>
           </div>
-          <p class="ajuda ed-msg" id="pg-edicao-msg" hidden></p>
         </div>
+        <p class="pg-ajustes" id="pg-ajustes" hidden><span id="pg-ajustes-txt"></span>
+          <button type="button" class="link" id="pg-ajustes-desfazer">Desfazer</button></p>
         <p class="ajuda legenda" id="pg-legenda">Clique numa palavra para corrigir ou ensinar.
           Corrigida: <span class="corr auto">pelo SIAPP</span> <span class="corr usuario">por você</span>
           <span class="corr comunidade">pela comunidade</span>. Na imagem, as mesmas cores contornam as palavras.</p>
@@ -838,6 +845,13 @@
                 mostrar a forma certa. A imagem não muda. Para mudar só esta página, use
                 <button type="button" class="link" id="ed-so-pagina">Reescrever a página</button>.</p>
               <button type="button" class="btn secundario" id="ed-desfazer" hidden>Desfazer minha correção</button>
+              <div class="ed-so-aqui" id="ed-so-aqui">
+                <span class="ajuda"><strong>Só nesta página:</strong></span>
+                <button type="button" class="btn secundario pequeno" id="ed-apagar"
+                  title="Logo, mancha, carimbo ou risco que o SIAPP leu como letra: sai do texto desta página">Não é texto: tirar</button>
+                <button type="button" class="btn secundario pequeno" id="ed-juntar"
+                  title="Palavra partida em duas (ex.: “pres são”): junta esta com a palavra seguinte da linha">Juntar com a próxima</button>
+              </div>
             </section>
             <section class="ed-col ed-certo" aria-labelledby="ed-t-certo">
               <h4 id="ed-t-certo">A leitura está certa</h4>

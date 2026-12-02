@@ -6,6 +6,23 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
 
+## [1.6.1] — 2026-12-01
+### Adicionado
+- No quadro da palavra, **Não é texto: tirar**: quando o SIAPP lê um logo, uma mancha ou um carimbo como letra, um
+  clique tira aquilo do texto da página.
+- **Juntar com a próxima**: palavra partida em duas (por exemplo, "pres são") vira uma só. Depois, se ainda estiver
+  errada, é só corrigir.
+- Esses dois ajustes valem só naquela página, aparecem acima do texto ("Nesta página: 1 marca tirada") e têm
+  **Desfazer**. O que o OCR leu continua guardado.
+- Enquanto o SIAPP trabalha num pedido seu (corrigir uma palavra em todos os documentos, por exemplo), o **cursor do
+  mouse mostra que está carregando**. Assim dá para ver que o clique funcionou, sem procurar a mensagem lá embaixo.
+### Alterado
+- Em **Reescrever a página**, o botão **Salvar texto** fica no alto, ao lado de um aviso ("Alterações não salvas"), e
+  **Ctrl+S** também salva. Antes ele ficava embaixo do texto e parecia que escrever já salvava.
+### Corrigido
+- Deixar a forma certa em branco não dá mais erro: o quadro explica o que usar para tirar ou juntar.
+- A mensagem depois de baixar documentos ficou mais curta: "Clique aqui para ver na pasta."
+
 ## [1.6.0] — 2026-12-01
 A tela de Documentos foi refeita para ler o texto junto com a imagem e deixar claro o que cada botão faz.
 ### Adicionado

@@ -171,3 +171,38 @@ def test_linhas_da_pagina_uma_faixa_por_linha_sem_emendar():
     assert x0 == 0.10 and abs(y0 - 0.10) < 1e-6 and abs(y1 - 0.112) < 1e-6 and x1 > 0.4
     assert linhas[1]["caixa"][1] > linhas[0]["caixa"][1]
     assert ml.linhas_da_pagina([]) == []
+
+
+def test_aplicar_ajustes_tira_o_que_nao_e_texto_e_junta_partidas():
+    ws = caixas(0.10, 0.10, "E Poço pres são") + caixas(0.20, 0.10, "outra linha")
+    tirar = {"acao": "apagar", "caixa": ws[0][:4]}
+    juntar = {"acao": "juntar", "caixa": ws[2][:4]}
+    out = ml.aplicar_ajustes(ws, [tirar, juntar])
+    assert [w[4] for w in out] == ["Poço", "pressão", "outra", "linha"]
+    assert out[1][0] == ws[2][0] and out[1][2] == ws[3][2]                  # caixa das duas
+    assert ml.aplicar_ajustes(ws, None) is ws
+    assert len(ml.aplicar_ajustes(ws, [{"acao": "apagar", "caixa": [0.9, 0.9, 0.95, 0.95]}])) == len(ws)
+    # a última palavra da linha não junta com a linha de baixo
+    assert ml.proxima_na_linha(ws, 3) is None
+
+
+def test_ajustar_palavra_vale_so_na_pagina_e_desfaz(api, tmp_path):
+    api.escolher_pasta()
+    rel = _documento(api, tmp_path, "7-GMR-13-RN", "a.pdf", ["X POCO pres sao da sonda de perfuracao terrestre", "X outra pagina do relatorio diario de perfuracao"])
+    v = api.ver_pagina(rel, 1)
+    xs = [w for w in v["palavras"] if w[4] == "X"]
+    r = api.ajustar_palavra(rel, 1, "apagar", xs[0][:4])
+    assert r["ok"]
+    pres = next(w for w in api.ver_pagina(rel, 1)["palavras"] if w[4] == "pres")
+    r = api.ajustar_palavra(rel, 1, "juntar", pres[:4])
+    assert r["ok"] and r["texto"] == "pres + sao"
+    v = api.ver_pagina(rel, 1)
+    assert "X" not in v["texto_editavel"].split() and "pressao" in v["texto_editavel"]
+    assert v["ajustes"] == {"apagadas": 1, "juntadas": 1}
+    assert "X" in api.ver_pagina(rel, 2)["texto_editavel"].split()          # só naquela página
+    assert api.buscar_documentos("pressao", tolerante=False)["resultados"]   # a busca acha a junta
+    ultima = next(w for w in v["palavras"] if w[4] == "terrestre")
+    assert not api.ajustar_palavra(rel, 1, "juntar", ultima[:4])["ok"]      # última da linha
+    assert not api.ajustar_palavra(rel, 1, "apagar", [0.9, 0.9, 0.91, 0.91])["ok"]
+    assert api.desfazer_ajustes_pagina(rel, 1)["desfeitos"] == 2
+    assert "X" in api.ver_pagina(rel, 1)["texto_editavel"].split()
