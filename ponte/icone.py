@@ -35,7 +35,7 @@ def _no_windows() -> bool:
 
 def preparar_processo() -> bool:
     """Chamar antes de criar a primeira janela. Devolve True se a identidade foi definida."""
-    if not _no_windows():
+    if not _no_windows() or base.NA_LOJA:       # 1.7: o pacote da loja já tem identidade própria
         return False
     try:
         import ctypes
@@ -144,7 +144,8 @@ def aplicar(janela) -> bool:
             h = _hwnd(janela)
             if h:
                 aplicar_no_hwnd(h)
-                identidade.aplicar_na_janela(h, base.PASTA_APP)      # grupo "SIAPP" (e não "Python") e reabertura certa
+                if not base.NA_LOJA:
+                    identidade.aplicar_na_janela(h, base.PASTA_APP)      # grupo "SIAPP" (e não "Python") e reabertura certa
         except Exception:
             pass
 

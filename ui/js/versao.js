@@ -10,7 +10,13 @@ async function procurarVersaoNova(forcar = false, botao = null) {
   else {
     try { r = await api.verificar_versao(false); } catch (e) { return; }    // sem internet: nada aparece
   }
-  if (!r || !r.ok || r.desligado) return;
+  if (!r || !r.ok) return;
+  if (r.loja) {          // 1.7: na versão da Microsoft Store, quem atualiza é a loja
+    if (forcar) status(`Você tem o SIAPP ${r.atual}, da Microsoft Store: a própria loja traz as versões novas ` +
+                       "(Microsoft Store › Biblioteca › Obter atualizações).", "ok");
+    return;
+  }
+  if (r.desligado) return;
   versaoNova = r.nova ? r : null;
   const item = $("menu-versao-nova");
   item.hidden = !r.nova;

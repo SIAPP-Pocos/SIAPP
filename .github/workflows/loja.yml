@@ -1,0 +1,83 @@
+name: loja
+
+# 1.7: envia o SIAPP à Microsoft Store quando uma versão é liberada para todos (Releases › Edit › desmarcar
+# pre-release › "Set as the latest release"). Versão de teste não vai para a loja.
+# Usa o pacote MSIX que o workflow `instalador` montou e testou para a mesma etiqueta (guardado 90 dias).
+# Precisa, no repositório: dos segredos PARTNER_CENTER_TENANT_ID, PARTNER_CENTER_SELLER_ID, PARTNER_CENTER_CLIENT_ID e
+# PARTNER_CENTER_CLIENT_SECRET, e da variável STORE_APP_ID. Sem eles, avisa e não faz nada. Passo a passo em
+# docs/loja.md. Para reenviar uma versão: Actions › loja › Run workflow › versão.
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão a enviar (ex.: 1.7.0)"
+        required: true
+
+permissions:
+  contents: read
+  actions: read            # para achar o pacote guardado pelo workflow instalador
+
+concurrency:
+  group: loja
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    env:
+      CONFIGURADO: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET != '' && vars.STORE_APP_ID != '' && 'sim' || 'nao' }}
+      ETIQUETA: ${{ github.event.release.tag_name || format('v{0}', inputs.versao) }}
+    steps:
+      - name: Configurado?
+        if: env.CONFIGURADO != 'sim'
+        shell: pwsh
+        run: |
+          "::notice::A loja ainda não está configurada neste repositório (segredos PARTNER_CENTER_* e variável STORE_APP_ID). Nada foi enviado. Ver docs/loja.md."
+      - name: Achar o pacote desta versão
+        if: env.CONFIGURADO == 'sim'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        timeout-minutes: 90
+        run: |
+          if ($env:ETIQUETA -notmatch '^v\d+\.\d+\.\d+$') { throw "etiqueta inesperada: $env:ETIQUETA" }
+          $v = $env:ETIQUETA.Substring(1)
+          # a versão pode ter sido liberada direto, sem passar por teste: espera o instalador terminar (até 80 min)
+          for ($i = 0; $i -lt 80; $i++) {
+            $run = gh run list --workflow instalador.yml --branch $env:ETIQUETA --event push --limit 1 --json databaseId,status,conclusion | ConvertFrom-Json | Select-Object -First 1
+            if ($run -and $run.status -eq 'completed') { break }
+            "esperando o workflow instalador de $env:ETIQUETA ($($run.status))..."
+            Start-Sleep -Seconds 60
+          }
+          if (-not $run -or $run.status -ne 'completed') { throw "o workflow instalador de $env:ETIQUETA não terminou" }
+          if ($run.conclusion -ne 'success') { throw "o workflow instalador de $env:ETIQUETA não deu certo ($($run.conclusion)): nada vai para a loja" }
+          gh run download $run.databaseId --name "SIAPP-$v-msix" --dir pacote
+          if ($LASTEXITCODE -ne 0) { throw "o pacote SIAPP-$v-msix não está no workflow instalador (faltavam as variáveis MSIX_* na hora?)" }
+          $msix = Get-ChildItem pacote\SIAPP-$v.msix -ErrorAction Stop
+          "pacote: $($msix.Name) ($([math]::Round($msix.Length / 1MB, 1)) MB)"
+          "MSIX=$($msix.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Ferramenta da Microsoft Store
+        if: env.CONFIGURADO == 'sim'
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0   # v1.4
+        with:
+          version: v0.4.4
+      - name: Enviar à loja
+        if: env.CONFIGURADO == 'sim'
+        shell: pwsh
+        env:
+          TENANT: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+          SELLER: ${{ secrets.PARTNER_CENTER_SELLER_ID }}
+          CLIENTE: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+          SEGREDO: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+          APP_ID: ${{ vars.STORE_APP_ID }}
+        run: |
+          msstore reconfigure --tenantId $env:TENANT --sellerId $env:SELLER --clientId $env:CLIENTE --clientSecret $env:SEGREDO
+          if ($LASTEXITCODE -ne 0) { throw "não deu para entrar no Partner Center (confira os segredos PARTNER_CENTER_*)" }
+          # cria um envio novo a partir do último publicado (mesma página na loja), troca o pacote .msix antigo por este
+          # e manda para a conferência da Microsoft; a loja publica sozinha quando aprovar
+          msstore publish $env:MSIX --appId $env:APP_ID
+          if ($LASTEXITCODE -ne 0) { throw "o envio à loja falhou (veja acima; o Partner Center mostra o envio)" }
+          "::notice::SIAPP $env:ETIQUETA enviado à Microsoft Store. A conferência leva de algumas horas a 3 dias."

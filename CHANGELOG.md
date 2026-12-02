@@ -6,8 +6,17 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
 
-## [1.6.1] — 2026-12-02
+## [1.7.0] — 2026-12-02
 ### Adicionado
+- **Pronto para a Microsoft Store.** Quando o SIAPP estiver na loja, dará para instalar sem o aviso de "editor
+  desconhecido" e sem o bloqueio do Controle Inteligente de Aplicativos do Windows 11, porque a loja confere e assina
+  o programa. As versões novas chegam pela própria loja, sozinhas.
+- No SIAPP da loja, **Ajuda › Procurar versão nova** explica que quem atualiza é a loja, e as opções de aviso de
+  versão nova saem de Configurações.
+- Quem trocar o SIAPP do instalador pelo da loja continua com os mesmos projetos: na primeira vez, o da loja usa a
+  pasta que você escolheu no instalador.
+- **Política de privacidade** em linguagem simples: o que o SIAPP faz com a internet, e quando (em Documentação ›
+  Privacidade, no repositório).
 - No quadro da palavra, **Não é texto: tirar**: quando o SIAPP lê um logo, uma mancha ou um carimbo como letra, um
   clique tira aquilo do texto da página.
 - **Juntar com a próxima**: palavra partida em duas (por exemplo, "pres são") vira uma só. Depois, se ainda estiver

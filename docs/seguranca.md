@@ -74,6 +74,9 @@ isso, o que vem de fora nunca entra na tela como código:
 - o GitHub publicou o SHA-256 do arquivo, e o arquivo baixado tem esse SHA-256 e o tamanho anunciado — conferido de
   novo logo antes de rodar o instalador.
 
+Na versão da Microsoft Store (1.7), nada disso roda: o SIAPP não baixa nem instala versão nova, e quem atualiza é
+a loja, com o pacote que ela mesma conferiu e assinou ([loja.md](loja.md)).
+
 O SHA-256 garante que o arquivo chegou inteiro, não quem o publicou: quem controlar a conta do GitHub controla a
 versão publicada. Por isso as contas e a organização usam verificação em duas etapas e as etiquetas `v*` são
 protegidas.
@@ -83,3 +86,5 @@ protegidas.
 - As ações do GitHub (checkout, setup-python, upload-artifact) estão fixadas pelo código exato (SHA), com a versão em
   comentário; o Dependabot propõe as atualizações uma vez por mês, e os testes rodam antes de aceitar.
 - O workflow de testes roda só com permissão de leitura.
+- O workflow `loja` (envio à Microsoft Store) roda com permissão de leitura; as credenciais do Partner Center ficam em
+  segredos do repositório e só entram nos comandos por variável de ambiente.

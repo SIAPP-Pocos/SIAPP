@@ -53,6 +53,9 @@ async function iniciar() {
   limpar(ajuda);
   // o "git pull" do atalho só vale para a pasta clonada; instalado, a versão nova vem pelo aviso (1.3)
   $("cfg-atualizar-linha").hidden = Boolean(r.instalado);
+  // 1.7: na versão da Microsoft Store, a loja atualiza; os avisos de versão nova do GitHub não se aplicam
+  for (const id of ["cfg-versao-nova-linha", "cfg-versao-teste-linha"]) $(id).hidden = Boolean(r.loja);
+  $("cfg-loja-linha").hidden = !r.loja;
   if (r.instalado) {
     ajuda.append("Os seus projetos ficam em ", el("strong", "", r.pasta_projetos),
                  ". O diálogo já abre no projeto principal: é só confirmar.");

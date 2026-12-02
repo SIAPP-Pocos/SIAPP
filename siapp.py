@@ -66,8 +66,8 @@ def verificar() -> int:
         tempfile.NamedTemporaryFile(dir=base.PASTA_DADOS).close()
     except OSError as e:
         erros.append(f"pasta de dados: {e}")
-    texto = json.dumps({"versao": mp.VERSAO_SIAPP, "instalado": base.INSTALADO, "app": base.PASTA_APP,
-                        "dados": base.PASTA_DADOS, "modulos": mods, "erros": erros}, ensure_ascii=False, indent=1)
+    texto = json.dumps({"versao": mp.VERSAO_SIAPP, "instalado": base.INSTALADO, "loja": base.NA_LOJA,
+                        "app": base.PASTA_APP, "dados": base.PASTA_DADOS, "modulos": mods, "erros": erros}, ensure_ascii=False, indent=1)
     try:                                       # o SIAPP.exe não tem console: o resultado também vai para um arquivo
         with open(os.path.join(base.PASTA_DADOS, "verificar.json"), "w", encoding="utf-8") as f:
             f.write(texto)

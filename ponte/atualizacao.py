@@ -16,6 +16,8 @@ from motor import projeto as mp
 from . import base
 from .base import ErroUsuario, resposta_segura
 
+MENSAGEM_LOJA = ("Este SIAPP veio da Microsoft Store: a própria loja traz as versões novas. Para ver se há uma, abra a "
+                 "Microsoft Store › Biblioteca › Obter atualizações.")
 NOME_ESTADO = "versao-nova.json"     # na pasta do projeto principal, como atualizacao.json (fora da marca do projeto)
 
 
@@ -45,7 +47,7 @@ class AtualizacaoAPI:
             pass
 
     def _pode_instalar(self, info: dict | None) -> bool:
-        return bool(base.INSTALADO and sys.platform == "win32" and info and info.get("instalador"))
+        return bool(base.INSTALADO and not base.NA_LOJA and sys.platform == "win32" and info and info.get("instalador"))
 
     def _resposta_versao(self, info: dict | None, consultado_em: str) -> dict:
         if not info:
@@ -63,7 +65,10 @@ class AtualizacaoAPI:
     @resposta_segura
     def verificar_versao(self, forcar: bool = False):
         """Há versão nova do SIAPP? Ao abrir, no máximo uma consulta por dia (e nenhuma se a pessoa desligou em
-        Configurações); `forcar` (Ajuda › Procurar versão nova) consulta na hora."""
+        Configurações); `forcar` (Ajuda › Procurar versão nova) consulta na hora. Na versão da Microsoft Store, quem
+        atualiza é a loja: não consulta o GitHub (1.7)."""
+        if base.NA_LOJA:
+            return {"loja": True, "desligado": not forcar, "atual": mp.VERSAO_SIAPP}
         prefs = self._preferencias().ler()
         if not forcar and prefs.get("avisar_versao_nova") is False:
             return {"desligado": True}
@@ -91,6 +96,8 @@ class AtualizacaoAPI:
     @resposta_segura
     def baixar_versao(self):
         """Baixa o instalador da versão nova (conferido pelo SHA-256 do GitHub). O progresso vai para a barra de baixo."""
+        if base.NA_LOJA:
+            raise ErroUsuario(MENSAGEM_LOJA)
         info = self._info_versao
         if not info or not info.get("nova"):
             raise ErroUsuario("Procure a versão nova de novo (Ajuda › Procurar versão nova).")
@@ -122,6 +129,8 @@ class AtualizacaoAPI:
     @resposta_segura
     def instalar_versao(self):
         """Abre o instalador baixado (sem perguntas) e fecha o SIAPP; o instalador abre o SIAPP de novo no fim."""
+        if base.NA_LOJA:
+            raise ErroUsuario(MENSAGEM_LOJA)
         caminho, info = self._instalador_baixado, self._info_versao
         if not caminho or not os.path.isfile(caminho) or not info:
             raise ErroUsuario("Baixe a versão nova primeiro.")

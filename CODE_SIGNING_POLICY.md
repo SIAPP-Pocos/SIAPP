@@ -42,6 +42,9 @@ automática (veja a última linha da tabela):
 | GitHub (`github.com`, `api.github.com`) | Modelos de OCR do Tesseract; base comunitária (botão Atualizar); desde a 1.4, **Enviar para a comunidade**: entrada com a conta do GitHub (por código) e envio do pacote que a pessoa confirmou, como issue no repositório Comunidade. O acesso fica cifrado no computador (proteção de dados do Windows) e sai com "Sair" |
 | GitHub (`api.github.com`), sozinho ao abrir | Desde a 1.3, no máximo uma vez por dia: pergunta qual é a última versão do SIAPP e da base comunitária (nada é enviado além do pedido). Desliga em Configurações e em Comunidade › "Procurar sozinho" |
 
+Na versão da Microsoft Store (1.7), a consulta de versão do SIAPP não acontece: quem atualiza é a loja. A política
+completa, em linguagem simples, está em [docs/privacidade.md](docs/privacidade.md).
+
 Os projetos, arquivos baixados e dados transcritos ficam só no computador de quem usa. O que vai para a base
 comunitária sai apenas quando a pessoa exporta um pacote e escolhe compartilhá-lo, com o nome que ela mesma informa.
 

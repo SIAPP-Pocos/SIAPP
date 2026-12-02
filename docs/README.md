@@ -8,6 +8,8 @@ dados e quais são os limites.
 | Documento | O que tem |
 |---|---|
 | [Instalador do Windows](instalador.md) | Baixar, instalar, onde ficam os projetos e como chegam as versões novas |
+| [Microsoft Store](loja.md) | Instalar pela loja, sem aviso do Windows; como as versões chegam lá |
+| [Privacidade](privacidade.md) | O que o SIAPP faz com a internet e o que nunca envia |
 | [O que o SIAPP faz](funcionalidades.md) | Todas as funções, aba por aba |
 | [Interface](interface.md) | Início, projetos, abas, menus, busca, atalhos e avisos |
 | [Estrutura da pasta](estrutura-da-pasta.md) | O que é cada pasta, arquivo e extensão; glossário |

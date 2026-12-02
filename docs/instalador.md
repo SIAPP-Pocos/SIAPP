@@ -27,6 +27,7 @@ usar o programa não precisa de Python, git nem do lançador; quem desenvolve co
 - O modelo de português do OCR (~8 MB) é baixado no primeiro documento escaneado, para `<pasta dos projetos>\recursos\tessdata`.
 - O Windows pode avisar "editor desconhecido" (SmartScreen): o `.exe` ainda não tem assinatura digital. Clique em
   **Mais informações › Executar assim mesmo**.
+- Para instalar sem esse aviso, use a versão da **Microsoft Store** (1.7), que a loja assina: ver [loja.md](loja.md).
 
 ### "Uma política de Controle de Aplicativo bloqueou este arquivo" (código 4551)
 

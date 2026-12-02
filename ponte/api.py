@@ -67,7 +67,7 @@ class API(BaseAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, Vocabulario
         return {"versao": mp.VERSAO_SIAPP, "bacias": sorted(reate.BACIAS),
                 "nome_pasta_projeto": base.NOME_PASTA_PROJETO,
                 "pasta_projeto": base.PASTA_PROJETO, "instalado": base.INSTALADO,
-                "pasta_dados": base.PASTA_DADOS, "pasta_projetos": os.path.dirname(base.PASTA_PROJETO)}
+                "loja": base.NA_LOJA, "pasta_dados": base.PASTA_DADOS, "pasta_projetos": os.path.dirname(base.PASTA_PROJETO)}
 
     @resposta_segura
     def escolher_pasta(self):

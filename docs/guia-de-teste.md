@@ -146,6 +146,29 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
+## 1.7.0 — Microsoft Store
+
+A 1.6.1 não saiu sozinha: a 1.7.0 traz tudo o que está na lista da 1.6.1, logo abaixo. Teste as duas listas.
+
+**No SIAPP de sempre (instalador .exe)**
+- [ ] Ajuda › Procurar versão nova: funciona como antes. Configurações mostra "Avisar quando sair versão nova" e
+      "Receber também as versões de teste".
+- [ ] No GitHub, Actions › instalador (a execução da v1.7.0): os passos "Microsoft Store: montar o pacote" e
+      "Microsoft Store: testar o pacote" ficam verdes e terminam com "o pacote abriu, percebeu que é da loja e
+      mostrou a janela: ok".
+
+**Fazendo de conta que é o da loja** (sem instalar nada): feche o SIAPP, abra o Prompt de Comando e rode
+`set "SIAPP_LOJA=1" && "%LOCALAPPDATA%\Programs\SIAPP\SIAPP.exe"`
+- [ ] Configurações: no lugar das duas opções de versão nova, aparece "Este SIAPP veio da Microsoft Store: as versões
+      novas chegam pela própria loja."
+- [ ] Ajuda › Procurar versão nova: a linha de baixo diz que a loja traz as versões novas.
+- [ ] Nenhum aviso "Saiu o SIAPP…" aparece ao abrir. Feche e abra pelo menu Iniciar: tudo volta ao normal.
+
+**Depois que o SIAPP estiver na loja** (ver docs/loja.md para a configuração)
+- [ ] Instale pela loja e abra: os projetos aparecem (a mesma pasta do SIAPP do instalador).
+- [ ] A janela aberta e o ícone do menu Iniciar ficam num botão só na barra de tarefas.
+- [ ] Desinstale o SIAPP do instalador; abra o da loja de novo: os projetos continuam lá.
+
 ## 1.6.1 — tirar o que não é texto, juntar palavras partidas e segurança
 
 - [ ] Numa página com logo ou carimbo lido como letra: clique na "letra" › **Não é texto: tirar**. Ela some do texto e,

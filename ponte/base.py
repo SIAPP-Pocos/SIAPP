@@ -45,16 +45,67 @@ def _pasta_documentos() -> str:
     return os.path.join(os.path.expanduser("~"), "Documents")
 
 
+# 1.7: o SIAPP da Microsoft Store roda dentro de um pacote do Windows (MSIX). Aí quem atualiza é a loja: o SIAPP não
+# procura versão nova no GitHub, não instala nada e não mexe na identidade da janela na barra de tarefas (o pacote já
+# tem a dele). SIAPP_LOJA=1 faz de conta que está na loja (testes).
+APPMODEL_ERROR_NO_PACKAGE = 15700
+
+
+def _empacotado() -> bool:
+    if os.environ.get("SIAPP_LOJA", "").strip() == "1":
+        return True
+    if sys.platform != "win32" or not INSTALADO:
+        return False
+    try:
+        import ctypes
+        n = ctypes.c_uint32(0)
+        return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(n), None) != APPMODEL_ERROR_NO_PACKAGE
+    except Exception:  # noqa: BLE001  (Windows antigo, sem a função: não é pacote)
+        return False
+
+
+NA_LOJA = _empacotado()
+
 # 1.0: o instalador pergunta onde ficam os projetos e grava a resposta em pasta_dados.txt, ao lado do SIAPP.exe.
 ARQUIVO_PASTA_DADOS = "pasta_dados.txt"
 
 
-def _pasta_escolhida_no_instalador() -> str:
+def _ler_primeira_linha(caminho: str) -> str:
     try:
-        with open(os.path.join(os.path.dirname(sys.executable), ARQUIVO_PASTA_DADOS), encoding="utf-8-sig") as f:
+        with open(caminho, encoding="utf-8-sig") as f:
             return f.read().strip()
     except OSError:
         return ""
+
+
+def _arquivo_pasta_loja() -> str:
+    """Na loja: a escolha da pasta fica nos dados do próprio aplicativo (o Windows guarda por pacote)."""
+    return os.path.join(os.environ.get("LOCALAPPDATA", ""), "SIAPP", ARQUIVO_PASTA_DADOS)
+
+
+def _arquivo_pasta_instalador() -> str:
+    """Onde o instalador .exe grava a pasta escolhida (a mesma pasta do SIAPP.exe instalado por ele)."""
+    return os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "SIAPP", ARQUIVO_PASTA_DADOS)
+
+
+def _pasta_escolhida_no_instalador() -> str:
+    escolhida = _ler_primeira_linha(os.path.join(os.path.dirname(sys.executable), ARQUIVO_PASTA_DADOS))
+    if escolhida or not NA_LOJA:
+        return escolhida
+    # 1.7: o SIAPP da loja não tem instalador que pergunte. Usa a pasta que já guardou ou, na primeira vez, a do SIAPP
+    # instalado pelo .exe (quem troca de um para o outro continua com os mesmos projetos) e a guarda para as próximas.
+    escolhida = _ler_primeira_linha(_arquivo_pasta_loja())
+    if escolhida:
+        return escolhida
+    escolhida = _ler_primeira_linha(_arquivo_pasta_instalador())
+    if escolhida:
+        try:
+            os.makedirs(os.path.dirname(_arquivo_pasta_loja()), exist_ok=True)
+            with open(_arquivo_pasta_loja(), "w", encoding="utf-8") as f:
+                f.write(escolhida)
+        except OSError:
+            pass
+    return escolhida
 
 
 def resolver_pasta_dados(variavel: str, instalado: bool, escolhida: str, documentos: str, pasta_app: str) -> str:

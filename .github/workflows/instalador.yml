@@ -6,6 +6,8 @@ name: instalador
 # Assinatura digital (SignPath, ver CODE_SIGNING_POLICY.md e docs/instalador.md): só com etiqueta vX.Y.Z e com o
 # segredo SIGNPATH_API_TOKEN e a variável SIGNPATH_ORGANIZATION_ID configurados no repositório. Cada envio espera a
 # aprovação à mão no site do SignPath (o SIAPP.exe e, depois, o instalador). Sem o segredo, sai sem assinatura.
+# 1.7: monta também o pacote da Microsoft Store (instalador/msix.py) e o testa; o workflow `loja` o envia à loja
+# quando a versão é liberada para todos (docs/loja.md).
 on:
   workflow_dispatch:
   push:
@@ -169,7 +171,10 @@ jobs:
       - name: O que mudou (trecho do CHANGELOG desta versão)
         if: startsWith(github.ref, 'refs/tags/v')
         shell: python
+        env:
+          LOJA_ID: ${{ vars.STORE_APP_ID }}
         run: |
+          import os
           import re
           v = "${{ steps.versao.outputs.versao }}"
           texto = open("CHANGELOG.md", encoding="utf-8").read()
@@ -179,6 +184,10 @@ jobs:
           corpo += ("\n\n---\n**Já usa o SIAPP 1.3 ou mais novo?** Ele avisa e atualiza sozinho (ou em Ajuda › Procurar "
                     "versão nova).\n\n**Primeira instalação, ou versão mais antiga:** baixe `SIAPP-" + v + "-instalador.exe` "
                     "abaixo e dê dois cliques. Os seus projetos continuam onde estão.")
+          if os.environ.get("LOJA_ID"):
+              corpo += ("\n\n**Instalou pela Microsoft Store?** A loja traz esta versão sozinha, em poucos dias (a "
+                        "Microsoft confere cada versão antes). Para instalar pela loja: "
+                        "https://apps.microsoft.com/detail/" + os.environ["LOJA_ID"])
           open("notas-da-versao.md", "w", encoding="utf-8").write(corpo)
       - name: Anexar à versão (só com etiqueta vX.Y.Z)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -198,6 +207,52 @@ jobs:
             if (-not $texto -or $texto.Trim().Length -lt 3) { gh release edit $tag --notes-file notas-da-versao.md }
           }
           else { gh release create $tag @arquivos --title "SIAPP $v" --notes-file notas-da-versao.md }
+      # 1.7: o pacote da Microsoft Store. Vem depois de anexar o instalador: se algo falhar aqui, a versão no GitHub já
+      # saiu. Sem a identidade da loja (variáveis MSIX_*), monta e testa com uma identidade de teste e não guarda.
+      - name: "Microsoft Store: montar o pacote (MSIX)"
+        shell: pwsh
+        env:
+          MSIX_IDENTIDADE: ${{ vars.MSIX_IDENTIDADE }}
+          MSIX_EDITOR: ${{ vars.MSIX_EDITOR }}
+          MSIX_EDITOR_NOME: ${{ vars.MSIX_EDITOR_NOME }}
+          MSIX_NOME_NA_LOJA: ${{ vars.MSIX_NOME_NA_LOJA }}
+        run: |
+          pip install pillow
+          python instalador/msix.py --versao "${{ steps.versao.outputs.versao }}" --origem dist/SIAPP --saida "dist/SIAPP-${{ steps.versao.outputs.versao }}.msix"
+          if ($LASTEXITCODE -ne 0) { throw "o pacote MSIX não foi montado" }
+      - name: "Microsoft Store: testar o pacote (registra, confere dentro do pacote e remove)"
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          # registrar a pasta do pacote sem assinatura pede o modo de desenvolvedor do Windows (só nesta máquina)
+          reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v "AllowDevelopmentWithoutDevLicense" /d 1 | Out-Null
+          $manifesto = (Resolve-Path build\msix\pacote\AppxManifest.xml).Path
+          $nome = ([xml](Get-Content $manifesto -Raw)).Package.Identity.Name
+          Add-AppxPackage -Register $manifesto
+          $pkg = Get-AppxPackage -Name $nome
+          if (-not $pkg) { throw "o pacote não foi registrado" }
+          "pacote registrado: $($pkg.PackageFullName)"
+          $env:SIAPP_DADOS = "$env:RUNNER_TEMP\siapp-loja"
+          $alias = "$env:LOCALAPPDATA\Microsoft\WindowsApps\siapp.exe"
+          try {
+            $p = Start-Process -FilePath $alias -ArgumentList "--verificar" -Wait -PassThru
+            Get-Content "$env:SIAPP_DADOS\verificar.json" -ErrorAction SilentlyContinue
+            if ($p.ExitCode -ne 0) { throw "SIAPP --verificar falhou dentro do pacote ($($p.ExitCode))" }
+            $v = Get-Content "$env:SIAPP_DADOS\verificar.json" -Raw | ConvertFrom-Json
+            if (-not $v.loja) { throw "dentro do pacote, o SIAPP não percebeu que é a versão da loja" }
+            $p = Start-Process -FilePath $alias -ArgumentList "--verificar-janela" -Wait -PassThru
+            Get-Content "$env:SIAPP_DADOS\verificar-janela.json" -ErrorAction SilentlyContinue
+            if ($p.ExitCode -ne 0) { throw "o SIAPP do pacote não abriu a janela ($($p.ExitCode))" }
+            "o pacote abriu, percebeu que é da loja e mostrou a janela: ok"
+          }
+          finally { Remove-AppxPackage $pkg.PackageFullName }
+      - name: "Microsoft Store: guardar o pacote para a loja (90 dias)"
+        if: vars.MSIX_IDENTIDADE != '' && startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        with:
+          name: SIAPP-${{ steps.versao.outputs.versao }}-msix
+          path: dist/SIAPP-*.msix
+          retention-days: 90
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         if: always()
         with:
