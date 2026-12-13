@@ -1,0 +1,3 @@
+# Falsos alarmes do gitleaks (workflow segurança). Cada linha é um achado conferido à mão.
+# motor/rfp.py: nome de coluna ("api", "deplecao..."), não é chave de acesso.
+f6829c77a856bb1e6df91cf6680c2bdeb16e82e5:motor/rfp.py:generic-api-key:555

@@ -1,0 +1,4 @@
+# Ferramentas que o CI usa para conferir a segurança (não vão para o SIAPP). Para atualizar:
+#   uv pip compile .github/requirements-ci.in --universal --python-version 3.12 --generate-hashes -o .github/requirements-ci.txt
+pip-audit
+cyclonedx-bom

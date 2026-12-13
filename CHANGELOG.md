@@ -5,6 +5,11 @@ versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
+### Segurança
+- O instalador agora é montado sempre com as mesmas versões das bibliotecas, e cada arquivo é conferido antes de
+  entrar. Uma biblioteca nova ou alterada só entra depois de testada.
+- Cada versão traz a **lista de componentes** (`SIAPP-X.Y.Z-componentes.cdx.json`): as bibliotecas e versões exatas
+  que vão dentro do SIAPP, para conferir se uma falha anunciada numa delas afeta a sua versão.
 
 ## [1.7.0] — 2026-12-02
 ### Adicionado

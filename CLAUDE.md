@@ -33,7 +33,8 @@ a 0.47, o lançador silencioso (`lancador/`). Versão atual: veja `motor/__init_
 3. Antes de entregar: `python -m pytest -q -m "not interface"` e `python -m pytest -q -m interface` (Playwright,
    navegador sem tela). Não entregar com teste falhando.
 4. Commits com o autor "Ruan da Silva Nobre <nobrenadja9@gmail.com>".
-5. Entrega = push para `main`. A sessão na nuvem não cria etiquetas nem versões: no fim de cada versão, o Ruan cria a
+5. Entrega = pull request para `main` (desde 13/12/2026 o `main` não aceita envio direto): o Claude abre o pull request,
+   espera `testes` e `segurança` ficarem verdes e aceita (squash), sem esperar aprovação do Ruan. A sessão na nuvem não cria etiquetas nem versões: no fim de cada versão, o Ruan cria a
    versão pelo site **como versão de teste** (Releases › Draft a new release › etiqueta `vX.Y.Z` › alvo `main` ›
    "Set as a pre-release" › Publish); o workflow `instalador` monta o instalador e o anexa. Ele testa pelo guia e só
    então libera para todos (Edit › desmarcar pre-release › "Set as the latest release"). Correção achada no teste vira

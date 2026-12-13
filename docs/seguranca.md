@@ -88,3 +88,24 @@ protegidas.
 - O workflow de testes roda só com permissão de leitura.
 - O workflow `loja` (envio à Microsoft Store) roda com permissão de leitura; as credenciais do Partner Center ficam em
   segredos do repositório e só entram nos comandos por variável de ambiente.
+- **Bibliotecas travadas.** O instalador instala só o que está em `instalador/requirements-windows.txt`: versão exata
+  de cada biblioteca (inclusive as que só existem no Windows, como `pythonnet`) e o SHA-256 de cada arquivo aceito
+  (`pip install --require-hashes`). Uma versão nova publicada no PyPI, ou um arquivo trocado lá, não entra sozinha.
+  O arquivo é gerado a partir de `instalador/requirements-windows.in` com o comando escrito no topo dele (uv, para o
+  Windows e o Python 3.12). `requirements.txt` continua com as faixas (`>=`) para quem roda do código.
+- **Atualização das travas.** O Dependabot propõe, uma vez por mês, as versões novas (das travas e das ferramentas do
+  CI). Antes de aceitar, o workflow `segurança` confere que tudo instala no Windows com os hashes e que o motor abre.
+- **Falhas conhecidas** (`segurança` › bibliotecas): o `pip-audit` confere as versões travadas contra o banco de falhas
+  do PyPI e do OSV a cada mudança e toda segunda-feira. Uma falha nova deixa o workflow vermelho: atualizar a
+  biblioteca (`uv pip compile … --upgrade-package NOME`) numa versão de correção.
+- **Segredos no histórico** (`segurança` › segredos): o `gitleaks` procura senha, token ou chave em todos os commits.
+  Ele é baixado do projeto oficial e conferido pelo SHA-256 (a ação pronta pede licença para organizações). Falso
+  alarme conferido à mão vai para `.gitleaksignore`, com o motivo. Achado de verdade: revogar o segredo primeiro
+  (apagar do histórico não basta, o repositório é público) e seguir o [plano de incidente](incidentes.md).
+- **Análise do código** (workflow `codeql`): CodeQL com as consultas `security-extended`, para o Python do motor e o
+  JavaScript da tela; o resultado fica em Security › Code scanning. O Bandit foi avaliado e ficou de fora: aponta como
+  "possível injeção de SQL" cada consulta montada com nomes fixos de tabela (mais de 30 falsos alarmes), e o CodeQL
+  segue o caminho do dado de verdade.
+- **Lista de componentes (SBOM).** Cada versão traz `SIAPP-X.Y.Z-componentes.cdx.json` (formato CycloneDX), com as
+  bibliotecas e versões exatas do ambiente que montou o `SIAPP.exe`. Serve para responder "a minha versão usa a
+  biblioteca com falha?" sem reinstalar nada.

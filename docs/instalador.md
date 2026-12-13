@@ -53,7 +53,9 @@ código-fonte à versão em uns 5 minutos. Se algum teste falhar, nada é anexad
 Tudo no GitHub, numa máquina Windows (`.github/workflows/instalador.yml`), à mão (Actions › instalador › Run workflow)
 ou ao chegar uma etiqueta `vX.Y.Z`:
 
-1. Instala as bibliotecas de `requirements.txt` e o PyInstaller.
+1. Instala as bibliotecas de `instalador/requirements-windows.txt`: as de `requirements.txt`, o PyInstaller e o
+   Pillow, em versões exatas e com cada arquivo conferido pelo hash (`--require-hashes`; ver
+   [seguranca.md](seguranca.md#cadeia-de-fornecimento)).
 2. Escreve a versão (de `motor/__init__.py`) nas propriedades do `.exe` (`instalador/versao.modelo.txt`).
 3. **PyInstaller** (`instalador/siapp.spec`) monta `dist/SIAPP/`: `SIAPP.exe` sem console, a interface (`ui/`),
    `recursos/` (menos o modelo do OCR), `CHANGELOG.md`, `LICENSE` e `AVISOS-DE-TERCEIROS.txt`. Ficam fora bibliotecas que
