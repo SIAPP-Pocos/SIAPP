@@ -1,0 +1,6 @@
+# Bibliotecas do instalador do Windows (o que vai dentro do SIAPP.exe e o que monta o pacote).
+# Não instale daqui: o arquivo travado (requirements-windows.txt) é gerado a partir deste. Para atualizar:
+#   uv pip compile instalador/requirements-windows.in --python-platform windows --python-version 3.12 --generate-hashes -o instalador/requirements-windows.txt
+-r ../requirements.txt
+pyinstaller
+pillow

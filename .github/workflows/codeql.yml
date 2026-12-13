@@ -1,0 +1,38 @@
+name: codeql
+
+# Análise do código do SIAPP (Python do motor e JavaScript da tela) à procura de falhas de segurança conhecidas:
+# texto de fora virando código, caminho saindo da pasta, comando montado com texto etc. O resultado aparece em
+# Security › Code scanning. Se a "configuração padrão" do CodeQL for ligada em Settings › Code security, este
+# workflow passa a falhar: use um ou outro (este já cobre os dois idiomas).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analisar:
+    name: analisar (${{ matrix.linguagem }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write     # só para gravar o resultado em Security › Code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        linguagem: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3   # v4.39.6
+        with:
+          languages: ${{ matrix.linguagem }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3   # v4.39.6
+        with:
+          category: "/language:${{ matrix.linguagem }}"

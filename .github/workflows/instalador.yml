@@ -26,10 +26,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7
         with:
           python-version: "3.12"
-      - name: Bibliotecas
+      # versões exatas, cada arquivo conferido pelo hash (instalador/requirements-windows.txt; docs/seguranca.md)
+      - name: Bibliotecas (travadas, com hash)
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller
+          python -m pip install --require-hashes -r instalador/requirements-windows.txt
+          python -m pip check
       - name: Versão
         id: versao
         shell: python
@@ -161,12 +162,28 @@ jobs:
       - name: "Código-fonte junto (AGPL: quem recebe o instalador tem direito ao código)"
         shell: pwsh
         run: git archive --format=zip --prefix=SIAPP-${{ steps.versao.outputs.versao }}/ -o "dist\SIAPP-${{ steps.versao.outputs.versao }}-codigo-fonte.zip" HEAD
+      # lista de componentes (SBOM, formato CycloneDX): as bibliotecas e versões exatas que foram para o SIAPP.exe
+      - name: Lista de componentes (SBOM)
+        shell: pwsh
+        run: |
+          python -m venv "$env:RUNNER_TEMP\sbom"
+          & "$env:RUNNER_TEMP\sbom\Scripts\python.exe" -m pip install --require-hashes --only-binary :all: -r .github/requirements-ci.txt
+          & "$env:RUNNER_TEMP\sbom\Scripts\cyclonedx-py.exe" environment (Get-Command python).Source --pyproject pyproject.toml --mc-type application --output-reproducible --of JSON -o "dist\SIAPP-${{ steps.versao.outputs.versao }}-componentes.cdx.json"
+          if ($LASTEXITCODE -ne 0) { throw "a lista de componentes não foi gerada" }
+          $arq = "dist\SIAPP-${{ steps.versao.outputs.versao }}-componentes.cdx.json"
+          $sbom = Get-Content $arq -Raw | ConvertFrom-Json
+          $sbom.metadata.component | Add-Member -NotePropertyName version -NotePropertyValue "${{ steps.versao.outputs.versao }}" -Force
+          $sbom | ConvertTo-Json -Depth 100 | Set-Content $arq -Encoding utf8
+          $n = $sbom.components.Count
+          "componentes: $n"
+          if ($n -lt 10) { throw "a lista de componentes veio quase vazia ($n)" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with:
           name: SIAPP-${{ steps.versao.outputs.versao }}-instalador
           path: |
             dist/SIAPP-*-instalador.exe
             dist/SIAPP-*-codigo-fonte.zip
+            dist/SIAPP-*-componentes.cdx.json
           retention-days: 30
       - name: O que mudou (trecho do CHANGELOG desta versão)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -198,7 +215,7 @@ jobs:
           $v = "${{ steps.versao.outputs.versao }}"
           $tag = "${{ github.ref_name }}"
           if ($tag -ne "v$v") { throw "a etiqueta $tag não bate com a versão $v de motor/__init__.py" }
-          $arquivos = @("dist\SIAPP-$v-instalador.exe", "dist\SIAPP-$v-codigo-fonte.zip")
+          $arquivos = @("dist\SIAPP-$v-instalador.exe", "dist\SIAPP-$v-codigo-fonte.zip", "dist\SIAPP-$v-componentes.cdx.json")
           $existe = @(gh release list --limit 100 --json tagName --jq ".[].tagName") -contains $tag
           if ($existe) {
             gh release upload $tag @arquivos --clobber
@@ -217,7 +234,6 @@ jobs:
           MSIX_EDITOR_NOME: ${{ vars.MSIX_EDITOR_NOME }}
           MSIX_NOME_NA_LOJA: ${{ vars.MSIX_NOME_NA_LOJA }}
         run: |
-          pip install pillow
           python instalador/msix.py --versao "${{ steps.versao.outputs.versao }}" --origem dist/SIAPP --saida "dist/SIAPP-${{ steps.versao.outputs.versao }}.msix"
           if ($LASTEXITCODE -ne 0) { throw "o pacote MSIX não foi montado" }
       - name: "Microsoft Store: testar o pacote (registra, confere dentro do pacote e remove)"

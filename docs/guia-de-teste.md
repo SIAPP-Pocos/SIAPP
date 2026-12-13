@@ -15,6 +15,24 @@ falhar, envie a mensagem da barra inferior **e** o arquivo `ambiente_teste\siapp
 
 Alternativa pelo terminal: `.venv\Scripts\python.exe siapp.py --debug` (F12 abre o inspetor).
 
+## Em toda versão de teste: segurança
+
+Antes do resto da seção da versão. Leva uns cinco minutos; qualquer "não" é motivo para **não** liberar para todos.
+
+- [ ] Na página da versão (Releases), os arquivos anexados são os de sempre: `SIAPP-X.Y.Z-instalador.exe`,
+      `SIAPP-X.Y.Z-codigo-fonte.zip` e `SIAPP-X.Y.Z-componentes.cdx.json`. Nada a mais, nada a menos, e quem
+      anexou foi o `github-actions`.
+- [ ] Em Actions, o `instalador` desta etiqueta terminou verde, e os workflows `testes`, `segurança` e `codeql` do
+      commit da versão também.
+- [ ] Em Security, nenhum alerta novo aberto (Dependabot, Code scanning, Secret scanning). Se houver, mande para o
+      Claude antes de liberar.
+- [ ] Atualizando de dentro do SIAPP (Ajuda › Procurar versão nova), o aviso mostra a versão certa, e o instalador
+      baixado roda sem nenhum aviso de erro do SIAPP.
+- [ ] As notas da versão (o texto da página) falam só do que mudou para quem usa, sem endereço estranho nem pedido
+      de senha.
+- [ ] Na Comunidade, a última base (Releases do repositório Comunidade) é a que você espera, e a aba Comunidade do
+      SIAPP mostra o mesmo número.
+
 ## 0.7 — banco do projeto e comunidade
 
 Na primeira abertura, o SIAPP cria `ambiente_teste\projeto.sqlite`, registra os arquivos que

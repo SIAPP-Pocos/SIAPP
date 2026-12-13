@@ -7,6 +7,28 @@ updates:
     labels: ["dependências"]
     commit-message:
       prefix: "chore(deps)"
+  # bibliotecas travadas do instalador (versões exatas com hash): o workflow segurança confere que instalam no Windows
+  - package-ecosystem: pip
+    directory: /instalador
+    schedule:
+      interval: monthly
+    labels: ["dependências"]
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      instalador:
+        patterns: ["*"]
+  # ferramentas do CI (pip-audit, lista de componentes)
+  - package-ecosystem: pip
+    directory: /.github
+    schedule:
+      interval: monthly
+    labels: ["dependências"]
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      ferramentas-ci:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
