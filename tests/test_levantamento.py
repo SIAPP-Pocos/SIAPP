@@ -44,6 +44,10 @@ class ClienteFalso:
     def descobrir_categorias(self):
         return "/POCO/", [i for i in self._itens("/POCO/", False) if i["pasta"]]
 
+    def listar_pocos(self, caminho, progresso=None):     # o mesmo código do cliente de verdade, sobre listar()
+        from motor.reate import ClienteREATE
+        return ClienteREATE.listar_pocos(self, caminho, progresso)
+
     def listar(self, caminho):
         return self._itens(caminho, False)
 
@@ -173,6 +177,42 @@ def test_cancelar_deixa_pendente_e_continua_depois(banco):
     c.ler_inicio = original
     r, _ = rodar(banco, c, ["Categoria-7"])
     assert r["resumo"]["situacoes"]["pendente"] == 0
+
+
+def test_tempo_do_levantamento_fica_guardado(banco):
+    """1.8: quanto o levantamento levou, guardado no projeto; a bacia inteira marca as pastas como listadas."""
+    c = ClienteFalso(portal())
+    assert lv.ultimo_tempo(banco, "Alagoas") is None and lv.pastas_listadas(banco, "Alagoas") is None
+    r, _ = rodar(banco, c)
+    t = r["resumo"]["tempo"]
+    assert r["duracao_s"] == t["duracao_s"] >= 0 and t["pocos"] == 5 and t["arquivos_lidos"] == 3
+    assert t["interrompido"] is False and t["inicio"] <= t["fim"]
+    assert lv.pastas_listadas(banco, "Alagoas")["pocos"] == 5
+    # só uma categoria: o tempo muda, mas as pastas da bacia inteira não contam como listadas
+    b2 = Banco(banco.caminho.replace("projeto.sqlite", "outro.sqlite"))
+    r2, _ = rodar(b2, ClienteFalso(portal()), ["Categoria-7"])
+    assert r2["resumo"]["tempo"]["categorias"] == ["Categoria-7"] and lv.pastas_listadas(b2, "Alagoas") is None
+
+
+def test_tempo_cancelado_e_pelo_historico(banco):
+    c = ClienteFalso(portal())
+    lev = lv.Levantamento(banco, "Alagoas", [], emitir=lambda e: None, cliente=c)
+    original = c.ler_inicio
+
+    def ler_e_cancelar(caminho, n=1024):
+        lev.cancelar.set()
+        return original(caminho, n)
+    c.ler_inicio = ler_e_cancelar
+    lev._rodar()
+    assert lv.ultimo_tempo(banco, "Alagoas")["interrompido"] is True
+    # levantamentos de antes da 1.8: pelo histórico
+    hist = [{"quando": "2026-12-10T09:00:00-03:00", "evento": "iniciou_levantamento", "bacia": "Tucano Sul",
+             "categorias": []},
+            {"quando": "2026-12-10T09:00:30-03:00", "evento": "conectou", "bacia": "Outra"},
+            {"quando": "2026-12-10T09:04:02-03:00", "evento": "levantamento_fim", "bacia": "Tucano Sul", "pocos": 312}]
+    t = lv.tempo_pelo_historico(hist, "Tucano Sul")
+    assert t["duracao_s"] == 242 and t["pocos"] == 312 and t["do_historico"] and not t["interrompido"]
+    assert lv.tempo_pelo_historico(hist, "Outra") is None
 
 
 def test_exportar_csv(banco, tmp_path):

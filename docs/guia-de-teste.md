@@ -164,6 +164,30 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
+## 1.8.0 (em preparação) — projetos e levantamento
+
+**Apagar projeto** (Início)
+- [ ] Crie um projeto de teste (Novo projeto). No cartão dele aparece **apagar** (passe o mouse); no projeto aberto e no
+      principal, não.
+- [ ] **apagar**: a janela mostra o tamanho da pasta e o que vai junto; Enter (ou Esc) não apaga.
+- [ ] **Mandar para a Lixeira**: o cartão some e a pasta aparece na Lixeira do Windows. Restaure a pasta: o projeto volta
+      à lista.
+
+**Bacia escolhida uma vez só** (1 Acervo › Catálogo do REATE)
+- [ ] Não há mais o botão "Catalogar a bacia conectada".
+- [ ] Num projeto novo, conecte uma bacia: as categorias aparecem na hora e, embaixo do Conectar, "Listando as pastas
+      de poço…"; depois, "N pastas de poço listadas em …". No mapa, os poços com pasta no REATE ficam marcados.
+- [ ] Conecte de novo a mesma bacia: não lista outra vez. **Listar de novo** lista.
+- [ ] Num projeto antigo que já tinha catalogado ou levantado a bacia inteira, Conectar não lista de novo.
+- [ ] Passo 3, **Ver o que cada poço tem**: abre o Levantamento, que mostra a bacia conectada (sem escolha de bacia).
+      Sem bacia conectada, o botão fica cinza e há um atalho para conectar.
+
+**Quanto tempo o levantamento levou** (1 Acervo › Levantamento)
+- [ ] No projeto Tucano Sul, sem levantar de novo: aparece "Último levantamento: 10/12…, levou 4 min 2 s" (vem do
+      histórico).
+- [ ] Levante uma categoria pequena: a mensagem do fim diz quanto levou, e a linha do último levantamento muda.
+- [ ] Cancele no meio: a linha diz "(interrompido)".
+
 ## 1.7.0 — Microsoft Store
 
 A 1.6.1 não saiu sozinha: a 1.7.0 traz tudo o que está na lista da 1.6.1, logo abaixo. Teste as duas listas.

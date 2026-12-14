@@ -44,8 +44,8 @@ async function conectar() {
   status(`Conectando ao REATE — Bacia ${bacia}…`, "trab");
   const r = await chamar($("btn-conectar"), "conectar", bacia);
   if (!r.ok) return;
-  desenharConexao(r, bacia);
   status(`Conectado à Bacia ${bacia}. Catálogo salvo em ${r.salvo_em}.`, "ok");
+  desenharConexao(r, bacia);       // na primeira vez, a lista das pastas segue em segundo plano (com a mensagem dela)
 }
 
 // Desenha as categorias de uma conexão (do clique em Conectar ou do "Ver arquivos" da ficha, 0.65).
@@ -70,8 +70,51 @@ function desenharConexao(r, bacia) {
     lista.appendChild(li);
   }
   liberar("etapa-categoria");
+  liberar("etapa-cada-poco");
   $("ajuda-categoria").textContent =
     `${r.categorias.length} categorias em ${r.base}. Clique para listar os poços.`;
+  atualizarBaciaLevantamento();
+  if (r.listar_pastas) listarPastasBacia(bacia);
+  else if (r.pastas) mostrarPastas(r.pastas, bacia);
+}
+
+// 1.8: sem o botão "Catalogar". Na primeira vez que a bacia é conectada no projeto, o SIAPP lista sozinho as pastas
+// de poço de todas as categorias (só a lista; nada é baixado), para o mapa marcar quem tem pasta no REATE.
+let listandoPastas = "";
+async function listarPastasBacia(bacia) {
+  if (listandoPastas === bacia) return;
+  listandoPastas = bacia;
+  const info = limpar($("pastas-info"));
+  info.hidden = false;
+  info.textContent = "Listando as pastas de poço da bacia (só na primeira vez; nada é baixado)…";
+  status(`Listando as pastas de poço de ${bacia} em segundo plano. Pode usar o resto do SIAPP enquanto isso.`, "trab");
+  const r = await chamar(null, "catalogar_bacia", bacia);
+  listandoPastas = "";
+  if (baciaConectada !== bacia) return;
+  if (!r.ok) {
+    info.textContent = "Não deu para listar as pastas de poço agora. ";
+    info.appendChild(botaoListarDeNovo(bacia));
+    return;
+  }
+  mostrarPastas(r.pastas, bacia);
+  status(`${bacia}: ${numero(r.pocos, 0)} pastas de poço listadas em ${r.categorias} categoria(s).`, "ok");
+  if (!$("vista-mapa").hidden) consultarMapa();
+}
+
+function mostrarPastas(p, bacia) {
+  const info = limpar($("pastas-info"));
+  info.hidden = false;
+  info.append(`${numero(p.pocos || 0, 0)} pastas de poço listadas em ${dataCurta(p.quando)}. `);
+  info.appendChild(botaoListarDeNovo(bacia));
+}
+
+function botaoListarDeNovo(bacia) {
+  const b = el("button", "link", "Listar de novo");
+  b.type = "button";
+  b.id = "pastas-de-novo";
+  b.title = "Lista de novo as pastas de poço de todas as categorias (o portal pode ter pastas novas)";
+  b.onclick = () => listarPastasBacia(bacia);
+  return b;
 }
 
 // Listar uma categoria grande leva segundos. Se nesse meio-tempo o usuário listar

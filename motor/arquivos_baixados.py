@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import shutil
 import sys
 from datetime import datetime
 
@@ -191,16 +192,21 @@ class _SHFILEOPSTRUCT(ctypes.Structure):
 
 
 def enviar_para_lixeira(caminho: str) -> str:
-    """Manda o arquivo para a Lixeira do Windows (dá para restaurar). Devolve "lixeira". Fora do Windows apaga de vez
-    ("apagado"), só para os testes. Nunca apaga de vez no Windows: se a Lixeira falhar, levanta OSError."""
+    """Manda o arquivo (ou a pasta inteira, 1.8) para a Lixeira do Windows (dá para restaurar). Devolve "lixeira".
+    Fora do Windows apaga de vez ("apagado"), só para os testes. Nunca apaga de vez no Windows: se a Lixeira falhar,
+    levanta OSError; se o item for grande demais para a Lixeira, o próprio Windows pergunta antes (WANTNUKEWARNING)."""
     caminho = os.path.abspath(caminho)
     if sys.platform != "win32":
-        os.remove(caminho)
+        if os.path.isdir(caminho):
+            shutil.rmtree(caminho)
+        else:
+            os.remove(caminho)
         return "apagado"
     op = _SHFILEOPSTRUCT()
     op.wFunc = 3                                    # FO_DELETE
     op.pFrom = caminho + "\0"                       # lista terminada em duplo nulo (o ctypes põe o segundo)
-    op.fFlags = 0x0040 | 0x0010 | 0x0400 | 0x0004   # ALLOWUNDO | NOCONFIRMATION | NOERRORUI | SILENT
+    # ALLOWUNDO | NOCONFIRMATION | NOERRORUI | SILENT | WANTNUKEWARNING (avisa em vez de apagar de vez)
+    op.fFlags = 0x0040 | 0x0010 | 0x0400 | 0x0004 | 0x4000
     r = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
     if r != 0 or op.fAnyOperationsAborted:
         raise OSError(f"O Windows não conseguiu mandar o arquivo para a Lixeira (código {r}).")

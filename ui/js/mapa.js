@@ -53,7 +53,7 @@ async function carregarMapa() {
   if (!r.ok) return;
   desenharCadastroInfo(r);
   preencherBacias(r.bacias);
-  preencherBaciasLevantamento([...$("sel-bacia").options].map((o) => o.value));
+  atualizarBaciaLevantamento();
   carregarLevantamento();
   if (r.cadastro) await consultarMapa(true);
 }
@@ -489,7 +489,7 @@ async function abrirFicha(id) {
   secaoProducaoFicha(corpo, r.producao, p.campo);
 
   corpo.appendChild(el("h3", "", "No portal REATE"));
-  if (!r.reate.length) corpo.appendChild(el("p", "ajuda", "Nenhuma pasta encontrada nas categorias já listadas. Use “Catalogar a bacia conectada”."));
+  if (!r.reate.length) corpo.appendChild(el("p", "ajuda", "Nenhuma pasta encontrada nas bacias já conectadas. Conecte a bacia do poço em Acervo › Catálogo do REATE: na primeira vez, o SIAPP lista as pastas de poço dela."));
   for (const x of r.reate) {
     const linha = el("div", "linha ficha-reate");
     linha.append(el("span", "", `${x.bacia} · ${x.categoria}${x.parte ? " · " + x.parte : ""}`));
@@ -687,19 +687,10 @@ async function baixarCadastro(botao, funcao) {
   carregarMapa();
 }
 
-async function catalogarBacia() {
-  const r = await chamar($("btn-catalogar"), "catalogar_bacia");
-  if (!r.ok) return;
-  status(`${r.bacia}: ${numero(r.pocos, 0)} pastas de poço registradas em ${r.categorias} categoria(s).`, "ok");
-  const info = await chamar(null, "cadastro_info");
-  if (info.ok) preencherBacias(info.bacias);
-  consultarMapa();
-}
 
 function ligarMapa() {
   $("btn-cadastro").onclick = () => baixarCadastro($("btn-cadastro"), "atualizar_cadastro_anp");
   $("btn-cadastro-arq").onclick = () => baixarCadastro($("btn-cadastro-arq"), "importar_cadastro_arquivo");
-  $("btn-catalogar").onclick = catalogarBacia;
   $("fi-fechar").onclick = fecharFicha;
   $("fi-cheia").onclick = async () => {
     await guardarPreferencias({ ficha_cheia: !(prefs && prefs.ficha_cheia) });

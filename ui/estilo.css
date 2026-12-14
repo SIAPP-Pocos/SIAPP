@@ -594,6 +594,9 @@ input.sugestao { background: #fff6d6; border-color: #e0b84a; }
 /* ---------- levantamento do acervo ---------- */
 .lv-cats { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 8px 0 6px; }
 .lv-cats label.opcao { margin: 0; }
+.pastas-info { margin: 8px 0 0; font-size: 12.5px; }
+.lv-bacia-info { margin: 0 0 10px; }
+.lv-tempo { font-size: 12.5px; color: var(--suave); margin: 4px 0 8px; }
 .lv-progresso[hidden], .mapa-legenda[hidden], #lv-acoes[hidden] { display: none; }
 .lv-progresso { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .lv-progresso .ajuda { flex: 1; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1560,6 +1563,10 @@ details.avancado > .etapa { border-bottom: 0; padding-top: 0; }
 .proj-nome strong { font-size: 14.5px; min-width: 0; overflow-wrap: anywhere; }
 .proj-renomear { font-size: 12px; flex: none; }
 .proj:not(:hover):not(:focus-within) .proj-renomear { visibility: hidden; }
+.proj-acoes { flex: none; display: flex; gap: 8px; }
+.proj-apagar { color: var(--erro); }
+.lista-apagar { margin: 4px 0 8px 18px; }
+.aviso-apagar { font-size: 12.5px; padding: 8px 10px; border-radius: 6px; background: var(--aviso-fundo); border: 1px solid var(--aviso-linha); }
 .proj-bacias { display: flex; gap: 6px; flex-wrap: wrap; }
 .proj-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--destaque-claro); color: var(--destaque);
   font: 600 11px var(--sans); }

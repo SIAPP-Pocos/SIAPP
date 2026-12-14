@@ -303,10 +303,11 @@ class PocosAPI:
         return {"pocos": saida, "faltam": faltam}
 
     @resposta_segura
-    def catalogar_bacia(self):
+    def catalogar_bacia(self, bacia: str | None = None):
         """Lista TODAS as categorias da bacia conectada e registra cada pasta de
-        poço no banco (sem baixar nada). Permite marcar no mapa o que tem dado."""
-        cliente, _, bacia, base = self._conexao_reate()   # retrato: trocar de bacia no meio não mistura
+        poço no banco (sem baixar nada). Permite marcar no mapa o que tem dado.
+        1.8: sem botão próprio; a janela pede ao Conectar, só na primeira vez (e em "Listar de novo")."""
+        cliente, _, bacia, base = self._conexao_reate(bacia)   # retrato: trocar de bacia no meio não mistura
         _, categorias = cliente.descobrir_categorias()
         total = 0
         for i, cat in enumerate(categorias, 1):
@@ -316,4 +317,6 @@ class PocosAPI:
                                        partes=r["partes"], duplicados=r["duplicados"])
             total += mpo.registrar_reate(self._banco, bacia, cat["nome"], r["pocos"], substituir=True)
         self._projeto.registrar("catalogou_bacia", bacia=bacia, pocos=total)
-        return {"bacia": bacia, "categorias": len(categorias), "pocos": total}
+        mlv.marcar_pastas_listadas(self._banco, bacia, total)
+        return {"bacia": bacia, "categorias": len(categorias), "pocos": total,
+                "pastas": mlv.pastas_listadas(self._banco, bacia)}

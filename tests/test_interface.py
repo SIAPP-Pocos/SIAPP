@@ -13,6 +13,15 @@ def abrir_projeto(janela):
     janela.esperar("document.getElementById('ini-pasta').disabled")
 
 
+def conectar(janela, bacia="Potiguar"):
+    """1.8: a bacia é escolhida uma vez só, no Catálogo do REATE; na primeira vez, o SIAPP lista as pastas de poço."""
+    p = janela.page
+    ir(p, "dados", "catalogo")
+    p.select_option("#sel-bacia", bacia)
+    p.click("#btn-conectar")
+    janela.esperar("document.getElementById('pastas-info').textContent.includes('listadas em')", 30)
+
+
 def ir(p, aba, sub=None):
     """Vai até uma aba (e uma sub-aba do Acervo). Correlação e Modelo 3D são abas próprias no topo
     (ir(p, "interp", "bloco") clica em "6 Modelo 3D"); a Viabilidade fica no menu "Mais" e, desde a 1.3, a Comunidade
@@ -270,8 +279,8 @@ def test_levantamento_do_acervo_no_mapa(janela, monkeypatch):
     janela.api._importar_cadastro(csv_exemplo(), "anp:teste")
     p.click("#aba-mapa")
     janela.esperar("document.getElementById('mapa-resumo').textContent.includes('2 poço')")
+    conectar(janela)
     ir(p, "dados", "levantamento")
-    p.select_option("#lv-bacia", "Potiguar")
     janela.esperar("document.getElementById('lv-resumo').textContent.includes('Ainda não levantada')")
     p.click("#lv-carregar")
     janela.esperar("document.querySelectorAll('.lv-cat').length === 2")
@@ -290,6 +299,40 @@ def test_levantamento_do_acervo_no_mapa(janela, monkeypatch):
     ir(p, "dados", "levantamento")
     p.click("#lv-exportar")
     janela.esperar("document.getElementById('status').textContent.includes('_pocos.csv')")
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_conectar_lista_as_pastas_so_na_primeira_vez(janela, monkeypatch):
+    """1.8: sem o botão Catalogar. Conectar lista as pastas de poço da bacia na primeira vez; depois, usa o que já tem.
+    O levantamento usa a bacia conectada (não há outra escolha de bacia)."""
+    from test_levantamento import PDF, TIF_LIS, ClienteFalso
+    from motor import reate
+    falso = ClienteFalso({
+        "/POCO/Categoria-1/1-AURI-12-RN/Perfil Convencional/1AURI.tif": TIF_LIS,
+        "/POCO/Categoria-7/Categoria-7_parte1/7-GMR-13-RN/Pasta de Poco/pasta.pdf": PDF,
+    })
+    monkeypatch.setattr(reate.ClienteREATE, "da_bacia", classmethod(lambda cls, bacia, **kw: falso))
+    p = janela.page
+    abrir_projeto(janela)
+    assert p.locator("#btn-catalogar").count() == 0
+    ir(p, "dados", "levantamento")
+    assert p.is_disabled("#lv-iniciar")                       # sem bacia conectada, não levanta
+    conectar(janela)
+    assert "2 pastas de poço" in p.text_content("#pastas-info")
+    with janela.api._banco.conexao() as cx:
+        assert cx.execute("SELECT count(*) FROM reate WHERE bacia = 'Potiguar'").fetchone()[0] == 2
+    listagens = []
+    original = falso.listar_pocos
+    falso.listar_pocos = lambda *a, **k: listagens.append(1) or original(*a, **k)
+    p.click("#btn-conectar")                                 # segunda vez: não lista de novo
+    janela.esperar("document.getElementById('status').textContent.startsWith('Conectado')")
+    assert listagens == [] and "listadas em" in p.text_content("#pastas-info")
+    p.click("#pastas-de-novo")                               # a não ser que peça
+    janela.esperar("document.getElementById('status').textContent.includes('pastas de poço listadas')")
+    assert listagens
+    p.click("#btn-ir-levantamento")
+    assert p.is_visible("#etapa-levantamento") and "Potiguar" in p.text_content("#lv-bacia-info")
+    assert not p.is_disabled("#lv-iniciar")
     assert not janela.erros_js, janela.erros_js
 
 
@@ -351,8 +394,8 @@ def test_agp_na_ficha_e_na_avaliacao(janela, monkeypatch, tmp_path):
     janela.api._importar_cadastro(csv_exemplo(), "anp:teste")
     p.click("#aba-mapa")
     janela.esperar("document.getElementById('mapa-resumo').textContent.includes('poço')")
+    conectar(janela)
     ir(p, "dados", "levantamento")
-    p.select_option("#lv-bacia", "Potiguar")
     assert p.is_checked("#lv-agp")
     p.click("#lv-iniciar")
     janela.esperar("document.getElementById('lv-resumo').textContent.includes('com topos de formação')", 30)
@@ -479,8 +522,8 @@ def test_esquemas_de_ferramentas_na_ficha_e_na_aba_perfis(janela, monkeypatch, t
     janela.api._importar_cadastro(csv_exemplo(), "anp:teste")
     p.click("#aba-mapa")
     janela.esperar("document.getElementById('mapa-resumo').textContent.includes('poço')")
+    conectar(janela)
     ir(p, "dados", "levantamento")
-    p.select_option("#lv-bacia", "Potiguar")
     assert not p.is_checked("#lv-esquemas")
     p.click("#lv-iniciar")
     janela.esperar("document.getElementById('lv-resumo').textContent.includes('Esquemas de ferramentas')", 30)
@@ -2432,6 +2475,29 @@ def test_projetos_novo_e_trocar(janela, tmp_path, monkeypatch):
     assert janela.api._projeto_inicial() == str(pasta)
     cartao = p.locator("#ini-projetos .proj", has_text="Guamaré — modelo")
     assert "Potiguar" in cartao.text_content()
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_apagar_projeto_pela_tela_inicial(janela, tmp_path):
+    """1.8: apagar um projeto (não o aberto nem o principal), com confirmação."""
+    p = janela.page
+    abrir_projeto(janela)
+    janela.esperar("document.querySelectorAll('#ini-projetos .proj').length === 2")
+    assert p.locator("#ini-projetos .proj-apagar").count() == 0          # o principal, aberto, não tem "apagar"
+    pasta = janela.api.projeto_criar("Tucano Sul", ["Tucano Sul"])["pasta"]
+    p.evaluate("carregarProjetos()")
+    cartao = p.locator("#ini-projetos .proj", has_text="Tucano Sul")
+    janela.esperar("document.querySelectorAll('#ini-projetos .proj-apagar').length === 1")
+    cartao.hover()
+    cartao.locator(".proj-apagar").click()
+    janela.esperar("document.getElementById('dlg-titulo').textContent.startsWith('Apagar o projeto')")
+    assert "Lixeira" in p.text_content("#dlg-corpo")
+    assert p.evaluate("document.activeElement.textContent") == "Cancelar"   # Enter não apaga
+    p.click("#dlg-pe .btn.perigo")
+    janela.esperar("document.getElementById('dialogo').hidden")
+    janela.esperar("!document.getElementById('ini-projetos').textContent.includes('Tucano Sul')")
+    assert not os.path.exists(pasta)
+    assert "Tucano Sul" in janela.status()
     assert not janela.erros_js, janela.erros_js
 
 

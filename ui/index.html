@@ -127,11 +127,12 @@
       <div data-sub-lat="catalogo">
       <section class="etapa bloqueada" id="etapa-bacia">
         <h2><span class="num">1</span> Bacia</h2>
-        <p class="ajuda">Acervo público do REATE (ANP/CPRM).</p>
+        <p class="ajuda">Acervo público do REATE (ANP/CPRM). A bacia escolhida aqui vale para o levantamento também.</p>
         <div class="linha">
           <select id="sel-bacia" disabled></select>
           <button id="btn-conectar" class="btn" disabled>Conectar</button>
         </div>
+        <p class="ajuda pastas-info" id="pastas-info" hidden></p>
       </section>
 
       <section class="etapa bloqueada" id="etapa-categoria">
@@ -139,11 +140,11 @@
         <p class="ajuda" id="ajuda-categoria">Conecte-se a uma bacia para ver as categorias.</p>
         <ul class="lista-cat" id="lista-cat"></ul>
       </section>
-      <section class="etapa">
-        <h2>Pastas do REATE</h2>
-        <p class="ajuda">Para marcar no mapa os poços que têm pasta no portal, o SIAPP lista todas as
-          categorias da bacia conectada acima (só a lista; nada é baixado).</p>
-        <button class="btn secundario" id="btn-catalogar">Catalogar a bacia conectada</button>
+      <section class="etapa bloqueada" id="etapa-cada-poco">
+        <h2><span class="num">3</span> O que cada poço tem</h2>
+        <p class="ajuda">Perfis digitais ou só imagem, AGP (topos de formação) e trajetória, da bacia inteira, sem
+          baixar os arquivos.</p>
+        <button class="btn secundario" id="btn-ir-levantamento" type="button">Ver o que cada poço tem</button>
       </section>
       </div>
     </aside>
@@ -198,14 +199,13 @@
       </div>
       <div class="sub-painel cartoes" data-sub-painel="levantamento" hidden>
       <section class="etapa" id="etapa-levantamento">
-        <h2>Levantamento do acervo</h2>
+        <h2>Levantamento: o que cada poço tem</h2>
         <p class="ajuda">O que cada poço tem no portal, <strong>pelo conteúdo</strong> dos arquivos — não pelo
           nome: no REATE, <code>.tif</code> quase sempre é LIS em envelope de fita, não imagem. O SIAPP lista as
           pastas e lê só o começo (1 KB) de cada arquivo de perfil. Nada é baixado inteiro; dá para cancelar e
           continuar depois.</p>
-        <div class="filtros">
-          <label>Bacia do REATE <select id="lv-bacia"></select></label>
-        </div>
+        <p class="lv-bacia-info" id="lv-bacia-info"></p>
+        <input type="hidden" id="lv-bacia">
         <div class="lv-cats" id="lv-cats">
           <button class="btn secundario pequeno" id="lv-carregar">Escolher categorias…</button>
           <span class="ajuda">sem escolher, levanta a bacia inteira</span>
@@ -216,7 +216,7 @@
         <label class="opcao"><input type="checkbox" id="lv-curvas"> Listar as curvas (lê até 256 KB de cada perfil)</label>
         <label class="opcao"><input type="checkbox" id="lv-todos"> <span>Conferir também <code>.dlis</code> e <code>.las</code> pelo conteúdo</span></label>
         <div class="linha">
-          <button class="btn" id="lv-iniciar">Levantar</button>
+          <button class="btn" id="lv-iniciar">Ver o que cada poço tem</button>
           <button class="btn secundario" id="lv-cancelar" hidden>Cancelar</button>
         </div>
         <div class="lv-progresso" id="lv-progresso" hidden>

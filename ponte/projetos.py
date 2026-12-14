@@ -57,6 +57,49 @@ class ProjetosAPI:
         except mpj.ErroProjeto as e:
             raise ErroUsuario(str(e)) from e
 
+    def _projeto_conhecido(self, pasta: str) -> str:
+        alvo = next((p for p in self._pastas_projetos()
+                     if os.path.normcase(p) == os.path.normcase(os.path.abspath(pasta or ""))), None)
+        if alvo is None:
+            raise ErroUsuario("Projeto desconhecido.")
+        return alvo
+
+    @resposta_segura
+    def projeto_impacto_apagar(self, pasta: str):
+        """1.8: o que some se o projeto for apagado, para a janela de confirmação."""
+        alvo = self._projeto_conhecido(pasta)
+        try:
+            r = mpj.impacto_apagar(alvo, base.PASTA_PROJETO)
+        except mpj.ErroProjeto as e:
+            raise ErroUsuario(str(e)) from e
+        aberto = self._projeto.pasta if self._projeto else ""
+        r["aberto"] = bool(aberto) and os.path.normcase(aberto) == os.path.normcase(alvo)
+        return r
+
+    @resposta_segura
+    def projeto_apagar(self, pasta: str):
+        """1.8: manda a pasta do projeto para a Lixeira e tira o projeto da lista."""
+        alvo = self._projeto_conhecido(pasta)
+        nome = mpj.nome_do_projeto(alvo, base.PASTA_PROJETO)
+        try:
+            destino = mpj.apagar(alvo, aberto=self._projeto.pasta if self._projeto else "",
+                                 pasta_principal=base.PASTA_PROJETO)
+        except mpj.ErroProjeto as e:
+            raise ErroUsuario(str(e)) from e
+        except OSError as e:
+            raise ErroUsuario(f"Não deu para mandar o projeto para a Lixeira: {e}") from e
+        prefs = self._preferencias().ler()
+        mudancas = {"projetos": [p for p in prefs.get("projetos", [])
+                                 if not (isinstance(p, str) and os.path.normcase(os.path.abspath(p)) ==
+                                         os.path.normcase(alvo))]}
+        if prefs.get("projeto_atual") and os.path.normcase(os.path.abspath(prefs["projeto_atual"])) == \
+                os.path.normcase(alvo):
+            mudancas["projeto_atual"] = ""
+        self._preferencias().atualizar(mudancas)
+        if self._projeto:
+            self._projeto.registrar("apagou_projeto", nome=nome, pasta=alvo, destino=destino)
+        return {"nome": nome, "destino": destino}
+
     # ------------------------------------------------------------ trocar de projeto
     def _ocupado(self) -> str:
         if self._fila.ativa:

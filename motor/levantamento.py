@@ -24,6 +24,7 @@ import os
 import re
 import tempfile
 import threading
+import time
 from collections import Counter
 
 from . import agp as magp
@@ -304,6 +305,7 @@ class Levantamento:
             self.emitir({"tipo": "fim", **self.resultado})
         except Cancelado:
             atualizar_pocos(self.banco, self.bacia)
+            self._guardar_tempo(interrompido=True)
             self.terminado = True
             self.emitir({"tipo": "cancelado", "resumo": resumo(self.banco, self.bacia)})
         except ErroREATE as e:
@@ -315,7 +317,21 @@ class Levantamento:
             self.terminado = True
             self.emitir({"tipo": "erro", "erro": f"{type(e).__name__}: {e}"})
 
+    _t0: float | None = None
+    _inicio = ""
+    _contagem: dict | None = None
+
+    def _guardar_tempo(self, interrompido: bool = False) -> dict | None:
+        """1.8: quanto o levantamento levou, guardado no banco do projeto para ver depois."""
+        if self._t0 is None:
+            return None
+        dados = {"inicio": self._inicio, "fim": agora(), "duracao_s": round(time.monotonic() - self._t0, 1),
+                 "categorias": self.categorias, "interrompido": interrompido, **(self._contagem or {})}
+        guardar_tempo(self.banco, self.bacia, dados)
+        return dados
+
     def executar(self) -> dict:
+        self._t0, self._inicio, self._contagem = time.monotonic(), agora(), {}
         base, cats = self.cliente.descobrir_categorias()
         nomes = {c["nome"] for c in cats}
         alvo = [c for c in self.categorias if c in nomes] or sorted(nomes)
@@ -337,6 +353,7 @@ class Levantamento:
                          "texto": f"Listando {cat}{' / ' + parte if parte else ''}"})
             pocos = agrupar_por_poco(cam, self._listar_tudo(cam))
             n_pocos += gravar_listagem(self.banco, self.bacia, cat, parte, pocos)
+            self._contagem["pocos"] = n_pocos
             atualizar_pocos(self.banco, self.bacia, list(pocos))
         self.emitir({"tipo": "listagem", "feito": len(containers), "total": len(containers),
                      "texto": f"{n_pocos} poço(s) listado(s)"})
@@ -366,11 +383,16 @@ class Levantamento:
                 tocados.clear()
                 self.emitir({"tipo": "arquivo", "feito": k, "total": len(fila),
                              "texto": f"Conferindo arquivos pelo conteúdo: {a['nome']}"})
+        self._contagem["arquivos_lidos"] = len(fila)
         n_agp = self._ler_agps(alvo) if self.agp else 0
         n_dir = self._ler_direcionais(alvo) if self.direcionais and self.pasta_projeto else 0
         n_esq = self._ler_esquemas(alvo) if self.esquemas and self.ferramentas and self.pasta_projeto else 0
+        self._contagem.update(agps_lidos=n_agp, direcionais_lidos=n_dir, esquemas_lidos=n_esq)
+        if set(alvo) >= nomes:
+            marcar_pastas_listadas(self.banco, self.bacia, n_pocos)    # a bacia inteira: as pastas já estão no banco
+        tempo = self._guardar_tempo()
         return {"pocos": n_pocos, "arquivos_lidos": len(fila), "agps_lidos": n_agp, "esquemas_lidos": n_esq,
-                "direcionais_lidos": n_dir, "resumo": resumo(self.banco, self.bacia)}
+                "direcionais_lidos": n_dir, "duracao_s": tempo["duracao_s"], "resumo": resumo(self.banco, self.bacia)}
 
     def _ler_direcionais(self, alvo: list[str]) -> int:
         """3b. Dados direcionais (~1–10 KB por poço): a trajetória, para o bloco 3D."""
@@ -468,6 +490,58 @@ class Levantamento:
             return itens
 
 
+# ======================================================== tempo e pastas (1.8)
+def guardar_tempo(banco: Banco, bacia: str, dados: dict) -> None:
+    banco.definir_meta("levantamento_tempo:" + bacia, json.dumps(dados, ensure_ascii=False))
+
+
+def ultimo_tempo(banco: Banco, bacia: str) -> dict | None:
+    """O último levantamento da bacia: início, fim, duração (s), poços e arquivos lidos; None se nunca foi medido."""
+    try:
+        v = banco.meta("levantamento_tempo:" + bacia)
+        return json.loads(v) if v else None
+    except (ValueError, TypeError):
+        return None
+
+
+def tempo_pelo_historico(eventos: list[dict], bacia: str) -> dict | None:
+    """Levantamentos de antes da 1.8: a duração sai do histórico do projeto (início e fim do mesmo levantamento)."""
+    from datetime import datetime
+    inicio = None
+    achado = None
+    for e in eventos:
+        if e.get("bacia") != bacia:
+            continue
+        if e.get("evento") == "iniciou_levantamento":
+            inicio = e
+        elif e.get("evento") in ("levantamento_fim", "levantamento_cancelado") and inicio:
+            try:
+                d = (datetime.fromisoformat(e["quando"]) - datetime.fromisoformat(inicio["quando"])).total_seconds()
+            except (KeyError, TypeError, ValueError):
+                inicio = None
+                continue
+            achado = {"inicio": inicio["quando"], "fim": e["quando"], "duracao_s": round(d, 1),
+                      "categorias": inicio.get("categorias") or [], "pocos": e.get("pocos"),
+                      "arquivos_lidos": e.get("arquivos_lidos"), "agps_lidos": e.get("agps_lidos"),
+                      "interrompido": e["evento"] == "levantamento_cancelado", "do_historico": True}
+            inicio = None
+    return achado
+
+
+def marcar_pastas_listadas(banco: Banco, bacia: str, pocos: int) -> None:
+    """As pastas de poço da bacia inteira foram listadas (pelo Conectar, na primeira vez, ou por um levantamento da
+    bacia inteira): o Conectar não precisa listar de novo."""
+    banco.definir_meta("pastas_listadas:" + bacia, json.dumps({"quando": agora(), "pocos": pocos}))
+
+
+def pastas_listadas(banco: Banco, bacia: str) -> dict | None:
+    try:
+        v = banco.meta("pastas_listadas:" + bacia)
+        return json.loads(v) if v else None
+    except (ValueError, TypeError):
+        return None
+
+
 # ================================================================== resumo
 def resumo(banco: Banco, bacia: str) -> dict:
     with banco.leitura() as c:
@@ -476,7 +550,7 @@ def resumo(banco: Banco, bacia: str) -> dict:
                             FROM acervo_arquivos WHERE bacia = ? AND candidato = 1
                             GROUP BY ext, formato, envelope, verificado""", (bacia,)).fetchall()
     if not pocos:
-        return {"bacia": bacia, "pocos": 0}
+        return {"bacia": bacia, "pocos": 0, "tempo": ultimo_tempo(banco, bacia)}
     por_sit = Counter(p["situacao"] or "pendente" for p in pocos)
     por_cat: dict[str, Counter] = {}
     for p in pocos:
@@ -508,6 +582,7 @@ def resumo(banco: Banco, bacia: str) -> dict:
         "arquivos_conferidos": sum(r["n"] for r in arqs if r["verificado"] == "conteudo"),
         "arquivos_candidatos": sum(r["n"] for r in arqs),
         "atualizado_em": max((p["classificado_em"] or p["listado_em"] or "") for p in pocos),
+        "tempo": ultimo_tempo(banco, bacia),
         **_resumo_agp(banco, bacia),
         **mfe.resumo(banco, bacia),
         **mdi.resumo(banco, bacia),

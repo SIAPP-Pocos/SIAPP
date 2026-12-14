@@ -151,7 +151,16 @@ function cartaoProjeto(p) {
   ren.type = "button";
   ren.title = "Mudar o nome do projeto (a pasta continua a mesma)";
   ren.onclick = (ev) => { ev.stopPropagation(); renomearProjeto(p); };
-  nome.appendChild(ren);
+  const acoes = el("span", "proj-acoes");
+  acoes.appendChild(ren);
+  nome.appendChild(acoes);
+  if (p.existe && !p.aberto && !p.principal) {       // 1.8: o aberto e o principal não se apagam
+    const apg = el("button", "link proj-renomear proj-apagar", "apagar");
+    apg.type = "button";
+    apg.title = "Mandar a pasta do projeto para a Lixeira do Windows (dá para restaurar)";
+    apg.onclick = (ev) => { ev.stopPropagation(); apagarProjeto(p); };
+    acoes.appendChild(apg);
+  }
   const bacias = el("div", "proj-bacias");
   for (const b of p.bacias.slice(0, 4)) bacias.appendChild(el("span", "proj-chip", b));
   if (!p.bacias.length) bacias.appendChild(el("span", "ajuda", "sem bacia ainda"));
@@ -246,6 +255,39 @@ function renomearProjeto(p) {
   abrirDialogo("Renomear o projeto", f, [botaoDialogo("Cancelar", "btn secundario", fecharDialogo),
                                          botaoDialogo("Salvar", "btn", salvar)]);
   inp.select();
+}
+
+// 1.8: apagar um projeto. Mostra o que some e manda a pasta inteira para a Lixeira (dá para restaurar).
+async function apagarProjeto(p) {
+  const r = await chamar(null, "projeto_impacto_apagar", p.pasta);
+  if (!r.ok) return;
+  const corpo = el("div");
+  corpo.appendChild(el("p", "", `A pasta inteira do projeto “${r.nome}” (${tamanho(r.bytes)}, ` +
+    `${numInicio(r.n_arquivos_pasta)} arquivo(s)) vai para a Lixeira do Windows.`));
+  const ul = el("ul", "lista-apagar");
+  const itens = [[r.pocos, "poço(s) no projeto"], [r.arquivos, "arquivo(s) baixado(s)"],
+                 [r.documentos, "documento(s)"], [r.perfis, "arquivo(s) de perfil"],
+                 [r.transcritos, "dado(s) transcrito(s) por você"], [r.secoes, "seção(ões) de correlação"],
+                 [r.blocos, "modelo(s) 3D"]].filter(([n]) => n);
+  for (const [n, rot] of itens) ul.appendChild(el("li", "", `${numInicio(n)} ${rot}`));
+  if (itens.length) corpo.appendChild(ul);
+  corpo.appendChild(el("p", "ajuda", "Dá para restaurar pela Lixeira (restaure a pasta no mesmo lugar e ela volta à " +
+    "lista). Os outros projetos não mudam. Se a pasta for grande demais para a Lixeira, o Windows avisa antes de apagar."));
+  if (r.transcritos || r.secoes || r.blocos) {
+    corpo.appendChild(el("p", "aviso-apagar", "Seu trabalho neste projeto (transcrições, seções e modelos) vai junto. " +
+      "Se quiser guardar algo, exporte antes."));
+  }
+  abrirDialogo(`Apagar o projeto “${r.nome}”?`, corpo, [
+    botaoDialogo("Cancelar", "btn secundario", fecharDialogo),
+    botaoDialogo("Mandar para a Lixeira", "btn perigo", async (ev) => {
+      const x = await chamar(ev.currentTarget, "projeto_apagar", p.pasta);
+      if (!x.ok) return;
+      fecharDialogo();
+      status(x.destino === "lixeira" ? `O projeto “${x.nome}” foi para a Lixeira.` : `O projeto “${x.nome}” foi apagado.`, "ok");
+      carregarProjetos();
+    }),
+  ]);
+  $("dlg-pe").querySelector(".btn.secundario").focus();   // o padrão (Enter) é não apagar
 }
 
 function ligarInicio() {}
