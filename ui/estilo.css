@@ -2080,7 +2080,7 @@ body.aguardando, body.aguardando * { cursor: progress !important; }
 .sec-nome-box { display: grid; gap: 3px; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
 
 /* ---------- 1.8: Modelo 3D, validar em três passos e corte à vista ---------- */
-.bl-val-guia { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 6px 0; }
+.bl-val-guia { flex: 1 1 100%; order: 10; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 6px 0; }
 .bl-val-card { border: 1px solid var(--linha); border-radius: 6px; padding: 8px 10px; background: var(--painel); display: grid;
   gap: 4px; align-content: start; }
 .bl-val-card strong { display: flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -2100,3 +2100,5 @@ body.aguardando, body.aguardando * { cursor: progress !important; }
 .fi-chip.tem { color: inherit; background: #eef3f8; border-color: #b9c8d8; }
 .fi-chip:hover { border-color: #2a78d6; }
 #fi-corpo h3 { scroll-margin-top: 8px; }
+.bl-val-card > * { min-width: 0; }
+.bl-val-card input { min-width: 0; flex: 1 1 80px; width: auto; }
