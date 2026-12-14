@@ -1,5 +1,6 @@
 """Projetos em pastas separadas (0.58)."""
 import os
+import sys
 
 from motor import banco as mb
 from motor import projetos as mpj
@@ -156,7 +157,8 @@ def test_apagar_projeto_manda_a_pasta_para_a_lixeira(tmp_path):
     assert mpj.apagar(a, aberto=str(principal), pasta_principal=str(principal),
                       enviar=lambda p: enviados.append(p) or "lixeira") == "lixeira"
     assert enviados == [os.path.abspath(a)]
-    assert mpj.apagar(a, aberto=str(principal), pasta_principal=str(principal)) == "apagado"   # fora do Windows
+    esperado = "lixeira" if sys.platform == "win32" else "apagado"                          # fora do Windows, apaga
+    assert mpj.apagar(a, aberto=str(principal), pasta_principal=str(principal)) == esperado
     assert not os.path.exists(a)
 
 
