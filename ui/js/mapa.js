@@ -63,6 +63,7 @@ function criarMapa() {
   mapa.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   L.control.layers({ "Mapa": ruas, "Satélite": satelite }, null, { position: "topright" }).addTo(mapa);
   L.control.scale({ imperial: false }).addTo(mapa);
+  adicionarBussola(mapa);
   // um só ouvinte para todos os poços (com ~30 mil marcadores, um por marcador pesava); o rótulo é criado na
   // primeira vez que o mouse passa (0.62)
   camadaPocos = L.featureGroup().addTo(mapa);
@@ -76,6 +77,22 @@ function criarMapa() {
   mapa.on("click", cliqueLinha);
   mapa.on("mousemove", moverLinha);
   mapa.on("dblclick", (ev) => { if (linhaMapa.desenhando) { L.DomEvent.stop(ev); concluirLinha(); } });
+}
+
+// 1.8: bússola (seta do norte) no canto do mapa. Os mapas do SIAPP são sempre com o norte para cima.
+function adicionarBussola(m, posicao = "topright") {
+  const Bussola = L.Control.extend({
+    onAdd() {
+      const d = L.DomUtil.create("div", "bussola");
+      d.title = "Norte";
+      d.setAttribute("aria-label", "Norte para cima");
+      d.innerHTML = '<svg viewBox="0 0 28 40" width="28" height="40" aria-hidden="true">' +
+        '<text x="14" y="10" text-anchor="middle" font-size="10" font-weight="700">N</text>' +
+        '<path d="M14 13 L21 36 L14 30 Z" class="b-escura"/><path d="M14 13 L7 36 L14 30 Z" class="b-clara"/></svg>';
+      return d;
+    },
+  });
+  new Bussola({ position: posicao }).addTo(m);
 }
 
 async function carregarMapa() {

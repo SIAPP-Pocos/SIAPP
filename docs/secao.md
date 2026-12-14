@@ -10,8 +10,23 @@ cadastro da ANP no mapa (coordenadas e mesa rotativa).
 
 ## Escolher os poços
 
-- **Um a um**: digite o nome (a lista sugere os poços que têm topos no AGP) ou use
-  **Adicionar à seção** na ficha do poço (aba Mapa). Até 20 poços.
+- **Um a um ou vários de uma vez** (1.8): digite o nome (a lista sugere os poços que têm topos no AGP) ou cole uma
+  lista, separada por vírgula, ponto e vírgula, espaço ou linha; ou use **Adicionar à seção** na ficha do poço (aba
+  Poços). Até 20 poços. O SIAPP avisa quais não achou no cadastro e quais entram sem topos ("entra vazio" na lista).
+- **No minimapa da aba** (1.8): os poços com topos aparecem em azul (os outros poços da bacia conectada, em cinza, só
+  para situar). Clicar num poço põe ou tira ele da seção; os escolhidos aparecem numerados na ordem da lista.
+- **Unidade-alvo** (1.8): escolha uma unidade entre as que têm topo nos poços (da que aparece em mais poços para a que
+  aparece em menos). Os poços que têm topo dela ficam em laranja no minimapa; na lista, os outros ganham "não atinge".
+  "Atinge" quer dizer ter o topo da unidade registrado (AGP ou outra fonte de topos); um poço que parou antes dela, ou
+  cujo AGP não a registra, não conta (`motor/secao.py:atingem`).
+- **Sugerir cortes alinhados** (1.8): escolha a direção (oeste–leste, norte–sul, sudoeste–nordeste, noroeste–sudeste ou
+  outro ângulo) e a distância da reta. O SIAPP procura até 5 faixas retas e paralelas, sem sobreposição, que juntam mais
+  poços com topos (com unidade-alvo, só os que a atingem); cada faixa precisa de 3 poços ou mais. Os cortes aparecem no
+  minimapa; clicar num deles leva os poços para a seção, na ordem ao longo do corte (passando de 20, ficam 20 espaçados
+  por igual). Como acha: para cada poço, uma reta na direção escolhida passando por ele; conta os poços a até a
+  distância; recentra a reta na mediana desses poços; fica com a que junta mais poços (desempate: o corte mais longo);
+  repete sem os poços já usados e sem faixas sobrepostas (`motor/secao.py:sugerir_cortes`). É uma sugestão pela
+  posição: não olha se os topos são coerentes.
 - **Ao longo de uma linha**: escolha as pontas A e B e a distância máxima da linha (km).
   Entram os poços com topos que ficam entre A e B e a até essa distância; passando de 20,
   ficam 20 espaçados por igual (sempre com as pontas).
@@ -20,7 +35,8 @@ cadastro da ANP no mapa (coordenadas e mesa rotativa).
   pode fazer curvas) e B; dois cliques ou "Concluir" terminam. A faixa de busca aparece no
   mapa; os poços com topos ficam numerados na ordem ao longo da linha (cada poço vai para o
   trecho mais perto; fora das pontas não entra). **Abrir na Seção** leva a lista, na ordem da
-  linha, e monta a seção (`motor/secao.py:corredor_linha`).
+  linha, e monta a seção (`motor/secao.py:corredor_linha`). Desde a 1.8, a ordem do desenho fica em "ao longo da linha"
+  (antes trocava para "na ordem da lista"): numa linha com curvas, os poços são projetados na reta do 1º ao último.
 
 ## Opções do desenho
 
@@ -130,7 +146,10 @@ decide qual; é um ponto para olhar (no perfil, no AGP, na sísmica).
 
 Cada seção montada grava `execucoes/secao_<data-hora>.json` (poços, ordem, distâncias,
 parâmetros, cada topo usado com fonte/data/qualidade e o arquivo AGP de origem, o perfil de
-onde veio o GR, avisos) e o `.svg` desenhado. **Seções anteriores** reabre sem recalcular.
+onde veio o GR, avisos) e o `.svg` desenhado. Desde a 1.8, cada seção tem um **nome** (o campo ao lado de Montar; sem
+nome, "Seção de <1º poço> a <último>"), guardado no mesmo `.json`. **Minhas seções** lista todas: o nome reabre sem
+recalcular; **renomear** muda só o nome; **apagar** manda o `.json` e o `.svg` para a Lixeira do Windows (as figuras já
+exportadas ficam).
 
 Exportar (em `exportacoes/secoes/`): **SVG** (vetorial, editável no Inkscape/Word), **PNG**
 a 300 ppp, **PDF** vetorial e **CSV** com os topos usados (`;`, para o Excel).

@@ -75,8 +75,11 @@ chave em `preferencias.json`. Os mesmos limites ficam sempre em Ajuda › Limite
   (download, levantamento, OCR…). Clique para fechar. O rodapé e o Histórico continuam com todas as mensagens.
 - Textos de ajuda longos da lateral (90 caracteres ou mais, sem botão dentro) ficam atrás de um **?** ao lado do título.
 - Estados vazios: uma frase e, quando há, o botão da ação. O resto em **Saiba mais**.
-- Correlação: "Achar poços ao longo de uma linha", "Desenho" e "Seções anteriores" vêm recolhidos; **Montar a seção** fica
-  sempre à vista no pé da lateral.
+- Correlação (1.8): à vista ficam Poços da seção, Escolher no mapa (minimapa e unidade-alvo), Sugerir cortes alinhados,
+  Desenho (título, estilo, ordem, unidades, eixo), o nome com **Montar a seção** (sempre à vista no pé da lateral) e
+  Minhas seções. Recolhidos: "Achar poços ao longo de uma linha" e "Mais opções de desenho".
+- Bússola (1.8): os mapas Leaflet (aba Poços e minimapa da Correlação) têm a seta do norte no canto superior direito
+  (`adicionarBussola` em `ui/js/mapa.js`); o norte é sempre para cima.
 
 ## Início e projetos (0.58)
 

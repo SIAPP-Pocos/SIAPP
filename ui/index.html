@@ -1134,7 +1134,8 @@
         <h2>Poços da seção <span class="contagem" id="sec-n">0</span></h2>
         <p class="ajuda" id="sec-disponiveis">Poços com topos de formação no AGP (leia os AGPs no Levantamento do acervo, em Acervo).</p>
         <form class="linha" id="sec-form-poco">
-          <input type="text" id="sec-poco" list="sec-lista-pocos" placeholder="ex.: 1-BRSA-276-RN" autocomplete="off">
+          <input type="text" id="sec-poco" list="sec-lista-pocos" placeholder="um ou vários: 1-BRSA-276-RN, 1-CF-2-BA" autocomplete="off"
+                 title="Pode colar uma lista de poços, separados por vírgula, espaço ou linha">
           <button class="btn secundario pequeno" type="submit">Adicionar</button>
         </form>
         <datalist id="sec-lista-pocos"></datalist>
@@ -1143,6 +1144,33 @@
           <button class="btn secundario pequeno" id="sec-limpar">Limpar</button>
           <button class="btn secundario pequeno" id="sec-dados" title="Em quais destes poços há petrofísica, PVT, geoquímica…; e baixar só isso">Dados destes poços</button>
         </div>
+      </section>
+      <section class="etapa">
+        <h2>Escolher no mapa</h2>
+        <p class="ajuda">Em azul, os poços com topos de formação. Clique num poço para pôr ou tirar da seção.</p>
+        <div class="sec-mapa" id="sec-mapa"></div>
+        <div class="filtros">
+          <label>Unidade-alvo <select id="sec-alvo"><option value="">nenhuma (todos os poços com topos)</option></select></label>
+        </div>
+        <p class="ajuda resultado" id="sec-alvo-res"></p>
+      </section>
+      <section class="etapa">
+        <h2>Sugerir cortes alinhados</h2>
+        <p class="ajuda">O SIAPP procura retas paralelas na direção escolhida que juntam mais poços com topos
+          (com unidade-alvo, só os que a atingem).</p>
+        <div class="filtros">
+          <div class="linha">
+            <label>Direção <select id="sec-direcao">
+              <option value="90">oeste–leste</option><option value="0">norte–sul</option>
+              <option value="45">sudoeste–nordeste</option><option value="135">noroeste–sudeste</option>
+              <option value="outra">outro ângulo</option></select></label>
+            <label>Distância da reta (km) <input type="text" id="sec-cortes-largura" value="2" inputmode="decimal"></label>
+          </div>
+          <label id="sec-angulo-box" hidden>Ângulo (graus a partir do norte) <input type="number" id="sec-angulo" min="0" max="179" value="60"></label>
+        </div>
+        <button class="btn secundario" id="sec-sugerir">Sugerir cortes</button>
+        <p class="ajuda resultado" id="sec-cortes-res"></p>
+        <ul class="sec-cortes" id="sec-cortes"></ul>
       </section>
       <details class="avancado" id="sec-av-linha">
       <summary>Achar poços ao longo de uma linha</summary>
@@ -1158,14 +1186,14 @@
         </div>
         <button class="btn secundario" id="sec-corredor">Buscar poços na linha</button>
         <p class="ajuda resultado" id="sec-corredor-res"></p>
-        <p class="ajuda">Ou <button type="button" class="link" id="sec-no-mapa">desenhe a linha no mapa</button>
-          — com curvas, se precisar.</p>
+        <p class="ajuda">Ou <button type="button" class="link" id="sec-no-mapa">desenhe a linha no mapa</button>,
+          com curvas, se precisar.</p>
       </section>
       </details>
-      <details class="avancado" id="sec-av-desenho">
-      <summary>Desenho: estilo, ordem, unidades, eixo</summary>
-      <section class="etapa">
+      <section class="etapa" id="sec-desenho">
+        <h2>Desenho</h2>
         <div class="filtros">
+          <label>Título da figura <input type="text" id="sec-titulo" placeholder="opcional"></label>
           <label>Estilo
             <select id="sec-estilo">
               <option value="classico">clássico (indústria): padrões de rocha, carimbo, mapa</option>
@@ -1177,19 +1205,25 @@
               <option value="pca">na direção de maior espalhamento</option>
               <option value="lista">na ordem da lista</option>
             </select></label>
-          <label>Unidades
-            <select id="sec-nivel">
-              <option value="formacoes">formações</option>
-              <option value="membros">membros e camadas</option>
-              <option value="grupos">grupos</option>
-            </select></label>
-          <label>Eixo vertical
-            <select id="sec-eixo">
-              <option value="cota">cota (m, nível do mar = 0)</option>
-              <option value="nivelado">nivelado no topo de uma unidade</option>
-            </select></label>
+          <div class="linha">
+            <label>Unidades
+              <select id="sec-nivel">
+                <option value="formacoes">formações</option>
+                <option value="membros">membros e camadas</option>
+                <option value="grupos">grupos</option>
+              </select></label>
+            <label>Eixo vertical
+              <select id="sec-eixo">
+                <option value="cota">cota (m, nível do mar = 0)</option>
+                <option value="nivelado">nivelado no topo de uma unidade</option>
+              </select></label>
+          </div>
           <label id="sec-datum-box" hidden>Datum (topo de)
             <select id="sec-datum"></select></label>
+        </div>
+        <details class="avancado" id="sec-av-desenho">
+        <summary>Mais opções de desenho</summary>
+        <div class="filtros">
           <label>Espaçamento
             <select id="sec-espacamento">
               <option value="proporcional">proporcional à distância</option>
@@ -1202,18 +1236,16 @@
           <label class="opcao"><input type="checkbox" id="sec-gr" checked> <span>Curva GR dos perfis já abertos na aba Perfis</span></label>
           <label class="opcao"><input type="checkbox" id="sec-litologia" checked> <span>Litologia das amostras de calha (AGP)</span></label>
           <label>Avisar quando um topo muda mais que (m) <input type="text" id="sec-limiar" value="100" inputmode="decimal"></label>
-          <label>Título da figura <input type="text" id="sec-titulo" placeholder="opcional"></label>
         </div>
+        </details>
       </section>
-      </details>
-      <details class="avancado" id="sec-av-historico">
-      <summary>Seções anteriores</summary>
-      <section class="etapa">
-        <ul class="dic-lista" id="sec-historico"></ul>
-      </section>
-      </details>
       <section class="etapa etapa-montar">
+        <label class="sec-nome-box">Nome da seção <input type="text" id="sec-nome" maxlength="120" placeholder="Seção de … a …"></label>
         <button class="btn" id="sec-montar">Montar a seção</button>
+      </section>
+      <section class="etapa">
+        <h2>Minhas seções</h2>
+        <ul class="sec-historico" id="sec-historico"></ul>
       </section>
     </aside>
     <section class="principal">

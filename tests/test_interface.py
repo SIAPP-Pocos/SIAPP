@@ -490,14 +490,77 @@ def test_aba_secao(janela):
     assert p.locator("#sec-tabela tr").count() == 7
     p.click("#sec-painel [data-formato=csv]")
     janela.esperar("document.getElementById('sec-exportado').textContent.includes('.csv')")
-    janela.esperar("document.querySelectorAll('#sec-historico button').length === 2")
+    janela.esperar("document.querySelectorAll('#sec-historico .sec-hist-nome').length === 2")
     # tirar um poço e reabrir a anterior pelo histórico
     p.click("#sec-lista li:nth-child(2) .sec-mini >> nth=2")
     assert p.locator("#sec-lista li").count() == 2
-    abrir_avancado(p, "sec-av-historico")
-    p.click("#sec-historico button >> nth=1")       # a mais antiga: estilo clássico
+    p.click("#sec-historico .sec-hist-nome >> nth=1")       # a mais antiga: estilo clássico
     janela.esperar("document.querySelectorAll('#sec-lista li').length === 3")
     assert p.input_value("#sec-estilo") == "classico"
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_secao_escolher_no_mapa_cortes_unidade_e_minhas_secoes(janela):
+    """1.8: colar vários poços, minimapa (clicar põe e tira), unidade-alvo, cortes alinhados, nomear e apagar."""
+    from test_secao import poco
+    p = janela.page
+    abrir_projeto(janela)
+    b = janela.api._banco
+    poco(b, "1-OES-1-RN", -5.30, -36.80, 50.0, [("F", "JANDAI", 10, 300), ("F", "ACU", 300, 700)], prof_final=750)
+    poco(b, "1-MEI-1-RN", -5.30, -36.75, 40.0, [("F", "JANDAI", 8, 320), ("F", "ACU", 320, 760)], prof_final=800)
+    poco(b, "1-LES-1-RN", -5.30, -36.70, 30.0, [("F", "JANDAI", 5, 330), ("F", "ACU", 330, 900)], prof_final=950)
+    poco(b, "1-LON-1-RN", -5.40, -36.75, 30.0, [("F", "ACU", 300, 600)], prof_final=700)
+    ir(p, "interp", "secao")
+    janela.esperar("secMapa.camadaTopos && secMapa.camadaTopos.getLayers().length === 4")
+    assert p.is_visible("#sec-mapa .bussola") and p.is_visible("#sec-ordem") and p.is_visible("#sec-titulo")
+    # colar uma lista: os que existem entram; o que falta é avisado
+    p.fill("#sec-poco", "1-oes-1-rn, 1-LON-1-RN; 9-NADA-1-XX")
+    p.click("#sec-form-poco button[type=submit]")
+    janela.esperar("document.querySelectorAll('#sec-lista li').length === 2")
+    assert "9-NADA-1-XX" in janela.status()
+    janela.esperar("secMapa.camadaEscolhidos.getLayers().length === 2")
+    assert p.get_attribute("#sec-nome", "placeholder") == "Seção de 1-OES-1-RN a 1-LON-1-RN"
+    # clicar no poço do mapa tira da seção; de novo, põe
+    p.evaluate("secMapa.camadaTopos.getLayers().find(m => m.pocoId === '1-LON-1-RN').fire('click', {}, true)")
+    janela.esperar("document.querySelectorAll('#sec-lista li').length === 1")
+    p.evaluate("secMapa.camadaTopos.getLayers().find(m => m.pocoId === '1-LON-1-RN').fire('click', {}, true)")
+    janela.esperar("document.querySelectorAll('#sec-lista li').length === 2")
+    # unidade-alvo: JANDAI não está no 1-LON
+    p.select_option("#sec-alvo", "JANDAI")
+    janela.esperar("document.getElementById('sec-alvo-res').textContent.includes('3 de 4')")
+    assert "não atinge JANDAI" in p.text_content("#sec-lista")
+    # cortes oeste–leste: um corte com os três poços, que vai para a seção na ordem
+    p.click("#sec-sugerir")
+    janela.esperar("document.querySelectorAll('#sec-cortes li').length === 1")
+    p.click("#sec-cortes button")
+    janela.esperar("document.querySelectorAll('#sec-lista li').length === 3")
+    assert [x.strip() for x in p.locator("#sec-lista .sec-nome").all_text_contents()] == \
+        ["1-OES-1-RN", "1-MEI-1-RN", "1-LES-1-RN"]
+    assert p.input_value("#sec-ordem") == "linha"
+    # montar com nome, renomear e apagar
+    p.fill("#sec-nome", "Rifte O–L")
+    p.click("#sec-montar")
+    janela.esperar("document.querySelector('#sec-figura svg') !== null", 30)
+    janela.esperar("document.getElementById('sec-historico').textContent.includes('Rifte O–L')")
+    p.click("#sec-historico .sec-hist-acoes button >> text=renomear")
+    p.fill("#sec-ren-nome", "Corte 1")
+    p.click("#dlg-pe .btn:not(.secundario)")
+    janela.esperar("document.getElementById('sec-historico').textContent.includes('Corte 1')")
+    p.click("#sec-historico .sec-hist-acoes button >> text=apagar")
+    p.click("#dlg-pe .btn.perigo")
+    janela.esperar("document.getElementById('sec-historico').textContent.includes('Nenhuma ainda')")
+    assert p.is_hidden("#sec-painel")
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_bussola_no_mapa_de_pocos(janela):
+    from test_pocos import csv_exemplo
+    p = janela.page
+    abrir_projeto(janela)
+    janela.api._importar_cadastro(csv_exemplo(), "anp:teste")
+    ir(p, "mapa")
+    janela.esperar("document.getElementById('mapa-resumo').textContent.includes('poço')")
+    assert p.is_visible("#mapa .bussola")
     assert not janela.erros_js, janela.erros_js
 
 

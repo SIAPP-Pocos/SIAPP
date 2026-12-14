@@ -920,7 +920,19 @@ def _desenhar_moderno(modelo: dict, titulo: str = "") -> str:
 
 
 # ============================================================ registro e saída
-def registrar(pasta_execucoes: str, modelo: dict, svg: str, autor: str = "") -> tuple[str, str]:
+def nome_padrao(pocos: list[str]) -> str:
+    """Nome de uma seção sem nome: "Seção de <1º poço> a <último>" (1.8)."""
+    pocos = [p for p in pocos if p]
+    if not pocos:
+        return "Seção"
+    return f"Seção de {pocos[0]} a {pocos[-1]}" if len(pocos) > 1 else f"Seção de {pocos[0]}"
+
+
+def _limpar_nome(nome) -> str:
+    return " ".join(str(nome or "").split())[:120]
+
+
+def registrar(pasta_execucoes: str, modelo: dict, svg: str, autor: str = "", nome: str = "") -> tuple[str, str]:
     os.makedirs(pasta_execucoes, exist_ok=True)
     ident = base = f"secao_{datetime.now():%Y%m%d-%H%M%S}"
     k = 2
@@ -932,7 +944,7 @@ def registrar(pasta_execucoes: str, modelo: dict, svg: str, autor: str = "") -> 
             p["gr"] = {"arquivo": p["gr"]["arquivo"], "mnemonico": p["gr"]["mnemonico"],
                        "n_pontos": len(p["gr"]["cota"])}
     reg = {"id": ident, "tipo": "secao_estratigrafica", "siapp_versao": __version__, "criado_em": agora(),
-           "autor": autor, **leve}
+           "autor": autor, "nome": _limpar_nome(nome) or nome_padrao([p["id"] for p in leve["pocos"]]), **leve}
     with open(os.path.join(pasta_execucoes, ident + ".json"), "w", encoding="utf-8") as f:
         json.dump(reg, f, ensure_ascii=False, indent=1)
     with open(os.path.join(pasta_execucoes, ident + ".svg"), "w", encoding="utf-8") as f:
@@ -951,13 +963,147 @@ def execucoes(pasta_execucoes: str) -> list[dict]:
                     r = json.load(f)
             except (OSError, json.JSONDecodeError):
                 continue
-            saida.append({"id": r["id"], "criado_em": r.get("criado_em"), "pocos": [p["id"] for p in r["pocos"]],
-                          "parametros": r.get("parametros", {})})
+            ids = [p["id"] for p in r["pocos"]]
+            saida.append({"id": r["id"], "criado_em": r.get("criado_em"), "pocos": ids,
+                          "nome": r.get("nome") or nome_padrao(ids), "parametros": r.get("parametros", {})})
 
     def ordem(r):       # mais recente primeiro; no mesmo segundo, o sufixo -2, -3…
         partes = r["id"].split("-")
         return r["criado_em"] or "", int(partes[2]) if len(partes) > 2 and partes[2].isdigit() else 1
     return sorted(saida, key=ordem, reverse=True)
+
+
+def _registro(pasta_execucoes: str, ident: str) -> str:
+    if not ident or not re.fullmatch(r"secao_[0-9A-Za-z_-]+", ident):
+        raise ErroSecao("Seção inválida.")
+    caminho = os.path.join(pasta_execucoes, ident + ".json")
+    if not os.path.isfile(caminho):
+        raise ErroSecao("Seção não encontrada.")
+    return caminho
+
+
+def renomear(pasta_execucoes: str, ident: str, nome: str) -> str:
+    """Dá nome a uma seção guardada (1.8). Nome vazio volta ao padrão."""
+    caminho = _registro(pasta_execucoes, ident)
+    with open(caminho, encoding="utf-8") as f:
+        reg = json.load(f)
+    reg["nome"] = _limpar_nome(nome) or nome_padrao([p["id"] for p in reg.get("pocos", [])])
+    tmp = caminho + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(reg, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, caminho)
+    return reg["nome"]
+
+
+def arquivos_da_execucao(pasta_execucoes: str, ident: str) -> list[str]:
+    """Os arquivos de uma seção guardada (registro e desenho), para apagar (1.8)."""
+    caminho = _registro(pasta_execucoes, ident)
+    base = caminho[:-len(".json")]
+    return [c for c in (caminho, base + ".svg") if os.path.isfile(c)]
+
+
+# ===================================================================== escolher os poços (1.8)
+def _latlon(x: float, y: float, lat0: float) -> tuple[float, float]:
+    """Volta do plano local de `_plano` para lat/lon."""
+    lat = math.degrees(y / 6371.0)
+    lon = math.degrees(x / (6371.0 * math.cos(lat0)))
+    return lat, lon
+
+
+def unidades_dos_pocos(banco: Banco, pocos: list[dict]) -> list[dict]:
+    """Unidades com topo nos poços dados (de `pocos_com_topos`), da que está em mais poços para a que está em menos:
+    [{sigla, nome, pocos}]. É a lista para escolher a unidade-alvo."""
+    cont: dict[str, int] = {}
+    for p in pocos:
+        for s in {x.strip().upper() for x in (p.get("siglas") or "").split(",") if x.strip()}:
+            cont[s] = cont.get(s, 0) + 1
+    if not cont:
+        return []
+    nomes: dict[str, str] = {}
+    with banco.conexao() as c:
+        for r in c.execute("""SELECT upper(sigla) AS sigla, nome, count(*) AS n FROM agp_unidades
+                              WHERE tip = 'L' AND sigla IS NOT NULL AND nome IS NOT NULL AND nome != ''
+                              GROUP BY upper(sigla), nome ORDER BY n DESC"""):
+            nomes.setdefault(r["sigla"], r["nome"])
+    est = magp.ler_estratigrafia(_CAMINHO_ESTRATIGRAFIA)
+    saida = []
+    for s, n in cont.items():
+        nome = est.get(s) or nomes.get(s) or ""
+        saida.append({"sigla": s, "nome": nome.title() if nome.isupper() else nome, "pocos": n})
+    return sorted(saida, key=lambda u: (-u["pocos"], u["sigla"]))
+
+
+def atingem(pocos: list[dict], sigla: str) -> list[dict]:
+    """Os poços (de `pocos_com_topos`) que têm topo da unidade `sigla`."""
+    alvo = (sigla or "").strip().upper()
+    if not alvo:
+        return list(pocos)
+    return [p for p in pocos if alvo in {x.strip().upper() for x in (p.get("siglas") or "").split(",")}]
+
+
+def sugerir_cortes(pocos: list[dict], azimute: float = 90.0, largura_km: float = 2.0, n: int = 5,
+                   minimo: int = 3, maximo: int = MAX_POCOS) -> list[dict]:
+    """Cortes retos e paralelos, na direção `azimute` (graus a partir do norte, no sentido do relógio: 90 = O–L,
+    0 = N–S), que juntam mais poços. Cada corte é uma faixa de ±`largura_km` em torno de uma reta; as faixas não se
+    sobrepõem. Devolve até `n` cortes com pelo menos `minimo` poços, do que tem mais poços para o que tem menos:
+    [{pocos: [ids na ordem], encontrados, comprimento_km, linha: [[lat, lon], [lat, lon]], pontas, desvio_km}].
+    `pocos`: [{id, lat, lon}] (os candidatos, por exemplo os de `pocos_com_topos` ou de `atingem`)."""
+    if not 0 < largura_km <= 50:
+        raise ErroSecao("Distância da linha entre 0 e 50 km.")
+    pts = [p for p in pocos if p.get("lat") is not None and p.get("lon") is not None]
+    if len(pts) < minimo:
+        return []
+    lat0 = math.radians(float(np.mean([p["lat"] for p in pts])))
+    x, y = _plano([p["lat"] for p in pts], [p["lon"] for p in pts])
+    az = math.radians(float(azimute) % 180.0)
+    ux, uy = math.sin(az), math.cos(az)                  # direção do corte (leste, norte)
+    if uy > 0.999:                                       # N–S: do norte para o sul, como se lê no mapa
+        ux, uy = -ux, -uy
+    t = x * ux + y * uy                                   # posição ao longo do corte
+    d = -x * uy + y * ux                                  # posição de lado (perpendicular)
+    ordem_d = np.argsort(d, kind="stable")
+    ds = d[ordem_d]
+    usados: list[float] = []
+    cortes = []
+    livres = np.ones(len(pts), bool)
+    for _ in range(n):
+        melhor = None
+        for k in range(len(ds)):
+            c = float(ds[k])
+            if any(abs(c - u) < 2 * largura_km for u in usados):
+                continue
+            lo, hi = np.searchsorted(ds, c - largura_km, "left"), np.searchsorted(ds, c + largura_km, "right")
+            idx = [i for i in ordem_d[lo:hi] if livres[i]]
+            if len(idx) < minimo:
+                continue
+            # recentra no meio dos poços da faixa e conta de novo
+            c2 = float(np.median(d[idx]))
+            if any(abs(c2 - u) < 2 * largura_km for u in usados):
+                c2 = c
+            idx2 = [i for i in range(len(pts)) if livres[i] and abs(d[i] - c2) <= largura_km]
+            if len(idx2) >= len(idx):
+                c, idx = c2, idx2
+            comp = float(t[idx].max() - t[idx].min())
+            chave = (len(idx), comp)
+            if melhor is None or chave > melhor[0]:
+                melhor = (chave, c, idx)
+        if melhor is None:
+            break
+        _, c, idx = melhor
+        usados.append(c)
+        idx = sorted(idx, key=lambda i: t[i])
+        for i in idx:
+            livres[i] = False
+        escolhidos = _subamostrar(idx, maximo)
+        t0, t1 = float(t[idx[0]]), float(t[idx[-1]])
+        a = _latlon(t0 * ux - c * uy, t0 * uy + c * ux, lat0)
+        b = _latlon(t1 * ux - c * uy, t1 * uy + c * ux, lat0)
+        cortes.append({"pocos": [pts[i]["id"] for i in escolhidos], "encontrados": len(idx),
+                       "comprimento_km": round(t1 - t0, 3),
+                       "linha": [[round(a[0], 6), round(a[1], 6)], [round(b[0], 6), round(b[1], 6)]],
+                       "pontas": list(_rumo(ux, uy)),
+                       "desvio_km": round(float(max(abs(d[i] - c) for i in idx)), 3)})
+    return cortes
 
 
 def exportar(pasta_execucoes: str, ident: str, saida: str, formato: str) -> dict:
