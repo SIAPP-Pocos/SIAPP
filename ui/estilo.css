@@ -2038,3 +2038,22 @@ body.aguardando, body.aguardando * { cursor: progress !important; }
   padding: 8px 0; background: var(--painel); border-bottom: 1px solid var(--linha); margin-bottom: 6px; }
 .pg-edicao-estado { font-size: 12px; color: var(--suave); margin-right: auto; }
 .pg-edicao-estado.suja { color: var(--erro); font-weight: 600; }
+
+/* ---------- 1.8: filtros da aba Poços (Mostrar, Prontos para, Mais filtros) ---------- */
+.f-grupo { display: grid; gap: 4px; }
+.f-rotulo { font-size: 12px; font-weight: 600; color: var(--tinta); }
+.pilulas { display: flex; flex-wrap: wrap; gap: 5px; }
+.pilulas button { border: 1px solid var(--linha); background: var(--campo); color: var(--tinta); border-radius: 999px;
+  padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; min-height: 28px; }
+.pilulas button:hover { border-color: var(--destaque); }
+.pilulas button[aria-pressed="true"] { background: var(--destaque); border-color: var(--destaque); color: var(--sobre-destaque); }
+.f-mais { justify-self: start; border: 0; background: none; padding: 2px 0; font: inherit; font-size: 12.5px; font-weight: 600;
+  color: var(--destaque); cursor: pointer; }
+.f-mais::after { content: " ▸"; }
+.f-mais[aria-expanded="true"]::after { content: " ▾"; }
+#f-mais-corpo { border-left: 2px solid var(--linha); padding-left: 10px; }
+.f-faixa input { width: 100%; min-width: 0; box-sizing: border-box; }
+.f-rodape { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.f-rodape .ajuda { margin: 0; }
+.mapa-legenda .anel-info { font-size: 11px; color: var(--suave); }
+.mapa-legenda .anel-info[hidden] { display: none; }

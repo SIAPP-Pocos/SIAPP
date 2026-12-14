@@ -121,10 +121,10 @@ def test_mapa_com_cadastro_e_ficha(janela):
     janela.api._importar_cadastro(csv_exemplo(), "anp:teste")
     p.click("#aba-projeto")
     p.click("#aba-mapa")
+    janela.esperar("document.getElementById('mapa-resumo').textContent.includes('3 poço(s) no mapa')")   # 1.8: todas
+    assert p.is_hidden("#mapa-vazio") and p.input_value("#f-bacia") == ""
+    p.select_option("#f-bacia", "Potiguar")
     janela.esperar("document.getElementById('mapa-resumo').textContent.includes('2 poço')")
-    assert p.is_hidden("#mapa-vazio")
-    p.select_option("#f-bacia", "")
-    janela.esperar("document.getElementById('mapa-resumo').textContent.includes('3 poço')")
     p.fill("#f-texto", "AURI")
     janela.esperar("document.querySelectorAll('#lista-mapa button').length === 1")
     p.click("#lista-mapa button")
@@ -278,7 +278,7 @@ def test_levantamento_do_acervo_no_mapa(janela, monkeypatch):
     abrir_projeto(janela)
     janela.api._importar_cadastro(csv_exemplo(), "anp:teste")
     p.click("#aba-mapa")
-    janela.esperar("document.getElementById('mapa-resumo').textContent.includes('2 poço')")
+    janela.esperar("document.getElementById('mapa-resumo').textContent.includes('3 poço')")
     conectar(janela)
     ir(p, "dados", "levantamento")
     janela.esperar("document.getElementById('lv-resumo').textContent.includes('Ainda não levantada')")
@@ -290,7 +290,9 @@ def test_levantamento_do_acervo_no_mapa(janela, monkeypatch):
     texto = p.text_content("#lv-resumo")
     assert ".tif → LIS" in texto and "perfil digital" in texto
     p.click("#aba-mapa")
-    assert p.is_visible("#legenda-acervo") and p.input_value("#f-cor") == "acervo"
+    assert p.is_visible("#legenda-mapa") and p.input_value("#f-cor") == "acervo"
+    assert p.get_attribute("#legenda-mapa", "data-modo") == "acervo"
+    p.click("#f-mais")
     p.select_option("#f-acervo", "digital")
     janela.esperar("document.querySelectorAll('#lista-mapa button').length === 1")
     p.click("#lista-mapa button")
@@ -1578,12 +1580,12 @@ def test_mapa_legenda_destaque_producao_e_secao_pela_linha(janela):
     janela.esperar("document.getElementById('mapa-resumo').textContent.includes('6 poço')")
     assert p.evaluate("camadaPocos.getLayers().length") == 6
     # legenda: um clique esconde a categoria; a lista diz quantos ficaram escondidos
-    assert "(6)" in p.text_content("#legenda-pasta [data-cat='cad']")
-    p.click("#legenda-pasta [data-cat='cad']")
+    assert "(6)" in p.text_content("#legenda-mapa [data-cat='cad']")
+    p.click("#legenda-mapa [data-cat='cad']")
     janela.esperar("camadaPocos.getLayers().length === 0")
-    assert "desligado" in p.get_attribute("#legenda-pasta [data-cat='cad']", "class")
+    assert "desligado" in p.get_attribute("#legenda-mapa [data-cat='cad']", "class")
     assert "escondido" in p.text_content("#lista-mapa")
-    p.click("#legenda-pasta [data-cat='cad']")
+    p.click("#legenda-mapa [data-cat='cad']")
     janela.esperar("camadaPocos.getLayers().length === 6")
     # destacar poços
     p.fill("#dq-poco", "1-OES-1-RN, 1-NAO-9-XX")
@@ -2630,6 +2632,55 @@ def test_so_os_destacados_e_arranjo_padrao(janela):
     assert not janela.erros_js, janela.erros_js
 
 
+# ---------------------------------------------------------------- 1.8: filtros e cores da aba Poços
+def test_mapa_cores_novas_prontos_e_mais_filtros(janela):
+    from test_pocos import csv_exemplo
+    p = janela.page
+    abrir_projeto(janela)
+    janela.api._importar_cadastro(csv_exemplo(), "anp:teste")
+    with janela.api._banco.conexao() as c:
+        c.execute("INSERT INTO agp_unidades (bacia, caminho, poco_id, topo) VALUES ('Potiguar', 'a', '1-AURI-12-RN', 500)")
+    ir(p, "mapa")
+    janela.esperar("document.getElementById('mapa-resumo').textContent.includes('3 poço(s) no mapa')")
+    camada = "camadaPocos.getLayers().length === %d"
+    # categoria do poço: legenda montada para o modo, com contagem; um clique esconde a classe
+    p.select_option("#f-cor", "categoria")
+    assert "(1)" in p.text_content("#legenda-mapa [data-cat='pioneiro']")
+    assert "(2)" in p.text_content("#legenda-mapa [data-cat='desenv']")
+    p.click("#legenda-mapa [data-cat='pioneiro']")
+    janela.esperar(camada % 2)
+    assert "1 escondido" in p.text_content("#mapa-resumo")
+    # neutra: sem legenda, todos aparecem
+    p.select_option("#f-cor", "neutra")
+    janela.esperar(camada % 3)
+    assert p.is_hidden("#legenda-mapa")
+    for modo, cat in [("situacao", "abandonado"), ("prof", "p3"), ("decada", "d3"), ("pronto", "secao")]:
+        p.select_option("#f-cor", modo)
+        assert "(1)" in p.text_content(f"#legenda-mapa [data-cat='{cat}']"), modo
+    # prontos para: só o poço com AGP com topos; bloco 3D pede também a trajetória
+    p.click("#f-prontos [data-v='secao']")
+    janela.esperar(camada % 1)
+    p.click("#f-prontos [data-v='bloco']")
+    janela.esperar(camada % 0)
+    # mais filtros: fechado no início, conta os que estão em uso
+    assert p.is_hidden("#f-mais-corpo")
+    p.click("#f-mais")
+    p.fill("#f-prof-de", "1000")
+    p.dispatch_event("#f-prof-de", "change")
+    janela.esperar("document.getElementById('f-mais').textContent === 'Mais filtros (1)'")
+    # limpar filtros volta tudo
+    p.click("#f-limpar")
+    janela.esperar(camada % 3)
+    assert p.text_content("#f-mais") == "Mais filtros" and p.input_value("#f-prof-de") == ""
+    assert p.get_attribute("#f-prontos [data-v='secao']", "aria-pressed") == "false"
+    # mostrar: baixados (nenhum) e de volta a todos
+    p.click("#f-mostrar [data-v='baixados']")
+    janela.esperar(camada % 0)
+    p.click("#f-mostrar [data-v='todos']")
+    janela.esperar(camada % 3)
+    assert not janela.erros_js, janela.erros_js
+
+
 # ---------------------------------------------------------------- 0.60: ficha do poço em página inteira
 def test_ficha_em_pagina_inteira(janela):
     from test_pocos import csv_exemplo
@@ -2691,6 +2742,7 @@ def test_mapa_reaproveita_marcadores_e_abre_ficha_pelo_grupo(janela):
     janela.esperar("camadaPocos.getLayers().length === 2")
     assert p.evaluate("marcadores.get('7-GMR-13-RN')._leaflet_id") == m1          # o mesmo marcador, não um novo
     assert p.evaluate("pocosMapa.find(x => x.id === '1-AURI-12-RN').campo") == "AURIZÔNIA"   # dicionário desfeito
+    janela.esperar("!mapa._animatingZoom")                                       # o enquadramento da bacia terminou
     p.evaluate("mapa.setView([-5.11, -36.33], 12, {animate: false})")
     pt = p.evaluate("(() => { const r = document.getElementById('mapa').getBoundingClientRect(); "
                     "const c = mapa.latLngToContainerPoint([-5.11, -36.33]); return [r.left + c.x, r.top + c.y]; })()")

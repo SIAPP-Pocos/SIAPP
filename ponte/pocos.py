@@ -92,7 +92,11 @@ class PocosAPI:
         return mpo.pocos_mapa(self._banco, bacia=f.get("bacia", ""), texto=f.get("texto", ""),
                               terra_mar=f.get("terra_mar", ""), tipo=f.get("tipo") or None,
                               so_reate=bool(f.get("so_reate")), so_baixados=bool(f.get("so_baixados")),
-                              acervo=f.get("acervo", ""), familia=f.get("familia", ""))
+                              acervo=f.get("acervo", ""), familia=f.get("familia", ""),
+                              situacao=f.get("situacao", ""),
+                              prof_de=_numero_ou_nada(f.get("prof_de")), prof_ate=_numero_ou_nada(f.get("prof_ate")),
+                              ano_de=_inteiro_ou_nada(f.get("ano_de")), ano_ate=_inteiro_ou_nada(f.get("ano_ate")),
+                              prontos=[str(x) for x in (f.get("prontos") or [])], so_dados=bool(f.get("so_dados")))
 
     @resposta_segura
     def buscar_pocos(self, texto: str):
@@ -321,3 +325,18 @@ class PocosAPI:
         self._publicar_acervo_comum(bacia)
         return {"bacia": bacia, "categorias": len(categorias), "pocos": total,
                 "pastas": mlv.pastas_listadas(self._banco, bacia)}
+
+
+def _numero_ou_nada(v):
+    """Campo numérico da tela: vazio ou inválido vira "sem limite"."""
+    if v is None or str(v).strip() == "":
+        return None
+    try:
+        return float(str(v).replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _inteiro_ou_nada(v):
+    n = _numero_ou_nada(v)
+    return None if n is None else int(n)

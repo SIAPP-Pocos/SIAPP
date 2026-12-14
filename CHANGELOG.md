@@ -16,7 +16,21 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **O levantamento mostra quanto tempo levou**: "Último levantamento: data, levou 4 min 2 s", com quantas pastas e
   arquivos leu. Fica guardado no projeto; nos levantamentos já feitos, o tempo vem do histórico do projeto.
 
+- **Mapa: poços prontos para quê.** Em 4 Poços, **Prontos para** mostra só os poços que já servem para uma **seção**
+  (têm AGP com topos), uma **avaliação** (têm GR, densidade, neutrão e resistividade profunda) ou o **bloco 3D** (AGP
+  com topos e trajetória). Dá para ligar mais de um; o critério aparece ao passar o mouse.
+- **Mapa: novas cores.** Cor dos poços ganha **pronto para quê**, **categoria do poço**, **situação na ANP**,
+  **profundidade final**, **década de perfuração** e **neutra** (todos na mesma cor, sem legenda, para uma figura
+  limpa). Em todas, a legenda mostra quantos poços há em cada cor e um clique esconde ou mostra aquela cor.
+- **Mapa: filtros por situação na ANP, profundidade final e ano de perfuração**, em **Mais filtros**.
+
 ### Mudanças
+- **Filtros do mapa reorganizados.** Ficam à vista Buscar, Bacia, Mostrar (todos, com pasta no REATE, baixados ou
+  destacados), Prontos para e Cor dos poços. O resto fica em **Mais filtros**, que diz quantos estão em uso. Embaixo,
+  sempre, quantos poços estão no mapa e **Limpar filtros**.
+- O mapa abre com **todas as bacias**; a bacia escolhida no filtro continua até você trocar.
+- "Com dados transcritos" e "da comunidade" saíram da legenda e viraram um filtro em Mais filtros; na legenda fica só a
+  explicação dos anéis.
 - **A bacia é escolhida uma vez só.** O botão "Catalogar a bacia conectada" saiu: ao clicar em **Conectar** pela
   primeira vez numa bacia, o SIAPP lista sozinho, em segundo plano, as pastas de poço dela (para o mapa marcar quem tem
   pasta no portal). Nas outras vezes, usa o que já tem e oferece **Listar de novo**.

@@ -8,10 +8,46 @@ let pocosMapa = [];         // [{id, lat, lon, ...}] da última consulta
 let fichaAberta = null;
 
 const CORES = { cad: "#9aa3a8", reate: "#0e5a62", baixado: "#c26a1b" };
-// legenda clicável (Bloco 6 do teste da 0.29): categorias escondidas em cada modo de cor
-const legenda = { ocultas: { pasta: new Set(), acervo: new Set() }, soFatos: false, soCom: false };
-// botões da legenda que filtram ("só os com…") em vez de esconder uma cor; 1.3: "da comunidade"
-const FILTROS_LEGENDA = { fatos: "soFatos", comunidade: "soCom" };
+const COR_SEM = "#b5bcc0";
+// 1.8: os modos de "Cor dos poços". Cada um diz a classe de cada poço e a cor e o nome de cada classe; a legenda
+// do mapa é montada daqui. `fraca`: a classe que fica com o marcador menor (o poço "sem nada" naquele critério).
+const MODOS_COR = {
+  neutra: { classes: [], classe: () => "" },
+  pasta: { fraca: "cad", classe: (p) => (p.baixados ? "baixado" : p.reate ? "reate" : "cad"),
+           classes: [["cad", "só no cadastro", CORES.cad], ["reate", "pasta no REATE", CORES.reate],
+                     ["baixado", "arquivos baixados", CORES.baixado]] },
+  acervo: { fraca: "nao", classe: (p) => p.acervo || "nao",
+            classes: [["digital", "perfil digital", "#2f7d4f"], ["imagem", "só imagem", "#d08a1e"],
+                      ["sem_perfil", "sem perfil", "#a3342b"], ["pendente", "falta conferir", "#8e7cc3"],
+                      ["nao", "não levantado", CORES.cad]] },
+  pronto: { fraca: "nada", classe: (p) => (p.pronto & 4 ? "bloco" : p.pronto & 1 ? "secao" : p.pronto & 2 ? "avaliacao" : "nada"),
+            classes: [["bloco", "bloco 3D", "#5b3a8c", "AGP com topos e trajetória (dados direcionais)"],
+                      ["secao", "seção", "#1f6fb2", "AGP com topos de formação"],
+                      ["avaliacao", "avaliação", "#d9822b", "GR, densidade, neutrão e resistividade profunda no acervo"],
+                      ["nada", "ainda não", COR_SEM]] },
+  categoria: { fraca: "outros",
+               classe: (p) => ({ 1: "pioneiro", 4: "pioneiro", 5: "pioneiro", 6: "pioneiro", 2: "estrat", 3: "extensao",
+                                 7: "desenv", 8: "injecao" })[p.tipo] || "outros",
+               classes: [["pioneiro", "pioneiro (1, 4, 5, 6)", "#1f6fb2"], ["estrat", "estratigráfico (2)", "#a3342b"],
+                         ["extensao", "extensão (3)", "#6aa84f"], ["desenv", "desenvolvimento (7)", "#c26a1b"],
+                         ["injecao", "injeção (8)", "#8e7cc3"], ["outros", "especial, outros ou sem", COR_SEM]] },
+  situacao: { fraca: "sem", classe: (p) => p.situacao_grupo || "sem",
+              classes: [["produzindo", "produzindo", "#2f7d4f"], ["injetando", "injetando", "#1f6fb2"],
+                        ["fechado", "fechado", "#d08a1e"], ["abandonado", "abandonado ou arrasado", "#6b6b6b"],
+                        ["outra", "outra", "#8e7cc3"], ["sem", "sem informação", COR_SEM]] },
+  prof: { fraca: "sem",
+          classe: (p) => (p.prof == null ? "sem" : p.prof < 1000 ? "p1" : p.prof < 2000 ? "p2" : p.prof < 3000 ? "p3" : "p4"),
+          classes: [["p1", "até 1.000 m", "#c9e3ef"], ["p2", "1.000 a 2.000 m", "#86bcd6"],
+                    ["p3", "2.000 a 3.000 m", "#3f8fb8"], ["p4", "mais de 3.000 m", "#0b4f78"],
+                    ["sem", "sem informação", COR_SEM]] },
+  decada: { fraca: "sem",
+            classe: (p) => (!p.ano ? "sem" : p.ano < 1970 ? "d1" : p.ano < 1990 ? "d2" : p.ano < 2010 ? "d3" : "d4"),
+            classes: [["d1", "antes de 1970", "#e3c07a"], ["d2", "1970 a 1989", "#c26a1b"],
+                      ["d3", "1990 a 2009", "#8c3b1b"], ["d4", "2010 em diante", "#3d1d0f"],
+                      ["sem", "sem data", COR_SEM]] },
+};
+// legenda clicável (Bloco 6 do teste da 0.29): classes escondidas em cada modo de cor
+const legenda = { ocultas: {} };
 const destaques = new Map();         // id → {cor, lat, lon, campo}
 let camadaDestaques = null;
 
@@ -77,19 +113,65 @@ function preencherBacias(bacias) {
     const txt = `${b.bacia} (${numero(b.pocos, 0)}${b.no_reate ? ` · ${numero(b.no_reate, 0)} no REATE` : ""})`;
     sel.appendChild(new Option(txt, b.bacia));
   }
-  // a bacia já escolhida; senão a do catálogo; senão a que tem mais poços no REATE
-  const candidatas = [atual, baciaConectada, baciaAnterior].filter((b) => b && bacias.some((x) => x.bacia === b));
-  const melhor = [...bacias].sort((a, b) => (b.no_reate - a.no_reate) || (b.pocos - a.pocos))[0];
-  sel.value = candidatas[0] || (melhor ? melhor.bacia : "");
+  // 1.8: todas as bacias por padrão; a escolhida pela pessoa fica
+  sel.value = atual && bacias.some((x) => x.bacia === atual) ? atual : "";
 }
 
+function pilulasLigadas(id) {
+  return [...document.querySelectorAll(`#${id} [aria-pressed="true"]`)].map((b) => b.dataset.v);
+}
+
+function mostrarMapa() { return pilulasLigadas("f-mostrar")[0] || "todos"; }
+
 function filtrosMapa() {
+  const mostrar = mostrarMapa();
   return {
     bacia: $("f-bacia").value, texto: $("f-texto").value.trim(), terra_mar: $("f-terra").value,
     tipo: $("f-tipo").value ? Number($("f-tipo").value) : null,
-    so_reate: $("f-reate").checked, so_baixados: $("f-baixados").checked,
-    acervo: $("f-acervo").value, familia: $("f-familia").value,
+    so_reate: mostrar === "reate", so_baixados: mostrar === "baixados",
+    acervo: $("f-acervo").value, familia: $("f-familia").value, situacao: $("f-situacao").value,
+    prof_de: $("f-prof-de").value, prof_ate: $("f-prof-ate").value,
+    ano_de: $("f-ano-de").value, ano_ate: $("f-ano-ate").value,
+    prontos: pilulasLigadas("f-prontos"), so_dados: $("f-dados").checked,
   };
+}
+
+// "Mais filtros (n)": quantos dos filtros escondidos estão em uso
+function contarMaisFiltros() {
+  const n = ["f-terra", "f-tipo", "f-situacao", "f-acervo", "f-familia"].filter((id) => $(id).value).length +
+            ($("f-prof-de").value || $("f-prof-ate").value ? 1 : 0) + ($("f-ano-de").value || $("f-ano-ate").value ? 1 : 0) +
+            ($("f-dados").checked ? 1 : 0);
+  $("f-mais").textContent = n ? `Mais filtros (${n})` : "Mais filtros";
+  return n;
+}
+
+function abrirMaisFiltros(abrir) {
+  $("f-mais-corpo").hidden = !abrir;
+  $("f-mais").setAttribute("aria-expanded", String(abrir));
+}
+
+function limparFiltrosMapa() {
+  $("f-texto").value = "";
+  $("f-bacia").value = "";
+  for (const id of ["f-terra", "f-tipo", "f-situacao", "f-acervo", "f-familia", "f-prof-de", "f-prof-ate", "f-ano-de", "f-ano-ate"]) {
+    $(id).value = "";
+  }
+  $("f-dados").checked = false;
+  for (const b of document.querySelectorAll("#f-prontos button")) b.setAttribute("aria-pressed", "false");
+  legenda.ocultas = {};
+  escolherMostrar("todos", false);
+  contarMaisFiltros();
+  consultarMapa(true);
+}
+
+// "Mostrar": uma opção por vez; "destacados" esconde os outros poços (como "Só os destacados")
+function escolherMostrar(v, consultar = true) {
+  const antes = mostrarMapa();
+  for (const b of document.querySelectorAll("#f-mostrar button")) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+  soDestacados(v === "destacados");
+  const precisa = (x) => x === "reate" || x === "baixados";
+  if (consultar && (precisa(antes) || precisa(v))) consultarMapa();
+  else atualizarResumoMapa();
 }
 
 let pedidoMapa = 0;
@@ -104,91 +186,119 @@ async function consultarMapa(enquadrar = false) {
     for (let i = 0; i < cols.length; i++) o[cols[i]] = dic[i] ? dic[i][l[i]] : l[i];
     return o;
   });
+  mapaTruncado = Boolean(r.truncado);
   desenharMarcadores(enquadrar);
-  const nReate = pocosMapa.filter((p) => p.reate).length;
-  const nBaix = pocosMapa.filter((p) => p.baixados).length;
-  const nDig = pocosMapa.filter((p) => p.acervo === "digital").length;
-  $("mapa-resumo").title = "“Com perfil digital”: conferido no portal pelo levantamento (DLIS, LIS ou LAS pelo conteúdo). " +
-    "Os outros critérios: Configurações › Fontes e prioridade.";
-  $("mapa-resumo").textContent = `${numero(pocosMapa.length, 0)} poço(s) com coordenadas` +
-    (nReate ? ` · ${numero(nReate, 0)} com pasta no REATE` : "") +
-    (nBaix ? ` · ${numero(nBaix, 0)} com arquivos baixados` : "") +
-    (nDig ? ` · ${numero(nDig, 0)} com perfil digital` : "") +
-    (r.truncado ? " · lista cortada: refine os filtros" : "");
   desenharListaMapa();
 }
 
-function corPorAcervo() { return $("f-cor").value === "acervo"; }
-
-function corPoco(p) {
-  if (corPorAcervo()) return CORES_ACERVO[p.acervo] || CORES.cad;
-  return p.baixados ? CORES.baixado : p.reate ? CORES.reate : CORES.cad;
+let mapaTruncado = false;
+// "N poços no mapa": os que passam nos filtros e na legenda (com "destacados", os destaques)
+function atualizarResumoMapa() {
+  const el = $("mapa-resumo");
+  if (mostrarMapa() === "destacados") {
+    el.textContent = destaques.size ? `${numero(destaques.size, 0)} poço(s) destacado(s) no mapa`
+                                    : "Nenhum poço destacado: escolha em \"Destacar poços\", abaixo.";
+    return;
+  }
+  const visiveis = pocosMapa.filter(pocoVisivel).length;
+  const ocultos = pocosMapa.length - visiveis;
+  el.textContent = `${numero(visiveis, 0)} poço(s) no mapa` +
+    (ocultos ? ` · ${numero(ocultos, 0)} escondido(s) pela legenda` : "") +
+    (mapaTruncado ? " · lista cortada: refine os filtros" : "");
+  el.dataset.ocultos = ocultos;
 }
 
-function destaquePoco(p) { return corPorAcervo() ? Boolean(p.acervo) : Boolean(p.reate || p.baixados); }
+function modoCor() { return MODOS_COR[$("f-cor").value] ? $("f-cor").value : "pasta"; }
+function corPorAcervo() { return modoCor() === "acervo"; }
+function ocultasDoModo(modo = modoCor()) { return legenda.ocultas[modo] || (legenda.ocultas[modo] = new Set()); }
+
+function categoriaPoco(p) { return MODOS_COR[modoCor()].classe(p); }
+
+function corPoco(p) {
+  const modo = modoCor();
+  if (modo === "neutra") return CORES.reate;
+  const c = MODOS_COR[modo].classes.find((x) => x[0] === MODOS_COR[modo].classe(p));
+  return c ? c[2] : COR_SEM;
+}
+
+function destaquePoco(p) {
+  const m = MODOS_COR[modoCor()];
+  return m.fraca ? m.classe(p) !== m.fraca : true;
+}
 
 function trocarCorMapa() {
-  $("legenda-pasta").hidden = corPorAcervo();
-  $("legenda-acervo").hidden = !corPorAcervo();
+  montarLegendaMapa();
   if (pocosMapa.length) { desenharMarcadores(false); desenharListaMapa(); }
 }
 
 // ------------------------------------------------ legenda clicável
-function categoriaPoco(p) {
-  if (corPorAcervo()) return p.acervo || "nao";
-  return p.baixados ? "baixado" : p.reate ? "reate" : "cad";
-}
+function pocoVisivel(p) { return modoCor() === "neutra" || !ocultasDoModo().has(categoriaPoco(p)); }
 
-function pocoVisivel(p) {
-  const ocultas = legenda.ocultas[corPorAcervo() ? "acervo" : "pasta"];
-  return !ocultas.has(categoriaPoco(p)) && (!legenda.soFatos || p.fatos) && (!legenda.soCom || p.comunidade);
+function montarLegendaMapa() {
+  const modo = modoCor();
+  const caixa = limpar($("legenda-mapa"));
+  caixa.dataset.modo = modo;
+  caixa.hidden = modo === "neutra";        // neutra: todos na mesma cor, sem legenda (figura limpa)
+  for (const [cat, rotulo, cor, dica] of MODOS_COR[modo].classes) {
+    const b = el("button");
+    b.type = "button";
+    b.dataset.cat = cat;
+    if (dica) b.title = dica;
+    const bola = el("i", "bola");
+    bola.style.background = cor;
+    b.append(bola, document.createTextNode(rotulo + " "), el("span", "n"));
+    let espera = null;
+    b.onclick = () => {          // um clique: liga/desliga; dois cliques: só esta (o 1º clique espera o 2º)
+      clearTimeout(espera);
+      espera = setTimeout(() => alternarCategoria(modo, cat, false), 220);
+    };
+    b.ondblclick = () => { clearTimeout(espera); alternarCategoria(modo, cat, true); };
+    caixa.appendChild(b);
+  }
+  // os anéis não são uma cor: só explicam (o filtro fica em "Mais filtros")
+  for (const [cls, rotulo] of [["fatos", "anel roxo: dados transcritos"], ["comunidade", "anel azul: da comunidade"]]) {
+    const s = el("span", "anel-info");
+    s.dataset.anel = cls;
+    s.append(el("i", `bola ${cls}`), document.createTextNode(rotulo));
+    s.hidden = true;
+    caixa.appendChild(s);
+  }
 }
 
 function desenharLegendaMapa() {
-  const modo = corPorAcervo() ? "acervo" : "pasta";
+  const modo = modoCor();
+  if ($("legenda-mapa").dataset.modo !== modo || !$("legenda-mapa").childElementCount) montarLegendaMapa();
   const cont = {};
   for (const p of pocosMapa) { const c = categoriaPoco(p); cont[c] = (cont[c] || 0) + 1; }
-  const nFiltro = { fatos: pocosMapa.filter((p) => p.fatos).length,
-                    comunidade: pocosMapa.filter((p) => p.comunidade).length };
-  for (const b of document.querySelectorAll(`#legenda-${modo} [data-cat]`)) {
+  const ocultas = ocultasDoModo(modo);
+  for (const b of document.querySelectorAll("#legenda-mapa [data-cat]")) {
     const cat = b.dataset.cat;
-    const filtro = FILTROS_LEGENDA[cat];
-    const n = filtro ? nFiltro[cat] : cont[cat] || 0;
-    b.querySelector(".n").textContent = pocosMapa.length ? `(${numero(n, 0)})` : "";
-    if (cat === "comunidade") b.hidden = !nFiltro.comunidade && !legenda.soCom;   // só aparece quando há
-    const desligado = filtro ? false : legenda.ocultas[modo].has(cat);
+    b.querySelector(".n").textContent = pocosMapa.length ? `(${numero(cont[cat] || 0, 0)})` : "";
+    const desligado = ocultas.has(cat);
     b.classList.toggle("desligado", desligado);
-    b.classList.toggle("ligado", Boolean(filtro && legenda[filtro]));
-    b.setAttribute("aria-pressed", String(filtro ? legenda[filtro] : !desligado));
+    b.setAttribute("aria-pressed", String(!desligado));
+  }
+  const anel = $("legenda-mapa").querySelectorAll("[data-anel]");
+  if (anel.length) {
+    anel[0].hidden = !pocosMapa.some((p) => p.fatos && !p.comunidade);
+    anel[1].hidden = !pocosMapa.some((p) => p.comunidade);
   }
 }
 
 function alternarCategoria(modo, cat, so) {
-  if (FILTROS_LEGENDA[cat]) { legenda[FILTROS_LEGENDA[cat]] = !legenda[FILTROS_LEGENDA[cat]]; }
-  else if (so) {
-    const todas = [...document.querySelectorAll(`#legenda-${modo} [data-cat]`)].map((b) => b.dataset.cat).filter((c) => !FILTROS_LEGENDA[c]);
-    const ja = legenda.ocultas[modo].size === todas.length - 1 && !legenda.ocultas[modo].has(cat);
+  const ocultas = ocultasDoModo(modo);
+  if (so) {
+    const todas = MODOS_COR[modo].classes.map((c) => c[0]);
+    const ja = ocultas.size === todas.length - 1 && !ocultas.has(cat);
     legenda.ocultas[modo] = ja ? new Set() : new Set(todas.filter((c) => c !== cat));   // de novo: mostra todas
-  } else if (legenda.ocultas[modo].has(cat)) legenda.ocultas[modo].delete(cat);
-  else legenda.ocultas[modo].add(cat);
+  } else if (ocultas.has(cat)) ocultas.delete(cat);
+  else ocultas.add(cat);
   desenharMarcadores(false);
   desenharListaMapa();
 }
 
-function ligarLegendaMapa() {
-  for (const modo of ["pasta", "acervo"]) {
-    for (const b of document.querySelectorAll(`#legenda-${modo} [data-cat]`)) {
-      let espera = null;
-      b.onclick = () => {          // um clique: liga/desliga; dois cliques: só esta (o 1º clique espera o 2º)
-        clearTimeout(espera);
-        espera = setTimeout(() => alternarCategoria(modo, b.dataset.cat, false), 220);
-      };
-      b.ondblclick = () => { clearTimeout(espera); alternarCategoria(modo, b.dataset.cat, !FILTROS_LEGENDA[b.dataset.cat]); };
-    }
-  }
-}
-
 function estiloPoco(p) {
+  if (modoCor() === "neutra") return { radius: 4, weight: 0.6, color: "#ffffff", fillColor: CORES.reate, fillOpacity: 0.8 };
   const destaque = destaquePoco(p);
   // anel: azul se há dado da comunidade (1.3), roxo se há dado transcrito seu
   const anel = p.comunidade ? "#1565c0" : p.fatos ? "#5b2f8f" : "";
@@ -230,8 +340,7 @@ function desenharMarcadores(enquadrar) {
     if (marcadores.size > 60000) marcadores.delete(id);     // não acumula sem fim
   }
   if (enquadrar && n) mapa.fitBounds(L.latLngBounds([s, w], [nn, e]).pad(0.05), { maxZoom: 12 });
-  const ocultos = pocosMapa.length - n;
-  $("mapa-resumo").dataset.ocultos = ocultos;
+  atualizarResumoMapa();
   const dl = limpar($("dq-lista-pocos"));
   for (const p of pocosMapa.slice(0, 3000)) dl.appendChild(new Option(p.campo || "", p.id));
 }
@@ -262,6 +371,7 @@ function desenharDestaques() {
     chips.appendChild(c);
   }
   $("dq-acoes").hidden = !destaques.size;
+  atualizarResumoMapa();
 }
 
 async function destacarPocos(nomes, cor) {
@@ -278,6 +388,13 @@ async function destacarPocos(nomes, cor) {
 
 // "Só os destacados" (0.59): esconde a camada dos outros poços; a dos destaques continua
 function soDestacados(ligar) {
+  for (const b of document.querySelectorAll("#f-mostrar button")) {
+    if (ligar) b.setAttribute("aria-pressed", String(b.dataset.v === "destacados"));
+    else if (b.dataset.v === "destacados" && b.getAttribute("aria-pressed") === "true") {
+      b.setAttribute("aria-pressed", "false");
+      document.querySelector('#f-mostrar [data-v="todos"]').setAttribute("aria-pressed", "true");
+    }
+  }
   $("dq-so").setAttribute("aria-pressed", String(ligar));
   $("dq-so").classList.toggle("ativo", ligar);
   $("dq-so").textContent = ligar ? "Mostrar todos" : "Só os destacados";
@@ -413,7 +530,7 @@ function desenharListaMapa() {
                                         (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   if (visiveis.length < pocosMapa.length) {
     ul.appendChild(el("li", "vazio-lista", `${numero(pocosMapa.length - visiveis.length, 0)} poço(s) escondido(s) pela legenda ` +
-                                           "do mapa — clique nela para mostrar."));
+                                           "do mapa: clique nela para mostrar."));
   }
   for (const p of ordem.slice(0, 300)) {
     const b = el("button");
@@ -696,19 +813,30 @@ function ligarMapa() {
     await guardarPreferencias({ ficha_cheia: !(prefs && prefs.ficha_cheia) });
     aplicarFichaCheia();
   };
-  for (const id of ["f-bacia", "f-terra", "f-tipo", "f-reate", "f-baixados", "f-acervo", "f-familia"]) {
-    $(id).onchange = () => consultarMapa(id === "f-bacia");
+  for (const id of ["f-bacia", "f-terra", "f-tipo", "f-situacao", "f-acervo", "f-familia", "f-dados",
+                    "f-prof-de", "f-prof-ate", "f-ano-de", "f-ano-ate"]) {
+    $(id).onchange = () => { contarMaisFiltros(); consultarMapa(id === "f-bacia"); };
   }
+  for (const b of document.querySelectorAll("#f-mostrar button")) b.onclick = () => escolherMostrar(b.dataset.v);
+  for (const b of document.querySelectorAll("#f-prontos button")) {      // pode ligar mais de um
+    b.onclick = () => { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); consultarMapa(); };
+  }
+  $("f-mais").onclick = () => abrirMaisFiltros($("f-mais-corpo").hidden);
+  $("f-limpar").onclick = limparFiltrosMapa;
   $("f-cor").onchange = trocarCorMapa;
-  ligarLegendaMapa();
+  montarLegendaMapa();
   $("dq-form").onsubmit = (ev) => {
     ev.preventDefault();
     destacarPocos($("dq-poco").value.split(/[,;\s]+/), $("dq-cor").value);
     $("dq-poco").value = "";
   };
   $("dq-enquadrar").onclick = enquadrarDestaques;
-  $("dq-limpar").onclick = () => { destaques.clear(); soDestacados(false); desenharDestaques(); };
-  $("dq-so").onclick = () => soDestacados($("dq-so").getAttribute("aria-pressed") !== "true");
+  $("dq-limpar").onclick = () => {
+    destaques.clear();
+    if (mostrarMapa() === "destacados") escolherMostrar("todos");
+    desenharDestaques();
+  };
+  $("dq-so").onclick = () => escolherMostrar($("dq-so").getAttribute("aria-pressed") !== "true" ? "destacados" : "todos");
   $("dq-dados").onclick = () => procurarDadosDosPocos([...destaques.keys()], `os ${destaques.size} poço(s) destacado(s) no mapa`);
   $("btn-mapa-linha").onclick = iniciarLinhaMapa;
   $("ml-fechar").onclick = fecharLinhaMapa;

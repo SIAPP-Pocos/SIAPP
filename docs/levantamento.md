@@ -108,7 +108,8 @@ duração sai do histórico do projeto (`historico.jsonl`, eventos `iniciou_leva
 
 - Painel com a fração de poços por situação, a tabela "o nome engana" (ex.: `.tif → LIS`),
   as famílias de curvas e a divisão por categoria.
-- Mapa: **Cor dos poços → levantamento do acervo**, filtros **No acervo** e **Com a curva**.
+- Mapa: **Cor dos poços → levantamento do acervo** e **pronto para quê**, **Prontos para** e, em Mais filtros, **No acervo**
+  e **Com a curva**.
 - Ficha do poço: cada arquivo de perfil com o formato real e, se listadas, as curvas.
 - **Exportar CSV** grava em `ambiente_teste/exportacoes/levantamento/`:
   `levantamento_<bacia>_<data>_pocos.csv` (um poço por linha, com `tem_GR`, `tem_RHOB`…,
