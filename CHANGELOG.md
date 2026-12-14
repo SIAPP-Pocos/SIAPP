@@ -24,7 +24,21 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   limpa). Em todas, a legenda mostra quantos poços há em cada cor e um clique esconde ou mostra aquela cor.
 - **Mapa: filtros por situação na ANP, profundidade final e ano de perfuração**, em **Mais filtros**.
 
+- **Correlação: escolher os poços no mapa, sem sair da aba.** Um minimapa mostra em azul os poços com topos de
+  formação; clicar num poço põe ou tira ele da seção, e os escolhidos aparecem numerados.
+- **Correlação: sugerir cortes alinhados.** Escolha a direção (oeste–leste, norte–sul, diagonais ou outro ângulo) e o
+  SIAPP propõe até cinco cortes paralelos que juntam mais poços com topos. Clicar num corte leva os poços para a seção.
+- **Correlação: unidade-alvo.** Escolha uma unidade (por exemplo, a Formação Sergi) e veja quais poços a atingem; os
+  cortes sugeridos passam a usar só esses poços.
+- **Correlação: colar vários poços de uma vez** no campo Adicionar. O SIAPP avisa quais não achou e quais entram sem
+  topos.
+- **Minhas seções**: cada seção ganha um nome, e dá para renomear e apagar (vai para a Lixeira).
+- **Bússola** no mapa da aba Poços e no minimapa da Correlação.
+
 ### Mudanças
+- **Correlação mais direta.** O desenho (título, estilo, ordem, unidades e eixo) fica à vista antes de montar; o resto
+  vai para "Mais opções de desenho". A seção que vem da linha desenhada no mapa usa a ordem "ao longo da linha", como as
+  outras.
 - **Filtros do mapa reorganizados.** Ficam à vista Buscar, Bacia, Mostrar (todos, com pasta no REATE, baixados ou
   destacados), Prontos para e Cor dos poços. O resto fica em **Mais filtros**, que diz quantos estão em uso. Embaixo,
   sempre, quantos poços estão no mapa e **Limpar filtros**.

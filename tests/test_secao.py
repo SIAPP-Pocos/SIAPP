@@ -229,3 +229,47 @@ def test_corredor_por_linha_desenhada_no_mapa(banco):
             ms.corredor_linha(banco, ruim)
     with pytest.raises(ms.ErroSecao):
         ms.corredor_linha(banco, [[-5.30, -36.81], [-5.30, -36.69]], largura_km=0)
+
+
+# ---------------------------------------------------------------- 1.8: escolher os poços e guardar as seções
+def test_sugerir_cortes_o_l_e_n_s(banco):
+    pocos = ms.pocos_com_topos(banco)
+    ol = ms.sugerir_cortes(pocos, azimute=90, largura_km=2)
+    assert ol[0]["pocos"] == ["1-OES-1-RN", "1-MEI-1-RN", "1-LES-1-RN"]          # de oeste para leste
+    assert ol[0]["pontas"] == ["W", "E"] and 10.5 < ol[0]["comprimento_km"] < 11.5
+    (a_lat, a_lon), (b_lat, b_lon) = ol[0]["linha"]
+    assert abs(a_lat + 5.30) < 1e-3 and abs(a_lon + 36.80) < 1e-3 and abs(b_lon + 36.70) < 1e-3
+    assert len(ol) == 1                                                         # o 1-LON sozinho não faz corte
+    ns = ms.sugerir_cortes(pocos, azimute=0, largura_km=2, minimo=2)
+    assert ns[0]["pocos"] == ["1-MEI-1-RN", "1-LON-1-RN"] and ns[0]["pontas"] == ["N", "S"]
+    assert ms.sugerir_cortes(pocos, azimute=90, largura_km=2, minimo=5) == []
+    with pytest.raises(ms.ErroSecao):
+        ms.sugerir_cortes(pocos, largura_km=0)
+
+
+def test_unidade_alvo(banco):
+    pocos = ms.pocos_com_topos(banco)
+    unidades = {u["sigla"]: u for u in ms.unidades_dos_pocos(banco, pocos)}
+    assert unidades["ACU"]["pocos"] == 4 and unidades["JANDAI"]["pocos"] == 3 and unidades["PENDEN"]["pocos"] == 1
+    assert ms.unidades_dos_pocos(banco, pocos)[0]["sigla"] == "ACU"
+    assert [p["id"] for p in ms.atingem(pocos, "penden")] == ["1-MEI-1-RN"]
+    assert len(ms.atingem(pocos, "")) == 4
+    # os cortes só com os poços que atingem a unidade
+    assert ms.sugerir_cortes(ms.atingem(pocos, "JANDAI"), azimute=0, minimo=2) == []
+
+
+def test_nomear_e_apagar_secao(tmp_path, banco):
+    pasta = str(tmp_path / "execucoes")
+    modelo = ms.montar(banco, ["1-OES-1-RN", "1-LES-1-RN"], nomes=NOMES, slots=SLOTS, gr=False)
+    ident, _ = ms.registrar(pasta, modelo, "<svg/>")
+    ident2, _ = ms.registrar(pasta, modelo, "<svg/>", nome="  Rifte   O–L ")
+    nomes = {e["id"]: e["nome"] for e in ms.execucoes(pasta)}
+    assert nomes == {ident: "Seção de 1-OES-1-RN a 1-LES-1-RN", ident2: "Rifte O–L"}
+    assert ms.renomear(pasta, ident, "Corte 1") == "Corte 1"
+    assert ms.renomear(pasta, ident2, "") == "Seção de 1-OES-1-RN a 1-LES-1-RN"     # vazio volta ao padrão
+    assert {e["nome"] for e in ms.execucoes(pasta)} == {"Corte 1", "Seção de 1-OES-1-RN a 1-LES-1-RN"}
+    arqs = ms.arquivos_da_execucao(pasta, ident)
+    assert sorted(os.path.basename(a) for a in arqs) == [ident + ".json", ident + ".svg"]
+    for nome in ("../x", "secao_x/../../y", "outro_1"):
+        with pytest.raises(ms.ErroSecao):
+            ms.renomear(pasta, nome, "a")

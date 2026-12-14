@@ -2057,3 +2057,24 @@ body.aguardando, body.aguardando * { cursor: progress !important; }
 .f-rodape .ajuda { margin: 0; }
 .mapa-legenda .anel-info { font-size: 11px; color: var(--suave); }
 .mapa-legenda .anel-info[hidden] { display: none; }
+
+/* ---------- 1.8: bússola nos mapas e escolha dos poços na Correlação ---------- */
+.bussola { background: rgba(255, 255, 255, .92); border: 1px solid var(--linha); border-radius: 6px; padding: 3px 5px 1px;
+  line-height: 0; color: #1c2227; }
+.bussola text { fill: #1c2227; font-family: var(--sans); }
+.bussola .b-escura { fill: #1c2227; }
+.bussola .b-clara { fill: #ffffff; stroke: #1c2227; stroke-width: 1; }
+.sec-mapa { height: 300px; border: 1px solid var(--linha); border-radius: 6px; margin: 6px 0 8px; background: #e8ebe8; }
+.sec-num span { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
+  background: #1c2227; color: #fff; font: 700 11px/1 var(--sans); border: 2px solid #fff; box-sizing: border-box; }
+.sec-marca { font-size: 11px; color: var(--erro); margin-left: 6px; }
+.sec-cortes { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; font-size: 12.5px; }
+.sec-cortes li.escolhido { font-weight: 600; }
+.sec-cortes .link { text-align: left; }
+.sec-historico { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.sec-historico li { display: grid; gap: 1px; }
+.sec-historico li.aberta .sec-hist-nome { font-weight: 700; }
+.sec-historico .sec-hist-nome { text-align: left; }
+.sec-historico .ajuda { margin: 0; font-size: 11.5px; }
+.sec-hist-acoes { display: flex; gap: 10px; font-size: 12px; }
+.sec-nome-box { display: grid; gap: 3px; font-size: 12px; font-weight: 600; margin-bottom: 8px; }

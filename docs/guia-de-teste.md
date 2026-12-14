@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 1.8.0 (em preparação) — projetos, levantamento e aba Poços
+## 1.8.0 (em preparação) — projetos, levantamento, aba Poços e Correlação
 
 **Apagar projeto** (Início)
 - [ ] Crie um projeto de teste (Novo projeto). No cartão dele aparece **apagar** (passe o mouse); no projeto aberto e no
@@ -210,6 +210,22 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Mais filtros: Situação na ANP, Profundidade final de/até e Ano de/até filtram; o botão diz "Mais filtros (n)".
 - [ ] Com dados transcritos ou da comunidade: só ficam os poços com anel.
 - [ ] **Limpar filtros**: volta tudo (bacia em todas, Mostrar em todos, nada em Prontos para, Mais filtros sem número).
+- [ ] A **bússola** aparece no canto superior direito do mapa.
+
+**Correlação** (5 Correlação, no projeto Tucano Sul)
+- [ ] À vista: Poços da seção, Escolher no mapa, Sugerir cortes alinhados, Desenho (título, estilo, ordem, unidades,
+      eixo), Nome da seção com Montar e Minhas seções. Ordem: "ao longo da linha".
+- [ ] Minimapa: os poços com topos em azul, os outros da bacia em cinza, e a bússola. Clique num azul: entra na lista,
+      numerado no mapa; clique de novo: sai.
+- [ ] Cole no campo Adicionar uma lista (ex.: três poços do Guia Tucano Sul, separados por vírgula ou linha): entram
+      todos. Ponha um nome errado na lista: o aviso diz qual não achou. Um poço sem topos aparece como "entra vazio".
+- [ ] Unidade-alvo: escolha Sergi. O texto diz quantos poços a atingem e eles ficam em laranja; na lista, os outros
+      dizem "não atinge SERGI".
+- [ ] Sugerir cortes: oeste–leste e norte–sul. Os cortes aparecem no mapa e na lista; clique num: a lista de poços
+      troca e fica na ordem do corte. Compare com as seções A–A′ e B–B′ do Guia Tucano Sul.
+- [ ] Desenhe a linha na aba Poços e abra na Seção: a ordem continua "ao longo da linha".
+- [ ] Monte com um nome: aparece em Minhas seções. **renomear** e **apagar** (vai para a Lixeira; restaure pela
+      Lixeira e reabra a aba: ela volta).
 
 ## 1.7.0 — Microsoft Store
 

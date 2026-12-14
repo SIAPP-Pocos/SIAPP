@@ -118,10 +118,12 @@ class SecaoAPI:
             raise ErroUsuario(str(e)) from e
         svg = msc.desenhar(modelo, (op.get("titulo") or "").strip(), autor=self._autor(),
                            data=datetime.now().strftime("%d/%m/%Y"))
-        ident, _ = msc.registrar(self._projeto.pasta_de("execucoes"), modelo, svg, autor=self._autor())
+        ident, _ = msc.registrar(self._projeto.pasta_de("execucoes"), modelo, svg, autor=self._autor(),
+                                 nome=op.get("nome") or "")
         self._projeto.registrar("montou_secao", execucao=ident, pocos=[p["id"] for p in modelo["pocos"]],
                                 parametros=modelo["parametros"])
-        return {"id": ident, "svg": svg, "avisos": modelo["avisos"], "saltos": modelo["saltos"],
+        nome = (msc.execucoes(self._projeto.pasta_de("execucoes")) or [{}])[0].get("nome", "")
+        return {"id": ident, "nome": nome, "svg": svg, "avisos": modelo["avisos"], "saltos": modelo["saltos"],
                 "legenda": modelo["legenda"], "pontas": modelo["pontas"],
                 "comprimento_km": modelo["comprimento_km"],
                 "pocos": [{"id": p["id"], "x_km": p["x_km"], "dist_linha_km": p["dist_linha_km"], "mesa": p["mesa"],
@@ -134,7 +136,65 @@ class SecaoAPI:
     @resposta_segura
     def secao_execucoes(self):
         self._exigir_projeto()
-        return {"execucoes": msc.execucoes(self._projeto.pasta_de("execucoes"))[:20]}
+        return {"execucoes": msc.execucoes(self._projeto.pasta_de("execucoes"))[:50]}
+
+    @resposta_segura
+    def secao_renomear(self, ident: str, nome: str):
+        """Dá nome a uma seção guardada (1.8)."""
+        self._exigir_projeto()
+        try:
+            novo = msc.renomear(self._projeto.pasta_de("execucoes"), ident, nome)
+        except msc.ErroSecao as e:
+            raise ErroUsuario(str(e)) from e
+        self._projeto.registrar("renomeou_secao", execucao=ident, nome=novo)
+        return {"nome": novo}
+
+    @resposta_segura
+    def secao_apagar(self, ident: str):
+        """Manda uma seção guardada para a Lixeira (1.8). As figuras já exportadas ficam."""
+        self._exigir_projeto()
+        from motor import arquivos_baixados as mab
+        try:
+            arquivos = msc.arquivos_da_execucao(self._projeto.pasta_de("execucoes"), ident)
+        except msc.ErroSecao as e:
+            raise ErroUsuario(str(e)) from e
+        como = ""
+        for a in arquivos:
+            try:
+                como = mab.enviar_para_lixeira(a)
+            except OSError as e:
+                raise ErroUsuario(f"Não deu para apagar a seção: {e}") from e
+        self._projeto.registrar("apagou_secao", execucao=ident)
+        return {"como": como}
+
+    @resposta_segura
+    def secao_escolha(self, unidade: str = ""):
+        """Para escolher os poços (1.8): os poços com topos (com posição), as unidades que aparecem neles e,
+        com `unidade`, quais a atingem."""
+        self._exigir_projeto()
+        pocos = msc.pocos_com_topos(self._banco)
+        alvo = {p["id"] for p in msc.atingem(pocos, unidade)} if unidade else None
+        return {"pocos": [{"id": p["id"], "lat": p["lat"], "lon": p["lon"], "campo": p["campo"],
+                           "n_unidades": p["n_unidades"], "atinge": alvo is None or p["id"] in alvo} for p in pocos],
+                "unidades": msc.unidades_dos_pocos(self._banco, pocos)}
+
+    @resposta_segura
+    def secao_sugerir_cortes(self, azimute=90, largura_km=2.0, unidade: str = ""):
+        """Cortes retos e paralelos que juntam mais poços com topos (1.8); com `unidade`, só os que a atingem."""
+        self._exigir_projeto()
+        try:
+            az = float(str(azimute).replace(",", "."))
+            larg = float(str(largura_km).replace(",", "."))
+        except ValueError as e:
+            raise ErroUsuario("Direção ou distância inválida.") from e
+        pocos = msc.pocos_com_topos(self._banco)
+        if unidade:
+            pocos = msc.atingem(pocos, unidade)
+        try:
+            cortes = msc.sugerir_cortes(pocos, azimute=az, largura_km=larg)
+        except msc.ErroSecao as e:
+            raise ErroUsuario(str(e)) from e
+        return {"cortes": cortes, "candidatos": len(pocos)}
 
     @resposta_segura
     def secao_abrir(self, ident: str):
@@ -150,7 +210,9 @@ class SecaoAPI:
                 svg = f.read()
         except OSError as e:
             raise ErroUsuario("Seção não encontrada.") from e
-        return {"id": ident, "svg": svg, "avisos": reg.get("avisos", []), "parametros": reg.get("parametros", {}),
+        ids = [p["id"] for p in reg.get("pocos", [])]
+        return {"id": ident, "nome": reg.get("nome") or msc.nome_padrao(ids), "svg": svg, "avisos": reg.get("avisos", []),
+                "parametros": reg.get("parametros", {}),
                 "pocos": [p["id"] for p in reg.get("pocos", [])]}
 
     @resposta_segura
