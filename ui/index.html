@@ -362,36 +362,79 @@
       <section class="etapa" id="etapa-filtros">
         <h2>Filtros</h2>
         <div class="filtros">
+          <label>Buscar <input id="f-texto" type="search" placeholder="nome, campo ou operador"></label>
           <label>Bacia <select id="f-bacia"></select></label>
-          <label>Nome, campo ou operador <input id="f-texto" type="search" placeholder="ex.: GMR, Guamaré"></label>
-          <div class="linha">
-            <label>Ambiente <select id="f-terra"><option value="">todos</option><option value="T">terra</option><option value="M">mar</option></select></label>
-            <label>Categoria <select id="f-tipo"><option value="">todas</option>
-              <option value="1">1 · pioneiro</option><option value="2">2 · estratigráfico</option>
-              <option value="3">3 · extensão</option><option value="4">4 · pioneiro adjacente</option>
-              <option value="5">5 · jazida mais rasa</option><option value="6">6 · jazida mais profunda</option>
-              <option value="7">7 · desenvolvimento</option><option value="8">8 · injeção</option>
-              <option value="9">9 · especial</option><option value="10">10 · outros</option></select></label>
+          <div class="f-grupo"><span class="f-rotulo">Mostrar</span>
+            <div class="pilulas" id="f-mostrar" role="group" aria-label="Mostrar">
+              <button type="button" data-v="todos" aria-pressed="true">todos</button>
+              <button type="button" data-v="reate" aria-pressed="false">com pasta no REATE</button>
+              <button type="button" data-v="baixados" aria-pressed="false">baixados</button>
+              <button type="button" data-v="destacados" aria-pressed="false" title="Os poços de &quot;Destacar poços&quot;, abaixo">destacados</button>
+            </div>
           </div>
-          <div class="linha">
-            <label>No acervo <select id="f-acervo"><option value="">todos</option>
-              <option value="digital">perfil digital</option><option value="imagem">só imagem</option>
-              <option value="sem_perfil">sem perfil</option><option value="pendente">falta conferir</option>
-              <option value="nao_levantado">não levantado</option></select></label>
-            <label>Com a curva <select id="f-familia"><option value="">qualquer</option>
-              <option value="GR">GR</option><option value="SP">SP</option><option value="CALI">cáliper</option>
-              <option value="RES_PROF">resist. profunda</option><option value="RHOB">RHOB</option>
-              <option value="NPHI">NPHI</option><option value="DT">DT</option><option value="PE">PE</option>
-              <option value="INTERP">interpretação da operadora (Vsh, φ ou Sw)</option>
-              <option value="VSH">Vsh da operadora</option><option value="PHIE">φ efetiva da operadora</option>
-              <option value="SW">Sw da operadora</option></select></label>
+          <div class="f-grupo"><span class="f-rotulo">Prontos para</span>
+            <div class="pilulas" id="f-prontos" role="group" aria-label="Prontos para">
+              <button type="button" data-v="secao" aria-pressed="false" title="Tem AGP com topos de formação">seção</button>
+              <button type="button" data-v="avaliacao" aria-pressed="false" title="Tem GR, densidade, neutrão e resistividade profunda no acervo">avaliação</button>
+              <button type="button" data-v="bloco" aria-pressed="false" title="Tem AGP com topos e trajetória (dados direcionais)">bloco 3D</button>
+            </div>
           </div>
-          <label>Cor dos poços <select id="f-cor"><option value="pasta">pasta no REATE e downloads</option>
-            <option value="acervo">levantamento do acervo</option></select></label>
-          <label class="opcao"><input type="checkbox" id="f-reate"> Só com pasta no REATE</label>
-          <label class="opcao"><input type="checkbox" id="f-baixados"> Só com arquivos baixados</label>
+          <label>Cor dos poços <select id="f-cor">
+            <option value="neutra">neutra (sem legenda)</option>
+            <option value="pasta" selected>pasta no REATE e downloads</option>
+            <option value="acervo">levantamento do acervo</option>
+            <option value="pronto">pronto para quê</option>
+            <option value="categoria">categoria do poço</option>
+            <option value="situacao">situação na ANP</option>
+            <option value="prof">profundidade final</option>
+            <option value="decada">década de perfuração</option></select></label>
+          <button type="button" class="f-mais" id="f-mais" aria-expanded="false" aria-controls="f-mais-corpo">Mais filtros</button>
+          <div class="filtros" id="f-mais-corpo" hidden>
+            <div class="linha">
+              <label>Ambiente <select id="f-terra"><option value="">todos</option><option value="T">terra</option><option value="M">mar</option></select></label>
+              <label>Categoria <select id="f-tipo"><option value="">todas</option>
+                <option value="1">1 · pioneiro</option><option value="2">2 · estratigráfico</option>
+                <option value="3">3 · extensão</option><option value="4">4 · pioneiro adjacente</option>
+                <option value="5">5 · jazida mais rasa</option><option value="6">6 · jazida mais profunda</option>
+                <option value="7">7 · desenvolvimento</option><option value="8">8 · injeção</option>
+                <option value="9">9 · especial</option><option value="10">10 · outros</option></select></label>
+            </div>
+            <label>Situação na ANP <select id="f-situacao"><option value="">todas</option>
+              <option value="produzindo">produzindo</option><option value="injetando">injetando</option>
+              <option value="fechado">fechado</option><option value="abandonado">abandonado ou arrasado</option>
+              <option value="outra">outra</option><option value="sem">sem informação</option></select></label>
+            <div class="linha">
+              <label>No acervo <select id="f-acervo"><option value="">todos</option>
+                <option value="digital">perfil digital</option><option value="imagem">só imagem</option>
+                <option value="sem_perfil">sem perfil</option><option value="pendente">falta conferir</option>
+                <option value="nao_levantado">não levantado</option></select></label>
+              <label>Com a curva <select id="f-familia"><option value="">qualquer</option>
+                <option value="GR">GR</option><option value="SP">SP</option><option value="CALI">cáliper</option>
+                <option value="RES_PROF">resist. profunda</option><option value="RHOB">RHOB</option>
+                <option value="NPHI">NPHI</option><option value="DT">DT</option><option value="PE">PE</option>
+                <option value="INTERP">interpretação da operadora (Vsh, φ ou Sw)</option>
+                <option value="VSH">Vsh da operadora</option><option value="PHIE">φ efetiva da operadora</option>
+                <option value="SW">Sw da operadora</option></select></label>
+            </div>
+            <div class="f-grupo"><span class="f-rotulo">Profundidade final (m)</span>
+              <div class="linha f-faixa">
+                <input type="number" id="f-prof-de" min="0" step="100" placeholder="de" aria-label="Profundidade de">
+                <input type="number" id="f-prof-ate" min="0" step="100" placeholder="até" aria-label="Profundidade até">
+              </div>
+            </div>
+            <div class="f-grupo"><span class="f-rotulo">Ano de perfuração</span>
+              <div class="linha f-faixa">
+                <input type="number" id="f-ano-de" min="1900" max="2100" placeholder="de" aria-label="Ano de">
+                <input type="number" id="f-ano-ate" min="1900" max="2100" placeholder="até" aria-label="Ano até">
+              </div>
+            </div>
+            <label class="opcao"><input type="checkbox" id="f-dados"> Com dados transcritos ou da comunidade</label>
+          </div>
         </div>
-        <p class="ajuda" id="mapa-resumo"></p>
+        <div class="f-rodape">
+          <p class="ajuda" id="mapa-resumo"></p>
+          <button type="button" class="btn secundario pequeno" id="f-limpar">Limpar filtros</button>
+        </div>
       </section>
       <section class="etapa">
         <h2>Destacar poços</h2>
@@ -424,20 +467,7 @@
     </aside>
     <section class="principal mapa-principal">
       <div id="mapa" class="mapa-div"></div>
-      <div class="mapa-legenda" id="legenda-pasta" title="Clique para esconder ou mostrar; dois cliques: só esta">
-        <button type="button" data-cat="cad"><i class="bola cad"></i>só no cadastro <span class="n"></span></button>
-        <button type="button" data-cat="reate"><i class="bola reate"></i>pasta no REATE <span class="n"></span></button>
-        <button type="button" data-cat="baixado"><i class="bola baixado"></i>arquivos baixados <span class="n"></span></button>
-        <button type="button" data-cat="fatos" title="Clique: só os poços com dados transcritos"><i class="bola fatos"></i>com dados transcritos <span class="n"></span></button>
-        <button type="button" data-cat="comunidade" hidden title="Clique: só os poços com dados que vieram da comunidade (base ou pacote)"><i class="bola comunidade"></i>da comunidade <span class="n"></span></button>
-      </div>
-      <div class="mapa-legenda" id="legenda-acervo" hidden title="Clique para esconder ou mostrar; dois cliques: só esta">
-        <button type="button" data-cat="digital"><i class="bola ac-digital"></i>perfil digital <span class="n"></span></button>
-        <button type="button" data-cat="imagem"><i class="bola ac-imagem"></i>só imagem <span class="n"></span></button>
-        <button type="button" data-cat="sem_perfil"><i class="bola ac-sem_perfil"></i>sem perfil <span class="n"></span></button>
-        <button type="button" data-cat="pendente"><i class="bola ac-pendente"></i>falta conferir <span class="n"></span></button>
-        <button type="button" data-cat="nao"><i class="bola cad"></i>não levantado <span class="n"></span></button>
-      </div>
+      <div class="mapa-legenda" id="legenda-mapa" data-modo="pasta" title="Clique para esconder ou mostrar; dois cliques: só esta"></div>
       <div class="mapa-linha" id="mapa-linha" hidden>
         <div class="ml-cab">
           <strong>Seção por uma linha no mapa</strong>

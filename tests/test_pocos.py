@@ -129,6 +129,41 @@ def test_mapa_filtros_e_ficha(banco):
     assert {b["bacia"]: b["no_reate"] for b in mpo.bacias(banco)}["Potiguar"] == 1
 
 
+def test_mapa_cores_e_filtros_novos(banco):
+    """1.8: categoria, situação, profundidade, ano e "pronto para quê" vêm no mapa e filtram."""
+    with banco.conexao() as c:
+        c.execute("UPDATE pocos SET situacao = 'PRODUZINDO', prof_vertical = 900, inicio = '1983-02-01' "
+                  "WHERE id = '7-GMR-13-RN'")
+        # AURI: AGP com topos + trajetória (bloco 3D e seção) e as quatro curvas da avaliação
+        c.execute("INSERT INTO agp_unidades (bacia, caminho, poco_id, topo) VALUES ('Potiguar', 'a', '1-AURI-12-RN', 500)")
+        c.execute("INSERT INTO direcionais (bacia, caminho, poco_id, dados) VALUES ('Potiguar', 'd', '1-AURI-12-RN', '[1]')")
+        c.execute("INSERT INTO acervo_pocos (bacia, caminho, poco_id, categoria, familias) "
+                  "VALUES ('Potiguar', 'p', '1-AURI-12-RN', 'C1', 'GR,SP,RHOB,NPHI,RES_PROF')")
+        # GMR: AGP sem topo e trajetória com erro: não está pronto para nada
+        c.execute("INSERT INTO agp_unidades (bacia, caminho, poco_id, topo) VALUES ('Potiguar', 'b', '7-GMR-13-RN', NULL)")
+        c.execute("INSERT INTO direcionais (bacia, caminho, poco_id, dados, erro) "
+                  "VALUES ('Potiguar', 'e', '7-GMR-13-RN', '[1]', 'ilegível')")
+    linhas = {d["id"]: d for d in mpo.linhas_mapa(mpo.pocos_mapa(banco))}
+    a, g, prg = linhas["1-AURI-12-RN"], linhas["7-GMR-13-RN"], linhas["7-PRG-59H-RJS"]
+    assert (a["tipo"], a["situacao_grupo"], a["prof"], a["ano"], a["pronto"]) == (1, "abandonado", 2150, 2005, 7)
+    assert (g["tipo"], g["situacao_grupo"], g["prof"], g["ano"], g["pronto"]) == (7, "produzindo", 900, 1983, 0)
+    assert prg["situacao_grupo"] == "sem" and prg["prof"] is None and prg["ano"] is None
+
+    def ids(**f):
+        return sorted(ln[0] for ln in mpo.pocos_mapa(banco, **f)["linhas"])
+    assert ids(situacao="produzindo") == ["7-GMR-13-RN"]
+    assert ids(situacao="sem") == ["7-PRG-59H-RJS"]
+    assert ids(prof_de=1000) == ["1-AURI-12-RN"] and ids(prof_ate=1000) == ["7-GMR-13-RN"]
+    assert ids(ano_de=1980, ano_ate=1990) == ["7-GMR-13-RN"]
+    assert ids(prontos=["secao"]) == ids(prontos=["secao", "avaliacao", "bloco"]) == ["1-AURI-12-RN"]
+    assert ids(prontos=["nada-disso"]) == ["1-AURI-12-RN", "7-GMR-13-RN", "7-PRG-59H-RJS"]
+    assert ids(so_dados=True) == []
+    with banco.conexao() as c:
+        c.execute("INSERT INTO fatos (id, tipo, poco_id, valor, origem, criado_em) "
+                  "VALUES ('f1', 'rw', '7-GMR-13-RN', '0.1', 'local', '2026-12-14')")
+    assert ids(so_dados=True) == ["7-GMR-13-RN"]
+
+
 def test_catalogo_json_antigo_entra_no_banco(tmp_path, banco):
     pasta = tmp_path / "catalogo" / "Potiguar"
     pasta.mkdir(parents=True)

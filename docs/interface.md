@@ -122,12 +122,36 @@ relêem sempre.
 
 ## Mapa com o cadastro inteiro (0.62)
 
-`pocos_mapa` (motor/pocos.py) devolve só `id, lat, lon, campo, situacao, reate, baixados, fatos, acervo`, com lat/lon
+`pocos_mapa` (motor/pocos.py) devolve só `id, lat, lon, campo, situacao, reate, baixados, fatos, acervo` (e, desde a 1.8,
+`comunidade, tipo, situacao_grupo, prof, ano, pronto`), com lat/lon
 arredondadas em 5 casas, e `dicionarios` para campo, situação e acervo (a linha leva o número; `linhas_mapa` desfaz no
 Python). Na janela, `marcadores` (id → marcador) é reaproveitado entre consultas e trocas de cor ou legenda: só se cria
 o que é novo e só se tira o que saiu. Um só ouvinte no `L.featureGroup` abre a ficha; o rótulo é criado no primeiro
 `mouseover`. Medição (32 mil poços sintéticos, navegador dos testes): todas as bacias 0,75 s; uma bacia de 12 mil,
 0,29 s; trocar a cor, 0,10 s.
+
+## Filtros e cores da aba Poços (1.8)
+
+Painel de filtros, de cima para baixo: **Buscar**, **Bacia** (todas por padrão; não segue mais a bacia conectada),
+**Mostrar** (todos, com pasta no REATE, baixados, destacados: uma opção por vez; "destacados" é o antigo "Só os
+destacados", que continua em Destacar poços), **Prontos para** (seção, avaliação, bloco 3D: pode ligar mais de um, e o
+critério aparece ao passar o mouse), **Cor dos poços** e **Mais filtros**, recolhido, com o número de filtros em uso
+(ambiente, categoria, situação na ANP, no acervo, com a curva, profundidade final de/até, ano de perfuração de/até, com
+dados transcritos ou da comunidade). Embaixo, sempre: "N poço(s) no mapa" (os que passam nos filtros e na legenda) e
+**Limpar filtros**.
+
+Critérios de "pronto" (coluna `pronto` de `pocos_mapa`, soma de bits): 1 = seção, AGP com pelo menos um topo
+(`agp_unidades.topo`); 2 = avaliação, as famílias GR, RHOB, NPHI e RES_PROF no levantamento (`acervo_pocos.familias`);
+4 = bloco 3D, AGP com topo e trajetória lida sem erro (`direcionais.dados`). O filtro pede todos os bits ligados.
+
+Modos de cor (`MODOS_COR` em `ui/js/mapa.js`): neutra (sem legenda), pasta no REATE e downloads, levantamento do
+acervo, pronto para quê (a melhor tarefa: bloco 3D, seção, avaliação, ainda não), categoria (tipo da ANP: pioneiro
+1/4/5/6, estratigráfico 2, extensão 3, desenvolvimento 7, injeção 8, outros), situação na ANP (agrupada no motor em
+`GRUPOS_SITUACAO`: produzindo, injetando, fechado, abandonado ou arrasado, outra, sem informação), profundidade final
+(sondador, senão medida, senão vertical: até 1.000, 1.000–2.000, 2.000–3.000, mais de 3.000 m) e década de perfuração
+(pela data de início: antes de 1970, 1970–1989, 1990–2009, 2010 em diante). A legenda (`#legenda-mapa`) é montada a partir
+do modo, com contagem por classe; um clique esconde a classe, dois cliques deixam só ela. Os anéis (dados transcritos,
+da comunidade) só são explicados na legenda; o filtro deles foi para "Mais filtros".
 
 ## Navegação (0.64)
 

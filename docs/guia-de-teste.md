@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 1.8.0 (em preparação) — projetos e levantamento
+## 1.8.0 (em preparação) — projetos, levantamento e aba Poços
 
 **Apagar projeto** (Início)
 - [ ] Crie um projeto de teste (Novo projeto). No cartão dele aparece **apagar** (passe o mouse); no projeto aberto e no
@@ -195,6 +195,21 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       histórico).
 - [ ] Levante uma categoria pequena: a mensagem do fim diz quanto levou, e a linha do último levantamento muda.
 - [ ] Cancele no meio: a linha diz "(interrompido)".
+
+**Filtros e cores** (4 Poços, no projeto Tucano Sul)
+- [ ] O mapa abre com **todas as bacias**. Escolha Tucano Sul: fica escolhida ao trocar de aba e voltar.
+- [ ] À vista: Buscar, Bacia, Mostrar, Prontos para, Cor dos poços, **Mais filtros** (fechado) e, embaixo, "N poço(s) no
+      mapa" e **Limpar filtros**.
+- [ ] Mostrar: **com pasta no REATE**, **baixados**, **destacados** (destaque um poço antes) e **todos**: um por vez. O
+      botão "Só os destacados" de Destacar poços acompanha.
+- [ ] Prontos para: passe o mouse em cada um e leia o critério. **seção** deixa só poços com AGP com topos (abra a
+      ficha de um e confira o AGP); ligue também **bloco 3D**: sobram os que têm trajetória. **avaliação**: confira na
+      ficha de um poço que há GR, densidade, neutrão e resistividade.
+- [ ] Cor dos poços: passe pelas oito. Em cada uma (menos **neutra**, que não tem legenda), a legenda tem a contagem por
+      cor, um clique esconde a cor e dois cliques deixam só ela; "N poço(s) no mapa" acompanha.
+- [ ] Mais filtros: Situação na ANP, Profundidade final de/até e Ano de/até filtram; o botão diz "Mais filtros (n)".
+- [ ] Com dados transcritos ou da comunidade: só ficam os poços com anel.
+- [ ] **Limpar filtros**: volta tudo (bacia em todas, Mostrar em todos, nada em Prontos para, Mais filtros sem número).
 
 ## 1.7.0 — Microsoft Store
 

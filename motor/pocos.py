@@ -352,9 +352,33 @@ def bacias(banco: Banco) -> list[dict]:
         return [dict(r) for r in q]
 
 
+# 1.8: situação do cadastro da ANP em poucos grupos, para a cor e o filtro do mapa
+GRUPOS_SITUACAO = ("produzindo", "injetando", "fechado", "abandonado", "outra", "sem")
+_GRUPO_SITUACAO = """CASE
+    WHEN p.situacao IS NULL OR trim(p.situacao) = '' THEN 'sem'
+    WHEN upper(p.situacao) LIKE '%PRODUZ%' THEN 'produzindo'
+    WHEN upper(p.situacao) LIKE '%INJET%' THEN 'injetando'
+    WHEN upper(p.situacao) LIKE '%FECHAD%' THEN 'fechado'
+    WHEN upper(p.situacao) LIKE '%ABANDON%' OR upper(p.situacao) LIKE '%ARRASAD%' THEN 'abandonado'
+    ELSE 'outra' END"""
+_PROF = "coalesce(p.prof_sondador, p.prof_medida, p.prof_vertical)"
+_ANO = "CAST(substr(p.inicio, 1, 4) AS INTEGER)"
+# 1.8: para que o poço já está pronto (soma de bits): 1 seção (AGP com topos), 2 avaliação (GR, densidade,
+# neutrão e resistividade profunda no acervo), 4 bloco 3D (AGP com topos e trajetória)
+PRONTO = {"secao": 1, "avaliacao": 2, "bloco": 4}
+CURVAS_AVALIACAO = ("GR", "RHOB", "NPHI", "RES_PROF")
+_AVALIACAO = " AND ".join(f"(',' || ac.familias || ',') LIKE '%,{f},%'" for f in CURVAS_AVALIACAO)
+_PRONTO = (f"((CASE WHEN tp.poco_id IS NOT NULL THEN 1 ELSE 0 END)"
+           f" | (CASE WHEN {_AVALIACAO} THEN 2 ELSE 0 END)"
+           f" | (CASE WHEN tp.poco_id IS NOT NULL AND tj.poco_id IS NOT NULL THEN 4 ELSE 0 END))")
+
+
 def pocos_mapa(banco: Banco, *, bacia: str = "", texto: str = "", terra_mar: str = "",
                tipo: int | None = None, so_reate: bool = False, so_baixados: bool = False,
-               acervo: str = "", familia: str = "", limite: int = 40000) -> dict:
+               acervo: str = "", familia: str = "", situacao: str = "",
+               prof_de: float | None = None, prof_ate: float | None = None,
+               ano_de: int | None = None, ano_ate: int | None = None,
+               prontos: list[str] | tuple = (), so_dados: bool = False, limite: int = 40000) -> dict:
     """Poços para o mapa, em colunas (menos texto trafegando para a janela)."""
     cond, args = ["p.lat IS NOT NULL", "p.lon IS NOT NULL"], []
     if bacia:
@@ -386,6 +410,31 @@ def pocos_mapa(banco: Banco, *, bacia: str = "", texto: str = "", terra_mar: str
     elif familia:
         cond.append("(',' || ac.familias || ',') LIKE ?")
         args.append(f"%,{familia},%")
+    if situacao in GRUPOS_SITUACAO:
+        cond.append(f"({_GRUPO_SITUACAO}) = ?")
+        args.append(situacao)
+    if prof_de is not None:
+        cond.append(f"{_PROF} >= ?")
+        args.append(float(prof_de))
+    if prof_ate is not None:
+        cond.append(f"{_PROF} <= ?")
+        args.append(float(prof_ate))
+    if ano_de is not None:
+        cond.append(f"{_ANO} >= ?")
+        args.append(int(ano_de))
+    if ano_ate is not None:
+        cond.append(f"{_ANO} <= ?")
+        args.append(int(ano_ate))
+    mascara = 0
+    for t in prontos or ():
+        mascara |= PRONTO.get(t, 0)
+    if mascara:
+        cond.append(f"({_PRONTO} & ?) = ?")
+        args += [mascara, mascara]
+    if so_dados:                       # dados transcritos no projeto ou vindos da comunidade
+        cond.append("(EXISTS (SELECT 1 FROM fatos f WHERE f.poco_id = p.id)"
+                    " OR EXISTS (SELECT 1 FROM interpretacoes i WHERE i.poco_id = p.id"
+                    " AND i.origem IN ('base', 'pacote')))")
     # um poço pode aparecer em mais de uma bacia/categoria do portal: vale a
     # melhor situação (digital > imagem > pendente > sem perfil)
     sql = f"""WITH ac AS (
@@ -395,7 +444,10 @@ def pocos_mapa(banco: Banco, *, bacia: str = "", texto: str = "", terra_mar: str
                             WHEN 4 THEN 'digital' WHEN 3 THEN 'imagem' WHEN 2 THEN 'pendente'
                             WHEN 1 THEN 'sem_perfil' END AS situacao,
                        group_concat(familias) AS familias
-                FROM acervo_pocos GROUP BY poco_id)
+                FROM acervo_pocos GROUP BY poco_id),
+              tp AS (SELECT DISTINCT poco_id FROM agp_unidades WHERE poco_id IS NOT NULL AND topo IS NOT NULL),
+              tj AS (SELECT DISTINCT poco_id FROM direcionais
+                     WHERE poco_id IS NOT NULL AND dados IS NOT NULL AND dados != '' AND coalesce(erro, '') = '')
               SELECT p.id, round(p.lat, 5), round(p.lon, 5), p.campo, p.situacao,
                      EXISTS (SELECT 1 FROM reate r WHERE r.poco_id = p.id) AS reate,
                      (SELECT count(*) FROM arquivos a WHERE a.poco_id = p.id) AS baixados,
@@ -403,18 +455,22 @@ def pocos_mapa(banco: Banco, *, bacia: str = "", texto: str = "", terra_mar: str
                      ac.situacao AS acervo,
                      (SELECT count(*) FROM fatos f WHERE f.poco_id = p.id AND f.origem IN ('base', 'pacote'))
                      + (SELECT count(*) FROM interpretacoes i WHERE i.poco_id = p.id
-                        AND i.origem IN ('base', 'pacote')) AS comunidade
+                        AND i.origem IN ('base', 'pacote')) AS comunidade,
+                     p.tipo, ({_GRUPO_SITUACAO}) AS situacao_grupo, round({_PROF}) AS prof, {_ANO} AS ano,
+                     {_PRONTO} AS pronto
               FROM pocos p LEFT JOIN ac ON ac.poco_id = p.id
+                   LEFT JOIN tp ON tp.poco_id = p.id LEFT JOIN tj ON tj.poco_id = p.id
               WHERE {' AND '.join(cond)} LIMIT ?"""
     with banco.leitura() as c:
         linhas = c.execute(sql, [*args, limite + 1]).fetchall()
-    colunas = (*_CAMPOS_MAPA, "reate", "baixados", "fatos", "acervo", "comunidade")       # lat/lon com 5 casas (~1 m)
+    colunas = (*_CAMPOS_MAPA, "reate", "baixados", "fatos", "acervo", "comunidade",       # lat/lon com 5 casas (~1 m)
+               "tipo", "situacao_grupo", "prof", "ano", "pronto")
     linhas = [list(r) for r in linhas[:limite + 1]]
     truncado = len(linhas) > limite
     del linhas[limite:]
     # textos que se repetem (campo, situação, acervo) vão uma vez só, num dicionário; a linha leva o número (0.62)
     dicionarios = {}
-    for col in ("campo", "situacao", "acervo"):
+    for col in ("campo", "situacao", "acervo", "situacao_grupo"):
         i = colunas.index(col)
         valores, posicao = [], {}
         for ln in linhas:
