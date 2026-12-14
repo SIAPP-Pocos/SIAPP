@@ -35,6 +35,22 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Minhas seções**: cada seção ganha um nome, e dá para renomear e apagar (vai para a Lixeira).
 - **Bússola** no mapa da aba Poços e no minimapa da Correlação.
 
+- **Ficha do poço: baixar a produção ali mesmo.** Quando a produção do campo ainda não foi baixada, a ficha oferece
+  **Baixar a produção de <campo> (últimos 5 anos)** e se atualiza sozinha ao terminar. Outros períodos continuam em
+  Acervo › Dados públicos › Produção da ANP.
+- **Ficha do poço: o que o poço tem, num relance.** No topo, uma linha com o que existe para o poço (pastas no REATE,
+  arquivos baixados, topos, curvas, produção, dados transcritos); clicar num item leva à parte da ficha.
+- **Pôr na Correlação** direto da ficha (no lugar do antigo "Adicionar à seção"): aparece para poços com topos de
+  formação e vira **Tirar da Correlação** quando o poço já está na lista.
+- **Modelo 3D: Cortar o bloco.** Um botão ao lado dos modos de ver passa ao bloco fechado já cortado num quadrante;
+  clicar de novo tira o corte. Os controles do corte ficam embaixo do bloco, com o título "Bloco fechado".
+- **Cadastro, produção e camadas valem para todos os projetos do computador.** O que você baixar ou importar num
+  projeto fica também no Acervo comum; ao abrir outro projeto, o SIAPP traz o que for mais novo, sem baixar de novo, e
+  avisa na barra de status o que veio.
+- **A ordem das fontes de topo muda onde ela pesa.** Na ficha do poço, na Correlação e no Modelo 3D, uma linha mostra
+  qual fonte vale (por exemplo, 1. AGP → 2. RFP) e o botão **Mudar a ordem…** abre a lista ali mesmo. Continua também
+  em Configurações › Fontes e prioridade.
+
 ### Mudanças
 - **Correlação mais direta.** O desenho (título, estilo, ordem, unidades e eixo) fica à vista antes de montar; o resto
   vai para "Mais opções de desenho". A seção que vem da linha desenhada no mapa usa a ordem "ao longo da linha", como as
@@ -51,6 +67,13 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - O **Levantamento** usa a bacia conectada no Catálogo do REATE (não há mais uma segunda escolha de bacia) e o botão
   agora diz para que serve: **Ver o que cada poço tem** (perfis, AGP, trajetória). O mesmo botão aparece como passo 3,
   ao lado das categorias.
+- **Ficha do poço reorganizada.** Destacar no mapa, Dados consolidados e Pôr na Correlação ficam numa linha no topo; a
+  produção desce para perto das curvas.
+- **Modelo 3D: Validar em três perguntas.** "Quanto o bloco erra entre os poços?" (**Medir o erro**), "Qual método erra
+  menos aqui?" (**Comparar os métodos**) e "O que esperar num ponto sem poço?" (**Prognóstico**), cada uma num cartão
+  com o botão dela.
+- **Acervo: "Mais" virou "Dados públicos"** (Cadastro da ANP, Produção da ANP, Camadas geográficas). **Dados
+  consolidados** saiu do menu e ficou à vista, ao lado de Meus arquivos.
 
 ### Segurança
 - O instalador agora é montado sempre com as mesmas versões das bibliotecas, e cada arquivo é conferido antes de

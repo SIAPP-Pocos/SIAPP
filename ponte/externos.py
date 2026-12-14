@@ -62,6 +62,7 @@ class ExternosAPI:
         except mpr.ErroProducao as e:
             raise ErroUsuario(str(e)) from e
         self._projeto.registrar("baixou_producao", **{k: v for k, v in feito.items() if k != "avisos"})
+        self._publicar_publico("producao", campo)
         return {"feito": feito, "resumo": mpr.resumo(self._banco, campo)}
 
     @resposta_segura
@@ -122,6 +123,7 @@ class ExternosAPI:
             raise ErroUsuario(str(e)) from e
         self._projeto.registrar("baixou_camadas", camadas=[f["id"] for f in r["feitos"]],
                                 erros=[e["id"] for e in r["erros"]])
+        self._publicar_publico("camadas")
         return {**r, "camadas": mca.catalogo_com_estado(self._projeto.pasta)}
 
     @resposta_segura
@@ -140,6 +142,7 @@ class ExternosAPI:
         except mca.ErroCamadas as e:
             raise ErroUsuario(str(e)) from e
         self._projeto.registrar("importou_camada", camada=ident, arquivo=os.path.basename(caminho), feicoes=reg["feicoes"])
+        self._publicar_publico("camadas")
         return {"camada": reg, "camadas": mca.catalogo_com_estado(self._projeto.pasta)}
 
     @resposta_segura

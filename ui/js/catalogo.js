@@ -37,6 +37,16 @@ function liberarProjeto(r) {
   $("btn-conectar").disabled = false;
   if (r.bacia_anterior) $("sel-bacia").value = r.bacia_anterior;
   if (primeiraVez) aplicarLayout(new Set(abasVisiveis()));
+  if (r.do_acervo_comum) setTimeout(() => avisarAcervoComum(r.do_acervo_comum), 0);   // depois do aviso de quem abriu
+}
+
+// 1.8: o que veio pronto de outro projeto do computador (cadastro, produção, camadas), sem baixar de novo
+function avisarAcervoComum(u) {
+  const partes = [];
+  if (u.cadastro) partes.push(`o cadastro da ANP (${numero(u.cadastro.pocos, 0)} poços, importado em ${dataCurta(u.cadastro.importado_em)})`);
+  if ((u.producao || []).length) partes.push(`a produção de ${u.producao.length === 1 ? "um campo" : u.producao.length + " campos"} (${u.producao.join(", ")})`);
+  if ((u.camadas || []).length) partes.push(`${u.camadas.length} camada(s) geográfica(s)`);
+  if (partes.length) status(`Do acervo comum do computador, sem baixar de novo: ${partes.join("; ")}.`, "ok");
 }
 
 async function conectar() {

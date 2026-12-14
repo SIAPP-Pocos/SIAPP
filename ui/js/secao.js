@@ -26,6 +26,7 @@ async function carregarSecao() {
   desenharListaSecao();
   carregarHistoricoSecao();
   carregarEscolhaSecao();
+  preencherLinhaFontes($("sec-fontes"), "topos");
 }
 
 // ------------------------------------------------ minimapa e unidade-alvo (1.8)

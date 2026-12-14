@@ -27,6 +27,7 @@
     preferencias.py cores, tamanho do texto, arranjo das janelas (preferencias.json)
     formatos.py     formato pelo conteúdo (1 KB)     levantamento.py  acervo da bacia, sem baixar
     acervo_comum.py o levantamento de cada bacia para todos os projetos do computador (Acervo comum\acervo.sqlite)
+    publico_comum.py cadastro, produção e camadas para todos os projetos (no mesmo acervo.sqlite e em Acervo comum\sig)
     avaliacao.py    Vsh, φ, Sw, net pay no intervalo-alvo (registro em execucoes/)
     agp.py          AGP da ANP: topos, lama, testes, litologia (tabelas agp, agp_unidades)
     dados_poco.py   leitores de dados do poço em documentos (bloco 9): leituras, dados_poco, apelidos

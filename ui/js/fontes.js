@@ -119,11 +119,36 @@ function resumoFontes(tema) {
   return t.ordem.filter((f) => !t.ligadas || t.ligadas.includes(f)).map((f, k) => `${k + 1}. ${t.rotulos[f]}`).join(" → ");
 }
 
-function botaoMudarFontes() {
-  const b = el("button", "btn secundario pequeno", "Mudar em Fontes e prioridade…");
+// 1.8: a decisão perto de onde ela pesa. O botão abre a lista ali mesmo (num diálogo), sem ir às Configurações.
+function botaoMudarFontes(tema = "topos") {
+  const b = el("button", "btn secundario pequeno", "Mudar a ordem…");
   b.type = "button";
-  b.onclick = () => abrirConfig("fontes");
+  b.title = "Qual fonte vale quando duas trazem o mesmo dado (vale para o projeto inteiro)";
+  b.onclick = () => abrirFontesNoLugar(tema);
   return b;
+}
+
+async function abrirFontesNoLugar(tema = "topos") {
+  const r = await lerFontesProjeto();
+  if (!r) return;
+  const corpo = el("div", "fontes-no-lugar");
+  corpo.append(el("p", "ajuda", r[tema].explicacao),
+               el("p", "ajuda", "A fonte de cima ganha. Vale para o projeto inteiro e é gravada na hora."),
+               listaFontes(tema, r[tema]));
+  abrirDialogo(tema === "topos" ? "Topos de formação: qual fonte vale" : "Zonas produtoras: quais fontes valem", corpo,
+               [botaoDialogo("Pronto", "btn", fecharDialogo)]);
+}
+
+// Uma linha "Topos usados: 1. AGP → 2. … [Mudar a ordem…]" para pôr onde a ordem pesa (Correlação, Modelo 3D)
+async function preencherLinhaFontes(caixa, tema = "topos") {
+  if (!caixa) return;
+  if (!fontesProjeto) await lerFontesProjeto();
+  limpar(caixa);
+  if (!fontesProjeto) return;
+  caixa.classList.add("linha-fontes");
+  caixa.dataset.tema = tema;
+  caixa.append(el("span", "", (tema === "topos" ? "Topos usados, quando você não escolhe na ficha: " : "Zonas: ") +
+                              resumoFontes(tema) + " "), botaoMudarFontes(tema));
 }
 
 function botaoMudarCriterios() {
@@ -136,4 +161,6 @@ function botaoMudarCriterios() {
 function aoMudarFontes() {
   if ($("co-precedencia")) desenharPrecedencia($("co-precedencia"));
   if ($("bz-fontes")) desenharFontesZona();
+  for (const c of document.querySelectorAll(".linha-fontes")) preencherLinhaFontes(c, c.dataset.tema);
+  if (typeof fichaAberta !== "undefined" && fichaAberta && !$("ficha").hidden) abrirFicha(fichaAberta);
 }

@@ -37,7 +37,7 @@ def ir(p, aba, sub=None):
     if sub and aba == "dados":
         item = p.locator(f".sub-nav [data-sub='{sub}']")
         if not item.is_visible():
-            p.click(".sub-mais > .sub-btn")        # Cadastro, Produção, Camadas, Consolidados: em "Mais"
+            p.click(".sub-mais > .sub-btn")        # Cadastro, Produção, Camadas: em "Dados públicos"
         item.click()
 
 
@@ -363,6 +363,28 @@ def test_levantamento_de_outro_projeto_vale_aqui(janela, tmp_path, monkeypatch):
     ir(p, "dados", "levantamento")
     janela.esperar("document.getElementById('lv-origem') !== null")
     assert "Tucano Sul" in p.text_content("#lv-origem") and "Último levantamento" in p.text_content("#lv-resumo")
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_cadastro_de_outro_projeto_vale_ao_abrir(janela, tmp_path):
+    """1.8: o cadastro da ANP importado em outro projeto do computador vem pronto ao abrir este (acervo comum)."""
+    from motor import pocos as mpo
+    from motor import publico_comum as mpc
+    from motor.banco import Banco
+    from ponte import base
+    from test_pocos import csv_exemplo
+    outro = tmp_path / "outro"
+    outro.mkdir()
+    b = Banco(str(outro / "projeto.sqlite"))
+    mpo.importar_cadastro(b, mpo.ler_cadastro(csv_exemplo()), "anp:teste")
+    assert mpc.publicar_cadastro(b, base.pasta_acervo_comum())
+    p = janela.page
+    abrir_projeto(janela)
+    janela.esperar("historicoStatus.some((m) => m.texto.includes('Do acervo comum do computador'))")
+    assert any("cadastro da ANP (4 poços" in m["texto"] for m in p.evaluate("historicoStatus"))
+    p.click("#aba-mapa")
+    p.evaluate("abrirFicha('7-GMR-13-RN')")
+    janela.esperar("document.getElementById('fi-corpo').textContent.includes('Cadastro ANP')")
     assert not janela.erros_js, janela.erros_js
 
 
@@ -767,9 +789,12 @@ def test_bloco_fechado_corte_camadas_e_secao(janela, tmp_path):
     p.click("#bl-montar")
     janela.esperar("window.BlocoVisor && window.BlocoVisor.estado().superficies === 3", 30)
     assert p.locator("#bl-fechado-ctl").is_hidden()
-    # mesmo modelo, outro modo: o bloco fechado
-    p.click("[data-modo3d='fechado']")
+    # mesmo modelo, outro modo: o bloco fechado. 1.8: "Cortar o bloco" passa ao fechado já cortado
+    p.click("#bl-cortar")
     janela.esperar("window.BlocoVisor.estado().modo === 'fechado'")
+    assert p.is_checked("#bl-corte") and p.get_attribute("#bl-cortar", "aria-pressed") == "true"
+    p.click("#bl-cortar")                                              # de novo: tira o corte
+    assert not p.is_checked("#bl-corte") and p.get_attribute("#bl-cortar", "aria-pressed") == "false"
     est = p.evaluate("window.BlocoVisor.estado()")
     assert est["camadas"] >= 3
     assert p.locator("#bl-fechado-ctl").is_visible() and p.locator("#bl-drape-unidade").is_hidden()
@@ -2118,12 +2143,76 @@ def test_topos_comparar_e_escolher_na_ficha(janela, tmp_path):
     # a ordem do projeto: desde a 0.63, em Configurações › Fontes e prioridade (Dados consolidados mostra o resumo)
     ir(p, "dados", "consolidado")
     janela.esperar("document.getElementById('co-precedencia').textContent.includes('1. AGP')")
-    p.locator("#co-precedencia button", has_text="Fontes e prioridade").click()
-    janela.esperar("document.querySelectorAll('#fp-topos li').length === 4")
+    p.locator("#co-precedencia button", has_text="Mudar a ordem").click()      # 1.8: abre ali mesmo
+    janela.esperar("document.querySelectorAll('#dlg-corpo #fp-topos li').length === 4")
     p.locator("#fp-topos li").nth(2).locator("button", has_text="↑").click()       # RFP sobe (grava na hora)
     janela.esperar("historicoStatus.some((m) => m.texto.includes('Fontes de topo: AGP → RFP'))")
     assert api.topos_precedencia()["ordem"] == ["agp", "rfp", "transcrito", "calha"]
     janela.esperar("document.getElementById('co-precedencia').textContent.includes('2. RFP')")
+    p.click("#dlg-corpo ~ * button:has-text('Pronto'), #dialogo button:has-text('Pronto')")
+    assert p.is_hidden("#dialogo")
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_ficha_acoes_no_topo_resumo_e_correlacao(janela, tmp_path):
+    """1.8: a ficha abre com as ações (Destacar, Dados consolidados, Pôr na Correlação), um resumo do que o poço
+    tem (cada item leva à parte da ficha) e a ordem das fontes mudada ali mesmo."""
+    import rfp_util as u
+    p = janela.page
+    abrir_projeto(janela)
+    pasta = tmp_path / "ambiente_teste" / "bruto" / "Potiguar" / "1-SIAPP-1-RN" / "Pasta de Poco"
+    pasta.mkdir(parents=True)
+    u.gerar(str(pasta / "1-SIAPP-1-RN_CDPE_7_RFP.pdf"), u.RFP)
+    janela.api._abrir_projeto(str(tmp_path / "ambiente_teste"))
+    p.click("#aba-mapa")
+    p.evaluate("abrirFicha('1-SIAPP-1-RN')")
+    janela.esperar("document.getElementById('fi-correlacao') !== null")
+    assert p.text_content("#fi-acoes").startswith("Destacar no mapa")
+    resumo = p.text_content("#fi-resumo")
+    assert "topos de" in resumo and "sem curvas" in resumo
+    assert p.text_content("#fi-correlacao") == "Pôr na Correlação"
+    p.click("#fi-correlacao")
+    assert p.text_content("#fi-correlacao") == "Tirar da Correlação"
+    assert p.evaluate("sec.pocos") == ["1-SIAPP-1-RN"]
+    p.click("#fi-correlacao")
+    assert p.evaluate("sec.pocos") == [] and p.text_content("#fi-correlacao") == "Pôr na Correlação"
+    # o item do resumo leva aos topos
+    p.locator("#fi-resumo .fi-chip", has_text="topos de").click()
+    janela.esperar("document.getElementById('fi-topos').getBoundingClientRect().top < 300")
+    # a ordem das fontes, ali mesmo
+    p.locator("#fi-topos button", has_text="Mudar a ordem").click()
+    janela.esperar("document.querySelectorAll('#dlg-corpo #fp-topos li').length === 4")
+    assert "qual fonte vale" in p.text_content("#dialogo")
+    p.keyboard.press("Escape")
+    # sem topos, sem o botão da Correlação
+    with janela.api._banco.conexao() as c:
+        c.execute("INSERT INTO pocos (id, nome_anp, bacia) VALUES ('9-VAZIO-1-RN', '9-VAZIO-1-RN', 'Potiguar')")
+    p.evaluate("abrirFicha('9-VAZIO-1-RN')")
+    janela.esperar("document.getElementById('fi-resumo') !== null && fichaAberta === '9-VAZIO-1-RN'")
+    assert p.locator("#fi-correlacao").count() == 0
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_ficha_baixa_a_producao_do_campo(janela, monkeypatch):
+    """1.8: com o campo ainda não baixado, a ficha baixa a produção ali mesmo e se atualiza."""
+    from externos_util import SessaoFalsa
+    from motor import producao as mpr
+    original = mpr.baixar
+    monkeypatch.setattr(mpr, "baixar", lambda *a, **kw: original(*a, **{**kw, "sessao": SessaoFalsa()}))
+    p = janela.page
+    abrir_projeto(janela)
+    with janela.api._banco.conexao() as c:
+        c.execute("INSERT INTO pocos (id, nome_anp, campo, bacia) VALUES ('1-AA-1-RN', '1-AA-1-RN', 'CAMPO TESTE', 'Potiguar')")
+    p.click("#aba-mapa")
+    p.evaluate("abrirFicha('1-AA-1-RN')")
+    janela.esperar("document.getElementById('fi-baixar-producao') !== null")
+    assert "produção não baixada" in p.text_content("#fi-resumo")
+    assert "últimos 5 anos" in p.text_content("#fi-baixar-producao")
+    p.click("#fi-baixar-producao")
+    janela.esperar("document.getElementById('fi-resumo') && "
+                   "document.getElementById('fi-resumo').textContent.includes('produção baixada')", 60)
+    assert p.locator("#fi-baixar-producao").count() == 0
+    assert "Período baixado" in p.text_content("#fi-corpo")
     assert not janela.erros_js, janela.erros_js
 
 
@@ -2408,7 +2497,7 @@ def test_abas_pelo_fluxo_menus_e_ajuda(janela):
     assert p.text_content("#sub-mais-nome") == "Cadastro da ANP"
     assert "sem-lateral" in p.get_attribute("#vista-dados", "class") and p.is_hidden("#vista-dados > .lateral")
     ir(p, "dados", "catalogo")
-    assert p.is_visible("#vista-dados > .lateral") and p.text_content("#sub-mais-nome") == "Mais"
+    assert p.is_visible("#vista-dados > .lateral") and p.text_content("#sub-mais-nome") == "Dados públicos"
     # Ajuda: guia, limites, sobre; Esc fecha
     p.click("#btn-ajuda")
     p.click("[data-ajuda='guia']")

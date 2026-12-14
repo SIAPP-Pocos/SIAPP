@@ -11,7 +11,7 @@ cadastro da ANP no mapa (coordenadas e mesa rotativa).
 ## Escolher os poços
 
 - **Um a um ou vários de uma vez** (1.8): digite o nome (a lista sugere os poços que têm topos no AGP) ou cole uma
-  lista, separada por vírgula, ponto e vírgula, espaço ou linha; ou use **Adicionar à seção** na ficha do poço (aba
+  lista, separada por vírgula, ponto e vírgula, espaço ou linha; ou use **Pôr na Correlação** no topo da ficha do poço (aba
   Poços). Até 20 poços. O SIAPP avisa quais não achou no cadastro e quais entram sem topos ("entra vazio" na lista).
 - **No minimapa da aba** (1.8): os poços com topos aparecem em azul (os outros poços da bacia conectada, em cinza, só
   para situar). Clicar num poço põe ou tira ele da seção; os escolhidos aparecem numerados na ordem da lista.

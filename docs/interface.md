@@ -8,7 +8,7 @@ layout) e `ui/estilo.css` (seção "interface (0.57)").
 | Aba | O que tem | Antes da 0.57 |
 |---|---|---|
 | Início | abrir o projeto, números, últimas mensagens | Projeto |
-| 1 Acervo | catálogo e levantamento do REATE, busca por tipo, meus arquivos; em **Mais**: cadastro e produção da ANP, camadas, dados consolidados | Dados |
+| 1 Acervo | catálogo e levantamento do REATE, busca por tipo, meus arquivos, dados consolidados; em **Dados públicos** (1.8, antes "Mais"): cadastro e produção da ANP, camadas | Dados |
 | 2 Documentos | ler (imagem e texto lado a lado), buscar, corrigir e ensinar palavras, guardar dados do poço | Documentos |
 | 3 Perfis | curvas, intervalo-alvo, avaliação | Perfis |
 | 4 Poços | mapa, filtros, ficha do poço | Mapa |

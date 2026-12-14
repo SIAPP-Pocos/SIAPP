@@ -8,6 +8,7 @@ classe API apenas junta as partes. Atributos com "_" não são expostos.
 from __future__ import annotations
 
 import os
+import sqlite3
 
 import webview
 
@@ -111,6 +112,7 @@ class API(BaseAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, Vocabulario
         self._progresso_abertura(4, passos, "Conferindo o catálogo do REATE")
         self._migrar_pocos()
         self._reclassificar_acervo()
+        comum = self._sincronizar_publicos()
         self._progresso_abertura(5, passos, "Carregando o índice de texto dos documentos")
         self._indice = md.Indice(os.path.join(self._projeto.pasta, "texto", "indice.sqlite"))
         self._carregar_corretor()
@@ -120,7 +122,23 @@ class API(BaseAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, Vocabulario
         self._js("projetoAbertoEmOutraJanela", {"pasta": self._projeto.pasta})
         cfg = self._projeto.config
         return {"pasta": self._projeto.pasta, "bacia_anterior": cfg.get("bacia"),
-                "criado": cfg.get("criado"), "autor": cfg.get("autor") or {}}
+                "criado": cfg.get("criado"), "autor": cfg.get("autor") or {}, "do_acervo_comum": comum}
+
+    def _sincronizar_publicos(self) -> dict | None:
+        """1.8: Cadastro, Produção e Camadas: usa o que outro projeto do computador baixou depois e guarda no acervo
+        comum o que este projeto tem de mais novo. Uma falha aqui não impede de abrir o projeto."""
+        from motor import publico_comum as mpc
+        try:
+            usado = mpc.sincronizar(self._banco, self._projeto.pasta, base.pasta_acervo_comum())
+        except (OSError, ValueError, sqlite3.Error):
+            registro.log.exception("acervo comum: não deu para sincronizar cadastro, produção e camadas")
+            return None
+        if usado["cadastro"]:
+            self._migrar_pocos()
+        if any(usado.values()):
+            self._projeto.registrar("usou_tabelas_do_acervo_comum",
+                                    cadastro=bool(usado["cadastro"]), producao=usado["producao"], camadas=usado["camadas"])
+        return usado
 
     @resposta_segura
     def panorama(self):
