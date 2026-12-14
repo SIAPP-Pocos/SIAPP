@@ -5,6 +5,21 @@ versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
+### Novidades
+- **Apagar um projeto**: no Início, o cartão de um projeto que não está aberto ganha **apagar**. A confirmação mostra o
+  tamanho da pasta e o que vai junto (arquivos baixados, transcrições, seções e modelos), e a pasta inteira vai para a
+  Lixeira do Windows: dá para restaurar. O projeto aberto e o projeto principal não se apagam.
+- **O levantamento mostra quanto tempo levou**: "Último levantamento: data, levou 4 min 2 s", com quantas pastas e
+  arquivos leu. Fica guardado no projeto; nos levantamentos já feitos, o tempo vem do histórico do projeto.
+
+### Mudanças
+- **A bacia é escolhida uma vez só.** O botão "Catalogar a bacia conectada" saiu: ao clicar em **Conectar** pela
+  primeira vez numa bacia, o SIAPP lista sozinho, em segundo plano, as pastas de poço dela (para o mapa marcar quem tem
+  pasta no portal). Nas outras vezes, usa o que já tem e oferece **Listar de novo**.
+- O **Levantamento** usa a bacia conectada no Catálogo do REATE (não há mais uma segunda escolha de bacia) e o botão
+  agora diz para que serve: **Ver o que cada poço tem** (perfis, AGP, trajetória). O mesmo botão aparece como passo 3,
+  ao lado das categorias.
+
 ### Segurança
 - O instalador agora é montado sempre com as mesmas versões das bibliotecas, e cada arquivo é conferido antes de
   entrar. Uma biblioteca nova ou alterada só entra depois de testada.

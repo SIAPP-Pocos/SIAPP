@@ -23,7 +23,7 @@ async function carregarDados() {
   }
   const r = await chamar(null, "cadastro_info");
   if (r.ok) desenharCadastroInfo(r);
-  preencherBaciasLevantamento([...$("sel-bacia").options].map((o) => o.value));
+  atualizarBaciaLevantamento();
   carregarLevantamento();
   carregarProducao();
   carregarCamadas();
@@ -88,6 +88,7 @@ async function iniciar() {
 
   // dados › catálogo
   ligar("btn-conectar", "onclick", conectar);
+  ligar("btn-ir-levantamento", "onclick", () => trocarAba("levantamento"));
   ligar("filtro", "oninput", desenharPocos);
   ligar("g-fechar", "onclick", fecharGaveta);
   ligar("btn-baixar", "onclick", baixarSelecionados);

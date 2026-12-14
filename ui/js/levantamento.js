@@ -9,11 +9,31 @@ const NOMES_FORMATO = { dlis: "DLIS", lis: "LIS", las: "LAS", tiff: "imagem TIFF
                         png: "imagem PNG", jpg: "imagem JPEG" };
 let lvAtivo = false;
 
-function preencherBaciasLevantamento(bacias) {
-  const sel = $("lv-bacia");
-  if (sel.options.length) return;
-  for (const b of bacias) sel.appendChild(new Option(b, b));
-  sel.value = baciaConectada || baciaAnterior || "Potiguar";
+// 1.8: a bacia é escolhida uma vez só, no Catálogo do REATE (Conectar); o levantamento usa a conectada.
+function atualizarBaciaLevantamento() {
+  const bacia = baciaConectada || baciaAnterior || "";
+  const mudou = $("lv-bacia").value !== bacia;
+  $("lv-bacia").value = bacia;
+  const info = limpar($("lv-bacia-info"));
+  if (baciaConectada) {
+    info.append("Bacia: ", el("strong", "", baciaConectada), " (a conectada no Catálogo do REATE; para trocar, conecte outra lá).");
+  } else if (bacia) {
+    info.append("Bacia: ", el("strong", "", bacia), " (a última conectada). Para levantar, conecte-se a ela. ");
+    const b = el("button", "btn secundario pequeno", `Conectar a ${bacia}`);
+    b.type = "button";
+    b.id = "lv-conectar";
+    b.onclick = () => { $("sel-bacia").value = bacia; conectar(); };
+    info.appendChild(b);
+  } else {
+    info.append("Escolha a bacia e clique em Conectar no Catálogo do REATE. ");
+    const b = el("button", "btn secundario pequeno", "Ir ao Catálogo do REATE");
+    b.type = "button";
+    b.onclick = () => trocarAba("catalogo");
+    info.appendChild(b);
+  }
+  $("lv-iniciar").disabled = !baciaConectada;
+  $("lv-iniciar").title = baciaConectada ? "" : "Conecte-se à bacia primeiro (Catálogo do REATE)";
+  if (mudou) { reiniciarCategorias(); carregarLevantamento(); }
 }
 
 async function carregarLevantamento() {
@@ -57,7 +77,8 @@ async function carregarCategoriasLevantamento() {
 }
 
 async function iniciarLevantamento() {
-  const bacia = $("lv-bacia").value;
+  const bacia = baciaConectada;
+  if (!bacia) return;
   const cats = [...document.querySelectorAll(".lv-cat:checked")].map((c) => c.value);
   const r = await chamar($("lv-iniciar"), "levantar_acervo", bacia, cats,
                          $("lv-curvas").checked, $("lv-todos").checked, $("lv-agp").checked,
@@ -68,6 +89,29 @@ async function iniciarLevantamento() {
   $("lv-texto").textContent = `Começando o levantamento de ${bacia}…`;
   $("lv-barra").style.width = "0%";
   status(`Levantamento de ${bacia} em andamento. Pode usar o resto do SIAPP enquanto isso.`, "trab");
+}
+
+// 1.8: "4 min 2 s", "1 h 5 min", "35 s"
+function duracaoTexto(seg) {
+  if (seg == null || !isFinite(seg)) return "";
+  const s = Math.round(seg);
+  if (s < 60) return `${s} s`;
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min${r ? ` ${r} s` : ""}`;
+}
+
+// 1.8: quanto o último levantamento da bacia levou (guardado no projeto)
+function linhaTempoLevantamento(t) {
+  if (!t || t.duracao_s == null) return null;
+  const partes = [`${t.interrompido ? "Último levantamento (interrompido)" : "Último levantamento"}: ` +
+                  `${dataCurta(t.fim || t.inicio)}, levou ${duracaoTexto(t.duracao_s)}`];
+  if (t.pocos != null) partes.push(`${numero(t.pocos, 0)} pasta(s) de poço`);
+  if (t.arquivos_lidos) partes.push(`${numero(t.arquivos_lidos, 0)} arquivo(s) conferido(s)`);
+  if (t.agps_lidos) partes.push(`${numero(t.agps_lidos, 0)} AGP(s)`);
+  if (t.categorias && t.categorias.length) partes.push(`categorias: ${t.categorias.join(", ")}`);
+  const p = el("p", "lv-tempo", partes.join(" · "));
+  if (t.do_historico) p.title = "Calculado pelo histórico do projeto (início e fim do levantamento)";
+  return p;
 }
 
 function pct(n, total) { return total ? `${numero((100 * n) / total, 0)}%` : "—"; }
@@ -82,6 +126,8 @@ function desenharResumoLevantamento(r) {
   const total = r.pocos;
   box.appendChild(el("p", "", `${numero(total, 0)} pasta(s) de poço em ${r.bacia} · ` +
     `${numero(r.arquivos_conferidos, 0)} de ${numero(r.arquivos_candidatos, 0)} arquivo(s) de perfil conferidos pelo conteúdo`));
+  const tempo = linhaTempoLevantamento(r.tempo);
+  if (tempo) box.appendChild(tempo);
   const barra = el("div", "barra-sit");
   for (const [s, n] of Object.entries(r.situacoes)) {
     if (!n) continue;
@@ -238,7 +284,7 @@ window.eventoLevantamento = function (ev) {
     lvAtivo = false;
     mostrarAtivo(false);
     if (ev.tipo === "fim") {
-      status(`Levantamento concluído: ${numero(ev.pocos, 0)} poço(s), ${numero(ev.arquivos_lidos, 0)} arquivo(s) conferidos pelo conteúdo` +
+      status(`Levantamento concluído${ev.duracao_s != null ? ` em ${duracaoTexto(ev.duracao_s)}` : ""}: ${numero(ev.pocos, 0)} poço(s), ${numero(ev.arquivos_lidos, 0)} arquivo(s) conferidos pelo conteúdo` +
              (ev.agps_lidos ? `, ${numero(ev.agps_lidos, 0)} AGP(s) lidos` : "") +
              (ev.direcionais_lidos ? `, ${numero(ev.direcionais_lidos, 0)} arquivo(s) de dados direcionais` : "") +
              (ev.esquemas_lidos ? `, ${numero(ev.esquemas_lidos, 0)} esquema(s) de ferramentas lidos.` : "."), "ok");
@@ -373,5 +419,4 @@ function ligarLevantamento() {
   });
   ligar("lv-exportar", "onclick", exportarLevantamento);
   ligar("lv-pasta", "onclick", () => chamar($("lv-pasta"), "abrir_pasta_levantamento"));
-  $("lv-bacia").onchange = () => { reiniciarCategorias(); carregarLevantamento(); };
 }

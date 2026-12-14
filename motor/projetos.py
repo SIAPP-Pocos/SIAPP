@@ -76,6 +76,68 @@ def renomear(pasta: str, nome: str) -> str:
     return nome
 
 
+def tamanho_da_pasta(pasta: str) -> tuple[int, int]:
+    """(bytes, arquivos) de tudo o que está dentro da pasta. Links não são seguidos."""
+    total = n = 0
+    for raiz, _pastas, arquivos in os.walk(pasta, followlinks=False):
+        for a in arquivos:
+            try:
+                total += os.lstat(os.path.join(raiz, a)).st_size
+                n += 1
+            except OSError:
+                pass
+    return total, n
+
+
+def impacto_apagar(pasta: str, pasta_principal: str = "") -> dict:
+    """1.8: o que some se o projeto for apagado (para a confirmação): o cartão do projeto, o tamanho da pasta e o que
+    o usuário fez nele (seções, modelos, dados transcritos). Nada aqui muda a pasta."""
+    if not eh_projeto(pasta):
+        raise ErroProjeto("Essa pasta não é um projeto do SIAPP.")
+    r = resumo(pasta, pasta_principal)
+    r["bytes"], r["n_arquivos_pasta"] = tamanho_da_pasta(pasta)
+    from . import bloco as mbl
+    from . import secao as msc
+    execucoes = os.path.join(pasta, "execucoes")
+    r["secoes"], r["blocos"] = len(msc.execucoes(execucoes)), len(mbl.execucoes(execucoes))
+    r["transcritos"] = _contar(os.path.join(pasta, "projeto.sqlite"),
+                               "SELECT count(*) FROM fatos WHERE origem = 'local'")
+    return r
+
+
+def _contar(banco: str, sql: str) -> int:
+    if not os.path.isfile(banco):
+        return 0
+    try:
+        con = sqlite3.connect(f"file:{banco}?mode=ro", uri=True, timeout=2)
+    except sqlite3.Error:
+        return 0
+    try:
+        r = con.execute(sql).fetchone()
+        return int(r[0] or 0) if r else 0
+    except sqlite3.Error:
+        return 0
+    finally:
+        con.close()
+
+
+def apagar(pasta: str, *, aberto: str = "", pasta_principal: str = "", enviar=None) -> str:
+    """1.8: manda a pasta inteira do projeto para a Lixeira do Windows (dá para restaurar). Não apaga o projeto aberto
+    (é preciso abrir outro antes) nem o projeto principal (é a pasta que o SIAPP abre quando não há outro).
+    `enviar`: função que manda para a Lixeira (os testes trocam). Devolve "lixeira" ou "apagado" (fora do Windows)."""
+    if not eh_projeto(pasta):
+        raise ErroProjeto("Essa pasta não é um projeto do SIAPP.")
+    mesma = lambda a, b: bool(a) and bool(b) and \
+        os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))   # noqa: E731
+    if mesma(pasta, aberto):
+        raise ErroProjeto("Este projeto está aberto. Abra outro projeto antes de apagar este.")
+    if mesma(pasta, pasta_principal):
+        raise ErroProjeto("O projeto principal não pode ser apagado: é ele que o SIAPP abre quando não há outro.")
+    if enviar is None:
+        from .arquivos_baixados import enviar_para_lixeira as enviar
+    return enviar(os.path.abspath(pasta))
+
+
 def _ler_banco(caminho: str) -> dict:
     """Números e pontos do banco de um projeto, sem travar nem criar nada (modo somente leitura)."""
     out = {"pocos": 0, "arquivos": 0, "documentos": 0, "perfis": 0, "bacias": [], "pontos": []}

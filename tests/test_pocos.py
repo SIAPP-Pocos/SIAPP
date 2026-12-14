@@ -171,6 +171,8 @@ def test_catalogar_bacia_inteira(api):
     with api._banco.conexao() as cx:
         ids = sorted(x[0] for x in cx.execute("SELECT poco_id FROM reate"))
     assert ids == ["1-AURI-12-RN", "7-GMR-13-RN", "7-GMR-27-RN"]
+    assert r["pastas"]["pocos"] == 3                       # 1.8: o Conectar não lista de novo
+    assert api._pastas_listadas("Potiguar")["pocos"] == 3 and api._pastas_listadas("Alagoas") is None
 
 
 # ---------------------------------------------------------- bacias misturadas (0.29.1)
@@ -255,3 +257,17 @@ def test_trocar_de_bacia_no_meio_da_listagem_nao_mistura(api):
     r = api.explorar_poco("7-GMR-13-RN", "/POCO/Categoria-7/7-GMR-13-RN/", "Categoria-7", None, "Potiguar")
     assert not r["ok"] and "Alagoas" in r["erro"] and "Potiguar" in r["erro"]
     assert not api.baixar("7-GMR-13-RN", [{"caminho": "/POCO/x", "nome": "x"}], "Potiguar")["ok"]
+
+
+def test_pastas_listadas_antes_da_1_8_vem_do_historico(api):
+    """Projetos de antes da 1.8: o antigo "Catalogar" ou um levantamento da bacia inteira já listaram as pastas."""
+    api.escolher_pasta()
+    assert api._pastas_listadas("Potiguar") is None
+    api._projeto.registrar("catalogou_bacia", bacia="Potiguar", pocos=10)
+    assert api._pastas_listadas("Potiguar") is not None
+    api._projeto.registrar("iniciou_levantamento", bacia="Tucano Sul", categorias=["Categoria-1"])
+    api._projeto.registrar("levantamento_fim", bacia="Tucano Sul", pocos=3)
+    assert api._pastas_listadas("Tucano Sul") is None                 # só uma categoria: não conta
+    api._projeto.registrar("iniciou_levantamento", bacia="Tucano Sul", categorias=[])
+    api._projeto.registrar("levantamento_fim", bacia="Tucano Sul", pocos=300)
+    assert api._pastas_listadas("Tucano Sul") is not None

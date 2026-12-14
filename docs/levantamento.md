@@ -1,7 +1,8 @@
 # Levantamento do acervo
 
-Aba **Mapa → Levantamento do acervo**. Responde, para uma bacia inteira ou algumas
-categorias: **quais poços têm perfil digital, quais só têm imagem e quais não têm perfil** —
+Aba **1 Acervo → Levantamento** (botão **Ver o que cada poço tem**). Usa a **bacia conectada** no Catálogo do REATE
+(1.8: a bacia é escolhida uma vez só; para levantar outra, conecte-se a ela). Responde, para uma bacia inteira ou
+algumas categorias: **quais poços têm perfil digital, quais só têm imagem e quais não têm perfil** —
 olhando o conteúdo dos arquivos, sem baixá-los.
 
 ## Como funciona
@@ -65,6 +66,22 @@ Entre requisições o SIAPP espera 0,3 s (cortesia com o servidor). A Bacia Poti
 (~8.800 pastas de poço no catálogo) lista em poucos minutos; a classificação depende de
 quantos `.tif` houver. **Cancelar** guarda o que já foi lido; levantar de novo continua de
 onde parou, e só relê um arquivo se o tamanho dele mudou no portal.
+
+## Pastas de poço ao conectar (1.8)
+
+Até a 1.7, o botão **Catalogar a bacia conectada** listava as pastas de poço de todas as categorias (para o mapa marcar
+quem tem pasta no REATE). Ele saiu: ao **Conectar** uma bacia pela primeira vez no projeto, a janela pede
+`catalogar_bacia` sozinha, em segundo plano. Depois, o Conectar usa o que já tem e mostra "N pastas de poço listadas em
+…" com **Listar de novo**. A marca fica no banco (`meta`, chave `pastas_listadas:<bacia>`) e também é gravada por um
+levantamento da bacia inteira (que lista as mesmas pastas). Projetos de antes da 1.8: vale o histórico (o antigo
+`catalogou_bacia` ou um levantamento sem categorias escolhidas, até o fim).
+
+## Quanto tempo levou (1.8)
+
+Ao terminar (ou ser cancelado), o levantamento guarda no banco (`meta`, chave `levantamento_tempo:<bacia>`) o início, o
+fim, a duração em segundos, as categorias e quanto leu (pastas, arquivos conferidos, AGPs, direcionais, esquemas). O
+painel mostra "Último levantamento: …, levou 4 min 2 s"; a mensagem do fim também. Levantamentos de antes da 1.8: a
+duração sai do histórico do projeto (`historico.jsonl`, eventos `iniciou_levantamento` e `levantamento_fim`).
 
 ## Resultados
 

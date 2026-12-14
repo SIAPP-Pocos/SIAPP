@@ -32,7 +32,10 @@ class LevantamentoAPI:
     def levantamento_resumo(self, bacia: str):
         self._exigir_projeto()
         lev = self._levantamento
-        return {"resumo": mlv.resumo(self._banco, bacia), "situacoes": mlv.SITUACOES,
+        resumo = mlv.resumo(self._banco, bacia)
+        if not resumo.get("tempo"):          # levantamentos de antes da 1.8: pelo histórico do projeto
+            resumo["tempo"] = mlv.tempo_pelo_historico(self._projeto.historico(), bacia)
+        return {"resumo": resumo, "situacoes": mlv.SITUACOES,
                 "ativo": bool(lev and lev.ativo), "bacia_ativa": lev.bacia if lev and lev.ativo else ""}
 
     @resposta_segura

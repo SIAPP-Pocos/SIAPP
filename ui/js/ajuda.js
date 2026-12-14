@@ -37,8 +37,9 @@ const COMO_USAR = [
         "qualquer grafia. O SIAPP abre a ficha do poço no mapa.",
       "__Para ver e baixar os arquivos de um poço__: em **Catálogo do REATE**, escolha a bacia, clique em **Conectar**, " +
         "escolha a categoria de poço e abra o poço. Você vê as pastas, os arquivos e o tamanho de cada um antes de baixar.",
-      "__Para mapear o que existe numa bacia inteira__: em **Levantamento**, escolha as categorias e clique em " +
-        "**Levantar**. O SIAPP lê só o começo de cada arquivo e diz quais poços têm perfil digital, só imagem ou nada.",
+      "__Para mapear o que existe numa bacia inteira__: conecte a bacia em **Catálogo do REATE** e, em " +
+        "**Levantamento**, clique em **Ver o que cada poço tem**. O SIAPP lê só o começo de cada arquivo e diz quais " +
+        "poços têm perfil digital, só imagem ou nada, e quanto tempo levou.",
       "__Para achar os poços que têm um tipo de dado__ (por exemplo, PVT e perfis digitais juntos): depois do " +
         "levantamento, em **Buscar por tipo**, marque os tipos, escolha **todos os tipos marcados** em " +
         "**Mostrar poços que têm**, escreva o campo, se quiser, e clique em **Procurar**. Nada é baixado para procurar.",

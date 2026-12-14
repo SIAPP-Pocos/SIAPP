@@ -89,6 +89,10 @@ O Início mostra o **projeto aberto** (nome, bacias, pasta), os **projetos** em 
   minimapa com até 300 poços do projeto. Os números vêm do banco de cada projeto, lido em modo somente leitura
   (`motor/projetos.py`, `resumo`).
 - **Novo projeto**: nome e bacias. Depois de criar, o SIAPP oferece abrir.
+- **Apagar** (1.8): no cartão de um projeto que não está aberto (o principal não tem). A confirmação mostra o tamanho da
+  pasta e o que some (poços, arquivos, transcrições, seções e modelos), com o botão padrão em **Cancelar**; a pasta
+  inteira vai para a Lixeira do Windows (`SHFileOperationW` com desfazer e com aviso se for grande demais para a
+  Lixeira) e sai da lista de projetos. API `projeto_impacto_apagar` e `projeto_apagar` (`motor/projetos.py`, `apagar`).
 - **Abrir outro projeto**: com um projeto aberto, o SIAPP fecha e abre de novo já no outro (pelo lançador, quando existe):
   tudo começa limpo, sem dado de um projeto vazando para o outro. Com downloads ou OCR em andamento, recusa e explica.
   O escolhido fica em `projeto_atual` (preferências) e é o que abre da próxima vez.

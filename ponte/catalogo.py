@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import threading
 
+from motor import levantamento as mlv
 from motor import pocos as mpo
 from motor import projeto as mp
 from motor import reate
@@ -41,8 +42,30 @@ class CatalogoAPI:
         cats = [{"nome": c["nome"], "modificado": c["modificado"]} for c in categorias]
         arquivo = self._projeto.salvar_categorias(bacia, base, cats)
         self._projeto.registrar("conectou", bacia=bacia, categorias=len(cats))
+        pastas = self._pastas_listadas(bacia)
         return {"bacia": bacia, "base": base, "categorias": cats,
-                "salvo_em": self._projeto.rel(arquivo)}
+                "salvo_em": self._projeto.rel(arquivo),
+                # 1.8: na primeira vez, a janela pede a lista das pastas de poço da bacia (antes, "Catalogar")
+                "pastas": pastas, "listar_pastas": pastas is None}
+
+    def _pastas_listadas(self, bacia: str) -> dict | None:
+        """1.8: as pastas de poço da bacia já foram listadas neste projeto? Projetos de antes da 1.8: pelo histórico
+        (o antigo "Catalogar" ou um levantamento da bacia inteira)."""
+        info = mlv.pastas_listadas(self._banco, bacia)
+        if info:
+            return info
+        hist = self._projeto.historico()
+        cat = [e for e in hist if e.get("evento") == "catalogou_bacia" and e.get("bacia") == bacia]
+        lev = mlv.tempo_pelo_historico(hist, bacia)
+        if cat or (lev and not lev.get("categorias") and not lev.get("interrompido")):
+            quando = cat[-1]["quando"] if cat else lev["fim"]
+            with self._banco.leitura() as c:
+                n = c.execute("SELECT count(*) FROM reate WHERE bacia = ?", (bacia,)).fetchone()[0]
+            mlv.marcar_pastas_listadas(self._banco, bacia, n)
+            info = mlv.pastas_listadas(self._banco, bacia)
+            info["quando"] = quando
+            return info
+        return None
 
     @resposta_segura
     def catalogo_abrir_poco(self, bacia: str, categoria: str, nome_pasta: str, caminho: str, parte: str | None = None):

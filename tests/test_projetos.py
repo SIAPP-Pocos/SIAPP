@@ -132,3 +132,45 @@ def test_instalado_passa_ambiente_teste_para_projetos(tmp_path):
     antigo.mkdir()
     Projeto.abrir_ou_criar(str(antigo))
     assert base.migrar_pastas_antigas(str(tmp_path)) == [] and antigo.exists()
+
+
+# ---------------------------------------------------------------- apagar projeto (1.8)
+def test_apagar_projeto_manda_a_pasta_para_a_lixeira(tmp_path):
+    import pytest
+    principal = tmp_path / "ambiente_teste"
+    principal.mkdir()
+    Projeto.abrir_ou_criar(str(principal))
+    a = mpj.criar(str(tmp_path), "Tucano Sul", ["Tucano Sul"])
+    with open(os.path.join(a, "bruto.txt"), "wb") as f:
+        f.write(b"x" * 1000)
+    imp = mpj.impacto_apagar(a, str(principal))
+    assert imp["nome"] == "Tucano Sul" and imp["bytes"] >= 1000 and imp["n_arquivos_pasta"] >= 2
+    assert imp["secoes"] == 0 and imp["blocos"] == 0 and imp["transcritos"] == 0
+    with pytest.raises(mpj.ErroProjeto, match="aberto"):
+        mpj.apagar(a, aberto=a, pasta_principal=str(principal))
+    with pytest.raises(mpj.ErroProjeto, match="principal"):
+        mpj.apagar(str(principal), aberto=a, pasta_principal=str(principal))
+    with pytest.raises(mpj.ErroProjeto, match="não é um projeto"):
+        mpj.apagar(str(tmp_path / "qualquer"), pasta_principal=str(principal))
+    enviados = []
+    assert mpj.apagar(a, aberto=str(principal), pasta_principal=str(principal),
+                      enviar=lambda p: enviados.append(p) or "lixeira") == "lixeira"
+    assert enviados == [os.path.abspath(a)]
+    assert mpj.apagar(a, aberto=str(principal), pasta_principal=str(principal)) == "apagado"   # fora do Windows
+    assert not os.path.exists(a)
+
+
+def test_api_apagar_projeto(api, tmp_path):
+    assert api.escolher_pasta()["ok"]
+    novo = api.projeto_criar("Sergipe", ["Sergipe"])
+    imp = api.projeto_impacto_apagar(novo["pasta"])
+    assert imp["ok"] and imp["nome"] == "Sergipe" and imp["aberto"] is False
+    aberto = api._projeto.pasta
+    r = api.projeto_apagar(aberto)
+    assert not r["ok"]                                    # o aberto (e principal) não sai
+    assert not api.projeto_apagar(str(tmp_path / "qualquer"))["ok"]
+    r = api.projeto_apagar(novo["pasta"])
+    assert r["ok"] and r["nome"] == "Sergipe" and not os.path.exists(novo["pasta"])
+    assert [p["nome"] for p in api.projetos()["projetos"]] == [mpj.NOME_PRINCIPAL]
+    assert novo["pasta"] not in api._preferencias().ler().get("projetos", [])
+    assert any(e["evento"] == "apagou_projeto" for e in api._projeto.historico())
