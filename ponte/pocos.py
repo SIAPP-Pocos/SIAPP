@@ -318,5 +318,6 @@ class PocosAPI:
             total += mpo.registrar_reate(self._banco, bacia, cat["nome"], r["pocos"], substituir=True)
         self._projeto.registrar("catalogou_bacia", bacia=bacia, pocos=total)
         mlv.marcar_pastas_listadas(self._banco, bacia, total)
+        self._publicar_acervo_comum(bacia)
         return {"bacia": bacia, "categorias": len(categorias), "pocos": total,
                 "pastas": mlv.pastas_listadas(self._banco, bacia)}

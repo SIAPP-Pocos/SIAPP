@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 
+from motor import acervo_comum as mac
 from motor import agp as magp
 from motor import levantamento as mlv
 from motor import operador as mop
@@ -35,6 +36,7 @@ class LevantamentoAPI:
         resumo = mlv.resumo(self._banco, bacia)
         if not resumo.get("tempo"):          # levantamentos de antes da 1.8: pelo histórico do projeto
             resumo["tempo"] = mlv.tempo_pelo_historico(self._projeto.historico(), bacia)
+        resumo["origem"] = mac.origem(self._banco, bacia)      # 1.8: levantada aqui ou em outro projeto
         return {"resumo": resumo, "situacoes": mlv.SITUACOES,
                 "ativo": bool(lev and lev.ativo), "bacia_ativa": lev.bacia if lev and lev.ativo else ""}
 
@@ -103,6 +105,8 @@ class LevantamentoAPI:
         return {}
 
     def _emitir_levantamento(self, ev: dict):
+        if ev.get("tipo") in ("fim", "cancelado") and self._projeto and self._levantamento:
+            self._publicar_acervo_comum(self._levantamento.bacia)     # 1.8: os outros projetos usam
         if ev.get("tipo") in ("fim", "cancelado", "erro") and self._projeto:
             self._projeto.registrar("levantamento_" + ev["tipo"],
                                     bacia=self._levantamento.bacia if self._levantamento else "",

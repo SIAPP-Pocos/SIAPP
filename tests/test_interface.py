@@ -336,6 +336,34 @@ def test_conectar_lista_as_pastas_so_na_primeira_vez(janela, monkeypatch):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_levantamento_de_outro_projeto_vale_aqui(janela, tmp_path, monkeypatch):
+    """1.8: o levantamento feito em outro projeto do computador vale ao conectar (acervo comum)."""
+    from test_levantamento import ClienteFalso, portal
+    from motor import acervo_comum as mac
+    from motor import levantamento as mlv
+    from motor import reate
+    from motor.banco import Banco
+    from ponte import base
+    falso = ClienteFalso({k.replace("Alagoas", "Potiguar"): v for k, v in portal().items()})
+    monkeypatch.setattr(reate.ClienteREATE, "da_bacia", classmethod(lambda cls, bacia, **kw: falso))
+    outro = tmp_path / "outro"
+    outro.mkdir()
+    b = Banco(str(outro / "projeto.sqlite"))
+    mlv.Levantamento(b, "Potiguar", [], emitir=lambda e: None, cliente=falso).executar()
+    mac.publicar(b, str(outro), "Tucano Sul", base.pasta_acervo_comum(), "Potiguar")
+    p = janela.page
+    abrir_projeto(janela)
+    ir(p, "dados", "catalogo")
+    p.select_option("#sel-bacia", "Potiguar")
+    p.click("#btn-conectar")
+    janela.esperar("document.getElementById('status').textContent.includes('Tucano Sul')")
+    assert "listadas em" in p.text_content("#pastas-info")            # não listou de novo
+    ir(p, "dados", "levantamento")
+    janela.esperar("document.getElementById('lv-origem') !== null")
+    assert "Tucano Sul" in p.text_content("#lv-origem") and "Último levantamento" in p.text_content("#lv-resumo")
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_avaliacao_de_formacao_no_intervalo(janela, tmp_path):
     from test_avaliacao import las_reservatorio
     p = janela.page

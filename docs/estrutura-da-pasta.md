@@ -56,6 +56,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `_publicar\` | pacotes usados para publicar os repositórios em 30–31/10 (`siapp.bundle`, `siapp-dados.bundle`, `COMO-PUBLICAR.md`) | sim, já foi publicado |
 | `ambiente_teste\` | o projeto principal (seção abaixo) | não |
 | `projetos\` | outros projetos, se você criar (Início › Novo projeto) | não |
+| `Acervo comum\` | 1.8: o que o levantamento leu do portal (pastas, arquivos, AGP, direcionais, esquemas), para todos os projetos do computador. Instalado, fica ao lado de `Projetos\` | sim: os projetos guardam a própria cópia; o próximo levantamento ou Conectar o refaz |
 
 ### As pastas do programa
 
