@@ -2078,3 +2078,27 @@ body.aguardando, body.aguardando * { cursor: progress !important; }
 .sec-historico .ajuda { margin: 0; font-size: 11.5px; }
 .sec-hist-acoes { display: flex; gap: 10px; font-size: 12px; }
 .sec-nome-box { display: grid; gap: 3px; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+
+/* ---------- 1.8: Modelo 3D, validar em três passos e corte à vista ---------- */
+.bl-val-guia { flex: 1 1 100%; order: 10; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 6px 0; }
+.bl-val-card { border: 1px solid var(--linha); border-radius: 6px; padding: 8px 10px; background: var(--painel); display: grid;
+  gap: 4px; align-content: start; }
+.bl-val-card strong { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.bl-val-card .ajuda { margin: 0; font-size: 12px; }
+.bl-val-card .btn { justify-self: start; }
+#bl-cortar.ativo { background: var(--destaque); color: var(--sobre-destaque); border-color: var(--destaque); }
+.bl-fechado-ctl { border: 1px solid var(--linha); border-radius: 6px; padding: 4px 8px; }
+.bl-fechado-tit { font-size: 12px; }
+.linha-fontes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fontes-no-lugar .fp-lista { margin-top: 8px; }
+/* ficha do poço (1.8): ações no topo e resumo do que o poço tem */
+.fi-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+.fi-acoes .ativo { background: var(--destaque-fundo, #e6f0fa); border-color: var(--destaque, #2a78d6); }
+.fi-resumo { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.fi-chip { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 10px; border: 1px solid #d0d4da;
+  background: transparent; color: #6b7280; cursor: pointer; }
+.fi-chip.tem { color: inherit; background: #eef3f8; border-color: #b9c8d8; }
+.fi-chip:hover { border-color: #2a78d6; }
+#fi-corpo h3 { scroll-margin-top: 8px; }
+.bl-val-card > * { min-width: 0; }
+.bl-val-card input { min-width: 0; flex: 1 1 80px; width: auto; }

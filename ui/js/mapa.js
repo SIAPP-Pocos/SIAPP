@@ -591,6 +591,8 @@ async function abrirFicha(id) {
                             (r.no_cadastro ? "" : "fora do cadastro da ANP");
   setTimeout(() => mapa && mapa.invalidateSize(), 50);
 
+  corpo.append(barraAcoesFicha(r, id), resumoFicha(r));
+
   if (r.no_cadastro) {
     corpo.appendChild(el("h3", "", "Cadastro ANP"));
     const t = el("table", "tabela ficha");
@@ -614,15 +616,7 @@ async function abrirFicha(id) {
     corpo.appendChild(t);
   }
 
-  const bd = el("button", "btn secundario pequeno", "Destacar no mapa");
-  bd.onclick = () => destacarPocos([id], $("dq-cor").value);
-  const bc = el("button", "btn secundario pequeno", "Dados consolidados");
-  bc.title = "Todos os dados deste poço, por tipo, com a fonte de cada um (Acervo › Dados consolidados)";
-  bc.onclick = () => verConsolidadoDoPoco(id);
-  corpo.append(bd, " ", bc);
-  secaoProducaoFicha(corpo, r.producao, p.campo);
-
-  corpo.appendChild(el("h3", "", "No portal REATE"));
+  corpo.appendChild(tituloFicha("fi-s-reate", "No portal REATE"));
   if (!r.reate.length) corpo.appendChild(el("p", "ajuda", "Nenhuma pasta encontrada nas bacias já conectadas. Conecte a bacia do poço em Acervo › Catálogo do REATE: na primeira vez, o SIAPP lista as pastas de poço dela."));
   for (const x of r.reate) {
     const linha = el("div", "linha ficha-reate");
@@ -636,7 +630,7 @@ async function abrirFicha(id) {
     corpo.appendChild(linha);
   }
 
-  corpo.appendChild(el("h3", "", `Arquivos baixados (${r.arquivos.length})`));
+  corpo.appendChild(tituloFicha("fi-s-arquivos", `Arquivos baixados (${r.arquivos.length})`));
   if (!r.arquivos.length) corpo.appendChild(el("p", "ajuda", "Nenhum."));
   const ul = el("ul", "dic-lista");
   for (const a of r.arquivos) {
@@ -653,14 +647,16 @@ async function abrirFicha(id) {
   secaoAcervoFicha(corpo, r.acervo, (r.esquemas || {}).perfis);
 
   if (r.curvas.length) {
-    corpo.appendChild(el("h3", "", "Curvas disponíveis"));
+    corpo.appendChild(tituloFicha("fi-s-curvas", "Curvas disponíveis"));
     const t = el("table", "tabela");
     for (const c of r.curvas) linhaFicha(t, c.familia, `${c.n} curva(s) · ${profundidade(c.topo)} a ${profundidade(c.base)}`);
     corpo.appendChild(t);
   }
 
+  secaoProducaoFicha(corpo, r.producao, p.campo, id);
+
   const nCom = r.fatos.filter((f) => f.origem !== "local").length;
-  corpo.appendChild(el("h3", "", `Dados transcritos (${r.fatos.length}${nCom ? `, ${nCom} da comunidade` : ""})`));
+  corpo.appendChild(tituloFicha("fi-s-fatos", `Dados transcritos (${r.fatos.length}${nCom ? `, ${nCom} da comunidade` : ""})`));
   if (!r.fatos.length) corpo.appendChild(el("p", "ajuda", "Nenhum ainda. Transcreva na aba Documentos, a partir da página do documento."));
   else corpo.appendChild(tabelaFatos(r.fatos));
 
@@ -674,6 +670,64 @@ async function abrirFicha(id) {
     pa.id = "fi-apelidos";
     corpo.appendChild(pa);
   }
+}
+
+function tituloFicha(idTitulo, texto) {
+  const h = el("h3", "", texto);
+  h.id = idTitulo;
+  return h;
+}
+
+function temToposFicha(r) { return !!(r.topos && (r.topos.unidades || []).length); }
+
+// Ações do poço no topo da ficha (1.8): destacar, ver tudo junto e pôr/tirar da Correlação.
+function barraAcoesFicha(r, id) {
+  const barra = el("div", "fi-acoes");
+  barra.id = "fi-acoes";
+  const bd = el("button", "btn secundario pequeno", "Destacar no mapa");
+  bd.onclick = () => destacarPocos([id], $("dq-cor").value);
+  const bc = el("button", "btn secundario pequeno", "Dados consolidados");
+  bc.title = "Todos os dados deste poço, por tipo, com a fonte de cada um (Acervo › Dados consolidados)";
+  bc.onclick = () => verConsolidadoDoPoco(id);
+  barra.append(bd, bc);
+  if (temToposFicha(r)) {
+    const bs = el("button", "btn secundario pequeno");
+    bs.id = "fi-correlacao";
+    const rotular = () => {
+      const dentro = sec.pocos.includes(id);
+      bs.textContent = dentro ? "Tirar da Correlação" : "Pôr na Correlação";
+      bs.title = dentro ? `O poço está na lista da aba Correlação (posição ${sec.pocos.indexOf(id) + 1})`
+                        : "Põe o poço na lista da aba Correlação (seção estratigráfica)";
+      bs.classList.toggle("ativo", dentro);
+    };
+    bs.onclick = () => { alternarPocoSecao(id); rotular(); };
+    rotular();
+    barra.appendChild(bs);
+  }
+  return barra;
+}
+
+// O que o poço tem, num relance; cada item leva à parte da ficha (1.8).
+function resumoFicha(r) {
+  const caixa = el("div", "fi-resumo");
+  caixa.id = "fi-resumo";
+  const itens = [
+    [r.reate.length ? `${r.reate.length} pasta(s) no REATE` : "sem pasta no REATE", "fi-s-reate", r.reate.length > 0],
+    [`${r.arquivos.length} arquivo(s) baixado(s)`, "fi-s-arquivos", r.arquivos.length > 0],
+    [temToposFicha(r) ? `topos de ${r.topos.unidades.length} unidade(s)` : "sem topos", "fi-topos", temToposFicha(r)],
+    [r.curvas.length ? `${r.curvas.reduce((s, c) => s + c.n, 0)} curva(s)` : "sem curvas", "fi-s-curvas", r.curvas.length > 0],
+    [r.producao && r.producao.situacao === "ok" ? "produção baixada" :
+       r.producao && r.producao.situacao === "campo_nao_baixado" ? "produção não baixada" : "sem produção", "fi-s-producao",
+     !!(r.producao && r.producao.situacao === "ok")],
+    [`${r.fatos.length} dado(s) transcrito(s)`, "fi-s-fatos", r.fatos.length > 0],
+  ];
+  for (const [txt, alvo, tem] of itens) {
+    const b = el("button", "fi-chip" + (tem ? " tem" : ""), txt);
+    b.type = "button";
+    b.onclick = () => { const h = $(alvo); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    caixa.appendChild(b);
+  }
+  return caixa;
 }
 
 // ------------------------------------------------ produção do poço (dados abertos da ANP)
@@ -716,8 +770,8 @@ function sparkProducao(meses, k, cor) {
 
 function mesAno(p) { return p ? `${p.slice(5, 7)}/${p.slice(0, 4)}` : "—"; }
 
-function secaoProducaoFicha(corpo, pr, campo) {
-  corpo.appendChild(el("h3", "", "Produção (ANP)"));
+function secaoProducaoFicha(corpo, pr, campo, id) {
+  corpo.appendChild(tituloFicha("fi-s-producao", "Produção (ANP)"));
   if (!pr || pr.situacao !== "ok") {
     const txt = !pr || pr.situacao === "sem_campo"
       ? "O cadastro da ANP não liga este poço a um campo de produção."
@@ -725,8 +779,21 @@ function secaoProducaoFicha(corpo, pr, campo) {
         ? `A produção do campo ${pr.campo} já foi baixada, mas este poço não aparece nela (não produziu no período baixado).`
         : `A produção do campo ${pr.campo} ainda não foi baixada.`;
     const p = el("p", "ajuda", txt + " ");
+    if (pr && pr.situacao === "campo_nao_baixado" && pr.campo) {
+      // baixa ali mesmo (1.8): os últimos 5 anos do campo, com as zonas; depois a ficha se atualiza
+      const bb = el("button", "btn pequeno", `Baixar a produção de ${pr.campo} (últimos 5 anos)`);
+      bb.id = "fi-baixar-producao";
+      bb.type = "button";
+      bb.title = "Dados abertos da ANP, por poço e por mês. Para outro período, use Acervo › Dados públicos › Produção da ANP.";
+      bb.onclick = async () => {
+        const rr = await chamar(bb, "producao_baixar", pr.campo, "5", true);
+        if (rr.ok && fichaAberta === id) abrirFicha(id);
+      };
+      corpo.append(p, bb);
+      return;
+    }
     if (pr && pr.campo) {
-      const b = el("button", "link", pr.situacao === "campo_nao_baixado" ? "Baixar em Acervo › Produção da ANP" : "Ver o campo em Acervo › Produção");
+      const b = el("button", "link", "Ver o campo em Acervo › Dados públicos › Produção");
       b.type = "button";
       b.onclick = () => irPara("producao", "abrirProducaoCampo", pr.campo);
       p.appendChild(b);
@@ -768,7 +835,7 @@ function secaoProducaoFicha(corpo, pr, campo) {
     graf.appendChild(el("p", "ajuda", `Mensal, de ${mesAno(pr.de)} a ${mesAno(pr.ate)}. Fonte: dados abertos da ANP (produção por poço).`));
     corpo.appendChild(graf);
   }
-  const b = el("button", "link", `Ver o campo ${pr.campo} em Acervo › Produção`);
+  const b = el("button", "link", `Ver o campo ${pr.campo} em Acervo › Dados públicos › Produção`);
   b.type = "button";
   b.onclick = () => irPara("producao", "abrirProducaoCampo", pr.campo);
   const pp = el("p", "ajuda");

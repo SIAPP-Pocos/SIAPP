@@ -266,3 +266,20 @@ alternativas prontas e "a minha fórmula".
 
 Unidades de conservação (ICMBio) e terras indígenas (FUNAI) não estão na BC250 2025;
 podem entrar depois como restrição ambiental.
+
+## Compartilhado entre os projetos (1.8)
+
+`motor/publico_comum.py`. Cadastro da ANP, produção por campo e camadas geográficas são dados públicos, iguais em
+qualquer projeto. Por isso, desde a 1.8, ficam também no **Acervo comum** do computador (o mesmo `acervo.sqlite` do
+levantamento compartilhado, e a pasta `sig\` ao lado dele):
+
+- **Ao importar ou baixar** (cadastro, produção de um campo, camada baixada ou importada), o projeto publica a sua
+  cópia no comum, se ela for mais nova que a de lá. Uma falha aqui só vai para o registro: o projeto já tem os dados.
+- **Ao abrir um projeto**, o SIAPP traz do comum o que for mais novo que o do projeto: o cadastro (pela data de
+  importação; os poços que não vieram do cadastro ficam), a produção de cada campo (pela data de atualização do campo)
+  e as camadas (pela data de download de cada uma). Depois publica no comum o que o projeto tem de mais novo. A barra
+  de status diz o que veio.
+- O projeto guarda sempre a própria cópia: apagar o Acervo comum não tira nada de nenhum projeto.
+
+A ficha do poço baixa a produção do campo ali mesmo (últimos 5 anos, com as zonas): é a mesma chamada de Acervo ›
+Dados públicos › Produção da ANP com o período padrão.

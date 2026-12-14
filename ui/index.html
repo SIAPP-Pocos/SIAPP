@@ -155,13 +155,14 @@
         <button class="sub-btn" data-sub="levantamento">Levantamento</button>
         <button class="sub-btn" data-sub="tipos">Buscar por tipo</button>
         <button class="sub-btn" data-sub="baixados">Meus arquivos</button>
+        <button class="sub-btn" data-sub="consolidado">Dados consolidados</button>
         <div class="menu sub-mais">
-          <button class="sub-btn" type="button" aria-haspopup="menu" aria-expanded="false"><span id="sub-mais-nome">Mais</span> ▾</button>
+          <button class="sub-btn" type="button" aria-haspopup="menu" aria-expanded="false"
+                  title="Cadastro, produção e camadas da ANP e de outros órgãos: baixados uma vez, valem para todos os projetos deste computador"><span id="sub-mais-nome">Dados públicos</span> ▾</button>
           <div class="menu-pop" role="menu" hidden>
             <button class="sub-btn menu-item" data-sub="cadastro" role="menuitem">Cadastro da ANP</button>
             <button class="sub-btn menu-item" data-sub="producao" role="menuitem">Produção da ANP</button>
             <button class="sub-btn menu-item" data-sub="camadas" role="menuitem">Camadas geográficas</button>
-            <button class="sub-btn menu-item" data-sub="consolidado" role="menuitem">Dados consolidados</button>
           </div>
         </div>
       </nav>
@@ -460,7 +461,7 @@
       </section>
       <section class="etapa">
         <h2>Camadas no mapa</h2>
-        <p class="ajuda">As camadas baixadas na Acervo › Camadas geográficas.</p>
+        <p class="ajuda">As camadas baixadas em Acervo › Dados públicos › Camadas geográficas.</p>
         <div class="cm-mapa" id="cm-mapa"></div>
       </section>
       <ul class="lista-mapa" id="lista-mapa"></ul>
@@ -489,7 +490,7 @@
         <p class="vazio-curto">Baixe o cadastro da ANP para ver os poços no mapa.</p>
         <div class="vazio-acoes"><button class="btn" type="button" data-ir="cadastro">Ir ao cadastro</button></div>
         <details class="saiba-mais"><summary>Saiba mais</summary>
-          <p>Baixe o cadastro da ANP (Acervo › Mais › Cadastro da ANP) para ver os poços com coordenadas, campo, operador e
+          <p>Baixe o cadastro da ANP (Acervo › Dados públicos › Cadastro da ANP) para ver os poços com coordenadas, campo, operador e
           profundidade. É um arquivo público de ~12 MB, atualizado todo mês.</p>
         </details>
       </div>
@@ -1192,6 +1193,7 @@
       </details>
       <section class="etapa" id="sec-desenho">
         <h2>Desenho</h2>
+        <p class="ajuda" id="sec-fontes"></p>
         <div class="filtros">
           <label>Título da figura <input type="text" id="sec-titulo" placeholder="opcional"></label>
           <label>Estilo
@@ -1384,6 +1386,7 @@
       <details class="passo" id="bl-passo-3">
       <summary><span class="bl-passo">3</span><span class="passo-nome">Unidades e grade</span><span class="passo-resumo" id="bl-resumo-3"></span></summary>
       <section class="etapa">
+        <p class="ajuda" id="bl-fontes"></p>
         <div class="filtros">
           <label>Unidades
             <select id="bl-nivel">
@@ -1476,6 +1479,8 @@
                       title="Superfícies de topo, só onde há poços com a unidade">Superfícies</button>
               <button class="btn secundario pequeno" data-modo3d="fechado" aria-pressed="false"
                       title="O volume inteiro, do terreno à base, fatiado nas unidades">Bloco fechado</button>
+              <button class="btn secundario pequeno" id="bl-cortar" aria-pressed="false"
+                      title="Mostra o bloco fechado sem um quadrante, para ver as camadas por dentro">Cortar o bloco</button>
             </span>
             <button class="btn secundario pequeno" data-vista3d="obliqua" title="Vista inclinada (padrão)">Oblíqua</button>
             <button class="btn secundario pequeno" data-vista3d="cima" title="Vista de cima: mapa">De cima</button>
@@ -1492,21 +1497,33 @@
             <button class="btn secundario pequeno" id="bl-csv" title="Topos e grade das superfícies, para o Excel">CSV</button>
             <button class="btn secundario pequeno" id="bl-pasta">Abrir a pasta</button>
           </div>
-          <div class="linha" data-no-bl-aba="validar">
-            <span class="ajuda">Quanto o bloco erra:</span>
-            <button class="btn secundario pequeno" id="bl-validar"
-                    title="Tira cada poço, refaz o bloco sem ele e compara os topos previstos com os do AGP">Deixar um poço de fora</button>
-            <button class="btn secundario pequeno" id="bl-comparar"
-                    title="A mesma validação com cada método de interpolação: qual erra menos nestes poços">Comparar métodos</button>
-            <span class="ajuda">· Prognóstico num ponto:</span>
-            <button class="btn secundario pequeno" id="bl-prog-clique" aria-pressed="false"
-                    title="Clique num ponto do bloco para ver a coluna prevista ali">Clicar no bloco</button>
-            <input type="text" id="bl-prog-latlon" class="bl-latlon" placeholder="ou lat, lon (ex.: -5,02; -36,98)"
-                   inputmode="decimal">
-            <button class="btn secundario pequeno" id="bl-prog-ir">Prever</button>
+          <div class="bl-val-guia" data-no-bl-aba="validar">
+            <div class="bl-val-card">
+              <strong><span class="bl-passo">1</span> Quanto o bloco erra entre os poços?</strong>
+              <p class="ajuda">Tira cada poço, refaz o bloco sem ele e compara com o AGP. Resposta: o erro típico, em metros.</p>
+              <button class="btn pequeno" id="bl-validar"
+                      title="Tira cada poço, refaz o bloco sem ele e compara os topos previstos com os do AGP">Medir o erro (deixar um poço de fora)</button>
+            </div>
+            <div class="bl-val-card">
+              <strong><span class="bl-passo">2</span> Qual método erra menos aqui?</strong>
+              <p class="ajuda">A mesma medida com cada método de interpolação. Resposta: o melhor para estes poços.</p>
+              <button class="btn secundario pequeno" id="bl-comparar"
+                      title="A mesma validação com cada método de interpolação: qual erra menos nestes poços">Comparar os métodos</button>
+            </div>
+            <div class="bl-val-card">
+              <strong><span class="bl-passo">3</span> O que esperar num ponto sem poço?</strong>
+              <p class="ajuda">Os topos previstos naquele ponto, com a incerteza da medida do passo 1.</p>
+              <div class="linha">
+                <button class="btn secundario pequeno" id="bl-prog-clique" aria-pressed="false"
+                        title="Clique num ponto do bloco para ver a coluna prevista ali">Clicar no bloco</button>
+                <input type="text" id="bl-prog-latlon" class="bl-latlon" placeholder="ou lat, lon (ex.: -5,02; -36,98)"
+                       inputmode="decimal">
+                <button class="btn secundario pequeno" id="bl-prog-ir">Prever</button>
+              </div>
+            </div>
           </div>
           <details class="bl-explica" id="bl-explica" data-no-bl-aba="validar">
-            <summary>O que é "deixar um poço de fora" e "comparar métodos"?</summary>
+            <summary>Como funciona, com um exemplo</summary>
             <p><strong>Deixar um poço de fora</strong> (validação cruzada) mede quanto o bloco erra <em>entre</em> os
               poços, onde não há dado. Para cada poço:</p>
             <ol>
@@ -1544,7 +1561,8 @@
             <label class="opcao"><input type="checkbox" id="bl-nomes" checked> <span>Nomes dos poços</span></label>
             <label class="opcao"><input type="checkbox" id="bl-caixa" checked> <span>Caixa e eixos</span></label>
             <span class="bl-fechado-ctl" id="bl-fechado-ctl" hidden>
-              <label class="opcao"><input type="checkbox" id="bl-corte"> <span>Corte</span></label>
+              <strong class="bl-fechado-tit">Bloco fechado</strong>
+              <label class="opcao"><input type="checkbox" id="bl-corte"> <span>Cortar (tirar um quadrante)</span></label>
               <label>tirando o quadrante <select id="bl-corte-quad">
                 <option value="SW">sudoeste</option><option value="SE">sudeste</option>
                 <option value="NE">nordeste</option><option value="NW">noroeste</option></select></label>

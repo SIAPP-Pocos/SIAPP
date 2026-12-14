@@ -82,6 +82,7 @@ class PocosAPI:
         r = mpo.importar_cadastro(self._banco, linhas, fonte)
         self._migrar_pocos()
         self._projeto.registrar("importou_cadastro_anp", fonte=fonte, **r)
+        self._publicar_publico("cadastro")
         return {"resumo": r, "bacias": mpo.bacias(self._banco)}
 
     # --------------------------------------------------------- mapa e ficha

@@ -294,6 +294,22 @@ class BaseAPI:
             except Exception:
                 pass
 
+    def _publicar_publico(self, tema: str, campo: str | None = None) -> None:
+        """1.8: depois de baixar o cadastro, a produção de um campo ou camadas, guarda uma cópia no acervo comum do
+        computador (os outros projetos usam ao abrir). Uma falha aqui só vai para o registro."""
+        from motor import publico_comum as mpc
+        from motor import registro
+        try:
+            pasta = pasta_acervo_comum()
+            if tema == "cadastro":
+                mpc.publicar_cadastro(self._banco, pasta)
+            elif tema == "producao":
+                mpc.publicar_producao(self._banco, pasta, campo)
+            elif tema == "camadas":
+                mpc.publicar_camadas(self._projeto.pasta, pasta)
+        except Exception:  # noqa: BLE001
+            registro.log.exception("acervo comum: não deu para guardar %s", tema)
+
     def _status(self, texto: str):
         """Atualiza a barra de status das janelas durante operações longas."""
         self._js_status(texto, "trab")

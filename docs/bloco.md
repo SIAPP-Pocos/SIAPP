@@ -164,7 +164,7 @@ poços), 14 camadas em ~7 s.
 ### No visor
 
 - **Opaco de saída** (a opacidade é guardada por modo).
-- **Corte**: tira um quadrante (sudoeste, sudeste, nordeste, noroeste); **O–L** e **S–N**
+- **Corte** (1.8: também pelo botão **Cortar o bloco**, ao lado dos modos de ver, que passa ao fechado já cortado): tira um quadrante (sudoeste, sudeste, nordeste, noroeste); **O–L** e **S–N**
   movem o canto. As tampas do corte mostram as camadas por dentro; os poços no quadrante
   tirado aparecem inteiros.
 - **Afastar as camadas**: separa as camadas na vertical para ver o topo de cada uma (os poços
@@ -244,7 +244,7 @@ da área a tendência + krigagem (grau 2) pode errar menos — a comparação di
 
 ### Comparar métodos
 
-Botão **Comparar métodos** (num bloco montado): a validação cruzada com oito combinações —
+Botão **Comparar os métodos** (aba Validar, cartão "Qual método erra menos aqui?", num bloco montado): a validação cruzada com oito combinações —
 linear por espessuras, linear, IDW, spline, RBF multiquádrica, RBF multiquádrica inversa,
 krigagem e tendência + krigagem topo a topo —, com
 os parâmetros avançados do bloco. Tabela por unidade (mediana / 68% do erro, o menor de cada
@@ -294,7 +294,7 @@ O seletor **Escala** preenche o formulário com um ponto de partida; tudo contin
 Por quê: num campo, a spline topo a topo errou 26% menos que a linear no bloco fechado e
 funciona com 3 poços (a krigagem pede 8); na bacia, tendência + krigagem separa o mergulho
 regional da variação local, empata nas superfícies e dá o mapa de incerteza — mas no bloco
-fechado regional a linear ainda erra menos: rode **Comparar métodos**.
+fechado regional a linear ainda erra menos: rode **Comparar os métodos**.
 
 Guia rápido por tipo de reservatório (ponto de partida, a comparação decide):
 
@@ -308,7 +308,7 @@ Guia rápido por tipo de reservatório (ponto de partida, a comparação decide)
 
 ## Validação cruzada (0.21)
 
-`motor/bloco_validacao.py`, botão **Deixar um poço de fora**. Cada poço sai do bloco, um de
+`motor/bloco_validacao.py`, botão **Medir o erro (deixar um poço de fora)**, no cartão "Quanto o bloco erra entre os poços?" da aba Validar. Cada poço sai do bloco, um de
 cada vez; o bloco é refeito sem ele e prevê a cota de cada topo daquele poço, que se compara
 com a do AGP (erro = previsto − AGP). É o número que diz quanto o bloco erra a uma certa
 distância do poço mais próximo — o que transforma o "contexto espacial" em algo medido.

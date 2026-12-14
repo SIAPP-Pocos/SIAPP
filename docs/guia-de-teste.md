@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 1.8.0 (em preparação) — projetos, levantamento, aba Poços e Correlação
+## 1.8.0 (em preparação) — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 
 **Apagar projeto** (Início)
 - [ ] Crie um projeto de teste (Novo projeto). No cartão dele aparece **apagar** (passe o mouse); no projeto aberto e no
@@ -226,6 +226,31 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Desenhe a linha na aba Poços e abra na Seção: a ordem continua "ao longo da linha".
 - [ ] Monte com um nome: aparece em Minhas seções. **renomear** e **apagar** (vai para a Lixeira; restaure pela
       Lixeira e reabra a aba: ela volta).
+
+**Ficha do poço** (4 Poços, no projeto Tucano Sul)
+- [ ] Abra a ficha de um poço com AGP lido: no topo, **Destacar no mapa**, **Dados consolidados** e **Pôr na
+      Correlação**. Clique em Pôr na Correlação: o botão vira **Tirar da Correlação** e o poço aparece na lista da aba
+      5 Correlação. Num poço sem topos, o botão não aparece.
+- [ ] Logo abaixo, a linha do que o poço tem (pastas no REATE, arquivos, topos, curvas, produção, transcritos). Os itens
+      que o poço tem ficam destacados; clicar em um rola a ficha até a parte dele.
+- [ ] Num poço de um campo cuja produção não foi baixada: **Baixar a produção de <campo> (últimos 5 anos)**. Ao
+      terminar, a ficha se atualiza com o período, os acumulados e os gráficos.
+- [ ] Na parte dos topos, **Mudar a ordem…** abre a lista das fontes ali mesmo; mude a ordem e confira que a ficha se
+      atualiza. **Pronto** fecha.
+
+**Modelo 3D** (6 Modelo 3D, bloco de Iraí)
+- [ ] Monte o bloco. **Cortar o bloco** (ao lado dos modos de ver) passa ao bloco fechado já cortado; o botão fica
+      marcado. Clique de novo: o corte sai. Embaixo do bloco, o quadro "Bloco fechado" tem o quadrante e os controles.
+- [ ] Aba **Validar**: três cartões com uma pergunta cada. **Medir o erro**, **Comparar os métodos** e o prognóstico
+      (clicar no bloco ou digitar latitude e longitude) funcionam como antes.
+- [ ] No passo 3 (Unidades e grade), a linha "Topos usados…" com **Mudar a ordem…**. O mesmo na aba 5 Correlação,
+      embaixo de Desenho.
+
+**Dados públicos compartilhados** (dois projetos)
+- [ ] No 1 Acervo, as subabas são Catálogo, Levantamento, Buscar por tipo, Meus arquivos, Dados consolidados e
+      **Dados públicos ▾** (Cadastro da ANP, Produção da ANP, Camadas geográficas).
+- [ ] No projeto Tucano Sul, importe o cadastro da ANP (ou baixe a produção de um campo, ou uma camada). Abra outro
+      projeto: a barra de status diz "Do acervo comum do computador, sem baixar de novo: …" e o mapa já mostra os poços.
 
 ## 1.7.0 — Microsoft Store
 

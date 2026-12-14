@@ -8,6 +8,7 @@ const bl = { pocos: [], ultimo: null, modelo: null, isolado: false, modo: "super
 
 async function carregarBloco() {
   if (!projetoAberto) return;
+  preencherLinhaFontes($("bl-fontes"), "topos");
   const r = await chamar(null, "bloco_opcoes");
   if (r.ok) {
     const dl = limpar($("bl-lista-pocos"));
@@ -366,7 +367,12 @@ function mostrarBloco(r) {
   bf.title = temSolido ? "O volume inteiro, do terreno à base, fatiado nas unidades"
     : "Sem bloco fechado para estes poços (veja os avisos).";
   if (!temSolido) bl.modo = "superficies";
+  $("bl-cortar").disabled = !temSolido;
+  $("bl-cortar").title = temSolido ? "Mostra o bloco fechado sem um quadrante, para ver as camadas por dentro"
+    : "Sem bloco fechado para estes poços (veja os avisos).";
   $("bl-corte").checked = false;
+  $("bl-cortar").setAttribute("aria-pressed", "false");
+  $("bl-cortar").classList.remove("ativo");
   $("bl-afastar").value = "0";
   $("bl-parede").checked = false;
   // validação (guardada no registro) e prognóstico
@@ -1015,6 +1021,25 @@ async function exportarPrognostico() {
   }
 }
 
+// 1.8: o corte fica à vista ("Cortar o bloco", ao lado dos modos): liga o bloco fechado e o corte de uma vez
+function cortarBloco() {
+  const ligar = !(bl.modo === "fechado" && $("bl-corte").checked);
+  if (ligar) {
+    trocarModo3d("fechado");
+    if (bl.modo !== "fechado") { status("Estes poços não formam um bloco fechado (veja os avisos).", "erro"); return; }
+  }
+  $("bl-corte").checked = ligar;
+  if (window.BlocoVisor) window.BlocoVisor.corte(opcoesCorte());
+  marcarCortar();
+  if (ligar) status("Corte ligado: escolha o quadrante e mova O–L e S–N, embaixo do bloco.", "ok");
+}
+
+function marcarCortar() {
+  const sim = bl.modo === "fechado" && $("bl-corte").checked;
+  $("bl-cortar").setAttribute("aria-pressed", String(sim));
+  $("bl-cortar").classList.toggle("ativo", sim);
+}
+
 function opcoesCorte() {
   for (const id of ["bl-corte-quad", "bl-corte-x", "bl-corte-y"]) $(id).disabled = !$("bl-corte").checked;
   return { ativo: $("bl-corte").checked, quadrante: $("bl-corte-quad").value,
@@ -1037,6 +1062,7 @@ function trocarModo3d(modo) {
   }
   const fechado = modo === "fechado";
   $("bl-fechado-ctl").hidden = !fechado;
+  marcarCortar();
   // a propriedade no topo é do modo superfícies
   for (const id of ["bl-drape-unidade", "bl-drape-prop"]) $(id).closest("label").hidden = fechado;
   if (fechado && $("bl-drape-unidade").value) {
@@ -1317,7 +1343,8 @@ function ligarBloco() {
   ligar("bl-nomes", "onchange", () => window.BlocoVisor && window.BlocoVisor.nomes($("bl-nomes").checked));
   ligar("bl-caixa", "onchange", () => window.BlocoVisor && window.BlocoVisor.caixa($("bl-caixa").checked));
   for (const b of document.querySelectorAll("[data-modo3d]")) b.onclick = () => trocarModo3d(b.dataset.modo3d);
-  const corte = () => window.BlocoVisor && window.BlocoVisor.corte(opcoesCorte());
+  const corte = () => { marcarCortar(); if (window.BlocoVisor) window.BlocoVisor.corte(opcoesCorte()); };
+  ligar("bl-cortar", "onclick", cortarBloco);
   for (const id of ["bl-corte", "bl-corte-quad"]) ligar(id, "onchange", corte);
   for (const id of ["bl-corte-x", "bl-corte-y"]) ligar(id, "oninput", corte);
   ligar("bl-afastar", "oninput", () => window.BlocoVisor && window.BlocoVisor.afastar(Number($("bl-afastar").value)));

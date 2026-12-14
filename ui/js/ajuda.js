@@ -46,8 +46,9 @@ const COMO_USAR = [
       "__Para achar uma informação dentro dos documentos__ (por exemplo, perda de circulação ou cimentação): baixe os " +
         "documentos do poço e use a busca de **2. Documentos**.",
       "__Para rever o que já baixou__: **Meus arquivos** lista tudo o que está no projeto, de qualquer formato.",
-      "__Para cadastro, produção e mapas da ANP__: em **Mais**, use **Cadastro da ANP**, **Produção da ANP**, " +
-        "**Camadas geográficas** e **Dados consolidados**.",
+      "__Para cadastro, produção e mapas da ANP__: em **Dados públicos**, use **Cadastro da ANP**, **Produção da ANP** e " +
+        "**Camadas geográficas** (baixados uma vez, valem para todos os projetos do computador).",
+      "__Para ver tudo de um poço junto, com a fonte de cada dado__: **Dados consolidados**.",
     ],
     dica: "Os downloads correm em segundo plano e, se a internet cair, continuam de onde pararam.",
     ir: ["Ir ao Acervo", "catalogo"],
@@ -101,7 +102,7 @@ const COMO_USAR = [
     fala: "Clique num poço: a ficha junta tudo o que já se sabe dele.",
     intro: "A aba **4. Poços** mostra os poços no mapa, com cores pelo que há no acervo.",
     passos: [
-      "O mapa usa o cadastro de poços da ANP. Baixe uma vez em **1. Acervo** › **Mais** › **Cadastro da ANP**, no " +
+      "O mapa usa o cadastro de poços da ANP. Baixe uma vez em **1. Acervo** › **Dados públicos** › **Cadastro da ANP**, no " +
         "botão **Baixar da ANP**.",
       "Use os **Filtros** para ver só os poços que interessam.",
       "Clique num poço para abrir a ficha: cadastro, pastas no REATE, arquivos baixados, curvas, AGP e esquemas de " +
@@ -153,7 +154,7 @@ const COMO_USAR = [
         "**Calcular a viabilidade** e veja a conta em **Abrir a memória (HTML)**.",
       "Em **Blocos e campos × infraestrutura**, **Medir todas** mede todas as áreas de uma vez.",
     ],
-    dica: "Antes, baixe as camadas em **1. Acervo** › **Mais** › **Camadas geográficas**.",
+    dica: "Antes, baixe as camadas em **1. Acervo** › **Dados públicos** › **Camadas geográficas**.",
     ir: ["Ir a Viabilidade", "viab"],
   },
   {

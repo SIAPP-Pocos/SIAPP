@@ -31,7 +31,7 @@ function desenharFontesZona() {
     if (!z.ligadas.includes(f)) li.appendChild(el("span", "ajuda", " — não usada"));
     ol.appendChild(li);
   }
-  caixa.append(ol, botaoMudarFontes());
+  caixa.append(ol, botaoMudarFontes("zonas"));
 }
 
 // O que a ponte precisa para montar (e para a prévia).
