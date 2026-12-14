@@ -37,3 +37,6 @@ _backup_git/
 instalador/versao.txt
 build/
 dist/
+
+# 1.8: acervo comum do computador (o que o levantamento leu do portal, para todos os projetos)
+Acervo comum/

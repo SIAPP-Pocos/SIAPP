@@ -76,6 +76,27 @@ quem tem pasta no REATE). Ele saiu: ao **Conectar** uma bacia pela primeira vez 
 levantamento da bacia inteira (que lista as mesmas pastas). Projetos de antes da 1.8: vale o histórico (o antigo
 `catalogou_bacia` ou um levantamento sem categorias escolhidas, até o fim).
 
+## Acervo comum do computador (1.8)
+
+O que vem do portal é público e igual para qualquer projeto, então dois projetos na mesma bacia não precisam levantar
+tudo duas vezes (`motor/acervo_comum.py`). Fica em `Acervo comum\acervo.sqlite`, ao lado dos projetos (instalado: ao
+lado de `Projetos\`), com o mesmo esquema do banco do projeto, e as cópias locais pequenas (AGP, direcionais,
+esquemas) em `Acervo comum\agp\…`, `…\direcionais\…`, `…\esquemas\…`.
+
+- **Publicar** (projeto → comum): ao fim ou no cancelamento de um levantamento, depois de listar as pastas de poço da
+  bacia e, para projetos levantados antes da 1.8, no primeiro Conectar.
+- **Usar** (comum → projeto): ao Conectar, se o comum tem uma leitura mais nova (data e número da publicação) que a que o
+  projeto usa. A cópia vai para as mesmas tabelas do projeto (`reate`, `acervo_pocos`, `acervo_arquivos`, `agp`,
+  `agp_unidades`, `esquemas`, `direcionais`), então mapa, ficha, seção e bloco funcionam igual; o tempo e as pastas
+  listadas vêm junto. A janela diz "O levantamento dela feito no projeto … já vale aqui", e o painel do levantamento
+  mostra de onde veio.
+- A cópia **junta**, nos dois sentidos: linha com a mesma chave (bacia, caminho no portal) vem da origem; o que só o
+  destino tem fica (um projeto que levantou só uma categoria não apaga as outras). Para cada poço que a origem listou,
+  os arquivos que ela não viu saem (sumiram do portal).
+- Fica só no projeto: downloads, cadastro e produção da ANP, camadas, correções, transcrições e interpretações.
+- Levantar de novo continua lendo só o que mudou: com o acervo do outro projeto, um levantamento logo em seguida não
+  lê nada.
+
 ## Quanto tempo levou (1.8)
 
 Ao terminar (ou ser cancelado), o levantamento guarda no banco (`meta`, chave `levantamento_tempo:<bacia>`) o início, o

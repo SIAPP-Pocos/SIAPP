@@ -44,7 +44,10 @@ async function conectar() {
   status(`Conectando ao REATE — Bacia ${bacia}…`, "trab");
   const r = await chamar($("btn-conectar"), "conectar", bacia);
   if (!r.ok) return;
-  status(`Conectado à Bacia ${bacia}. Catálogo salvo em ${r.salvo_em}.`, "ok");
+  status(r.acervo_comum
+    ? `Conectado à Bacia ${bacia}. O levantamento dela feito no projeto “${r.acervo_comum.projeto}” em ` +
+      `${dataCurta(r.acervo_comum.quando)} já vale aqui (acervo comum do computador).`
+    : `Conectado à Bacia ${bacia}. Catálogo salvo em ${r.salvo_em}.`, "ok");
   desenharConexao(r, bacia);       // na primeira vez, a lista das pastas segue em segundo plano (com a mensagem dela)
 }
 

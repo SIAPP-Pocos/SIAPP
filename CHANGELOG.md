@@ -9,6 +9,10 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Apagar um projeto**: no Início, o cartão de um projeto que não está aberto ganha **apagar**. A confirmação mostra o
   tamanho da pasta e o que vai junto (arquivos baixados, transcrições, seções e modelos), e a pasta inteira vai para a
   Lixeira do Windows: dá para restaurar. O projeto aberto e o projeto principal não se apagam.
+- **O levantamento vale para todos os projetos do computador**: o que foi lido do portal numa bacia fica também no
+  **Acervo comum**, ao lado dos projetos. Outro projeto que conectar a mesma bacia passa a usar esse levantamento na hora
+  (o painel diz de qual projeto veio e quando), sem levantar tudo de novo; levantar de novo lê só o que mudou no portal.
+  Downloads, correções e transcrições continuam só no projeto de cada um.
 - **O levantamento mostra quanto tempo levou**: "Último levantamento: data, levou 4 min 2 s", com quantas pastas e
   arquivos leu. Fica guardado no projeto; nos levantamentos já feitos, o tempo vem do histórico do projeto.
 

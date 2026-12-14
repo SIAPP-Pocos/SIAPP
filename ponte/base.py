@@ -203,6 +203,15 @@ def _corrigir_preferencias(caminho: str, trocas: list) -> None:
     except OSError:
         pass
 PASTA_RECURSOS = os.path.join(PASTA_APP, "recursos")
+
+
+def pasta_acervo_comum() -> str:
+    """1.8: o acervo comum do computador, ao lado dos projetos: <dados>\\Acervo comum (instalado, ao lado de
+    Projetos\\) ou, pelo código, ao lado do ambiente_teste\\. Calculado na hora (os testes trocam PASTA_PROJETO)."""
+    raiz = os.path.dirname(os.path.abspath(PASTA_PROJETO))
+    if INSTALADO:
+        raiz = os.path.dirname(raiz)
+    return os.path.join(raiz, "Acervo comum")
 # Modelo de idioma do OCR: baixado uma vez (instalado: junto dos dados, para não se perder ao reinstalar).
 PASTA_TESSDATA = os.path.join(PASTA_DADOS if INSTALADO else PASTA_APP, "recursos", "tessdata")
 # Dicionário de domínio que vem com o SIAPP (editável; ver motor/vocabulario.py).

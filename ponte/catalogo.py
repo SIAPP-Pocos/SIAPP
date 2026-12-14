@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import os
+import sqlite3
 import threading
 
+from motor import acervo_comum as mac
 from motor import levantamento as mlv
+from motor import registro
 from motor import pocos as mpo
 from motor import projeto as mp
 from motor import reate
 
+from . import base
 from .base import ErroUsuario, resposta_segura
 
 
@@ -42,11 +46,37 @@ class CatalogoAPI:
         cats = [{"nome": c["nome"], "modificado": c["modificado"]} for c in categorias]
         arquivo = self._projeto.salvar_categorias(bacia, base, cats)
         self._projeto.registrar("conectou", bacia=bacia, categorias=len(cats))
+        usado = self._usar_acervo_comum(bacia)
         pastas = self._pastas_listadas(bacia)
         return {"bacia": bacia, "base": base, "categorias": cats,
                 "salvo_em": self._projeto.rel(arquivo),
                 # 1.8: na primeira vez, a janela pede a lista das pastas de poço da bacia (antes, "Catalogar")
-                "pastas": pastas, "listar_pastas": pastas is None}
+                "pastas": pastas, "listar_pastas": pastas is None,
+                # 1.8: o levantamento desta bacia feito em outro projeto, que este passou a usar agora
+                "acervo_comum": usado}
+
+    def _usar_acervo_comum(self, bacia: str) -> dict | None:
+        """1.8: se outro projeto deste computador levantou a bacia depois, este projeto passa a usar o que ele leu."""
+        try:
+            usado = mac.usar(self._banco, self._projeto.pasta, base.pasta_acervo_comum(), bacia)
+        except (OSError, sqlite3.Error):
+            registro.log.exception("acervo comum: não deu para usar o levantamento de %s", bacia)
+            return None
+        if usado:
+            self._projeto.registrar("usou_acervo_comum", bacia=bacia, projeto=usado["projeto"], quando=usado["quando"])
+        elif not mac.origem(self._banco, bacia):
+            # levantada antes da 1.8 (ou antes de o acervo comum existir): passa a valer para os outros projetos
+            self._publicar_acervo_comum(bacia)
+        return usado
+
+    def _publicar_acervo_comum(self, bacia: str) -> None:
+        """1.8: o que este projeto leu da bacia no portal vai para o acervo comum (os outros projetos usam)."""
+        try:
+            from motor import projetos as mpj
+            mac.publicar(self._banco, self._projeto.pasta, mpj.nome_do_projeto(self._projeto.pasta, base.PASTA_PROJETO),
+                         base.pasta_acervo_comum(), bacia)
+        except (OSError, sqlite3.Error):
+            registro.log.exception("acervo comum: não deu para guardar o levantamento de %s", bacia)
 
     def _pastas_listadas(self, bacia: str) -> dict | None:
         """1.8: as pastas de poço da bacia já foram listadas neste projeto? Projetos de antes da 1.8: pelo histórico

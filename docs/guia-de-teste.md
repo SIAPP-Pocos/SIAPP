@@ -182,6 +182,14 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Passo 3, **Ver o que cada poço tem**: abre o Levantamento, que mostra a bacia conectada (sem escolha de bacia).
       Sem bacia conectada, o botão fica cinza e há um atalho para conectar.
 
+**Levantamento compartilhado entre projetos** (acervo comum)
+- [ ] Abra o projeto Tucano Sul e conecte a bacia: na pasta do SIAPP (ao lado de `Projetos\`) aparece `Acervo comum\`.
+- [ ] Crie um projeto novo, abra e conecte a mesma bacia: a mensagem diz que o levantamento feito no Tucano Sul já vale
+      aqui; não lista as pastas de novo. No mapa, a cor "levantamento do acervo" e os topos do AGP já aparecem.
+- [ ] Levantamento desse projeto novo: o painel diz "Lido no projeto “Tucano Sul” …". **Ver o que cada poço tem**
+      termina rápido (não lê nada de novo).
+- [ ] Abra uma ficha com AGP no projeto novo: **Abrir o AGP** funciona.
+
 **Quanto tempo o levantamento levou** (1 Acervo › Levantamento)
 - [ ] No projeto Tucano Sul, sem levantar de novo: aparece "Último levantamento: 10/12…, levou 4 min 2 s" (vem do
       histórico).

@@ -128,6 +128,12 @@ function desenharResumoLevantamento(r) {
     `${numero(r.arquivos_conferidos, 0)} de ${numero(r.arquivos_candidatos, 0)} arquivo(s) de perfil conferidos pelo conteúdo`));
   const tempo = linhaTempoLevantamento(r.tempo);
   if (tempo) box.appendChild(tempo);
+  if (r.origem && r.origem.de && r.origem.de !== "este projeto") {      // 1.8: acervo comum do computador
+    const o = el("p", "lv-tempo", `Lido no projeto “${r.origem.de}” (${dataCurta(r.origem.quando)}) e usado aqui pelo ` +
+      "acervo comum do computador: não precisou levantar de novo. Levantar de novo lê só o que mudou no portal.");
+    o.id = "lv-origem";
+    box.appendChild(o);
+  }
   const barra = el("div", "barra-sit");
   for (const [s, n] of Object.entries(r.situacoes)) {
     if (!n) continue;
