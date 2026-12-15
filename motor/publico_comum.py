@@ -21,8 +21,10 @@ import os
 import shutil
 import sqlite3
 from contextlib import contextmanager
+from datetime import datetime
 
 from . import acervo_comum as mac
+from . import camadas as mca
 from .banco import Banco
 
 PASTA_SIG = "sig"
@@ -223,3 +225,46 @@ def sincronizar(projeto: Banco, pasta_projeto: str, pasta: str) -> dict:
     publicar_producao(projeto, pasta)
     publicar_camadas(pasta_projeto, pasta)
     return usado
+
+
+# ===================================================================== situação (menu "Atualizar bases", 1.8)
+# Prazo escolhido pelo SIAPP para lembrar de atualizar (não é um prazo da ANP): passado dele, o menu ganha um ponto.
+DIAS_PARA_ATUALIZAR = 90
+
+
+def _dias_desde(iso: str, hoje: datetime | None = None) -> int | None:
+    if not iso:
+        return None
+    try:
+        d = datetime.fromisoformat(iso)
+    except ValueError:
+        return None
+    hoje = hoje or datetime.now(d.tzinfo)
+    if d.tzinfo is None and hoje.tzinfo is not None:
+        hoje = hoje.replace(tzinfo=None)
+    return max(0, (hoje - d).days)
+
+
+def _estado(iso: str, obrigatoria: bool, hoje=None) -> str:
+    dias = _dias_desde(iso, hoje)
+    if dias is None:
+        return "nunca" if obrigatoria else "opcional"
+    return "velha" if dias > DIAS_PARA_ATUALIZAR else "ok"
+
+
+def situacao(projeto: Banco, pasta_projeto: str, hoje: datetime | None = None) -> dict:
+    """Quando cada base pública do projeto foi baixada e se já é hora de atualizar. O cadastro é a única
+    obrigatória (o mapa depende dele); produção e camadas só contam depois de baixadas uma vez."""
+    cad = _quando_cadastro(projeto)
+    campos = _campos(projeto)
+    prod = min(campos.values()) if campos else ""
+    idx = mca.indice(pasta_projeto)["camadas"] if pasta_projeto else {}
+    datas = [c.get("baixado_em") or "" for c in idx.values()]
+    cam = min(datas) if datas else ""
+    itens = {
+        "cadastro": {"em": cad, "estado": _estado(cad, True, hoje)},
+        "producao": {"em": prod, "n": len(campos), "estado": _estado(prod, False, hoje)},
+        "camadas": {"em": cam, "n": len(idx), "estado": _estado(cam, False, hoje)},
+    }
+    return {**itens, "dias": DIAS_PARA_ATUALIZAR,
+            "atencao": any(i["estado"] in ("nunca", "velha") for i in itens.values())}

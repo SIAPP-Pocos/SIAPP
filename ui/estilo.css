@@ -2102,3 +2102,7 @@ body.aguardando, body.aguardando * { cursor: progress !important; }
 #fi-corpo h3 { scroll-margin-top: 8px; }
 .bl-val-card > * { min-width: 0; }
 .bl-val-card input { min-width: 0; flex: 1 1 80px; width: auto; }
+/* menu "Atualizar bases" (1.8): data de cada base e ponto de aviso */
+#bases-btn { position: relative; }
+.menu-item .bases-data { display: block; font-size: 11.5px; color: var(--suave); }
+.menu-item .bases-data.atencao { color: var(--erro); }

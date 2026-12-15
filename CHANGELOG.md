@@ -37,7 +37,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 - **Ficha do poço: baixar a produção ali mesmo.** Quando a produção do campo ainda não foi baixada, a ficha oferece
   **Baixar a produção de <campo> (últimos 5 anos)** e se atualiza sozinha ao terminar. Outros períodos continuam em
-  Acervo › Dados públicos › Produção da ANP.
+  Acervo › Atualizar bases › Produção da ANP.
 - **Ficha do poço: o que o poço tem, num relance.** No topo, uma linha com o que existe para o poço (pastas no REATE,
   arquivos baixados, topos, curvas, produção, dados transcritos); clicar num item leva à parte da ficha.
 - **Pôr na Correlação** direto da ficha (no lugar do antigo "Adicionar à seção"): aparece para poços com topos de
@@ -72,8 +72,9 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Modelo 3D: Validar em três perguntas.** "Quanto o bloco erra entre os poços?" (**Medir o erro**), "Qual método erra
   menos aqui?" (**Comparar os métodos**) e "O que esperar num ponto sem poço?" (**Prognóstico**), cada uma num cartão
   com o botão dela.
-- **Acervo: "Mais" virou "Dados públicos"** (Cadastro da ANP, Produção da ANP, Camadas geográficas). **Dados
-  consolidados** saiu do menu e ficou à vista, ao lado de Meus arquivos.
+- **Acervo: "Mais" virou "Atualizar bases"** (Cadastro da ANP, Produção da ANP, Camadas geográficas). Cada item diz
+  quando foi baixado ("de 02/12/2026", "nunca baixado"), e o menu ganha um ponto quando falta baixar o cadastro ou
+  quando uma base tem mais de 90 dias. **Dados consolidados** saiu do menu e ficou à vista, ao lado de Meus arquivos.
 
 ### Segurança
 - O instalador agora é montado sempre com as mesmas versões das bibliotecas, e cada arquivo é conferido antes de

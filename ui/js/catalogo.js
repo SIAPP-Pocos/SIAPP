@@ -38,6 +38,33 @@ function liberarProjeto(r) {
   if (r.bacia_anterior) $("sel-bacia").value = r.bacia_anterior;
   if (primeiraVez) aplicarLayout(new Set(abasVisiveis()));
   if (r.do_acervo_comum) setTimeout(() => avisarAcervoComum(r.do_acervo_comum), 0);   // depois do aviso de quem abriu
+  atualizarMenuBases();
+}
+
+// Menu "Atualizar bases" (1.8): a data de cada base e um ponto quando falta baixar o cadastro ou alguma já passou
+// do prazo do SIAPP para lembrar de atualizar.
+async function atualizarMenuBases() {
+  if (!projetoAberto || !$("bases-aviso")) return;
+  const r = await api.bases_situacao();
+  if (!r || !r.ok) return;
+  const quando = (b) => b.estado === "nunca" ? "nunca baixado" : b.estado === "opcional" ? "nada baixado" :
+    `${b.estado === "velha" ? "atualize: " : ""}de ${dataCurta(b.em)}`;
+  const txt = {
+    cadastro: quando(r.cadastro),
+    producao: r.producao.n ? `${r.producao.n} campo(s), ${quando(r.producao)}` : quando(r.producao),
+    camadas: r.camadas.n ? `${r.camadas.n} camada(s), ${quando(r.camadas)}` : quando(r.camadas),
+  };
+  for (const k of ["cadastro", "producao", "camadas"]) {
+    const s = $("bases-" + k);
+    if (!s) continue;
+    s.textContent = txt[k];
+    s.classList.toggle("atencao", r[k].estado === "nunca" || r[k].estado === "velha");
+  }
+  $("bases-aviso").hidden = !r.atencao;
+  $("bases-btn").title = (r.atencao
+    ? (r.cadastro.estado === "nunca" ? "Falta baixar o cadastro da ANP (o mapa depende dele). "
+                                     : `Uma base tem mais de ${r.dias} dias: vale atualizar. `)
+    : "Bases em dia. ") + "Valem para todos os projetos deste computador.";
 }
 
 // 1.8: o que veio pronto de outro projeto do computador (cadastro, produção, camadas), sem baixar de novo

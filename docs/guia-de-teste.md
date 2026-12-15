@@ -246,9 +246,12 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] No passo 3 (Unidades e grade), a linha "Topos usados…" com **Mudar a ordem…**. O mesmo na aba 5 Correlação,
       embaixo de Desenho.
 
-**Dados públicos compartilhados** (dois projetos)
+**Atualizar bases, compartilhadas entre projetos** (dois projetos)
 - [ ] No 1 Acervo, as subabas são Catálogo, Levantamento, Buscar por tipo, Meus arquivos, Dados consolidados e
-      **Dados públicos ▾** (Cadastro da ANP, Produção da ANP, Camadas geográficas).
+      **Atualizar bases ▾** (Cadastro da ANP, Produção da ANP, Camadas geográficas).
+- [ ] Num projeto novo, sem cadastro: o menu tem um ponto, e Cadastro da ANP diz "nunca baixado". Depois de baixar, o
+      ponto some e o item diz "de" e a data. Produção e camadas dizem quantos campos e camadas há e de quando é a mais
+      antiga.
 - [ ] No projeto Tucano Sul, importe o cadastro da ANP (ou baixe a produção de um campo, ou uma camada). Abra outro
       projeto: a barra de status diz "Do acervo comum do computador, sem baixar de novo: …" e o mapa já mostra os poços.
 

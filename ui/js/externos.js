@@ -362,7 +362,7 @@ async function restricoesViabilidade() {
   const faltam = r.camadas.filter((c) => !r.linhas.length || !(r.linhas[0].camadas.find((x) => x.id === c.id) || {}).baixada);
   if (faltam.length) {
     box.appendChild(el("p", "aviso", `Camada(s) não baixada(s): ${faltam.map((c) => c.rotulo).join(", ")}. ` +
-      "Baixe as UCs em Acervo › Dados públicos › Camadas geográficas; as terras indígenas, importe o arquivo da FUNAI. Sem a camada, ela não entra na conta."));
+      "Baixe as UCs em Acervo › Atualizar bases › Camadas geográficas; as terras indígenas, importe o arquivo da FUNAI. Sem a camada, ela não entra na conta."));
   }
   if (!r.linhas.length) { box.appendChild(el("p", "ajuda", "Nenhuma infraestrutura medida com traçado para testar (meça as distâncias antes).")); return; }
   const t = el("table", "tabela");
@@ -430,7 +430,7 @@ function desenharViabilidade(rel) {
     }
     box.appendChild(t2);
   } else {
-    box.appendChild(el("p", "ajuda", "Depleção: baixe a produção do campo (Acervo › Dados públicos › Produção da ANP) para ter o sumário do PD."));
+    box.appendChild(el("p", "ajuda", "Depleção: baixe a produção do campo (Acervo › Atualizar bases › Produção da ANP) para ter o sumário do PD."));
   }
   desenharViabilidadeNoMapa(rel);
 }

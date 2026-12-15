@@ -13,6 +13,7 @@ from motor import economia as mec
 from motor import fluidos as mfl
 from motor import indices as mix
 from motor import producao as mpr
+from motor import publico_comum as mpc
 from motor import viabilidade as mvi
 
 from .base import ErroUsuario, resposta_segura
@@ -105,6 +106,12 @@ class ExternosAPI:
             raise ErroUsuario("Nada guardado deste campo: baixe a produção primeiro.")
         self._projeto.registrar("exportou_producao", campo=campo, arquivos=arquivos)
         return {"arquivos": arquivos}
+
+    @resposta_segura
+    def bases_situacao(self):
+        """Menu "Atualizar bases" (1.8): quando cada base foi baixada e se já é hora de atualizar."""
+        self._exigir_projeto()
+        return mpc.situacao(self._banco, self._projeto.pasta)
 
     # ------------------------------------------------------------ camadas geográficas
     @resposta_segura

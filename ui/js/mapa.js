@@ -784,7 +784,7 @@ function secaoProducaoFicha(corpo, pr, campo, id) {
       const bb = el("button", "btn pequeno", `Baixar a produção de ${pr.campo} (últimos 5 anos)`);
       bb.id = "fi-baixar-producao";
       bb.type = "button";
-      bb.title = "Dados abertos da ANP, por poço e por mês. Para outro período, use Acervo › Dados públicos › Produção da ANP.";
+      bb.title = "Dados abertos da ANP, por poço e por mês. Para outro período, use Acervo › Atualizar bases › Produção da ANP.";
       bb.onclick = async () => {
         const rr = await chamar(bb, "producao_baixar", pr.campo, "5", true);
         if (rr.ok && fichaAberta === id) abrirFicha(id);
@@ -793,7 +793,7 @@ function secaoProducaoFicha(corpo, pr, campo, id) {
       return;
     }
     if (pr && pr.campo) {
-      const b = el("button", "link", "Ver o campo em Acervo › Dados públicos › Produção");
+      const b = el("button", "link", "Ver o campo em Acervo › Atualizar bases › Produção");
       b.type = "button";
       b.onclick = () => irPara("producao", "abrirProducaoCampo", pr.campo);
       p.appendChild(b);
@@ -835,7 +835,7 @@ function secaoProducaoFicha(corpo, pr, campo, id) {
     graf.appendChild(el("p", "ajuda", `Mensal, de ${mesAno(pr.de)} a ${mesAno(pr.ate)}. Fonte: dados abertos da ANP (produção por poço).`));
     corpo.appendChild(graf);
   }
-  const b = el("button", "link", `Ver o campo ${pr.campo} em Acervo › Dados públicos › Produção`);
+  const b = el("button", "link", `Ver o campo ${pr.campo} em Acervo › Atualizar bases › Produção`);
   b.type = "button";
   b.onclick = () => irPara("producao", "abrirProducaoCampo", pr.campo);
   const pp = el("p", "ajuda");
