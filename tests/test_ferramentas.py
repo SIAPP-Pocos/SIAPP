@@ -4,6 +4,8 @@ Os PDFs são sintéticos (gerados aqui, no leiaute dos esquemas da Schlumberger 
 Tucker); nenhum arquivo do REATE entra no repositório."""
 import glob
 import os
+import re
+from urllib.parse import urlparse
 
 import pymupdf
 import pytest
@@ -378,7 +380,10 @@ def test_pagina_muito_comprida_vai_em_faixas(monkeypatch):
 def test_verbetes_da_versao_3_citam_a_fonte():
     novos = [f for f in DIC["ferramentas"] if f.get("fabricante") == "Weatherford" or f["codigo"] in ("DSL", "XMF1", "WGI")]
     assert len(novos) >= 20 and all("Esquema real do REATE" in f.get("fonte", "") for f in novos)
-    assert all("weatherford.com" in f["fonte"] for f in novos if f["fabricante"] == "Weatherford")
+    for f in novos:
+        if f["fabricante"] == "Weatherford":
+            hosts = {urlparse(u).hostname for u in re.findall(r"https?://\S+", f["fonte"])}
+            assert hosts & {"weatherford.com", "www.weatherford.com"}, f["codigo"]
 
 
 def test_versao_4_amostrador_geoquimica_cimentacao_e_ruido_em_minuscula():

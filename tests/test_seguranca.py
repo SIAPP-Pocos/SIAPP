@@ -120,9 +120,23 @@ def test_politica_de_conteudo_da_tela():
     importmap = re.search(r'<script type="importmap">(.*?)</script>', html, re.S).group(1)
     h = base64.b64encode(hashlib.sha256(importmap.encode()).digest()).decode()
     assert f"'sha256-{h}'" in regras["script-src"]
-    # nenhum script em linha nem atributo on… no HTML (seriam bloqueados)
-    assert not re.search(r"<script(?![^>]*\bsrc=)(?![^>]*importmap)[^>]*>", html)
-    assert not re.search(r"\son[a-z]+\s*=\s*\"", html)
+    # nenhum script em linha nem atributo on… no HTML (seriam bloqueados): lido por um leitor de HTML, não por regex
+    from html.parser import HTMLParser
+
+    class Leitor(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.em_linha, self.eventos = [], []
+
+        def handle_starttag(self, tag, attrs):
+            d = dict(attrs)
+            if tag == "script" and "src" not in d and d.get("type") != "importmap":
+                self.em_linha.append(self.getpos())
+            self.eventos += [(tag, k) for k, _ in attrs if k.startswith("on")]
+
+    leitor = Leitor()
+    leitor.feed(html)
+    assert leitor.em_linha == [] and leitor.eventos == []
 
 
 def test_pacote_nao_leva_caminho_do_computador(api, tmp_path):

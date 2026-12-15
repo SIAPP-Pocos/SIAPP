@@ -5,6 +5,10 @@ versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
+### Segurança
+- As figuras SVG mostradas pelo SIAPP passam a recusar também endereços `data:` e `vbscript:` dentro do desenho, além
+  de `javascript:`.
+- A troca de aba só aceita as abas que existem, mesmo quando o pedido vem de outra janela do SIAPP.
 
 ## [1.8.0] — 2026-12-15
 ### Novidades
