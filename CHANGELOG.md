@@ -5,6 +5,8 @@ versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
+
+## [1.8.0] — 2026-12-15
 ### Novidades
 - **Apagar um projeto**: no Início, o cartão de um projeto que não está aberto ganha **apagar**. A confirmação mostra o
   tamanho da pasta e o que vai junto (arquivos baixados, transcrições, seções e modelos), e a pasta inteira vai para a

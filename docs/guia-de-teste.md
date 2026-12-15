@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 1.8.0 (em preparação) — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
+## 1.8.0 — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 
 **Apagar projeto** (Início)
 - [ ] Crie um projeto de teste (Novo projeto). No cartão dele aparece **apagar** (passe o mouse); no projeto aberto e no
