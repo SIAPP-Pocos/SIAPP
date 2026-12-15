@@ -192,20 +192,22 @@ function aplicarLayout(recarregar = new Set()) {
 // 0.61: ao mostrar uma aba, só recarrega se algo mudou na pasta do projeto desde a última vez (o motor devolve uma
 // "marca" barata) ou se já faz 5 minutos. Início e Comunidade recarregam sempre; F5 força.
 const SEMPRE_RECARREGA = new Set(["projeto", "comunidade"]);
-const carregadaCom = {};
+const carregadaCom = new Map();     // chave da aba → {marca, quando}
 function chaveAba(a) {
   return a === "interp" ? "interp:" + ui.subInterp : a === "dados" ? "dados:" + ui.subDados : a;
 }
 async function abrirAba(a, forcar = false) {
+  // só as abas conhecidas: o nome vem das preferências e de outras janelas, nunca chama outra coisa
+  if (!Object.prototype.hasOwnProperty.call(AO_ABRIR_ABA, a)) return;
   const f = AO_ABRIR_ABA[a];
-  if (!f) return;
+  if (typeof f !== "function") return;
   let marca = "";
   if (!forcar && !SEMPRE_RECARREGA.has(a) && api && api.marca_dados) {
     try { const r = await api.marca_dados(); marca = r && r.ok ? r.marca : ""; } catch (e) { marca = ""; }
-    const antes = carregadaCom[chaveAba(a)];
+    const antes = carregadaCom.get(chaveAba(a));
     if (marca && antes && antes.marca === marca && Date.now() - antes.quando < 300000) return;
   }
-  carregadaCom[chaveAba(a)] = { marca, quando: Date.now() };
+  carregadaCom.set(chaveAba(a), { marca, quando: Date.now() });
   f();
 }
 function atualizarAbas() {

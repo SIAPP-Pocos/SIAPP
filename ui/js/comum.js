@@ -204,7 +204,7 @@ function svgLimpo(texto) {
     for (const a of [...n.attributes]) {
       const nome = a.name.toLowerCase(), valor = a.value.replace(/\s+/g, "").toLowerCase();
       if (nome.startsWith("on") || ((nome === "href" || nome.endsWith(":href")) && !valor.startsWith("#"))
-          || valor.startsWith("javascript:") || valor.includes("url(http") || valor.includes("url(//")) {
+          || /^(javascript|vbscript|data):/.test(valor) || valor.includes("url(http") || valor.includes("url(//")) {
         n.removeAttribute(a.name);
       }
     }

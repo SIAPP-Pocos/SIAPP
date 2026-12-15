@@ -17,7 +17,10 @@ isso, o que vem de fora nunca entra na tela como código:
   como HTML) passam por `escaparHtml` (`ui/js/comum.js`).
 - **Figuras SVG** do motor (seção estratigráfica, mapa 2D) entram por `colocarSvg`, que deixa só elementos de
   desenho (lista de permitidos: sem `<script>`, `<foreignObject>`, `<a>`, `<set>`, `<animate>`) e tira atributos
-  `on…`, links que não sejam internos (`#…`) e `url(http…)`.
+  `on…`, links que não sejam internos (`#…`), `url(http…)` e qualquer valor que comece com `javascript:`, `vbscript:`
+  ou `data:` (1.8.0+, alerta do CodeQL).
+- **Troca de aba** (`abrirAba`): só nomes que existem em `AO_ABRIR_ABA` (checado com `hasOwnProperty`), porque o
+  nome vem das preferências e de outras janelas; o registro de quando cada aba foi lida é um `Map`.
 - **Links para fora** (`hrefSeguro`): só endereços `https://`. O pywebview entrega o clique ao sistema, e outro esquema
   (`file:`, protocolos de programa) poderia abrir um programa.
 - **A janela não sai da interface** (`_guardar_navegacao`, `ponte/janelas.py`): se algo levar a janela a uma página
