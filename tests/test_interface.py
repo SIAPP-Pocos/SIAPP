@@ -37,7 +37,7 @@ def ir(p, aba, sub=None):
     if sub and aba == "dados":
         item = p.locator(f".sub-nav [data-sub='{sub}']")
         if not item.is_visible():
-            p.click(".sub-mais > .sub-btn")        # Cadastro, Produção, Camadas: em "Dados públicos"
+            p.click(".sub-mais > .sub-btn")        # Cadastro, Produção, Camadas: em "Atualizar bases"
         item.click()
 
 
@@ -363,6 +363,26 @@ def test_levantamento_de_outro_projeto_vale_aqui(janela, tmp_path, monkeypatch):
     ir(p, "dados", "levantamento")
     janela.esperar("document.getElementById('lv-origem') !== null")
     assert "Tucano Sul" in p.text_content("#lv-origem") and "Último levantamento" in p.text_content("#lv-resumo")
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_menu_atualizar_bases_mostra_datas_e_aviso(janela):
+    """1.8: o menu "Atualizar bases" diz quando cada base foi baixada e ganha um ponto quando falta o cadastro."""
+    from motor import pocos as mpo
+    from test_pocos import csv_exemplo
+    p = janela.page
+    abrir_projeto(janela)
+    ir(p, "dados", "catalogo")
+    janela.esperar("document.getElementById('bases-cadastro').textContent === 'nunca baixado'")
+    assert p.is_visible("#bases-aviso") and "Falta baixar o cadastro" in p.get_attribute("#bases-btn", "title")
+    assert p.text_content("#bases-producao") == "nada baixado"
+    mpo.importar_cadastro(janela.api._banco, mpo.ler_cadastro(csv_exemplo()), "anp:teste")
+    p.evaluate("atualizarMenuBases()")
+    janela.esperar("document.getElementById('bases-aviso').hidden")
+    assert p.text_content("#bases-cadastro").startswith("de ")
+    p.click(".sub-mais > .sub-btn")
+    p.click(".sub-mais [data-sub='cadastro']")
+    assert p.text_content("#sub-mais-nome") == "Cadastro da ANP"
     assert not janela.erros_js, janela.erros_js
 
 
@@ -2497,7 +2517,7 @@ def test_abas_pelo_fluxo_menus_e_ajuda(janela):
     assert p.text_content("#sub-mais-nome") == "Cadastro da ANP"
     assert "sem-lateral" in p.get_attribute("#vista-dados", "class") and p.is_hidden("#vista-dados > .lateral")
     ir(p, "dados", "catalogo")
-    assert p.is_visible("#vista-dados > .lateral") and p.text_content("#sub-mais-nome") == "Dados públicos"
+    assert p.is_visible("#vista-dados > .lateral") and p.text_content("#sub-mais-nome") == "Atualizar bases"
     # Ajuda: guia, limites, sobre; Esc fecha
     p.click("#btn-ajuda")
     p.click("[data-ajuda='guia']")

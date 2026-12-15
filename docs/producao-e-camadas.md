@@ -282,4 +282,12 @@ levantamento compartilhado, e a pasta `sig\` ao lado dele):
 - O projeto guarda sempre a própria cópia: apagar o Acervo comum não tira nada de nenhum projeto.
 
 A ficha do poço baixa a produção do campo ali mesmo (últimos 5 anos, com as zonas): é a mesma chamada de Acervo ›
-Dados públicos › Produção da ANP com o período padrão.
+Atualizar bases › Produção da ANP com o período padrão.
+
+## Menu "Atualizar bases" (1.8)
+
+`publico_comum.situacao` (API `bases_situacao`) diz, para cada base, quando foi baixada e o estado: `nunca` (só o
+cadastro, que o mapa exige), `opcional` (produção ou camadas nunca baixadas), `velha` (mais de
+`DIAS_PARA_ATUALIZAR` = 90 dias) ou `ok`. Para a produção e as camadas vale a data da mais antiga. Os 90 dias são um
+prazo do SIAPP para lembrar de atualizar, não um prazo de publicação da ANP. O menu ganha um ponto quando algum item
+está `nunca` ou `velha`, e relê as datas ao abrir o projeto e depois de cada download ou importação de base.

@@ -158,11 +158,12 @@
         <button class="sub-btn" data-sub="consolidado">Dados consolidados</button>
         <div class="menu sub-mais">
           <button class="sub-btn" type="button" aria-haspopup="menu" aria-expanded="false"
-                  title="Cadastro, produção e camadas da ANP e de outros órgãos: baixados uma vez, valem para todos os projetos deste computador"><span id="sub-mais-nome">Dados públicos</span> ▾</button>
+                  id="bases-btn"
+                  title="Cadastro, produção e camadas da ANP e de outros órgãos. Baixe no primeiro uso e atualize de tempos em tempos; valem para todos os projetos deste computador"><span id="sub-mais-nome">Atualizar bases</span><span class="aba-aviso" id="bases-aviso" hidden aria-label="(falta baixar ou atualizar)"></span> ▾</button>
           <div class="menu-pop" role="menu" hidden>
-            <button class="sub-btn menu-item" data-sub="cadastro" role="menuitem">Cadastro da ANP</button>
-            <button class="sub-btn menu-item" data-sub="producao" role="menuitem">Produção da ANP</button>
-            <button class="sub-btn menu-item" data-sub="camadas" role="menuitem">Camadas geográficas</button>
+            <button class="sub-btn menu-item" data-sub="cadastro" role="menuitem"><span class="sub-nome">Cadastro da ANP</span><span class="bases-data" id="bases-cadastro"></span></button>
+            <button class="sub-btn menu-item" data-sub="producao" role="menuitem"><span class="sub-nome">Produção da ANP</span><span class="bases-data" id="bases-producao"></span></button>
+            <button class="sub-btn menu-item" data-sub="camadas" role="menuitem"><span class="sub-nome">Camadas geográficas</span><span class="bases-data" id="bases-camadas"></span></button>
           </div>
         </div>
       </nav>
@@ -461,7 +462,7 @@
       </section>
       <section class="etapa">
         <h2>Camadas no mapa</h2>
-        <p class="ajuda">As camadas baixadas em Acervo › Dados públicos › Camadas geográficas.</p>
+        <p class="ajuda">As camadas baixadas em Acervo › Atualizar bases › Camadas geográficas.</p>
         <div class="cm-mapa" id="cm-mapa"></div>
       </section>
       <ul class="lista-mapa" id="lista-mapa"></ul>
@@ -490,7 +491,7 @@
         <p class="vazio-curto">Baixe o cadastro da ANP para ver os poços no mapa.</p>
         <div class="vazio-acoes"><button class="btn" type="button" data-ir="cadastro">Ir ao cadastro</button></div>
         <details class="saiba-mais"><summary>Saiba mais</summary>
-          <p>Baixe o cadastro da ANP (Acervo › Dados públicos › Cadastro da ANP) para ver os poços com coordenadas, campo, operador e
+          <p>Baixe o cadastro da ANP (Acervo › Atualizar bases › Cadastro da ANP) para ver os poços com coordenadas, campo, operador e
           profundidade. É um arquivo público de ~12 MB, atualizado todo mês.</p>
         </details>
       </div>

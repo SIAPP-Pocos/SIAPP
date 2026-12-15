@@ -84,3 +84,18 @@ def test_sincronizar_na_abertura(tmp_path):
     mpo.importar_cadastro(b, mpo.ler_cadastro(csv_exemplo())[:1], "anp:teste2")   # B importa de novo, mais novo
     mpc.sincronizar(b, pb, comum)
     assert mpc.sincronizar(a, pa, comum)["cadastro"]["pocos"] == 1
+
+
+def test_situacao_das_bases(tmp_path):
+    from datetime import datetime, timedelta
+    a, pasta = _projeto(tmp_path, "a")
+    s = mpc.situacao(a, pasta)
+    assert s["cadastro"]["estado"] == "nunca" and s["producao"]["estado"] == "opcional" and s["atencao"]
+    mpo.importar_cadastro(a, mpo.ler_cadastro(csv_exemplo()), "anp:teste")
+    mpr.guardar_campo(a, "Guamaré", nome="GUAMARÉ")
+    s = mpc.situacao(a, pasta)
+    assert s["cadastro"]["estado"] == "ok" and s["producao"] == {**s["producao"], "n": 1, "estado": "ok"}
+    assert not s["atencao"]
+    depois = datetime.now().astimezone() + timedelta(days=mpc.DIAS_PARA_ATUALIZAR + 1)
+    s = mpc.situacao(a, pasta, hoje=depois)
+    assert s["cadastro"]["estado"] == "velha" and s["producao"]["estado"] == "velha" and s["atencao"]

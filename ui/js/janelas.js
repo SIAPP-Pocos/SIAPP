@@ -178,7 +178,7 @@ function aplicarLayout(recarregar = new Set()) {
   // sub-aba do Acervo sem nada na lateral: a lateral some (a navegação fica no topo da área)
   $("vista-dados").classList.toggle("sem-lateral", !document.querySelector(`[data-sub-lat="${ui.subDados}"]`));
   const noMais = document.querySelector(`.sub-mais [data-sub="${ui.subDados}"]`);
-  if ($("sub-mais-nome")) $("sub-mais-nome").textContent = noMais ? noMais.textContent : "Dados públicos";
+  if ($("sub-mais-nome")) $("sub-mais-nome").textContent = noMais ? noMais.querySelector(".sub-nome").textContent : "Atualizar bases";
   for (const b of document.querySelectorAll(".sub-nav [data-com]")) b.classList.toggle("ativa", b.dataset.com === ui.subCom);
   for (const p of document.querySelectorAll("[data-com-painel]")) p.hidden = p.dataset.comPainel !== ui.subCom;
   for (const p of document.querySelectorAll("[data-com-lat]")) p.hidden = p.dataset.comLat !== ui.subCom;
