@@ -101,7 +101,13 @@ A ferramenta automática só atualiza um aplicativo que já tem um envio publica
      comum."
 3. Envie para certificação. Depois de publicado, os próximos vão sozinhos.
 
-### 3. Envio automático
+### 3. Envio automático (só conta de empresa)
+
+O envio automático entra no Partner Center como um aplicativo do Microsoft Entra ID, e só a conta de desenvolvedor de
+**empresa** (com CNPJ) pode cadastrar um: na conta **individual**, a aba Aplicativos do Microsoft Entra não aparece
+em Gerenciamento de usuários (conferido em 16/12/2026). Uma conta individual não vira de empresa; seria outra conta.
+Por isso o SIAPP, hoje numa conta individual, usa o envio manual descrito no fim desta seção. Com uma conta de
+empresa:
 
 1. Partner Center › Configurações da conta › Gerenciamento de locatários: associe um diretório do Microsoft Entra ID
    (se não tiver, crie um ali mesmo, sem custo).
@@ -122,9 +128,10 @@ A ferramenta automática só atualiza um aplicativo que já tem um envio publica
 Quando a chave vencer, o workflow `loja` falha ao entrar: crie outra chave (passo 3) e troque o segredo
 `PARTNER_CENTER_CLIENT_SECRET`.
 
-Se a conta individual não deixar associar o Entra ID, o caminho manual continua: a cada versão liberada, baixe o
-`SIAPP-X.Y.Z-msix` da execução do workflow `instalador` e envie pelo Partner Center (Atualizar › Pacotes). Sem os
-segredos, o workflow `loja` só avisa que não está configurado.
+**Envio manual (conta individual):** a cada versão liberada, abra Actions › instalador › a execução da etiqueta
+`vX.Y.Z` › Artifacts › `SIAPP-X.Y.Z-msix` (fica 90 dias), descompacte e, no Partner Center, abra o SIAPP ›
+Atualizar › Pacotes › envie o `SIAPP-X.Y.Z.msix` › apague o pacote antigo da lista › Salvar › Enviar para a
+Store. Sem os segredos, o workflow `loja` só avisa que não está configurado e não envia nada.
 
 ## Limites
 
