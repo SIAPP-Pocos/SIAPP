@@ -105,15 +105,19 @@ A ferramenta automática só atualiza um aplicativo que já tem um envio publica
 
 1. Partner Center › Configurações da conta › Gerenciamento de locatários: associe um diretório do Microsoft Entra ID
    (se não tiver, crie um ali mesmo, sem custo).
-2. Configurações da conta › Usuários › Aplicativos do Microsoft Entra › Adicionar aplicativo › crie um novo (ex.:
-   "SIAPP GitHub") com a função **Gerente**.
+2. Configurações da conta › Gerenciamento de usuários › aba Aplicativos do Microsoft Entra › Adicionar aplicativo do
+   Microsoft Entra › Criar aplicativo do Microsoft Entra: nome (ex.: "SIAPP GitHub"); a URL de resposta pode ser
+   `https://github.com/SIAPP-Pocos/SIAPP` (o envio não a usa, mas o campo é obrigatório); função **Gerente**. Quem
+   cria precisa ser Gerente no Partner Center e administrador do diretório do Entra ID (quem criou o diretório já é).
 3. Na página do aplicativo: copie a ID do locatário e a ID do cliente; em Chaves, crie uma chave (vale até 2 anos;
    anote quando vence) e copie o valor na hora (não aparece de novo).
 4. Configurações da conta › Informações legais: copie a ID do vendedor (Seller ID).
 5. No GitHub › Settings › Secrets and variables › Actions › **Secrets**, crie:
    `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET` e
    `PARTNER_CENTER_SELLER_ID`.
-6. Teste: Actions › loja › Run workflow com a versão já publicada na loja; o envio aparece no Partner Center.
+6. Teste: Actions › loja › Run workflow com a próxima versão (maior que a da loja), já liberada para todos. O envio
+   aparece no Partner Center e vai para a conferência. Se o passo "Enviar à loja" falhar logo ao entrar, confira os
+   segredos; se falhar no envio, o Partner Center mostra o motivo.
 
 Quando a chave vencer, o workflow `loja` falha ao entrar: crie outra chave (passo 3) e troque o segredo
 `PARTNER_CENTER_CLIENT_SECRET`.
