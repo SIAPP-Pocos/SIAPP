@@ -512,6 +512,7 @@ function preencherConfig() {
   $("cfg-atualizar").checked = prefs.atualizar_ao_abrir !== false;
   $("cfg-versao-nova").checked = prefs.avisar_versao_nova !== false;
   $("cfg-versao-teste").checked = Boolean(prefs.versoes_de_teste);
+  if ($("f-nomes")) $("f-nomes").checked = Boolean(prefs.nomes_pocos);      // 1.9: nomes dos poços no mapa
 }
 
 async function mudarAparencia(m) {

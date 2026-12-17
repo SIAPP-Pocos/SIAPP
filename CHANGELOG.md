@@ -5,6 +5,20 @@ versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
+
+## [1.9.0] — 2026-12-17
+### Novidades
+- **Nomes dos poços no mapa.** Em 4 Poços, marque **Nomes dos poços no mapa** (embaixo de Cor dos poços): de perto, o
+  nome de cada poço aparece escrito ao lado do marcador, como no Google Earth. Para o mapa não travar, os nomes só
+  aparecem com o mapa aproximado e com até 600 poços na tela; mais longe, a barra lateral pede para aproximar. A escolha
+  fica guardada para a próxima vez.
+- **Suas camadas: dutos, locações e poços de um arquivo seu.** Em 4 Poços › Camadas no mapa (ou em Acervo › Atualizar
+  bases › Camadas geográficas), **Importar arquivo seu…** traz um arquivo do **Google Earth (.kml ou .kmz)**, um
+  shapefile em .zip ou um GeoJSON, em graus (WGS84 ou SIRGAS 2000). A camada aparece no mapa na hora, enquadrada, com
+  as cores do arquivo do Google Earth; os pontos mostram o nome escrito ao lado (de perto), as linhas mostram o nome ao
+  passar o mouse e um clique mostra os dados de cada um. A camada fica só no projeto (não vai para o acervo comum) e
+  sai pelo botão **Remover**. Importar de novo um arquivo de mesmo nome troca a camada.
+
 ### Segurança
 - As figuras SVG mostradas pelo SIAPP passam a recusar também endereços `data:` e `vbscript:` dentro do desenho, além
   de `javascript:`.

@@ -49,6 +49,7 @@ PADRAO = {
     "versoes_de_teste": False,   # 1.5.0: também as versões de teste (pre-release no GitHub), para quem testa antes
     "larguras": {},            # {vista: px} largura da barra lateral escolhida arrastando a borda
     "ficha_cheia": False,      # a ficha do poço na largura toda, no lugar do mapa (0.60)
+    "nomes_pocos": False,      # 1.9: o nome de cada poço escrito no mapa (de perto)
 }
 
 FORMAS_MARCADOR = ("esfera", "cubo", "losango", "cone", "cilindro", "nenhum")
@@ -145,7 +146,7 @@ def normalizar(d) -> dict:
         if d.get(chave) in opcoes:
             p[chave] = d[chave]
     for chave in ("abrir_ao_iniciar", "lembrar_arranjo", "atualizar_ao_abrir", "avisar_versao_nova", "versoes_de_teste",
-                  "ficha_cheia"):
+                  "ficha_cheia", "nomes_pocos"):
         if isinstance(d.get(chave), bool):
             p[chave] = d[chave]
     if isinstance(d.get("recolhidas"), dict):

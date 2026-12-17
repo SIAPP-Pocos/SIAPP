@@ -153,6 +153,36 @@ class ExternosAPI:
         return {"camada": reg, "camadas": mca.catalogo_com_estado(self._projeto.pasta)}
 
     @resposta_segura
+    def camadas_importar_minha(self):
+        """1.9: escolhe um arquivo seu (KML/KMZ do Google Earth, shapefile em .zip ou GeoJSON) e guarda como camada."""
+        self._exigir_projeto()
+        import webview
+        escolha = self._janela.create_file_dialog(
+            webview.FileDialog.OPEN, directory=self._projeto.pasta,
+            file_types=("Google Earth, shapefile em zip ou GeoJSON (*.kml;*.kmz;*.zip;*.geojson;*.json)",
+                        "Todos os arquivos (*.*)"))
+        if not escolha:
+            return {"cancelado": True}
+        caminho = escolha[0] if isinstance(escolha, (list, tuple)) else escolha
+        try:
+            reg = mca.importar_minha(self._projeto.pasta, caminho)
+        except mca.ErroCamadas as e:
+            raise ErroUsuario(str(e)) from e
+        self._projeto.registrar("importou_camada", camada=reg["id"], arquivo=os.path.basename(caminho),
+                                feicoes=reg["feicoes"])
+        return {"camada": reg, "camadas": mca.catalogo_com_estado(self._projeto.pasta)}
+
+    @resposta_segura
+    def camadas_remover_minha(self, ident: str):
+        self._exigir_projeto()
+        try:
+            mca.remover_minha(self._projeto.pasta, str(ident))
+        except mca.ErroCamadas as e:
+            raise ErroUsuario(str(e)) from e
+        self._projeto.registrar("removeu_camada", camada=str(ident))
+        return {"camadas": mca.catalogo_com_estado(self._projeto.pasta)}
+
+    @resposta_segura
     def viabilidade_restricoes(self, campo: str):
         """Áreas protegidas (UCs federais, terras indígenas) que a linha reta do campo até cada infraestrutura cruza."""
         self._exigir_projeto()

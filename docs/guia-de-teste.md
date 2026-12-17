@@ -164,6 +164,31 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
+## 1.9.0 — nomes dos poços e camadas do Google Earth no mapa
+
+**Nomes dos poços** (4 Poços)
+- [ ] Embaixo de **Cor dos poços**, marque **Nomes dos poços no mapa**. Com o mapa longe, nenhum nome aparece e a barra
+      lateral diz "Aproxime o mapa para ver os nomes".
+- [ ] Aproxime num campo (ex.: Pilar ou Furado): o nome de cada poço aparece ao lado do marcador, em branco com contorno
+      escuro, legível no **Mapa** e no **Satélite** (botão de camadas no canto).
+- [ ] Arraste e aproxime/afaste: os nomes acompanham sem travar. Numa área com mais de 600 poços na tela, a barra diz
+      para aproximar mais.
+- [ ] Esconda uma cor na legenda: os nomes dos poços escondidos somem. Um poço destacado mostra o nome só uma vez.
+- [ ] Feche e abra o SIAPP: a opção continua marcada.
+
+**Camadas suas: KML/KMZ do Google Earth** (4 Poços › Camadas no mapa)
+- [ ] No Google Earth, salve uma pasta com dutos e poços como .kmz (botão direito › Salvar lugar como…). No SIAPP,
+      **Importar arquivo seu…** e escolha o .kmz: a camada aparece na hora, enquadrada, com as cores do Google Earth, e
+      fica marcada na lista com o nome do arquivo.
+- [ ] De perto, os pontos (poços, locações) mostram o nome ao lado. Passe o mouse num duto: aparece o nome dele. Clique:
+      a janela mostra o nome, a pasta do Google Earth e os dados que houver.
+- [ ] Desmarque a camada: dutos e nomes somem. Marque de novo: voltam.
+- [ ] Importe também um .kml, um shapefile em .zip e um .geojson. Um shapefile em metros (UTM) é recusado com aviso.
+- [ ] Importe de novo o mesmo arquivo: a camada é trocada, não duplicada.
+- [ ] Acervo › Atualizar bases › Camadas geográficas: a camada aparece em **Minhas camadas**, com o número de feições e
+      a data; **Remover** tira do mapa e do projeto. O ponto de "hora de atualizar" do menu Atualizar bases não conta as
+      suas camadas, e outro projeto não as recebe.
+
 ## 1.8.0 — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 
 **Apagar projeto** (Início)

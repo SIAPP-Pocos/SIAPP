@@ -177,6 +177,61 @@ function desenharCamadas() {
       box.appendChild(lab);
     }
   }
+  desenharMinhasCamadas();
+}
+
+// 1.9: camadas suas (KML/KMZ do Google Earth, shapefile, GeoJSON), com o botão de remover
+function desenharMinhasCamadas() {
+  const box = limpar($("cm-minhas"));
+  const minhas = ext.camadas.filter((c) => c.fonte === "Minhas");
+  box.appendChild(el("h4", "", ext.fontes.Minhas || "Minhas camadas"));
+  if (!minhas.length) {
+    box.appendChild(el("p", "ajuda", "Nenhuma ainda. Use “Importar arquivo seu…” para trazer dutos, locações ou poços de um " +
+      "arquivo do Google Earth (.kml ou .kmz), de um shapefile em .zip ou de um GeoJSON."));
+    return;
+  }
+  for (const c of minhas) {
+    const b = c.baixada;
+    const x = el("button", "btn secundario pequeno", "Remover");
+    x.type = "button";
+    x.dataset.remover = c.id;
+    x.onclick = () => removerMinhaCamada(c.id, x);
+    const linha = el("div", "cm-minha");
+    linha.append(el("span", "", c.nome),
+                 el("small", "", `${numero(b.feicoes, 0)} feições · importada em ${(b.baixado_em || "").slice(0, 10)}`), x);
+    box.appendChild(linha);
+  }
+}
+
+function atualizarListasCamadas(camadas) {
+  ext.camadas = camadas;
+  desenharCamadas();
+  desenharListaMapaCamadas();
+}
+
+async function importarMinhaCamada(botao) {
+  const r = await chamar(botao, "camadas_importar_minha");
+  if (!r.ok || r.cancelado) return;
+  const id = r.camada.id;
+  if (sig.camadas[id] && mapa) { mapa.removeLayer(sig.camadas[id]); delete sig.camadas[id]; }   // importou de novo
+  atualizarListasCamadas(r.camadas);
+  status(`${r.camada.nome}: ${numero(r.camada.feicoes, 0)} feição(ões) importada(s). Ligue e desligue no Mapa, em ` +
+         "“Camadas no mapa”.", "ok");
+  if (mapa) {
+    const cb = document.querySelector(`#cm-mapa input[data-camada="${CSS.escape(id)}"]`);
+    if (cb) cb.checked = true;
+    await mostrarCamadaSig(id, true, true);
+  }
+}
+
+async function removerMinhaCamada(id, botao) {
+  if (sig.camadas[id] && mapa) { mapa.removeLayer(sig.camadas[id]); delete sig.camadas[id]; }
+  delete rotulosSig[id];
+  const r = await chamar(botao, "camadas_remover_minha", id);
+  if (!r.ok) return;
+  atualizarListasCamadas(r.camadas);
+  desenharNomes();
+  status("Camada removida do projeto.", "ok");
 }
 
 async function baixarCamadas() {
@@ -206,6 +261,8 @@ function ligarExternos() {
   ligar("vb-medir", "onclick", medirDistancias);
   ligar("vb-restricoes", "onclick", restricoesViabilidade);
   ligar("cm-importar-ti", "onclick", importarTerrasIndigenas);
+  ligar("cm-importar-minha", "onclick", () => importarMinhaCamada($("cm-importar-minha")));
+  ligar("cm-importar-minha-mapa", "onclick", () => importarMinhaCamada($("cm-importar-minha-mapa")));
   ligar("vb-csv", "onclick", exportarViabilidade);
   ligar("vb-campo", "onchange", () => {
     $("vb-eco").hidden = true;
@@ -290,13 +347,13 @@ function desenharListaMapaCamadas() {
   if (!baixadas.length) return;
   box.appendChild(el("h4", "", "Mostrar no mapa"));
   for (const c of baixadas) {
-    const e = ESTILO_CAMADA[c.id] || { cor: "#333", peso: 1 };
+    const e = ESTILO_CAMADA[c.id] || (c.fonte === "Minhas" ? { cor: COR_MINHA, peso: 2 } : { cor: "#333", peso: 1 });
     const lab = el("label");
     const cb = document.createElement("input");
     cb.type = "checkbox";
     cb.dataset.camada = c.id;
     cb.checked = Boolean(sig.camadas[c.id]);
-    cb.onchange = () => mostrarCamadaSig(c.id, cb.checked);
+    cb.onchange = () => mostrarCamadaSig(c.id, cb.checked, c.fonte === "Minhas");
     const amostra = el("i", `cm-amostra ${c.tipo === "ponto" ? "ponto" : c.tipo === "poligono" ? "poligono" : ""}`);
     amostra.style.borderColor = e.cor;
     if (e.traco && c.tipo === "linha") amostra.style.borderTopStyle = "dashed";
@@ -306,19 +363,32 @@ function desenharListaMapaCamadas() {
 }
 
 function popupSig(props, nome) {
-  const linhas = Object.entries(props || {}).filter(([, v]) => v !== null && v !== "" && v !== " ").slice(0, 10)
+  const linhas = Object.entries(props || {}).filter(([k, v]) => k !== "_estilo" && v !== null && v !== "" && v !== " " &&
+                                                                typeof v !== "object").slice(0, 10)
     .map(([k, v]) => `<tr><th>${escaparHtml(k)}</th><td>${escaparHtml(String(v))}</td></tr>`).join("");
   return `<strong>${escaparHtml(nome)}</strong><table class="pp-tabela">${linhas}</table>`;
 }
 
-async function mostrarCamadaSig(id, ligar) {
+// 1.9: o nome de uma feição das suas camadas (KML: <name>; shapefile/GeoJSON: o primeiro campo com cara de nome)
+const CAMPOS_NOME = ["nome", "name", "Name", "NOME", "NAME", "poco", "POCO", "Poço", "id", "ID"];
+function nomeFeicao(props) {
+  for (const k of CAMPOS_NOME) {
+    const v = props && props[k];
+    if (v !== undefined && v !== null && String(v).trim()) return String(v).trim();
+  }
+  return "";
+}
+
+async function mostrarCamadaSig(id, ligar, enquadrar = false) {
   if (!mapa) return;
   if (!ligar) {
     if (sig.camadas[id]) { mapa.removeLayer(sig.camadas[id]); delete sig.camadas[id]; }
+    desenharNomes();
     return;
   }
   const r = await chamar(null, "sig_camada", id);
   if (!r.ok) return;
+  if (r.camada.fonte === "Minhas") return mostrarMinhaCamada(id, r, enquadrar);
   const e = ESTILO_CAMADA[id] || { cor: "#333", peso: 1 };
   const nome = r.camada.nome;
   const camada = L.geoJSON(r.geojson, {
@@ -331,6 +401,44 @@ async function mostrarCamadaSig(id, ligar) {
   sig.camadas[id] = camada.addTo(mapa);
   $("mapa-vazio").hidden = true;                 // as camadas valem mesmo sem o cadastro de poços
   status(`${nome}: ${numero(r.geojson.features.length, 0)} feições no mapa.`, "ok");
+}
+
+// Suas camadas: a cor de cada feição vem do KML (quando há); os dutos mostram o nome ao passar o mouse e os pontos
+// têm o nome escrito ao lado, de perto (como no Google Earth).
+const COR_MINHA = "#f0641e";
+function mostrarMinhaCamada(id, r, enquadrar) {
+  const nome = r.camada.nome;
+  const rotulos = [];
+  const camada = L.geoJSON(r.geojson, {
+    style: (f) => {
+      const es = (f.properties && f.properties._estilo) || {};
+      if (/Point/.test(f.geometry.type)) {                    // o L.geoJSON aplica o style também aos pontos
+        return { radius: 5, color: "#1c2227", weight: 1.5, fillColor: es.icone || "#3ddc4a", fillOpacity: 1 };
+      }
+      const poli = /Polygon/.test(f.geometry.type);
+      return { color: es.linha || COR_MINHA, weight: es.peso || 2, fillColor: es.preench || es.linha || COR_MINHA,
+               fillOpacity: poli ? 0.15 : 0 };
+    },
+    pointToLayer: (f, ll) => L.circleMarker(ll),
+    onEachFeature: (f, l) => {
+      const n = nomeFeicao(f.properties);
+      l.bindPopup(popupSig(f.properties, n ? `${n} · ${nome}` : nome));
+      if (!n) return;
+      if (f.geometry.type === "Point") {
+        const [lon, lat] = f.geometry.coordinates;
+        rotulos.push({ lat, lon, nome: n });
+      } else {
+        l.bindTooltip(escaparHtml(n), { sticky: true });
+      }
+    },
+  });
+  sig.camadas[id] = camada.addTo(mapa);
+  rotulosSig[id] = rotulos;
+  $("mapa-vazio").hidden = true;
+  if (enquadrar && camada.getBounds().isValid()) mapa.fitBounds(camada.getBounds().pad(0.05));
+  desenharNomes();
+  status(`${nome}: ${numero(r.geojson.features.length, 0)} feições no mapa` +
+         (rotulos.length ? "; os nomes dos pontos aparecem de perto." : "."), "ok");
 }
 
 // ---------------------------------------------------------------- campo × infraestrutura
