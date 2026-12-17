@@ -16,6 +16,9 @@ Cada camada fica em `sig/<fonte>/<camada>.geojson` (para o mapa e o QGIS) e, qua
 como shapefile, também o shapefile original em `sig/<fonte>/<camada>/`. Um índice
 (`sig/camadas.json`) diz de onde veio cada uma, quando e quantas feições tem. Este módulo
 só traz e guarda; desenhar no mapa e medir distâncias ficam para depois.
+
+Desde a 1.9, "minhas camadas": um arquivo seu (KML/KMZ do Google Earth, shapefile em .zip ou
+GeoJSON) vira uma camada em `sig/minhas/`, com o nome, a pasta e a cor de cada feição do KML.
 """
 
 from __future__ import annotations
@@ -106,7 +109,8 @@ FONTES = {"IBGE": "IBGE — Base Cartográfica Contínua 1:250.000 (BC250)",
           "EPE": "EPE — WebMap (Empresa de Pesquisa Energética)",
           "ANP": "ANP — dados georreferenciados das bacias sedimentares",
           "ICMBio": "ICMBio — unidades de conservação (via INDE)",
-          "Importada": "Arquivos que você importou"}
+          "Importada": "Arquivos que você importou",
+          "Minhas": "Minhas camadas (arquivos seus: Google Earth, shapefile, GeoJSON)"}
 ICMBIO_WFS = "https://geoservicos.inde.gov.br/geoserver/ICMBio/ows"
 
 
@@ -488,8 +492,11 @@ def baixar(pasta_projeto: str, ids: list[str], *, sessao=None, progresso=None, c
 
 def catalogo_com_estado(pasta_projeto: str | None) -> list[dict]:
     idx = indice(pasta_projeto)["camadas"] if pasta_projeto else {}
-    return [{**{k: v for k, v in c.items() if k in ("id", "fonte", "nome", "tipo", "padrao", "desc")},
-             "baixada": idx.get(c["id"])} for c in CATALOGO]
+    lista = [{**{k: v for k, v in c.items() if k in ("id", "fonte", "nome", "tipo", "padrao", "desc")},
+              "baixada": idx.get(c["id"])} for c in CATALOGO]
+    minhas = sorted((r for r in idx.values() if r.get("fonte") == FONTE_MINHAS), key=lambda r: r["nome"].lower())
+    return lista + [{"id": r["id"], "fonte": FONTE_MINHAS, "nome": r["nome"], "tipo": r["tipo"], "padrao": False,
+                     "desc": r.get("origem", ""), "baixada": r} for r in minhas]
 
 
 def _eh_shapefile(nome: str) -> bool:
@@ -512,17 +519,171 @@ def wfs_geojson(sessao, url: str, camada: str, timeout: float = 300) -> dict:
     return g
 
 
-def importar(pasta_projeto: str, ident: str, caminho: str) -> dict:
-    """Guarda uma camada a partir de um arquivo seu: shapefile em .zip (WGS84 ou SIRGAS 2000, em graus) ou GeoJSON."""
-    item = POR_ID.get(ident)
-    if not item or item["fonte"] != "Importada":
-        raise ErroCamadas("Esta camada não é importada de arquivo.")
-    nome = os.path.basename(caminho)
-    arqs = None
+# ====================================================================== KML e KMZ (Google Earth)
+TAMANHO_MAX_ARQUIVO = 300 * 1024 * 1024
+
+
+def _local(tag) -> str:
+    """O nome da tag sem o namespace ({http://www.opengis.net/kml/2.2}Placemark → Placemark)."""
+    return tag.rsplit("}", 1)[-1] if isinstance(tag, str) else ""
+
+
+def _filho(no, nome: str):
+    return next((c for c in no if _local(c.tag) == nome), None)
+
+
+def _texto(no, nome: str) -> str:
+    c = _filho(no, nome)
+    return (c.text or "").strip() if c is not None else ""
+
+
+def _coords_kml(texto: str) -> list[list[float]]:
+    pts = []
+    for trio in (texto or "").split():
+        partes = trio.split(",")
+        if len(partes) < 2:
+            continue
+        try:
+            pts.append([float(partes[0]), float(partes[1])])
+        except ValueError:
+            continue
+    return pts
+
+
+def _cor_kml(aabbggrr: str) -> str | None:
+    """Cor do KML (aabbggrr, em hexadecimal) → #rrggbb."""
+    t = (aabbggrr or "").strip().lstrip("#")
+    if not re.fullmatch(r"[0-9a-fA-F]{8}", t):
+        return None
+    return f"#{t[6:8]}{t[4:6]}{t[2:4]}".lower()
+
+
+def _estilo_kml(estilo) -> dict:
+    """Cor e espessura de um <Style> (linha, preenchimento e ícone)."""
+    out = {}
+    for tipo, chave in (("LineStyle", "linha"), ("PolyStyle", "preench"), ("IconStyle", "icone")):
+        s = _filho(estilo, tipo)
+        if s is None:
+            continue
+        cor = _cor_kml(_texto(s, "color"))
+        if cor:
+            out[chave] = cor
+        if tipo == "LineStyle":
+            try:
+                out["peso"] = float(_texto(s, "width"))
+            except ValueError:
+                pass
+    return out
+
+
+def _geometrias_kml(no) -> list[dict]:
+    """As geometrias GeoJSON de um Placemark (MultiGeometry vira várias)."""
+    nome = _local(no.tag)
+    if nome == "Point":
+        pts = _coords_kml(_texto(no, "coordinates"))
+        return [{"type": "Point", "coordinates": pts[0]}] if pts else []
+    if nome in ("LineString", "LinearRing"):
+        pts = _coords_kml(_texto(no, "coordinates"))
+        return [{"type": "LineString", "coordinates": pts}] if len(pts) > 1 else []
+    if nome == "Polygon":
+        aneis = []
+        for borda in ("outerBoundaryIs", "innerBoundaryIs"):
+            for b in (c for c in no if _local(c.tag) == borda):
+                anel = _filho(b, "LinearRing")
+                pts = _coords_kml(_texto(anel, "coordinates")) if anel is not None else []
+                if len(pts) > 2:
+                    aneis.append(pts)
+        return [{"type": "Polygon", "coordinates": aneis}] if aneis else []
+    if nome == "MultiGeometry":
+        return [g for c in no for g in _geometrias_kml(c)]
+    return []
+
+
+def kml_geojson(dados: bytes) -> dict:
+    """Pontos, linhas e polígonos de um KML do Google Earth, com o nome, a pasta, os dados (ExtendedData) e a cor
+    de cada um. Não lê arquivos com DOCTYPE (entidades XML não são usadas em KML)."""
+    import xml.etree.ElementTree as ET
+    cabeca = dados[:4096].lower()
+    if b"<!doctype" in cabeca or b"<!entity" in dados.lower():
+        raise ErroCamadas("O KML tem declarações DOCTYPE/ENTITY, que o SIAPP não lê.")
     try:
-        if nome.lower().endswith(".zip"):
-            z = zipfile.ZipFile(caminho)
-            arqs = {os.path.basename(n): v for n, v in seguranca.ler_zip(z, _eh_shapefile).items()}
+        raiz = ET.fromstring(dados)
+    except ET.ParseError as e:
+        raise ErroCamadas(f"O KML não é um XML válido ({e}).") from e
+    estilos = {}
+    for s in raiz.iter():
+        if _local(s.tag) == "Style" and s.get("id"):
+            estilos["#" + s.get("id")] = _estilo_kml(s)
+    for m in raiz.iter():                       # StyleMap: usa o estilo "normal"
+        if _local(m.tag) == "StyleMap" and m.get("id"):
+            for par in (c for c in m if _local(c.tag) == "Pair"):
+                if _texto(par, "key") == "normal":
+                    estilos["#" + m.get("id")] = estilos.get(_texto(par, "styleUrl"), {})
+    feats = []
+
+    def andar(no, pastas):
+        for c in no:
+            t = _local(c.tag)
+            if t in ("kml", "Document", "Folder"):
+                n = _texto(c, "name")
+                andar(c, pastas + [n] if n and t == "Folder" else pastas)
+            elif t == "Placemark":
+                props = {"nome": _texto(c, "name")}
+                if pastas:
+                    props["pasta"] = " / ".join(pastas)
+                desc = _texto(c, "description")
+                if desc and len(desc) < 500 and "<" not in desc:
+                    props["descricao"] = desc
+                ext = _filho(c, "ExtendedData")
+                if ext is not None:
+                    for d in ext.iter():
+                        if _local(d.tag) == "Data" and d.get("name"):
+                            props[d.get("name")] = _texto(d, "value")
+                        elif _local(d.tag) == "SimpleData" and d.get("name"):
+                            props[d.get("name")] = (d.text or "").strip()
+                estilo = dict(estilos.get(_texto(c, "styleUrl"), {}))
+                proprio = _filho(c, "Style")
+                if proprio is not None:
+                    estilo.update(_estilo_kml(proprio))
+                if estilo:
+                    props["_estilo"] = estilo
+                for g in (g for x in c for g in _geometrias_kml(x)):
+                    feats.append({"type": "Feature", "geometry": g, "properties": dict(props)})
+    andar([raiz], [])
+    if not feats:
+        raise ErroCamadas("O KML não tem pontos, linhas nem polígonos.")
+    return {"type": "FeatureCollection", "features": feats}
+
+
+def kmz_kml(caminho: str) -> bytes:
+    """O KML de dentro de um KMZ (o doc.kml, ou o primeiro .kml)."""
+    with zipfile.ZipFile(caminho) as z:
+        kmls = seguranca.ler_zip(z, lambda n: n.lower().endswith(".kml"))
+    if not kmls:
+        raise ErroCamadas("O KMZ não tem nenhum .kml dentro.")
+    nome = next((n for n in kmls if os.path.basename(n).lower() == "doc.kml"), sorted(kmls)[0])
+    return kmls[nome]
+
+
+def ler_arquivo_sig(caminho: str) -> tuple[dict, dict | None]:
+    """GeoJSON (e o shapefile original, quando é um) de um arquivo seu: KML, KMZ, shapefile em .zip ou GeoJSON, em
+    graus (WGS84 ou SIRGAS 2000)."""
+    nome = os.path.basename(caminho)
+    baixo = nome.lower()
+    arqs = None
+    if not baixo.endswith((".kml", ".kmz", ".zip", ".geojson", ".json")):
+        raise ErroCamadas("Use um arquivo do Google Earth (.kml ou .kmz), um shapefile em .zip ou um .geojson/.json.")
+    try:
+        if os.path.getsize(caminho) > TAMANHO_MAX_ARQUIVO:
+            raise ErroCamadas(f"{nome} passa de {TAMANHO_MAX_ARQUIVO // (1024 * 1024)} MB.")
+        if baixo.endswith(".kml"):
+            with open(caminho, "rb") as f:
+                g = kml_geojson(f.read())
+        elif baixo.endswith(".kmz"):
+            g = kml_geojson(kmz_kml(caminho))
+        elif baixo.endswith(".zip"):
+            with zipfile.ZipFile(caminho) as z:
+                arqs = {os.path.basename(n): v for n, v in seguranca.ler_zip(z, _eh_shapefile).items()}
             shp = next((v for n, v in arqs.items() if n.lower().endswith(".shp")), None)
             dbf = next((v for n, v in arqs.items() if n.lower().endswith(".dbf")), None)
             cpg = next((v for n, v in arqs.items() if n.lower().endswith(".cpg")), None)
@@ -533,18 +694,76 @@ def importar(pasta_projeto: str, ident: str, caminho: str) -> dict:
                 raise ErroCamadas("O shapefile está em coordenadas projetadas (metros). Reprojete para graus (WGS84 ou "
                                   "SIRGAS 2000) no QGIS e importe de novo.")
             g = shapefile_geojson(shp, dbf, cpg)
-        elif nome.lower().endswith((".geojson", ".json")):
+        elif baixo.endswith((".geojson", ".json")):
             with open(caminho, encoding="utf-8") as f:
                 g = json.load(f)
-            if g.get("type") != "FeatureCollection" or not g.get("features"):
+            if not isinstance(g, dict) or g.get("type") != "FeatureCollection" or not g.get("features"):
                 raise ErroCamadas("O GeoJSON precisa ser uma FeatureCollection com feições.")
-        else:
-            raise ErroCamadas("Use um shapefile em .zip ou um arquivo .geojson/.json.")
     except (OSError, ValueError, zipfile.BadZipFile) as e:
+        if isinstance(e, ErroCamadas):
+            raise
         raise ErroCamadas(f"Não consegui ler {nome}: {e}") from e
     box = caixa(g)
     if not box or not (-180 <= box[0] <= box[2] <= 180 and -90 <= box[1] <= box[3] <= 90):
         raise ErroCamadas("As coordenadas não parecem graus de longitude/latitude (WGS84/SIRGAS 2000).")
-    return _guardar(pasta_projeto, item, g, f"arquivo importado: {nome}", arqs)
+    return g, arqs
 
 
+def _tipo_camada(geojson: dict) -> str:
+    tipos = {(f.get("geometry") or {}).get("type", "") for f in geojson["features"]}
+    simples = {t.replace("Multi", "") for t in tipos if t}
+    if simples == {"Point"}:
+        return "ponto"
+    if simples == {"LineString"}:
+        return "linha"
+    if simples == {"Polygon"}:
+        return "poligono"
+    return "misto"
+
+
+def importar(pasta_projeto: str, ident: str, caminho: str) -> dict:
+    """Guarda uma camada do catálogo a partir de um arquivo seu (ex.: terras indígenas da FUNAI)."""
+    item = POR_ID.get(ident)
+    if not item or item["fonte"] != "Importada":
+        raise ErroCamadas("Esta camada não é importada de arquivo.")
+    g, arqs = ler_arquivo_sig(caminho)
+    return _guardar(pasta_projeto, item, g, f"arquivo importado: {os.path.basename(caminho)}", arqs)
+
+
+# ====================================================================== minhas camadas (1.9)
+FONTE_MINHAS = "Minhas"
+
+
+def _id_minha(nome: str) -> str:
+    import unicodedata
+    base = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode().lower()
+    base = re.sub(r"[^a-z0-9]+", "_", base).strip("_")[:60] or "camada"
+    return "minha_" + base
+
+
+def importar_minha(pasta_projeto: str, caminho: str) -> dict:
+    """Uma camada sua (dutos, locações, poços de uma empresa…) de um KML/KMZ do Google Earth, shapefile em .zip ou
+    GeoJSON. Fica em `sig/minhas/`; importar de novo um arquivo de mesmo nome troca a camada."""
+    g, arqs = ler_arquivo_sig(caminho)
+    nome = os.path.splitext(os.path.basename(caminho))[0].strip() or "Camada"
+    item = {"id": _id_minha(nome), "nome": nome, "fonte": FONTE_MINHAS, "tipo": _tipo_camada(g)}
+    return _guardar(pasta_projeto, item, g, f"arquivo importado: {os.path.basename(caminho)}", arqs)
+
+
+def remover_minha(pasta_projeto: str, ident: str) -> None:
+    import shutil
+    idx = indice(pasta_projeto)
+    reg = idx.get("camadas", {}).get(ident)
+    if not reg or reg.get("fonte") != FONTE_MINHAS:
+        raise ErroCamadas("Só dá para remover camadas que você importou.")
+    base = os.path.realpath(os.path.join(pasta_projeto, PASTA_SIG, FONTE_MINHAS.lower()))
+    alvo = os.path.realpath(os.path.join(pasta_projeto, reg["arquivo"]))
+    if alvo.startswith(base + os.sep):
+        if os.path.isfile(alvo):
+            os.remove(alvo)
+        pasta = alvo[:-len(".geojson")]
+        if pasta.endswith(ident) and os.path.isdir(pasta):
+            shutil.rmtree(pasta)
+    del idx["camadas"][ident]
+    idx["atualizado_em"] = agora()
+    _salvar_json(os.path.join(pasta_projeto, PASTA_SIG, "camadas.json"), idx)

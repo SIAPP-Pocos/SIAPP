@@ -185,6 +185,8 @@ def _sincronizar_camadas(de: str, para: str) -> list[str]:
     origem, destino = _indice(de), _indice(para)
     feitos = []
     for ident, reg in origem["camadas"].items():
+        if reg.get("fonte") == "Minhas":                   # arquivos seus ficam só no projeto (1.9)
+            continue
         atual = destino["camadas"].get(ident)
         if atual and (atual.get("baixado_em") or "") >= (reg.get("baixado_em") or ""):
             continue
@@ -259,6 +261,7 @@ def situacao(projeto: Banco, pasta_projeto: str, hoje: datetime | None = None) -
     campos = _campos(projeto)
     prod = min(campos.values()) if campos else ""
     idx = mca.indice(pasta_projeto)["camadas"] if pasta_projeto else {}
+    idx = {k: c for k, c in idx.items() if c.get("fonte") != "Minhas"}     # não há o que atualizar nelas
     datas = [c.get("baixado_em") or "" for c in idx.values()]
     cam = min(datas) if datas else ""
     itens = {

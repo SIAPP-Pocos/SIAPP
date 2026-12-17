@@ -331,9 +331,11 @@
           2000. Ficam na pasta <code>sig</code> do projeto (GeoJSON e o shapefile original, para o QGIS) e ligam
           e desligam no Mapa (barra lateral, “Camadas no mapa”).</p>
         <div class="cm-lista" id="cm-lista"></div>
+        <div class="cm-minhas" id="cm-minhas"></div>
         <div class="linha">
           <button class="btn secundario" id="cm-baixar">Baixar as marcadas</button>
           <button class="btn secundario pequeno" id="cm-importar-ti" hidden title="Escolha o shapefile (.zip) ou GeoJSON das terras indígenas baixado do site da FUNAI">Importar terras indígenas…</button>
+          <button class="btn secundario pequeno" id="cm-importar-minha" title="Arquivo do Google Earth (.kml ou .kmz), shapefile em .zip ou GeoJSON, em graus (WGS84 ou SIRGAS 2000)">Importar arquivo seu…</button>
           <button class="btn secundario pequeno" id="cm-pasta">Abrir a pasta</button>
         </div>
         <ul class="sec-avisos" id="cm-erros"></ul>
@@ -390,6 +392,8 @@
             <option value="situacao">situação na ANP</option>
             <option value="prof">profundidade final</option>
             <option value="decada">década de perfuração</option></select></label>
+          <label class="opcao" title="Escreve o nome de cada poço ao lado do marcador quando o mapa está perto (até 600 poços na tela)"><input type="checkbox" id="f-nomes"> Nomes dos poços no mapa</label>
+          <p class="ajuda" id="f-nomes-ajuda" hidden></p>
           <button type="button" class="f-mais" id="f-mais" aria-expanded="false" aria-controls="f-mais-corpo">Mais filtros</button>
           <div class="filtros" id="f-mais-corpo" hidden>
             <div class="linha">
@@ -462,8 +466,10 @@
       </section>
       <section class="etapa">
         <h2>Camadas no mapa</h2>
-        <p class="ajuda">As camadas baixadas em Acervo › Atualizar bases › Camadas geográficas.</p>
+        <p class="ajuda">As camadas baixadas em Acervo › Atualizar bases › Camadas geográficas e as que você importou
+          (dutos, locações e poços de um KML/KMZ do Google Earth, shapefile ou GeoJSON).</p>
         <div class="cm-mapa" id="cm-mapa"></div>
+        <button type="button" class="btn secundario pequeno" id="cm-importar-minha-mapa" title="Arquivo do Google Earth (.kml ou .kmz), shapefile em .zip ou GeoJSON, em graus (WGS84 ou SIRGAS 2000)">Importar arquivo seu…</button>
       </section>
       <ul class="lista-mapa" id="lista-mapa"></ul>
     </aside>

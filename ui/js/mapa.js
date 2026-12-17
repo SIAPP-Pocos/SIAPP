@@ -50,6 +50,12 @@ const MODOS_COR = {
 const legenda = { ocultas: {} };
 const destaques = new Map();         // id → {cor, lat, lon, campo}
 let camadaDestaques = null;
+// 1.9: nomes escritos no mapa (poços e pontos das camadas que você importou). Só de perto e com um teto, para o
+// mapa não travar com o cadastro inteiro.
+let camadaNomes = null;
+const ZOOM_NOMES = 12;
+const MAX_NOMES = 600;
+const rotulosSig = {};               // id da camada → [{lat, lon, nome}] (pontos com nome das suas camadas)
 
 function criarMapa() {
   if (mapa || typeof L === "undefined") return;
@@ -74,6 +80,8 @@ function criarMapa() {
     m.bindTooltip(escaparHtml(`${m.pocoId}${m.campo ? " · " + m.campo : ""}`), { direction: "top" }).openTooltip();
   });
   camadaDestaques = L.layerGroup().addTo(mapa);
+  camadaNomes = L.layerGroup().addTo(mapa);
+  mapa.on("moveend", desenharNomes);
   mapa.on("click", cliqueLinha);
   mapa.on("mousemove", moverLinha);
   mapa.on("dblclick", (ev) => { if (linhaMapa.desenhando) { L.DomEvent.stop(ev); concluirLinha(); } });
@@ -357,9 +365,48 @@ function desenharMarcadores(enquadrar) {
     if (marcadores.size > 60000) marcadores.delete(id);     // não acumula sem fim
   }
   if (enquadrar && n) mapa.fitBounds(L.latLngBounds([s, w], [nn, e]).pad(0.05), { maxZoom: 12 });
+  desenharNomes();
   atualizarResumoMapa();
   const dl = limpar($("dq-lista-pocos"));
   for (const p of pocosMapa.slice(0, 3000)) dl.appendChild(new Option(p.campo || "", p.id));
+}
+
+function rotuloNome(lat, lon, nome) {
+  return L.marker([lat, lon], { interactive: false, keyboard: false,
+    icon: L.divIcon({ className: "rot-poco", html: `<span>${escaparHtml(nome)}</span>`, iconSize: null, iconAnchor: [-7, 0] }) });
+}
+
+function desenharNomes() {
+  if (!mapa || !camadaNomes) return;
+  camadaNomes.clearLayers();
+  const ajuda = $("f-nomes-ajuda");
+  const ligado = $("f-nomes").checked;
+  const perto = mapa.getZoom() >= ZOOM_NOMES;
+  ajuda.hidden = !ligado || perto;
+  if (ligado && !perto) ajuda.textContent = "Aproxime o mapa para ver os nomes.";
+  if (!perto) return;
+  const caixa = mapa.getBounds().pad(0.1);
+  const pontos = [];
+  if (ligado && mapa.hasLayer(camadaPocos)) {
+    for (const p of pocosMapa) {
+      if (!destaques.has(p.id) && pocoVisivel(p) && caixa.contains([p.lat, p.lon])) pontos.push([p.lat, p.lon, p.id]);
+    }
+  }
+  for (const [id, lista] of Object.entries(rotulosSig)) {
+    if (!sig.camadas[id]) continue;
+    for (const r of lista) if (caixa.contains([r.lat, r.lon])) pontos.push([r.lat, r.lon, r.nome]);
+  }
+  if (pontos.length > MAX_NOMES) {
+    ajuda.hidden = false;
+    ajuda.textContent = `${numero(pontos.length, 0)} nomes nesta área: aproxime mais para ver (até ${MAX_NOMES}).`;
+    return;
+  }
+  for (const [lat, lon, nome] of pontos) rotuloNome(lat, lon, nome).addTo(camadaNomes);
+}
+
+async function ligarNomesPocos(ligar) {
+  desenharNomes();
+  if (Boolean(prefs && prefs.nomes_pocos) !== ligar) await guardarPreferencias({ nomes_pocos: ligar });
 }
 
 // ------------------------------------------------ destacar poços
@@ -388,6 +435,7 @@ function desenharDestaques() {
     chips.appendChild(c);
   }
   $("dq-acoes").hidden = !destaques.size;
+  desenharNomes();
   atualizarResumoMapa();
 }
 
@@ -418,6 +466,7 @@ function soDestacados(ligar) {
   if (!mapa || !camadaPocos) return;
   if (ligar) mapa.removeLayer(camadaPocos);
   else if (!mapa.hasLayer(camadaPocos)) camadaPocos.addTo(mapa);
+  desenharNomes();
 }
 
 function enquadrarDestaques() {
@@ -908,6 +957,7 @@ function ligarMapa() {
   $("f-mais").onclick = () => abrirMaisFiltros($("f-mais-corpo").hidden);
   $("f-limpar").onclick = limparFiltrosMapa;
   $("f-cor").onchange = trocarCorMapa;
+  $("f-nomes").onchange = () => ligarNomesPocos($("f-nomes").checked);
   montarLegendaMapa();
   $("dq-form").onsubmit = (ev) => {
     ev.preventDefault();

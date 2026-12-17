@@ -72,6 +72,34 @@ no QGIS). `sig\camadas.json` registra a origem, a data, o número de feições e
 O leitor de shapefile é do SIAPP (ponto, multiponto, linha e polígono com buracos; codificação
 do `.cpg` ou do byte de idioma do `.dbf`) — sem GDAL.
 
+## Suas camadas: Google Earth, shapefile e GeoJSON (1.9)
+
+**Importar arquivo seu…** (aba Poços › Camadas no mapa, ou Acervo › Atualizar bases › Camadas geográficas) guarda um
+arquivo seu como camada em `sig\minhas\minha_<nome do arquivo>.geojson`, com `fonte: "Minhas"` no `sig\camadas.json`.
+Aceita:
+
+- **KML** e **KMZ** do Google Earth (do KMZ, o `doc.kml` ou o primeiro `.kml`). O leitor é do SIAPP: `Point`,
+  `LineString`, `LinearRing`, `Polygon` (com buracos) e `MultiGeometry` (vira uma feição por parte, com os mesmos
+  dados). De cada `Placemark` ficam o `name` (`nome`), as pastas (`pasta`, "Poços / Norte"), a `description` curta e
+  sem HTML (`descricao`) e o `ExtendedData` (`Data` e `SimpleData`). A cor e a espessura vêm do `Style` do próprio
+  Placemark ou do `styleUrl` (com `StyleMap`, o estilo "normal"), em `_estilo` (`linha`, `preench`, `icone`, `peso`).
+  Arquivos com `DOCTYPE`/`ENTITY` são recusados (KML não usa); o arquivo pode ter até 300 MB.
+- **Shapefile em .zip** e **GeoJSON**, como nas terras indígenas: em graus (WGS84/SIRGAS 2000); em metros, recusa.
+
+O nome da camada é o do arquivo; importar de novo um arquivo de mesmo nome troca a camada. As camadas suas não vão para
+o acervo comum (ficam só no projeto) e não contam no menu "Atualizar bases". **Remover** apaga o GeoJSON e o registro.
+
+No mapa, cada feição usa a cor do KML (sem cor: linhas laranja, pontos verdes). O nome vem de `nome`, `name`, `NOME`,
+`poco` ou `id` (nessa ordem): nas linhas e polígonos, ao passar o mouse; nos pontos, escrito ao lado, de perto (mesma
+regra dos nomes dos poços, abaixo). A camada é enquadrada ao ser ligada.
+
+## Nomes dos poços no mapa (1.9)
+
+**Nomes dos poços no mapa** (embaixo de Cor dos poços) escreve o nome de cada poço visível ao lado do marcador. Para o
+mapa não travar com o cadastro inteiro (~30 mil poços), os nomes só aparecem a partir do zoom 12 e com até 600 nomes na
+área (poços e pontos das suas camadas somados); são redesenhados a cada movimento do mapa, só para a área à vista. Os
+poços destacados já têm o nome e não se repetem. A escolha fica nas preferências (`nomes_pocos`).
+
 ## No mapa e diante de um campo (0.25)
 
 - **Mostrar no mapa**: as camadas baixadas ligam e desligam no mapa (cor por tipo; clique
