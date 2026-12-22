@@ -118,6 +118,12 @@ function caixaIntervalo(f, marcado) {
   cb.value = f.id;
   cb.className = "av-int";
   l.append(cb, document.createTextNode(` ${f.nome || "sem nome"} · ${numero(f.prof_topo, 1)}–${numero(f.prof_base, 1)} m`));
+  const doc = textoDetalhes(f.detalhes);
+  if (doc) {
+    const s = el("span", "fato-detalhes", ` (documento: ${doc})`);
+    s.title = "Transcrito do documento, para comparar com o resultado. Não entra no cálculo.";
+    l.appendChild(s);
+  }
   return l;
 }
 

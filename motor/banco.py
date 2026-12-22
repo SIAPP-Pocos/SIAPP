@@ -266,6 +266,11 @@ MIGRACOES: list[str] = [
     );
     CREATE INDEX ajustes_palavra_pagina ON ajustes_palavra(rel, pagina);
     """,
+    # 13 — o que o documento diz do intervalo-alvo (SIAPP 1.9): grupo, formação, espessura, porosidade
+    #      efetiva, Swm e fluido, em JSON (motor/intervalo.py)
+    """
+    ALTER TABLE fatos ADD COLUMN detalhes TEXT;
+    """,
 ]
 
 
@@ -497,7 +502,7 @@ class Banco:
     # ================================================================= fatos
     CAMPOS_FATO = ("id", "poco_id", "tipo", "nome", "valor", "unidade", "prof_topo", "prof_base",
                    "fonte_sha256", "fonte_caminho", "fonte_bacia", "fonte_rel", "pagina", "caixa",
-                   "observacao", "autor", "criado_em", "origem", "pacote", "exportado_em")
+                   "observacao", "autor", "criado_em", "origem", "pacote", "exportado_em", "detalhes")
 
     def salvar_fato(self, fato: dict, c=None) -> str:
         """Cria (sem id) ou substitui (com id) um fato. Devolve o id."""
@@ -511,6 +516,8 @@ class Banco:
         f["pacote"] = f["pacote"] or ""
         if isinstance(f["caixa"], (list, tuple)):
             f["caixa"] = json.dumps([round(float(x), 4) for x in f["caixa"]])
+        if isinstance(f["detalhes"], dict):
+            f["detalhes"] = json.dumps(f["detalhes"], ensure_ascii=False) if f["detalhes"] else None
         c.execute(f"INSERT OR REPLACE INTO fatos ({', '.join(self.CAMPOS_FATO)}) "
                   f"VALUES ({', '.join('?' for _ in self.CAMPOS_FATO)})",
                   [f[k] for k in self.CAMPOS_FATO])
@@ -524,6 +531,11 @@ class Banco:
                 d["caixa"] = json.loads(d["caixa"])
             except (TypeError, json.JSONDecodeError):
                 d["caixa"] = None
+        if d.get("detalhes"):
+            try:
+                d["detalhes"] = json.loads(d["detalhes"])
+            except (TypeError, json.JSONDecodeError):
+                d["detalhes"] = None
         return d
 
     def fatos(self, poco_id: str | None = None, *, tipo: str | None = None,

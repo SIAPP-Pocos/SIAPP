@@ -5,6 +5,14 @@ versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
+### Novidades
+- **Intervalo-alvo com o que o documento diz dele.** Em Documentos › Dados do poço, o tipo **Intervalo-alvo** guarda
+  também **grupo, formação, espessura, porosidade efetiva, Swm (saturação de água média) e fluido identificado**, todos
+  opcionais. Clique num campo e desenhe a caixa em volta do valor na página: o que o OCR ler entra nele, para você
+  conferir. Os valores aparecem na lista da página, na ficha do poço, nos dados consolidados e, em 3 Perfis, ao lado do
+  intervalo na avaliação de formação, para comparar com o resultado (não entram no cálculo). Na contribuição para a
+  Comunidade, eles vão escritos na observação do intervalo.
+
 ### Segurança
 - As figuras SVG mostradas pelo SIAPP passam a recusar também endereços `data:` e `vbscript:` dentro do desenho, além
   de `javascript:`.

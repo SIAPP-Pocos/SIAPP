@@ -44,6 +44,7 @@ import unicodedata
 import requests
 
 from . import biblioteca as mbib
+from . import intervalo as miv
 from . import seguranca
 from .banco import Banco, agora, com_fuso, novo_id
 from .vocabulario import normalizar
@@ -106,6 +107,12 @@ def _fato_para_pacote(f: dict, arquivos: dict) -> dict:
     saida = {k: f[k] for k in ("id", "tipo", "nome", "valor", "unidade", "prof_topo",
                                "prof_base", "observacao", "criado_em") if f.get(k) not in (None, "")}
     saida["poco"] = f["poco_id"]
+    # 1.9: o formato 3 não tem campos para o que o documento diz do intervalo; vai como texto, na observação
+    extra = miv.texto(f.get("detalhes"))
+    if extra:
+        junto = " · ".join(x for x in (saida.get("observacao"), extra) if x)
+        if len(junto) <= TEXTO_MAX:
+            saida["observacao"] = junto
     if saida.get("criado_em"):
         saida["criado_em"] = com_fuso(saida["criado_em"])
     arq = arquivos.get(f.get("fonte_rel") or "", {})
