@@ -308,8 +308,37 @@ class PerfisAPI:
                 "historico": [{"id": h["id"], "criado_em": h["criado_em"], "metodos": h["metodos"],
                                "intervalos": h["intervalos"], "parametros": h["parametros"],
                                "parametros_automaticos": h.get("parametros_automaticos", {}),
-                               "avisos": h.get("avisos", []), "referencia_gr": h.get("referencia_gr")}
+                               "avisos": h.get("avisos", []), "referencia_gr": h.get("referencia_gr"),
+                               "rw_origem": h.get("rw_origem")}
                               for h in historico[:10]]}
+
+    def _intervalos_por_id(self, poco: str, intervalos: list) -> list[dict]:
+        """Os intervalos escolhidos na janela (ids de fatos, AGP, formulários ou biblioteca), com nome, topo e base."""
+        fatos = {f["id"]: f for f in self._banco.fatos(poco, tipo="intervalo_alvo")}
+        fatos.update({i["id"]: i for i in self._intervalos_agp(poco)})
+        fatos.update({i["id"]: i for i in self._intervalos_formularios(poco)})
+        for bid in {str(x).split(":")[1] for x in intervalos if str(x).startswith("bib:")}:
+            fatos.update({i["id"]: i for i in self._intervalos_biblioteca(bid, poco)[1]})
+        return [{"id": fid, "nome": fatos[fid]["nome"], "topo": fatos[fid]["prof_topo"],
+                "base": fatos[fid]["prof_base"], "origem": fatos[fid].get("origem", "SIAPP")}
+               for fid in intervalos if fid in fatos]
+
+    @resposta_segura
+    def avaliacao_pickett(self, rel: str, curvas: dict, intervalos: list, parametros: dict, topo=None, base=None):
+        """Pontos do gráfico de Pickett e o Rw sugerido, nos intervalos escolhidos ou num trecho (topo e base)."""
+        _, arq = self._arquivo_perfil(rel)
+        poco = arq.get("poco_id", "")
+        escolhidos = self._intervalos_por_id(poco, intervalos)
+        try:
+            trecho = None
+            if topo not in (None, "") or base not in (None, ""):
+                trecho = tuple(None if v in (None, "") else float(str(v).replace(",", ".")) for v in (topo, base))
+            elif not escolhidos:
+                raise ErroUsuario("Escolha ao menos um intervalo-alvo, ou digite o topo e a base de um trecho com água.")
+            return mav.pickett(self._cache(poco), os.path.basename(mp.rel_padrao(rel)), curvas or {}, escolhidos,
+                               parametros, trecho)
+        except (mav.ErroAvaliacao, mpf.ErroPerfil) as e:
+            raise ErroUsuario(str(e)) from e
 
     @resposta_segura
     def avaliar_formacao(self, rel: str, curvas: dict, intervalos: list, parametros: dict):
@@ -317,14 +346,7 @@ class PerfisAPI:
         _, arq = self._arquivo_perfil(rel)
         rel = mp.rel_padrao(rel)
         poco = arq.get("poco_id", "")
-        fatos = {f["id"]: f for f in self._banco.fatos(poco, tipo="intervalo_alvo")}
-        fatos.update({i["id"]: i for i in self._intervalos_agp(poco)})
-        fatos.update({i["id"]: i for i in self._intervalos_formularios(poco)})
-        for bid in {str(x).split(":")[1] for x in intervalos if str(x).startswith("bib:")}:
-            fatos.update({i["id"]: i for i in self._intervalos_biblioteca(bid, poco)[1]})
-        escolhidos = [{"id": fid, "nome": fatos[fid]["nome"], "topo": fatos[fid]["prof_topo"],
-                       "base": fatos[fid]["prof_base"], "origem": fatos[fid].get("origem", "SIAPP")}
-                      for fid in intervalos if fid in fatos]
+        escolhidos = self._intervalos_por_id(poco, intervalos)
         if not escolhidos:
             raise ErroUsuario("Escolha ao menos um intervalo-alvo. Marque-o arrastando sobre o gráfico.")
         self._status("Calculando a avaliação de formação…")
@@ -340,7 +362,7 @@ class PerfisAPI:
         return {"id": ident, "registro": self._projeto.rel(caminho).replace(os.sep, "/"),
                 "intervalos": r["intervalos"], "parametros": r["parametros"],
                 "automaticos": r["automaticos"], "passo": r["passo"], "avisos": r.get("avisos", []),
-                "referencia_gr": r.get("referencia_gr")}
+                "referencia_gr": r.get("referencia_gr"), "rw_origem": r.get("rw_origem")}
 
     @resposta_segura
     def comparar_operador(self, ident: str):

@@ -4,7 +4,8 @@
 "use strict";
 
 // bibId/bibRel: interpretação da biblioteca sendo refeita neste arquivo (0.35)
-const av = { info: null, id: null, ultimo: null, bibId: null, bibRel: null };
+// rwOrigem: de onde veio o Rw do formulário ("padrao", "digitado" ou "pickett"; 1.9)
+const av = { info: null, id: null, ultimo: null, bibId: null, bibRel: null, rwOrigem: "padrao" };
 
 const PARAMS_AV = ["vsh_metodo", "gr_limpo", "gr_argila", "gr_referencia", "gr_estatistica", "gr_ref_topo", "gr_ref_base", "phi_metodo", "rho_matriz", "rho_fluido", "dt_matriz",
                    "dt_fluido", "phi_argila", "sw_metodo", "rw", "rsh", "a", "m", "n", "corte_vsh", "corte_phi",
@@ -34,7 +35,7 @@ async function carregarAvaliacao() {
   desenharIntervalosAv();
   desenharCurvasAv();
   if (r.biblioteca) aplicarInterpretacaoAv(r.biblioteca);
-  else if (r.ultima) preencherParametros(r.ultima.parametros, r.ultima.parametros_automaticos || {});
+  else if (r.ultima) preencherParametros(r.ultima.parametros, r.ultima.parametros_automaticos || {}, r.ultima.rw_origem);
   else preencherParametros(r.padrao);
   limpar($("av-resultado"));
   $("av-acoes").hidden = true;
@@ -217,7 +218,8 @@ function desenharCurvasAv() {
 
 // Parâmetros estimados pelo motor (GR limpo, Rsh…) voltam como "auto: valor" no
 // placeholder, não como valor fixo: mudando o intervalo, são estimados de novo.
-function preencherParametros(p, automaticos = {}) {
+function preencherParametros(p, automaticos = {}, rwOrigem = null) {
+  av.rwOrigem = rwOrigem || (av.info && Number(p.rw) !== av.info.padrao.rw ? "digitado" : "padrao");
   // avaliações de antes da 0.36 estimavam o GR só nos intervalos: refazer igual
   if (p && p.gr_limpo !== undefined && p.gr_referencia === undefined) p = { ...p, gr_referencia: "intervalos", gr_estatistica: "percentil" };
   for (const k of PARAMS_AV) {
@@ -251,17 +253,23 @@ function lerParametros() {
     const v = campo.value.trim();
     p[k] = v === "" ? null : (campo.tagName === "SELECT" ? v : v.replace(",", "."));
   }
+  p.rw_origem = av.rwOrigem;
   return p;
 }
 
-async function calcularAvaliacao() {
+function curvasEscolhidasAv() {
   const curvas = {};
   for (const s of document.querySelectorAll(".av-curva")) if (s.value) curvas[s.dataset.papel] = JSON.parse(s.value);
-  const ints = [...document.querySelectorAll(".av-int:checked")].map((c) => c.value);
-  const r = await chamar($("av-calcular"), "avaliar_formacao", pf.rel, curvas, ints, lerParametros());
+  return curvas;
+}
+
+function intervalosMarcadosAv() { return [...document.querySelectorAll(".av-int:checked")].map((c) => c.value); }
+
+async function calcularAvaliacao() {
+  const r = await chamar($("av-calcular"), "avaliar_formacao", pf.rel, curvasEscolhidasAv(), intervalosMarcadosAv(), lerParametros());
   if (!r.ok) return;
   mostrarResultadoAv(r);
-  preencherParametros(r.parametros, r.automaticos || {});   // mostra os automáticos que o motor escolheu
+  preencherParametros(r.parametros, r.automaticos || {}, r.rw_origem);   // mostra os automáticos que o motor escolheu
   janelaGrVisivel();
   const pay = r.intervalos.reduce((t, i) => t + i.net_pay_m, 0);
   status(`Avaliação calculada: net pay ${numero(pay, 1)} m em ${r.intervalos.length} intervalo(s). Registro em ${r.registro}.`, "ok");
@@ -402,6 +410,158 @@ async function compararOperadorAv(caixa, ident) {
     (r.faltam.length ? ` A operadora não tem: ${r.faltam.map((k) => ({ vsh: "Vsh", phi: "φ", sw: "Sw" }[k])).join(", ")}.` : "")));
 }
 
+// ------------------------------------------------ Rw pelo gráfico de Pickett (1.9)
+const PK = { L: 760, A: 350, esq: 52, dir: 52, alto: 22, baixo: 42 };
+const LINHAS_SW = [1, 0.5, 0.3];
+
+function numeroRw(v) { return Number(v).toLocaleString("pt-BR", { maximumSignificantDigits: 3 }); }
+
+function abrirPickett() {
+  if (!pf.rel || !av.info) { status("Abra um perfil primeiro.", "erro"); return; }
+  const corpo = el("div", "pk");
+  corpo.append(
+    el("p", "ajuda", "Numa rocha limpa só com água, resistividade e porosidade caem numa reta no gráfico de Pickett. A reta " +
+      "rente aos pontos de menor resistividade dá o Rw. Só vale se houver água em algum lugar do trecho: se tudo ali tiver " +
+      "óleo ou gás, o Rw sai alto demais."));
+  const f = el("form", "pk-trecho");
+  const campos = {};
+  for (const [k, rot] of [["topo", "Trecho com água: topo (m)"], ["base", "base (m)"]]) {
+    const l = el("label", "", rot);
+    const c = el("input");
+    c.type = "text";
+    c.inputMode = "decimal";
+    c.id = "pk-" + k;
+    campos[k] = c;
+    l.appendChild(c);
+    f.appendChild(l);
+  }
+  const b = el("button", "btn secundario pequeno", "Atualizar");
+  b.type = "submit";
+  f.append(b, el("span", "ajuda", "Em branco: os intervalos-alvo marcados."));
+  const saida = el("div");
+  saida.id = "pk-saida";
+  f.onsubmit = (ev) => { ev.preventDefault(); carregarPickett(b, campos.topo.value, campos.base.value); };
+  corpo.append(f, saida);
+  const usar = botaoDialogo("Usar este Rw", "btn", () => {
+    const rw = $("pk-rw");
+    const v = rw ? Number(rw.value.replace(",", ".")) : 0;
+    if (!(v > 0)) { status("Digite um Rw maior que zero.", "erro"); return; }
+    $("av-rw").value = rw.value.trim();
+    av.rwOrigem = "pickett";
+    fecharDialogo();
+    status(`Rw de ${rw.value.trim()} ohm·m no formulário. Clique em Calcular para usar.`, "ok");
+  });
+  usar.id = "pk-usar";
+  usar.disabled = true;
+  abrirDialogo("Escolher o Rw pelo gráfico de Pickett", corpo, [botaoDialogo("Fechar", "btn secundario", fecharDialogo), usar], "largo");
+  if (intervalosMarcadosAv().length) carregarPickett(b, "", "");
+  else saida.appendChild(el("p", "ajuda", "Nenhum intervalo-alvo marcado: digite o topo e a base de um arenito com água."));
+}
+
+async function carregarPickett(botao, topo, base) {
+  const r = await chamar(botao, "avaliacao_pickett", pf.rel, curvasEscolhidasAv(), intervalosMarcadosAv(), lerParametros(), topo, base);
+  const saida = $("pk-saida");
+  if (!saida) return;                                                        // fechou o diálogo enquanto calculava
+  limpar(saida);
+  $("pk-usar").disabled = !r.ok;
+  if (!r.ok) { saida.appendChild(el("p", "aviso", r.erro || "Não deu para montar o gráfico.")); return; }
+  const linha = el("div", "pk-rw-linha");
+  const l = el("label", "", "Rw (ohm·m)");
+  const rw = el("input");
+  rw.type = "text";
+  rw.inputMode = "decimal";
+  rw.id = "pk-rw";
+  rw.value = textoParam(r.rw);
+  l.appendChild(rw);
+  const sug = el("button", "link", `Voltar à sugestão (${numeroRw(r.rw)})`);
+  sug.type = "button";
+  linha.append(l, sug, el("span", "ajuda", "Clique num ponto do gráfico para passar a reta por ele."));
+  const fig = el("div", "pk-fig");
+  const desenhar = () => desenharPickett(fig, r, Number(rw.value.replace(",", ".")), (v) => { rw.value = textoParam(v); desenhar(); });
+  rw.oninput = desenhar;
+  sug.onclick = () => { rw.value = textoParam(r.rw); desenhar(); };
+  const leg = el("div", "pk-legenda");
+  for (const [c, t] of [["pk-l-limpo", `leitura limpa (Vsh ≤ ${numero(r.corte_vsh, 2)}): ${numero(r.n_limpos, 0)}`],
+                        ["pk-l-fora", `argilosa ou com poço arrombado, fora da conta: ${numero(r.n - r.n_limpos, 0)}`]]) {
+    const i = el("span");
+    i.append(el("i", c), document.createTextNode(t));
+    leg.appendChild(i);
+  }
+  saida.append(linha, leg, fig);
+  for (const a of r.avisos) saida.appendChild(el("p", "aviso", a));
+  saida.appendChild(el("p", "ajuda", `Sugestão: percentil ${r.percentil} de Rt·φ^m/a nas leituras limpas, com a = ${numero(r.a, 2)} e ` +
+    `m = ${numero(r.m, 2)} do formulário. O valor já está na temperatura da formação. Se a nuvem não acompanha a inclinação ` +
+    "da reta, reveja o m. Confira com uma análise de água, se houver."));
+  desenhar();
+}
+
+// Rt no eixo x e φ no y, os dois em log. As retas são de Archie: Rt = a·Rw / (φ^m · Sw^n).
+function desenharPickett(fig, r, rw, aoEscolher) {
+  const { L, A, esq, dir, alto, baixo } = PK;
+  const rts = r.pontos.map((p) => p[1]), fis = r.pontos.map((p) => p[2]);
+  const minimo = (v) => v.reduce((a, b) => Math.min(a, b)), maximo = (v) => v.reduce((a, b) => Math.max(a, b));
+  const x0 = Math.floor(Math.log10(minimo(rts))), x1 = Math.max(x0 + 1, Math.ceil(Math.log10(maximo(rts))));
+  const y0 = Math.log10(Math.min(0.05, minimo(fis))), y1 = Math.log10(0.5);
+  const X = (v) => esq + (L - esq - dir) * (Math.log10(v) - x0) / (x1 - x0);
+  const Y = (v) => A - baixo - (A - alto - baixo) * (Math.log10(v) - y0) / (y1 - y0);
+  const svg = svgBanco("svg", { viewBox: `0 0 ${L} ${A}`, class: "pk-svg", role: "img",
+    "aria-label": "Gráfico de Pickett: resistividade profunda e porosidade, com a reta de água" });
+  const recorte = svgBanco("clipPath", { id: "pk-recorte" });
+  recorte.appendChild(svgBanco("rect", { x: esq, y: alto, width: L - esq - dir, height: A - alto - baixo }));
+  svg.append(recorte, svgBanco("rect", { x: esq, y: alto, width: L - esq - dir, height: A - alto - baixo, class: "pk-fundo" }));
+  for (let e = x0; e <= x1; e++) {
+    const x = X(10 ** e);
+    svg.append(svgBanco("line", { x1: x, x2: x, y1: alto, y2: A - baixo, class: "pk-grade" }),
+               svgBanco("text", { x, y: A - baixo + 15, "text-anchor": "middle", class: "pk-eixo" }, numeroRw(10 ** e)));
+  }
+  for (const v of [0.03, 0.05, 0.1, 0.2, 0.3, 0.5]) {
+    if (Math.log10(v) < y0 - 1e-9) continue;
+    svg.append(svgBanco("line", { x1: esq, x2: L - dir, y1: Y(v), y2: Y(v), class: "pk-grade" }),
+               svgBanco("text", { x: esq - 6, y: Y(v) + 4, "text-anchor": "end", class: "pk-eixo" }, numero(v, 2)));
+  }
+  svg.append(svgBanco("text", { x: (esq + L - dir) / 2, y: A - 8, "text-anchor": "middle", class: "pk-eixo" }, "Rt, resistividade profunda (ohm·m)"),
+             svgBanco("text", { x: 12, y: (A - baixo + alto) / 2, "text-anchor": "middle", class: "pk-eixo",
+                                transform: `rotate(-90 12 ${(A - baixo + alto) / 2})` }, "φ, porosidade (fração)"));
+  const pontos = svgBanco("g", { "clip-path": "url(#pk-recorte)" });
+  for (const limpo of [false, true]) {                                       // as limpas por cima
+    for (const [prof, rt, fi, l] of r.pontos) {
+      if (l !== limpo) continue;
+      const c = svgBanco("circle", { cx: X(rt).toFixed(1), cy: Y(fi).toFixed(1), r: 4, class: l ? "pk-limpo" : "pk-fora" });
+      c.appendChild(svgBanco("title", {}, `${numero(prof, 1)} m: Rt ${numeroRw(rt)} ohm·m, φ ${numero(fi, 3)}, ` +
+        `Rw aparente ${numeroRw(rt * fi ** r.m / r.a)}`));
+      pontos.appendChild(c);
+    }
+  }
+  svg.appendChild(pontos);
+  if (rw > 0) {
+    for (const sw of LINHAS_SW) {
+      const rtDe = (fi) => r.a * rw / (fi ** r.m * sw ** r.n_sat);
+      const fiDe = (rt) => (r.a * rw / (rt * sw ** r.n_sat)) ** (1 / r.m);
+      const g = svgBanco("g", { "clip-path": "url(#pk-recorte)" });
+      g.appendChild(svgBanco("line", { x1: X(rtDe(10 ** y0)), y1: Y(10 ** y0), x2: X(rtDe(10 ** y1)), y2: Y(10 ** y1),
+                                       class: sw === 1 ? "pk-agua" : "pk-sw" }));
+      svg.appendChild(g);
+      // rótulo onde a reta entra no quadro: por cima ou, se já entrou, pela direita
+      const xt = X(rtDe(10 ** y1)), fiDir = fiDe(10 ** x1);
+      const porCima = xt >= esq && xt <= L - dir;
+      if (porCima || (xt > L - dir && fiDir >= 10 ** y0)) {
+        svg.appendChild(svgBanco("text", { x: porCima ? xt : L - dir + 5, y: porCima ? alto - 7 : Y(fiDir) + 4,
+                                           "text-anchor": porCima ? "middle" : "start",
+                                           class: sw === 1 ? "pk-rot pk-rot-agua" : "pk-rot" }, `Sw ${numero(sw, 1)}`));
+      }
+    }
+  }
+  svg.addEventListener("click", (ev) => {
+    const q = svg.getBoundingClientRect();
+    const x = (ev.clientX - q.left) * L / q.width, y = (ev.clientY - q.top) * A / q.height;
+    if (x < esq || x > L - dir || y < alto || y > A - baixo) return;
+    const rt = 10 ** (x0 + (x - esq) / (L - esq - dir) * (x1 - x0));
+    const fi = 10 ** (y0 + (A - baixo - y) / (A - alto - baixo) * (y1 - y0));
+    aoEscolher(Number((rt * fi ** r.m / r.a).toPrecision(3)));
+  });
+  limpar(fig).appendChild(svg);
+}
+
 function desenharHistoricoAv() {
   const h = (av.info && av.info.historico) || [];
   $("av-historico").hidden = !h.length;
@@ -415,7 +575,7 @@ function desenharHistoricoAv() {
       mostrarResultadoAv({ id: x.id, intervalos: x.intervalos, automaticos: x.parametros_automaticos,
                            parametros: x.parametros, avisos: x.avisos, referencia_gr: x.referencia_gr,
                            registro: `execucoes/${x.id}.json` });
-      preencherParametros(x.parametros, x.parametros_automaticos || {});
+      preencherParametros(x.parametros, x.parametros_automaticos || {}, x.rw_origem);
       janelaGrVisivel();
     };
     ul.appendChild(li);
@@ -442,6 +602,8 @@ async function exportarAvaliacao(formato, botao) {
 function ligarAvaliacao() {
   ligar("av-calcular", "onclick", calcularAvaliacao);
   ligar("av-padrao", "onclick", () => { if (av.info) { preencherParametros(av.info.padrao); janelaGrVisivel(); } });
+  ligar("av-rw", "oninput", () => { av.rwOrigem = "digitado"; });
+  ligar("av-rw-ajuda", "onclick", abrirPickett);
   ligar("av-gr_referencia", "onchange", janelaGrVisivel);
   ligar("av-mostrar", "onchange", () => atualizarGrafico());
   ligar("av-csv", "onclick", () => exportarAvaliacao("csv", $("av-csv")));

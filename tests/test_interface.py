@@ -449,6 +449,38 @@ def test_avaliacao_de_formacao_no_intervalo(janela, tmp_path):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_rw_pelo_grafico_de_pickett(janela, tmp_path):
+    """1.9: o gráfico sugere o Rw, o clique move a reta e o valor vai para o formulário."""
+    from test_avaliacao import las_pickett
+    p = janela.page
+    abrir_projeto(janela)
+    pasta = tmp_path / "ambiente_teste" / "bruto" / "Potiguar" / "7-TST-1-RN" / "Perfil Convencional"
+    pasta.mkdir(parents=True)
+    las_pickett(pasta / "pk.las")
+    janela.api._abrir_projeto(str(tmp_path / "ambiente_teste"))
+    p.click("#aba-perfis")
+    janela.esperar("document.querySelectorAll('#lista-perfis button').length === 1")
+    p.click("#lista-perfis button")
+    janela.esperar("document.querySelectorAll('.av-curva').length === 8", 30)
+    p.click("#av-rw-ajuda")
+    assert "Nenhum intervalo-alvo marcado" in p.text_content("#pk-saida") and p.is_disabled("#pk-usar")
+    p.fill("#pk-topo", "1055")
+    p.fill("#pk-base", "1090")
+    p.click(".pk-trecho button")
+    janela.esperar("document.querySelectorAll('.pk-limpo').length > 50")
+    assert p.input_value("#pk-rw") == "0,12"
+    assert "Sw 1" in p.text_content(".pk-svg")
+    p.click(".pk-svg", position={"x": 400, "y": 150})
+    assert p.input_value("#pk-rw") != "0,12"
+    p.click(".pk-rw-linha .link")
+    assert p.input_value("#pk-rw") == "0,12"
+    p.click("#pk-usar")
+    assert p.input_value("#av-rw") == "0,12" and p.evaluate("lerParametros().rw_origem") == "pickett"
+    p.click("#av-padrao")
+    assert p.evaluate("lerParametros().rw_origem") == "padrao"
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_agp_na_ficha_e_na_avaliacao(janela, monkeypatch, tmp_path):
     from test_avaliacao import las_reservatorio
     from test_levantamento import SUL_DLIS, ClienteFalso

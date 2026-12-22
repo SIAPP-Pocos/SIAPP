@@ -19,6 +19,11 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   (transcrições, topos, textos lidos, seções, modelos, exportações) ou tudo, com os arquivos baixados. **Restaurar uma
   cópia de segurança…** traz o projeto de volta, neste ou em outro computador, sempre como um projeto novo: os que você
   já tem não mudam.
+- **Ajuda para escolher o Rw.** Na avaliação de formação, **Ajudar a escolher o Rw…** abre o gráfico de Pickett com as
+  leituras dos intervalos marcados, ou de um trecho com água que você digita, e sugere um valor. Clique no gráfico para
+  mover a reta e use o valor com um botão. O registro da avaliação guarda de onde veio o Rw.
+- **Aviso quando o Rw não foi escolhido.** Calcular com o valor de partida (0,05) mostra um aviso junto do resultado: a
+  saturação e o net pay dependem do Rw.
 - **Intervalo-alvo com o que o documento diz dele.** Em Documentos › Dados do poço, o tipo **Intervalo-alvo** guarda
   também **grupo, formação, espessura, porosidade efetiva, Swm (saturação de água média) e fluido identificado**, todos
   opcionais. Clique num campo e desenhe a caixa em volta do valor na página: o que o OCR ler entra nele, para você

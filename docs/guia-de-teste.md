@@ -211,6 +211,15 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Repita com **Tudo, com os arquivos baixados** num projeto pequeno e abra um documento no projeto restaurado.
 - [ ] Tente restaurar um `.zip` qualquer: o SIAPP avisa que não é uma cópia dele.
 
+## Próxima versão (em preparação) — escolher o Rw
+
+- [ ] Em 3 Perfis, abra um perfil com GR, resistividade e densidade e clique em **Calcular** sem mexer no Rw: o resultado
+      traz um aviso sobre o Rw de 0,05.
+- [ ] Clique em **Ajudar a escolher o Rw…**, digite o topo e a base de um arenito que você sabe ter água e **Atualizar**.
+      A reta cheia (Sw 1) passa rente aos pontos de menor resistividade.
+- [ ] Clique noutro ponto do gráfico: a reta e o Rw mudam. **Voltar à sugestão** desfaz.
+- [ ] **Usar este Rw** e **Calcular**: o aviso some.
+
 ## 1.8.0 — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 
 **Apagar projeto** (Início)
