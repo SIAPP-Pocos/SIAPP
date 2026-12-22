@@ -226,6 +226,10 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       lado do intervalo, e o resultado do cálculo não muda.
 - [ ] Um intervalo guardado antes desta versão continua aparecendo como antes.
 
+**Produção completa** (Atualizar bases › Produção da ANP)
+- [ ] Baixe de novo a produção de um campo em terra, com os últimos 5 anos: outubro, novembro e dezembro de 2025 aparecem,
+      e a produção por zona tem meses de antes de 2026. Nenhum aviso de arquivo que não pôde ser lido.
+
 **Produção entre projetos** (Atualizar bases › Produção)
 - [ ] No projeto A, baixe a produção de um campo com **10 anos**. No projeto B, baixe o mesmo campo com o **último ano**.
       Abra o A de novo: o período do campo continua o de 10 anos.
