@@ -22,6 +22,16 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   intervalo na avaliação de formação, para comparar com o resultado (não entram no cálculo). Na contribuição para a
   Comunidade, eles vão escritos na observação do intervalo.
 
+### Corrigido
+- **Produção da ANP: um projeto não apaga mais os meses do outro.** Na 1.8, se dois projetos tinham o mesmo campo e um
+  deles baixava um período menor, o outro ficava só com esse período ao ser aberto. Agora os meses dos dois se juntam.
+  Se faltarem meses num campo seu, baixe a produção dele de novo com o período maior.
+- **Atualizar a produção traz as correções da ANP.** O SIAPP agora confere se um arquivo já baixado mudou na ANP, mesmo
+  quando o nome é o mesmo.
+- **Os arquivos de produção são baixados uma vez só** e servem para todos os projetos do computador.
+- Quando um arquivo da ANP falha no download, **Atualizar bases** diz que a produção daquele campo está incompleta, em
+  vez de mostrar a data de hoje.
+
 ### Segurança
 - As figuras SVG mostradas pelo SIAPP passam a recusar também endereços `data:` e `vbscript:` dentro do desenho, além
   de `javascript:`.

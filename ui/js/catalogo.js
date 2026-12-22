@@ -51,7 +51,8 @@ async function atualizarMenuBases() {
     `${b.estado === "velha" ? "atualize: " : ""}de ${dataCurta(b.em)}`;
   const txt = {
     cadastro: quando(r.cadastro),
-    producao: r.producao.n ? `${r.producao.n} campo(s), ${quando(r.producao)}` : quando(r.producao),
+    producao: (r.producao.incompletos || []).length ? `incompleta: ${r.producao.incompletos.join(", ")} (baixe de novo)`
+      : r.producao.n ? `${r.producao.n} campo(s), ${quando(r.producao)}` : quando(r.producao),
     camadas: r.camadas.n ? `${r.camadas.n} camada(s), ${quando(r.camadas)}` : quando(r.camadas),
   };
   for (const k of ["cadastro", "producao", "camadas"]) {
@@ -63,6 +64,7 @@ async function atualizarMenuBases() {
   $("bases-aviso").hidden = !r.atencao;
   $("bases-btn").title = (r.atencao
     ? (r.cadastro.estado === "nunca" ? "Falta baixar o cadastro da ANP (o mapa depende dele). "
+      : (r.producao.incompletos || []).length ? "A última atualização da produção não trouxe todos os arquivos. "
                                      : `Uma base tem mais de ${r.dias} dias: vale atualizar. `)
     : "Bases em dia. ") + "Valem para todos os projetos deste computador.";
 }

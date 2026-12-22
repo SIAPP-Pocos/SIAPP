@@ -177,6 +177,9 @@ class Resposta:
         for i in range(0, len(self.content), n):
             yield self.content[i:i + n]
 
+    def close(self):
+        pass
+
 
 class SessaoFalsa:
     """Responde como os servidores reais: ANP (páginas, CSV, PDF, zip), IBGE (Range), EPE (páginas)."""

@@ -56,7 +56,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `_publicar\` | pacotes usados para publicar os repositórios em 30–31/10 (`siapp.bundle`, `siapp-dados.bundle`, `COMO-PUBLICAR.md`) | sim, já foi publicado |
 | `ambiente_teste\` | o projeto principal (seção abaixo) | não |
 | `projetos\` | outros projetos, se você criar (Início › Novo projeto) | não |
-| `Acervo comum\` | 1.8: o que o levantamento leu do portal (pastas, arquivos, AGP, direcionais, esquemas) e os dados públicos (cadastro da ANP, produção por campo e camadas geográficas, em `sig\`), para todos os projetos do computador. Instalado, fica ao lado de `Projetos\` | sim: os projetos guardam a própria cópia; o próximo levantamento ou Conectar o refaz |
+| `Acervo comum\` | 1.8: o que o levantamento leu do portal (pastas, arquivos, AGP, direcionais, esquemas) e os dados públicos (cadastro da ANP, produção por campo e camadas geográficas, em `sig\`; os arquivos de produção da ANP, em `fontes\`), para todos os projetos do computador. Instalado, fica ao lado de `Projetos\` | sim: os projetos guardam a própria cópia; o próximo levantamento ou Conectar o refaz |
 
 ### As pastas do programa
 
@@ -132,7 +132,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `direcionais\` | trajetórias lidas | sim |
 | `execucoes\` | cada processamento salvo com os parâmetros: `avaliacao_<poço>_<data>`, `secao_<data>`, `bloco_<data>`, `viabilidade\` | sim, mas perde o histórico de resultados |
 | `exportacoes\` | o que você exportou (LAS, CSV, PNG, PDF, ECLIPSE) | é seu |
-| `fontes\anp\producao\` | produção por poço e por zona da ANP (`.csv.gz`) e os planos de desenvolvimento (PD) | sim: baixa de novo |
+| `fontes\anp\producao\` | produção por poço e por zona da ANP (`.csv.gz`) e os planos de desenvolvimento (PD) | sim: baixa de novo. A partir da 1.9, ficam em `Acervo comum\fontes\` |
 | `sig\` | camadas do mapa (ANP, EPE, IBGE), em GeoJSON e shapefile | sim: baixa de novo (a de rodovias tem ~140 MB) |
 
 Sobras de diagnóstico no seu `ambiente_teste` (de 28/10, testes de acesso ao portal REATE):
