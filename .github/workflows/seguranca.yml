@@ -27,7 +27,9 @@ jobs:
           python-version: "3.12"
       - run: 'python -m pip install --require-hashes --only-binary :all: -r .github/requirements-ci.txt'
       # só lê o arquivo travado (versões e hashes): não instala nada do SIAPP aqui
-      - run: pip-audit -r instalador/requirements-windows.txt --disable-pip --require-hashes --progress-spinner off
+      # exceção única (22/12/2026, docs/seguranca.md): CVE-2026-137940, ImageMath do Pillow, sem versão corrigida.
+      # O SIAPP não usa o ImageMath. Tirar o --ignore-vuln quando sair a correção.
+      - run: pip-audit -r instalador/requirements-windows.txt --disable-pip --require-hashes --progress-spinner off --ignore-vuln CVE-2026-137940
 
   travas-windows:
     name: bibliotecas travadas instalam no Windows

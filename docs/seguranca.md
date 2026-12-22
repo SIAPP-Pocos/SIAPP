@@ -101,6 +101,9 @@ protegidas.
 - **Falhas conhecidas** (`segurança` › bibliotecas): o `pip-audit` confere as versões travadas contra o banco de falhas
   do PyPI e do OSV a cada mudança e toda segunda-feira. Uma falha nova deixa o workflow vermelho: atualizar a
   biblioteca (`uv pip compile … --upgrade-package NOME`) numa versão de correção.
+  **Exceção em vigor (22/12/2026):** CVE-2026-137940, no `ImageMath` do Pillow 13.0.0, ainda sem versão corrigida. O
+  SIAPP não usa o `ImageMath`: o Pillow só redimensiona os ícones do próprio SIAPP ao montar o pacote da loja. Quando
+  sair a correção, atualizar o Pillow e tirar a exceção da verificação.
 - **Segredos no histórico** (`segurança` › segredos): o `gitleaks` procura senha, token ou chave em todos os commits.
   Ele é baixado do projeto oficial e conferido pelo SHA-256 (a ação pronta pede licença para organizações). Falso
   alarme conferido à mão vai para `.gitleaksignore`, com o motivo. Achado de verdade: revogar o segredo primeiro
