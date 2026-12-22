@@ -90,6 +90,23 @@ intervalos marcados ou de um **trecho com água** (topo e base) digitado ali.
 
 O registro da avaliação guarda de onde veio o Rw (`rw_origem`: `padrao`, `digitado` ou `pickett`).
 
+## Vários poços de uma vez (1.9)
+
+**Avaliar vários poços…**, no alto da aba Perfis. Código: `motor/avaliacao_lote.py`.
+
+- **Formações**: unidades do AGP com topo e base, e intervalos-alvo marcados à mão. Os dois ficam separados na lista: o do
+  AGP é a formação inteira; o marcado costuma ser um pedaço dela.
+- **Arquivo de cada poço**: o SIAPP sugere o que cobre mais metros da formação e tem GR, resistividade profunda e densidade
+  ou sônico; dá para trocar. Arquivo ainda não lido fica de fora até ser lido (**Ler todos agora**).
+- **Parâmetros**: métodos, matriz, a, m, n e cortes são os do formulário da avaliação, se há um perfil aberto, ou os padrões.
+  GR limpo, GR da argila, Rsh, broca e passo são sempre estimados em cada poço.
+- **Rw**: um para todos ou um por poço. Onde você já escolheu um Rw, ele vem preenchido. Poço calculado com o valor de
+  partida é citado no alto da tabela.
+- **Média da formação**: espessuras e HPV são médias simples dos poços; N/G é a soma do reservatório sobre a soma dos metros
+  com dados; φ é ponderada pelo net pay e Sw, por φ × net pay.
+- Um poço que falha aparece em "Ficaram de fora", com o motivo. Cancelar guarda os poços já calculados.
+- **Registro**: cada poço ganha a sua avaliação em `execucoes/`, com o campo `lote`; a tabela fica em `lote_<data>.json`.
+
 ## Registro
 
 Cada cálculo grava em `ambiente_teste/execucoes/`:
@@ -102,6 +119,9 @@ Cada cálculo grava em `ambiente_teste/execucoes/`:
 As avaliações anteriores ficam listadas no painel; clicar numa delas mostra o resultado no
 gráfico e retoma os parâmetros. **Exportar** grava CSV ou LAS 2.0 em `exportacoes/<poço>/`
 (só as profundidades dentro dos intervalos).
+
+Intervalos sobrepostos (um grupo e uma formação dele) contam, cada um, todas as suas leituras (1.9); a leitura no limite
+entre dois vizinhos conta só no de baixo.
 
 **Compartilhar na biblioteca** (0.35) leva a avaliação para Comunidade › Biblioteca de
 interpretações, com título e comentário: o arquivo (hash), as curvas, os métodos, os parâmetros e

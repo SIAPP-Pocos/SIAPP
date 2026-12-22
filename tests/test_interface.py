@@ -481,6 +481,41 @@ def test_rw_pelo_grafico_de_pickett(janela, tmp_path):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_avaliar_varios_pocos(janela, tmp_path):
+    """1.9: lê os perfis que faltam, escolhe a formação, calcula a tabela e exporta."""
+    from test_avaliacao import las_reservatorio
+    p = janela.page
+    abrir_projeto(janela)
+    raiz = tmp_path / "ambiente_teste" / "bruto" / "Potiguar"
+    for poco in ("7-TST-1-RN", "7-TST-2-RN"):
+        (raiz / poco / "Perfil Convencional").mkdir(parents=True)
+        las_reservatorio(raiz / poco / "Perfil Convencional" / f"{poco}.las")
+    janela.api._abrir_projeto(str(tmp_path / "ambiente_teste"))
+    for a in janela.api._banco.arquivos():
+        r = janela.api.salvar_intervalo(a["rel"], {"tipo": "intervalo_alvo", "nome": "Açu", "prof_topo": 1005, "prof_base": 1035})
+        assert r["ok"], r
+    p.click("#aba-perfis")
+    p.click("#pf-lote")
+    janela.esperar("document.getElementById('dlg-corpo').textContent.includes('2 arquivo(s) de perfil ainda não lido(s)')")
+    p.click("#lt-ler")
+    janela.esperar("document.querySelectorAll('.lt-forms input').length === 1", 30)
+    p.check(".lt-forms input")
+    janela.esperar("document.querySelectorAll('#lt-pocos tr[data-poco]').length === 2")
+    p.fill("tr[data-poco='7-TST-2-RN'] .lt-rw", "0,06")
+    p.click("#lt-calcular")
+    janela.esperar("document.querySelector('.lt-media') !== null", 30)
+    corpo = p.text_content("#dlg-corpo")
+    assert "Rw de partida" in corpo and "em: 7-TST-1-RN." in corpo and "média de 2 poços" in corpo
+    p.click("#dlg-pe .btn:not(.secundario)")
+    janela.esperar("document.getElementById('status').textContent.includes('Tabela exportada')")
+    assert len(list((tmp_path / "ambiente_teste" / "exportacoes").glob("lote_*.csv"))) == 1
+    p.click("#dlg-pe .secundario")                                                        # volta: a tabela ficou guardada
+    janela.esperar("document.getElementById('dlg-corpo').textContent.includes('Tabelas anteriores')")
+    janela.esperar("document.querySelector(\"tr[data-poco='7-TST-2-RN'] .lt-rw\") !== null")
+    assert p.input_value("tr[data-poco='7-TST-2-RN'] .lt-rw") == "0,06"
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_agp_na_ficha_e_na_avaliacao(janela, monkeypatch, tmp_path):
     from test_avaliacao import las_reservatorio
     from test_levantamento import SUL_DLIS, ClienteFalso

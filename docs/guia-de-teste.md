@@ -220,6 +220,16 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Clique noutro ponto do gráfico: a reta e o Rw mudam. **Voltar à sugestão** desfaz.
 - [ ] **Usar este Rw** e **Calcular**: o aviso some.
 
+## Próxima versão (em preparação) — avaliar vários poços
+
+- [ ] Em 3 Perfis, clique em **Avaliar vários poços…**. Se houver perfis não lidos, **Ler todos agora**.
+- [ ] Marque uma formação (por exemplo, a Formação Sergi): aparecem os poços que a têm, com o arquivo sugerido. Os que não
+      dá para avaliar dizem o que falta.
+- [ ] Digite um Rw para todos, outro diferente num dos poços e **Calcular**. Confira uma linha da tabela com a avaliação
+      do mesmo poço em 3 Perfis: os números são os mesmos.
+- [ ] **Exportar CSV** e abra no Excel: uma linha por poço, com vírgula decimal.
+- [ ] Feche e abra de novo: a tabela está em **Tabelas anteriores**.
+
 ## 1.8.0 — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 
 **Apagar projeto** (Início)

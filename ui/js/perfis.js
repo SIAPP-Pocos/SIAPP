@@ -1001,6 +1001,7 @@ async function exportarCurvas(formato, botao) {
 
 function ligarPerfis() {
   ligarAvaliacao();
+  ligar("pf-lote", "onclick", abrirLote);
   ligar("pf-poco-busca", "oninput", filtrarPerfisPorPoco);
   $("pf-padrao").onclick = async () => {
     const r = await chamar(null, "curvas_perfil", pf.rel);

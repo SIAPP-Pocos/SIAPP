@@ -19,6 +19,10 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   (transcrições, topos, textos lidos, seções, modelos, exportações) ou tudo, com os arquivos baixados. **Restaurar uma
   cópia de segurança…** traz o projeto de volta, neste ou em outro computador, sempre como um projeto novo: os que você
   já tem não mudam.
+- **Avaliar vários poços de uma vez.** Em 3 Perfis, **Avaliar vários poços…** calcula a mesma formação em todos os poços
+  que têm perfil lido e mostra uma tabela com net pay, N/G, porosidade e saturação de cada um, a média e o que ficou de
+  fora, com o motivo. As formações vêm do AGP ou dos intervalos-alvo que você marcou, e cada poço pode ter o seu Rw. Dá
+  para exportar em CSV, e as tabelas ficam guardadas no projeto.
 - **Ajuda para escolher o Rw.** Na avaliação de formação, **Ajudar a escolher o Rw…** abre o gráfico de Pickett com as
   leituras dos intervalos marcados, ou de um trecho com água que você digita, e sugere um valor. Clique no gráfico para
   mover a reta e use o valor com um botão. O registro da avaliação guarda de onde veio o Rw.
@@ -32,6 +36,8 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   Comunidade, eles vão escritos na observação do intervalo.
 
 ### Corrigido
+- **Avaliação de formação com intervalos sobrepostos**: quando você marcava um grupo e uma formação dentro dele, a formação
+  saía com menos metros do que tem. Agora cada intervalo conta todas as suas leituras.
 - **Produção da ANP: um projeto não apaga mais os meses do outro.** Na 1.8, se dois projetos tinham o mesmo campo e um
   deles baixava um período menor, o outro ficava só com esse período ao ser aberto. Agora os meses dos dois se juntam.
   Se faltarem meses num campo seu, baixe a produção dele de novo com o período maior.

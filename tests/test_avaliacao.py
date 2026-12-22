@@ -95,6 +95,19 @@ def test_avaliacao_no_intervalo(tmp_path, cl):
     assert i["qc_arrombado_m"] == pytest.approx(0.5, abs=0.5)
 
 
+def test_intervalos_sobrepostos_contam_cada_um(tmp_path, cl):
+    """1.9: uma formação dentro de um grupo não fica zerada; o limite entre dois vizinhos conta uma vez só."""
+    f = tmp_path / "tst.las"
+    las_reservatorio(f)
+    cache = str(tmp_path / "cache")
+    curvas = curvas_do_inventario(mpf.inventariar(str(f), cl, cache), cl)
+    ints = [{"nome": "Grupo", "topo": 1000, "base": 1040}, {"nome": "Óleo", "topo": 1010, "base": 1020},
+            {"nome": "Água", "topo": 1020, "base": 1030}]
+    g, oleo, agua = av.avaliar(cache, "tst.las", curvas, ints, {"gr_limpo": 30, "gr_argila": 120})["intervalos"]
+    assert oleo["net_pay_m"] == g["net_pay_m"] == pytest.approx(10)
+    assert agua["net_pay_m"] == 0 and oleo["com_dados_m"] == pytest.approx(10)
+
+
 def test_parametros_automaticos_ficam_registrados(tmp_path, cl):
     f = tmp_path / "tst.las"
     las_reservatorio(f)

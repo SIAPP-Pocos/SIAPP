@@ -242,11 +242,15 @@ def _preparar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dic
         raise ErroAvaliacao("GR e resistividade profunda precisam ter dados no arquivo.")
 
     dentro = np.zeros(len(grade), bool)
-    rotulo = np.full(len(grade), -1)
-    for k, i in enumerate(intervalos):
-        m = (grade >= float(i["topo"])) & (grade <= float(i["base"]))
+    topos = {float(i["topo"]) for i in intervalos}
+    mascaras = []
+    for i in intervalos:
+        # 1.9: intervalos podem se sobrepor (um grupo e uma formação dele) e cada um conta as suas leituras; a leitura
+        # exatamente no limite entre dois vizinhos fica só no de baixo
+        topo, base = float(i["topo"]), float(i["base"])
+        m = (grade >= topo) & ((grade < base) if base in topos else (grade <= base))
         dentro |= m
-        rotulo[m & (rotulo < 0)] = k
+        mascaras.append(m)
     if not dentro.any():
         raise ErroAvaliacao("Os intervalos escolhidos ficam fora da profundidade do arquivo.")
 
@@ -326,7 +330,7 @@ def _preparar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dic
     if "DRHO" in dados and metodo in ("densidade", "densidade_neutrao"):
         qc_drho = np.abs(np.nan_to_num(_densidade_gcc(*dados["DRHO"]), nan=0)) > p["qc_drho"]
 
-    return {"grade": grade, "passo": passo, "qc_cali": qc_cali, "qc_drho": qc_drho, "dentro": dentro, "rotulo": rotulo, "rt": rt, "vsh": vsh,
+    return {"grade": grade, "passo": passo, "qc_cali": qc_cali, "qc_drho": qc_drho, "dentro": dentro, "mascaras": mascaras, "rt": rt, "vsh": vsh,
             "phi": phi, "auto": auto, "avisos": avisos, "referencia_gr": referencia_gr, "usados": usados}
 
 
@@ -337,8 +341,8 @@ def avaliar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dict]
     (só nos intervalos), o resumo por intervalo e os parâmetros efetivos."""
     p = parametros(entrada)
     x = _preparar(pasta_cache, arquivo, curvas, intervalos, p)
-    grade, passo, dentro, rotulo, rt, vsh, phi, qc_cali, qc_drho, auto, avisos, referencia_gr, usados = (
-        x[k] for k in ("grade", "passo", "dentro", "rotulo", "rt", "vsh", "phi", "qc_cali", "qc_drho", "auto", "avisos",
+    grade, passo, dentro, mascaras, rt, vsh, phi, qc_cali, qc_drho, auto, avisos, referencia_gr, usados = (
+        x[k] for k in ("grade", "passo", "dentro", "mascaras", "rt", "vsh", "phi", "qc_cali", "qc_drho", "auto", "avisos",
                        "referencia_gr", "usados"))
     rw_origem = (entrada or {}).get("rw_origem")
     if rw_origem not in RW_ORIGENS:
@@ -381,8 +385,7 @@ def avaliar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dict]
     }
 
     resumo = []
-    for k, i in enumerate(intervalos):
-        m = rotulo == k
+    for i, m in zip(intervalos, mascaras):
         resumo.append(_resumir(i, grade, passo, m, valido, reservatorio, pay, vsh, phi, sw, qc_cali, qc_drho))
     return {"prof": grade, "passo": passo, "curvas": saida, "intervalos": resumo,
             "parametros": p, "automaticos": auto, "avisos": avisos, "referencia_gr": referencia_gr, "rw_origem": rw_origem,
@@ -456,8 +459,9 @@ def _resumir(intervalo, grade, passo, m, valido, res, pay, vsh, phi, sw, qc_cali
 
 # ============================================================ registro
 def registrar(pasta_execucoes: str, *, poco: str, rel: str, sha256: str | None, resultado: dict,
-              autor: str = "") -> tuple[str, str]:
-    """Grava o registro da execução (JSON) e as curvas (npz). Devolve (id, caminho do JSON)."""
+              autor: str = "", lote: str = "") -> tuple[str, str]:
+    """Grava o registro da execução (JSON) e as curvas (npz). Devolve (id, caminho do JSON).
+    `lote`: a tabela de vários poços de que esta avaliação faz parte (ver avaliacao_lote)."""
     os.makedirs(pasta_execucoes, exist_ok=True)
     quando = datetime.now()
     ident = f"avaliacao_{re.sub(r'[^A-Za-z0-9-]+', '_', poco or 'sem_poco')}_{quando:%Y%m%d-%H%M%S}"
@@ -477,6 +481,8 @@ def registrar(pasta_execucoes: str, *, poco: str, rel: str, sha256: str | None, 
         "passo_m": resultado["passo"], "intervalos": resultado["intervalos"],
         "formulas": __doc__.split("Fórmulas", 1)[1].strip() if "Fórmulas" in (__doc__ or "") else "",
     }
+    if lote:
+        reg["lote"] = lote
     caminho = os.path.join(pasta_execucoes, ident + ".json")
     with open(caminho, "w", encoding="utf-8") as f:
         json.dump(reg, f, ensure_ascii=False, indent=1)

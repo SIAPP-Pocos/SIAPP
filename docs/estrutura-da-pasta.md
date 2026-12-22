@@ -102,7 +102,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `agp.py`, `rfp.py`, `pag.py` | leitores dos formulários da ANP: AGP, RFP/CDPE, PAG |
 | `dados_poco.py`, `pressoes.py`, `pvt.py`, `geoquimica.py`, `petrofisica.py`, `testemunho.py`, `checkshot.py`, `direcionais.py`, `operador.py`, `fluidos.py` | outros dados do poço (bloco 9): pressões, PVT, geoquímica, testemunho, sísmica de poço, trajetória, perfis da operadora, API e densidade |
 | `topos.py`, `fontes.py`, `zonas.py` | topos de formação de várias fontes, prioridade das fontes, zonas produtoras |
-| `avaliacao.py`, `biblioteca.py` | avaliação de formação (argilosidade, porosidade, saturação, net pay) e biblioteca de interpretações |
+| `avaliacao.py`, `avaliacao_lote.py`, `biblioteca.py` | avaliação de formação (argilosidade, porosidade, saturação, net pay), em um poço ou em vários, e biblioteca de interpretações |
 | `secao.py`, `secao_classica.py` | seção estratigráfica (estilo moderno e clássico) |
 | `bloco*.py`, `interpolacao.py`, `guia_interpolacao.py`, `utm.py` | Modelo 3D: superfícies, bloco fechado, mapas, volumetria, validação, exportação (ECLIPSE, glb) |
 | `producao.py`, `camadas.py`, `viabilidade.py`, `economia.py`, `indices.py` | produção da ANP, camadas do mapa, viabilidade técnica e econômica, correção pela inflação |
@@ -131,7 +131,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `agp\` | AGPs baixados para os topos e a litologia de calha | sim: baixa de novo |
 | `cadastro\` | Tabela de Poços da ANP (dados abertos) | sim: baixa de novo |
 | `direcionais\` | trajetórias lidas | sim |
-| `execucoes\` | cada processamento salvo com os parâmetros: `avaliacao_<poço>_<data>`, `secao_<data>`, `bloco_<data>`, `viabilidade\` | sim, mas perde o histórico de resultados |
+| `execucoes\` | cada processamento salvo com os parâmetros: `avaliacao_<poço>_<data>`, `lote_<data>` (tabela de vários poços), `secao_<data>`, `bloco_<data>`, `viabilidade\` | sim, mas perde o histórico de resultados |
 | `exportacoes\` | o que você exportou (LAS, CSV, PNG, PDF, ECLIPSE) | é seu |
 | `fontes\anp\producao\` | produção por poço e por zona da ANP (`.csv.gz`) e os planos de desenvolvimento (PD) | sim: baixa de novo. A partir da 1.9, ficam em `Acervo comum\fontes\` |
 | `sig\` | camadas do mapa (ANP, EPE, IBGE), em GeoJSON e shapefile | sim: baixa de novo (a de rodovias tem ~140 MB) |

@@ -464,7 +464,7 @@ async function carregarPickett(botao, topo, base) {
   if (!saida) return;                                                        // fechou o diálogo enquanto calculava
   limpar(saida);
   $("pk-usar").disabled = !r.ok;
-  if (!r.ok) { saida.appendChild(el("p", "aviso", r.erro || "Não deu para montar o gráfico.")); return; }
+  if (!r.ok) { saida.appendChild(el("p", "aviso-apagar", r.erro || "Não deu para montar o gráfico.")); return; }
   const linha = el("div", "pk-rw-linha");
   const l = el("label", "", "Rw (ohm·m)");
   const rw = el("input");
@@ -488,7 +488,7 @@ async function carregarPickett(botao, topo, base) {
     leg.appendChild(i);
   }
   saida.append(linha, leg, fig);
-  for (const a of r.avisos) saida.appendChild(el("p", "aviso", a));
+  for (const a of r.avisos) saida.appendChild(el("p", "aviso-apagar", a));
   saida.appendChild(el("p", "ajuda", `Sugestão: percentil ${r.percentil} de Rt·φ^m/a nas leituras limpas, com a = ${numero(r.a, 2)} e ` +
     `m = ${numero(r.m, 2)} do formulário. O valor já está na temperatura da formação. Se a nuvem não acompanha a inclinação ` +
     "da reta, reveja o m. Confira com uma análise de água, se houver."));
@@ -541,11 +541,13 @@ function desenharPickett(fig, r, rw, aoEscolher) {
       g.appendChild(svgBanco("line", { x1: X(rtDe(10 ** y0)), y1: Y(10 ** y0), x2: X(rtDe(10 ** y1)), y2: Y(10 ** y1),
                                        class: sw === 1 ? "pk-agua" : "pk-sw" }));
       svg.appendChild(g);
-      // rótulo onde a reta entra no quadro: por cima ou, se já entrou, pela direita
-      const xt = X(rtDe(10 ** y1)), fiDir = fiDe(10 ** x1);
+      // rótulo onde a reta entra no quadro: por cima, pela esquerda ou, se passa ao largo, onde sai pela direita
+      const xt = X(rtDe(10 ** y1)), fiDir = fiDe(10 ** x1), fiEsq = fiDe(10 ** x0);
       const porCima = xt >= esq && xt <= L - dir;
-      if (porCima || (xt > L - dir && fiDir >= 10 ** y0)) {
-        svg.appendChild(svgBanco("text", { x: porCima ? xt : L - dir + 5, y: porCima ? alto - 7 : Y(fiDir) + 4,
+      const pelaEsquerda = xt < esq && fiEsq >= 10 ** y0;
+      if (porCima || pelaEsquerda || (xt > L - dir && fiDir >= 10 ** y0)) {
+        svg.appendChild(svgBanco("text", { x: porCima ? xt : pelaEsquerda ? esq + 10 : L - dir + 5,
+                                           y: porCima ? alto - 7 : pelaEsquerda ? Y(fiEsq) + 4 : Y(fiDir) + 4,
                                            "text-anchor": porCima ? "middle" : "start",
                                            class: sw === 1 ? "pk-rot pk-rot-agua" : "pk-rot" }, `Sw ${numero(sw, 1)}`));
       }
