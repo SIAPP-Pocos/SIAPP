@@ -18,6 +18,13 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   as cores do arquivo do Google Earth; os pontos mostram o nome escrito ao lado (de perto), as linhas mostram o nome ao
   passar o mouse e um clique mostra os dados de cada um. A camada fica só no projeto (não vai para o acervo comum) e
   sai pelo botão **Remover**. Importar de novo um arquivo de mesmo nome troca a camada.
+- **Imagem do mapa para relatórios.** Em 4 Poços › Imagem do mapa, **Salvar imagem do mapa** grava o que está na tela
+  como PNG, com título, norte, barra de escala, coordenadas na borda, legenda (só as cores e camadas que aparecem) e as
+  fontes dos dados. Sai no dobro do tamanho da tela (mais nítido) ou no tamanho da tela, com a base de ruas ou o
+  satélite que estiver ligado, os nomes dos poços e as suas camadas. A imagem fica em `exportacoes\mapas` do projeto,
+  com uma prévia na barra lateral.
+- **Poços para o Google Earth.** **Exportar os poços à vista para o Google Earth** grava um .kml com os poços que estão
+  na tela, cada um com o nome, a cor do mapa, o campo e a situação.
 
 ### Segurança
 - As figuras SVG mostradas pelo SIAPP passam a recusar também endereços `data:` e `vbscript:` dentro do desenho, além

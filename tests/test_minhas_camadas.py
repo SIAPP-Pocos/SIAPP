@@ -126,3 +126,32 @@ def test_preferencia_nomes_dos_pocos():
     assert mpf.normalizar({})["nomes_pocos"] is False
     assert mpf.normalizar({"nomes_pocos": True})["nomes_pocos"] is True
     assert mpf.normalizar({"nomes_pocos": "sim"})["nomes_pocos"] is False
+
+
+def test_pocos_para_o_google_earth_e_de_volta():
+    pocos = [{"id": "7-TST-1-AL", "lat": -9.7, "lon": -36.1, "cor": "#c26a1b", "campo": "PILAR", "situacao": "produzindo",
+              "classe": "arquivos baixados"},
+             {"id": "A&B <1>", "lat": -9.71, "lon": -36.11, "cor": "lixo"},
+             {"id": "sem coordenada", "lat": None, "lon": -36.1}]
+    kml = mca.pocos_kml(pocos, "Campo de Pilar")
+    assert b"<name>Campo de Pilar</name>" in kml and b"ff1b6ac2" in kml          # #c26a1b → aabbggrr
+    g = mca.kml_geojson(kml)                                                     # o próprio SIAPP lê de volta
+    fs = g["features"]
+    assert [f["properties"]["nome"] for f in fs] == ["7-TST-1-AL", "A&B <1>"]
+    assert fs[0]["properties"]["Campo"] == "PILAR" and fs[0]["properties"]["_estilo"] == {"icone": "#c26a1b"}
+    assert fs[0]["geometry"]["coordinates"] == [-36.1, -9.7]
+
+
+def test_ponte_salva_imagem_e_kml_do_mapa(api):
+    import base64
+    api.escolher_pasta()
+    png = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 20).decode()
+    r = api.mapa_salvar_png(png, "Campo de Pilar: poços")
+    assert r["ok"] and r["arquivo"].startswith("exportacoes/mapas/Campo_de_Pilar_po") and r["arquivo"].endswith(".png")
+    assert open(os.path.join(api._projeto.pasta, r["arquivo"]), "rb").read().startswith(b"\x89PNG")
+    assert not api.mapa_salvar_png("data:image/png;base64,QUJD", "")["ok"]          # não é PNG
+    assert not api.mapa_salvar_png("data:text/html;base64,QUJD", "")["ok"]
+    k = api.mapa_exportar_kml([{"id": "7-TST-1-AL", "lat": -9.7, "lon": -36.1, "cor": "#0e5a62"}], "")
+    assert k["ok"] and k["pocos"] == 1 and k["arquivo"].startswith("exportacoes/mapas/mapa_") and k["arquivo"].endswith(".kml")
+    assert not api.mapa_exportar_kml([], "")["ok"]
+    assert not api.mapa_abrir_imagem("../siapp.db")["ok"]

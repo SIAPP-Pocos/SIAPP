@@ -2,6 +2,7 @@
 "use strict";
 
 let mapa = null;            // L.Map
+let basesMapa = null;       // {ruas, satelite}: as duas bases (1.9: a imagem do mapa usa a que está ligada)
 let camadaPocos = null;     // L.FeatureGroup com os marcadores
 const marcadores = new Map();   // id → marcador, reaproveitado entre consultas (0.62)
 let pocosMapa = [];         // [{id, lat, lon, ...}] da última consulta
@@ -66,6 +67,7 @@ function criarMapa() {
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
       maxZoom: 18, attribution: "Imagens © Esri, Maxar, Earthstar Geographics" });
   ruas.addTo(mapa);
+  basesMapa = { ruas, satelite };
   mapa.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   L.control.layers({ "Mapa": ruas, "Satélite": satelite }, null, { position: "topright" }).addTo(mapa);
   L.control.scale({ imperial: false }).addTo(mapa);
@@ -372,8 +374,10 @@ function desenharMarcadores(enquadrar) {
 }
 
 function rotuloNome(lat, lon, nome) {
-  return L.marker([lat, lon], { interactive: false, keyboard: false,
+  const m = L.marker([lat, lon], { interactive: false, keyboard: false,
     icon: L.divIcon({ className: "rot-poco", html: `<span>${escaparHtml(nome)}</span>`, iconSize: null, iconAnchor: [-7, 0] }) });
+  m.nomeTexto = nome;
+  return m;
 }
 
 function desenharNomes() {
@@ -415,6 +419,7 @@ function desenharDestaques() {
   camadaDestaques.clearLayers();
   for (const [id, d] of destaques) {
     const m = L.circleMarker([d.lat, d.lon], { radius: 8, weight: 2.5, color: "#1c2227", fillColor: d.cor, fillOpacity: 1 });
+    m.nomeTexto = id;
     m.bindTooltip(escaparHtml(id), { permanent: true, direction: "right", className: "rot-destaque", offset: [8, 0] });
     m.on("click", () => abrirFicha(id));
     m.addTo(camadaDestaques);

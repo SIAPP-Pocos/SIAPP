@@ -119,6 +119,7 @@ async function iniciar() {
   ligarDocumentos();
   // mapa e comunidade
   ligarMapa();
+  ligarImagemMapa();
   ligarPerfis();
   ligarSecao();
   ligarBloco();

@@ -471,6 +471,24 @@
         <div class="cm-mapa" id="cm-mapa"></div>
         <button type="button" class="btn secundario pequeno" id="cm-importar-minha-mapa" title="Arquivo do Google Earth (.kml ou .kmz), shapefile em .zip ou GeoJSON, em graus (WGS84 ou SIRGAS 2000)">Importar arquivo seu…</button>
       </section>
+      <section class="etapa" id="mi-etapa">
+        <h2>Imagem do mapa</h2>
+        <p class="ajuda">Salva o que está na tela como imagem (PNG), com título, norte, escala, coordenadas, legenda e
+          fontes, para relatórios e apresentações. Ajuste o mapa antes: zoom, base (Mapa ou Satélite), cores, nomes e camadas.</p>
+        <label>Título <input type="text" id="mi-titulo" placeholder="ex.: Campo de Pilar: poços e dutos" maxlength="120"></label>
+        <div class="linha">
+          <label>Tamanho <select id="mi-escala"><option value="2" selected>o dobro da tela (mais nítido)</option>
+            <option value="1">o da tela</option></select></label>
+        </div>
+        <label class="opcao"><input type="checkbox" id="mi-legenda" checked> Legenda e fontes</label>
+        <label class="opcao"><input type="checkbox" id="mi-coord" checked> Coordenadas na borda</label>
+        <div class="linha">
+          <button type="button" class="btn secundario" id="mi-salvar">Salvar imagem do mapa</button>
+          <button type="button" class="btn secundario pequeno" id="mi-pasta">Abrir a pasta</button>
+        </div>
+        <div class="mi-resultado" id="mi-resultado"></div>
+        <button type="button" class="btn secundario pequeno" id="mi-kml" title="Os poços à vista no mapa, com nome, cor, campo e situação, num arquivo .kml que abre no Google Earth">Exportar os poços à vista para o Google Earth</button>
+      </section>
       <ul class="lista-mapa" id="lista-mapa"></ul>
     </aside>
     <section class="principal mapa-principal">
@@ -2102,6 +2120,7 @@
   <script src="js/visor.js"></script>
   <script src="js/comunidade.js"></script>
   <script src="js/mapa.js"></script>
+  <script src="js/mapa_imagem.js"></script>
   <script src="js/levantamento.js"></script>
   <script src="js/dados_poco.js"></script>
   <script src="js/consolidado.js"></script>

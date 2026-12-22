@@ -3582,3 +3582,43 @@ def test_nomes_dos_pocos_e_kml_do_google_earth(janela, tmp_path):
     janela.esperar("document.getElementById('cm-minhas').textContent.includes('Nenhuma ainda')", 30)
     assert "minha_campo_teste" not in api.camadas_catalogo()["camadas"].__repr__()
     assert not janela.erros_js, janela.erros_js
+
+
+def test_imagem_do_mapa_e_pocos_para_o_google_earth(janela, tmp_path):
+    import struct
+    from test_minhas_camadas import KML
+    from test_pocos import csv_exemplo
+    p = janela.page
+    abrir_projeto(janela)
+    api = janela.api
+    api._importar_cadastro(csv_exemplo(), "anp:teste")
+    ir(p, "mapa")
+    janela.esperar("document.getElementById('mapa-resumo').textContent.includes('poço')")
+    kml = tmp_path / "Dutos.kml"
+    kml.write_bytes(KML)
+    original = api._janela.create_file_dialog
+    api._janela.create_file_dialog = lambda tipo, **kw: (str(kml),)
+    p.click("#cm-importar-minha-mapa")
+    janela.esperar("sig.camadas.minha_dutos && !mapa._animatingZoom", 30)
+    api._janela.create_file_dialog = original
+    p.check("#f-nomes")
+    p.evaluate("mapa.setView([-9.705, -36.105], 14, {animate: false})")
+    janela.esperar("document.querySelectorAll('#mapa .rot-poco').length === 2")
+    p.fill("#mi-titulo", "Campo Teste: poços e dutos")
+    p.click("#mi-salvar")
+    janela.esperar("document.querySelector('#mi-resultado img') !== null", 60)
+    rel = p.text_content("#mi-resultado button")
+    assert rel.startswith("exportacoes/mapas/Campo_Teste") and rel.endswith(".png")
+    dados = open(os.path.join(api._projeto.pasta, rel), "rb").read()
+    largura, altura = struct.unpack(">II", dados[16:24])
+    tela = p.evaluate("[mapa.getSize().x, mapa.getSize().y]")
+    assert largura == 2 * tela[0] + 64 and altura > 2 * tela[1]                  # o dobro da tela, com a margem
+    assert "Imagem do mapa salva" in p.text_content("#status")
+    # os poços à vista vão para o Google Earth
+    p.evaluate("mapa.setView([-5.2, -36.6], 8, {animate: false})")
+    p.click("#mi-kml")
+    janela.esperar("document.getElementById('status').textContent.includes('Google Earth')", 30)
+    arq = re.search(r"exportacoes/mapas/\S+\.kml", p.text_content("#status")).group(0)
+    texto = open(os.path.join(api._projeto.pasta, arq), encoding="utf-8").read()
+    assert "<name>7-GMR-13-RN</name>" in texto and "<name>1-AURI-12-RN</name>" in texto
+    assert not janela.erros_js, janela.erros_js

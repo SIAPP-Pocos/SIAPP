@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 1.9.0 — nomes dos poços e camadas do Google Earth no mapa
+## 1.9.0 — nomes dos poços, camadas do Google Earth e imagem do mapa
 
 **Nomes dos poços** (4 Poços)
 - [ ] Embaixo de **Cor dos poços**, marque **Nomes dos poços no mapa**. Com o mapa longe, nenhum nome aparece e a barra
@@ -175,6 +175,17 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       para aproximar mais.
 - [ ] Esconda uma cor na legenda: os nomes dos poços escondidos somem. Um poço destacado mostra o nome só uma vez.
 - [ ] Feche e abra o SIAPP: a opção continua marcada.
+
+**Imagem do mapa** (4 Poços › Imagem do mapa)
+- [ ] Aproxime num campo, ligue os nomes e uma camada, escreva um título e **Salvar imagem do mapa**: aparece a prévia
+      na barra lateral e o nome do arquivo (clique para abrir). A imagem tem título, norte, escala, coordenadas na borda,
+      legenda e fontes; os nomes e as cores batem com a tela.
+- [ ] Troque para **Satélite** e salve de novo: o fundo é a imagem de satélite e a fonte muda na nota de rodapé.
+- [ ] **Tamanho: o da tela**: a imagem sai menor. Desmarque legenda e coordenadas: somem da imagem.
+- [ ] Sem internet: a imagem sai com fundo cinza e o aviso diz que o fundo não carregou.
+- [ ] **Abrir a pasta**: abre `exportacoes\mapas` do projeto.
+- [ ] **Exportar os poços à vista para o Google Earth**: abra o .kml no Google Earth; os poços aparecem com nome e a cor
+      do mapa, e o clique mostra campo e situação.
 
 **Camadas suas: KML/KMZ do Google Earth** (4 Poços › Camadas no mapa)
 - [ ] No Google Earth, salve uma pasta com dutos e poços como .kmz (botão direito › Salvar lugar como…). No SIAPP,

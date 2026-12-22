@@ -767,3 +767,41 @@ def remover_minha(pasta_projeto: str, ident: str) -> None:
     del idx["camadas"][ident]
     idx["atualizado_em"] = agora()
     _salvar_json(os.path.join(pasta_projeto, PASTA_SIG, "camadas.json"), idx)
+
+
+# ====================================================================== poços para o Google Earth (1.9)
+def _cor_para_kml(cor: str) -> str:
+    """#rrggbb → aabbggrr (opaco), a ordem do KML."""
+    t = (cor or "").strip().lstrip("#")
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", t):
+        t = "0e5a62"
+    return f"ff{t[4:6]}{t[2:4]}{t[0:2]}".lower()
+
+
+def pocos_kml(pocos: list[dict], titulo: str = "") -> bytes:
+    """KML com um ponto por poço: nome, cor (a do mapa), campo, situação e a classe da legenda."""
+    from xml.sax.saxutils import escape, quoteattr
+    cores = sorted({_cor_para_kml(p.get("cor", "")) for p in pocos})
+    partes = ['<?xml version="1.0" encoding="UTF-8"?>',
+              '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',
+              f"<name>{escape(titulo.strip() or 'Poços do SIAPP')}</name>"]
+    for c in cores:
+        partes.append(f'<Style id="c{c}"><IconStyle><color>{c}</color><scale>0.8</scale><Icon><href>'
+                      "http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle>"
+                      "<LabelStyle><scale>0.8</scale></LabelStyle></Style>")
+    for p in pocos:
+        try:
+            lat, lon = float(p["lat"]), float(p["lon"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            continue
+        dados = "".join(f"<Data name={quoteattr(k)}><value>{escape(str(p.get(c) or ''))}</value></Data>"
+                        for k, c in (("Campo", "campo"), ("Situação", "situacao"), ("Legenda", "classe"))
+                        if p.get(c))
+        partes.append(f"<Placemark><name>{escape(str(p.get('id', '')))}</name>"
+                      f"<styleUrl>#c{_cor_para_kml(p.get('cor', ''))}</styleUrl>"
+                      + (f"<ExtendedData>{dados}</ExtendedData>" if dados else "")
+                      + f"<Point><coordinates>{lon:.6f},{lat:.6f},0</coordinates></Point></Placemark>")
+    partes.append("</Document></kml>")
+    return "\n".join(partes).encode("utf-8")

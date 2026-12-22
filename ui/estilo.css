@@ -1086,6 +1086,9 @@ td.ql-questionavel { color: var(--erro); font-weight: 600; }
   text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000;
 }
 .cm-minhas { margin-top: 10px; }
+.mi-resultado { margin: 8px 0; font-size: 12px; }
+.mi-resultado:empty { display: none; }
+.mi-previa { display: block; width: 100%; height: auto; border: 1px solid var(--linha); border-radius: 4px; margin-bottom: 4px; }
 .cm-minhas h4 { margin: 6px 0 2px; }
 .cm-minhas .cm-minha { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 .cm-minhas .cm-minha small { color: var(--suave); }
