@@ -268,6 +268,21 @@ mostra só os seus campos (`CAMPOS_FATO`, fatos.js) e diz onde o dado aparece:
 | Revestimento, Teste de formação, Canhoneio, Contato de fluido, Profundidade final | marca na trilha de Perfis |
 | Trecho do texto | no poço, como citação |
 
+**Intervalo-alvo completo.** Além de nome, topo e base, guarda o que o documento diz do intervalo (`motor/intervalo.py`),
+tudo opcional, na coluna `detalhes` da tabela `fatos` (JSON, migração 13):
+
+| Campo | Chave | Regra |
+|---|---|---|
+| Grupo, Formação, Fluido identificado | `grupo`, `formacao`, `fluido` | texto, até 120 letras |
+| Espessura (m) | `espessura_m` | maior que zero e não maior que base − topo (folga de 1 m) |
+| Porosidade efetiva (%) | `porosidade_pct` | 0 a 100 |
+| Swm: saturação de água média (%) | `swm_pct` | 0 a 100 |
+
+Porcentagem digitada como fração (0,21) é recusada com a explicação, não convertida; com o sinal (0,5%) vale como está.
+Com o cursor num desses campos, a caixa desenhada preenche só ele, e a caixa guardada como fonte passa a cobrir todas as
+que foram desenhadas. São valores transcritos: a avaliação de formação os mostra ao lado do intervalo e não os usa.
+Na contribuição eles vão como texto, na observação, porque o formato 3 não tem campos próprios.
+
 Campo escondido para o tipo escolhido não é enviado. A sugestão do OCR vai para o valor (anotação, propriedade, mesa
 rotativa) ou para topo/base (os tipos de profundidade).
 

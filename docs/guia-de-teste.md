@@ -180,6 +180,19 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       os números têm vírgula. Com o arquivo aberto no Excel, exporte de novo: o SIAPP pede para fechar.
 - [ ] Tema escuro e janela estreita: tudo continua legível.
 
+## Próxima versão (em preparação) — intervalo-alvo completo
+
+- [ ] Documentos › abra uma página com a análise de um intervalo › **Dados do poço** › O que é: **Intervalo-alvo**.
+      Aparecem Grupo, Formação, Espessura, Porosidade efetiva, Swm e Fluido identificado; nos outros tipos, não.
+- [ ] Preencha nome, topo e base. Clique em **Porosidade efetiva** e desenhe a caixa em volta do valor na imagem: o
+      número entra nesse campo, em amarelo, e os outros não mudam. Repita com o Swm.
+- [ ] Guarde só com alguns campos preenchidos: funciona, e a lista embaixo mostra o que foi preenchido.
+- [ ] Digite 0,21 na porosidade: o SIAPP pede para escrever 21. Digite uma espessura maior que a distância entre o topo
+      e a base: ele pede para conferir.
+- [ ] 4 Poços › ficha do poço: o intervalo mostra os mesmos valores. 3 Perfis › Avaliação de formação: eles aparecem ao
+      lado do intervalo, e o resultado do cálculo não muda.
+- [ ] Um intervalo guardado antes desta versão continua aparecendo como antes.
+
 ## 1.8.0 — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 
 **Apagar projeto** (Início)

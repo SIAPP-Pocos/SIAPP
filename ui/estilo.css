@@ -2019,6 +2019,9 @@ body.sem-rolagem { overflow: hidden; }
 .tr-form .tr-poco-rot input { max-width: 220px; }
 .tr-guardados { margin: 18px 0 6px; font-size: 13px; }
 .tr-form label[hidden] { display: none; }
+.tr-detalhes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+.tr-detalhes .ajuda { grid-column: 1 / -1; margin: 4px 0 0; font-weight: 400; }
+.fato-detalhes { margin-top: 2px; font-size: 11.5px; color: var(--suave); }
 #painel-pagina .pg-texto-cab > strong { display: none; }   /* a aba já diz "Texto da página" */
 .ed-recorte { max-width: 45%; }
 .busca-fechar { display: none; }
