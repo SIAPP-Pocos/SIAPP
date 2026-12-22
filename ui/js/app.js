@@ -28,6 +28,7 @@ async function carregarDados() {
   carregarProducao();
   carregarCamadas();
   if (ui.subDados === "consolidado") carregarConsolidado();
+  if (ui.subDados === "banco") carregarBanco();
 }
 
 // O projeto fica aberto para todas as abas; aqui, só ajustes da tela inicial.
@@ -126,6 +127,7 @@ async function iniciar() {
   ligarExternos();
   ligarComunidade();
   ligarConsolidado();
+  ligarBanco();
   ligar("ocr-cancelar", "onclick", async () => {
     await chamar($("ocr-cancelar"), "cancelar_processamento");
     status("Cancelando o processamento…", "trab");

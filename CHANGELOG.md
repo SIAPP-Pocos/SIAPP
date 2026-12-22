@@ -25,12 +25,31 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   com uma prévia na barra lateral.
 - **Poços para o Google Earth.** **Exportar os poços à vista para o Google Earth** grava um .kml com os poços que estão
   na tela, cada um com o nome, a cor do mapa, o campo e a situação.
+- **Banco do projeto.** Em 1 Acervo, a sub-aba nova **Banco do projeto** mostra tudo o que o SIAPP guarda do projeto:
+  - **Indicadores**: poços com arquivo baixado, arquivos e espaço em disco, documentos, curvas, topos, dados transcritos,
+    correções do OCR, produção e tamanho do banco. Clicar num deles abre a tabela.
+  - **Crescimento do projeto**: o total acumulado de arquivos baixados, espaço, dados transcritos e correções, por dia
+    nos projetos novos e por mês nos demais.
+  - **Quanto veio da comunidade**: o que é seu, o que veio de pacotes importados e o que veio da base comunitária.
+  - **Tabelas**: cada tabela com nome em português, busca (sem ligar para acento nem para a grafia do nome do poço),
+    ordem por qualquer coluna, o registro inteiro em **ver tudo** e **Exportar CSV** para o Excel. Clicar no poço abre a
+    ficha. É só consulta: nada ali muda os dados.
 - **Intervalo-alvo com o que o documento diz dele.** Em Documentos › Dados do poço, o tipo **Intervalo-alvo** guarda
   também **grupo, formação, espessura, porosidade efetiva, Swm (saturação de água média) e fluido identificado**, todos
   opcionais. Clique num campo e desenhe a caixa em volta do valor na página: o que o OCR ler entra nele, para você
   conferir. Os valores aparecem na lista da página, na ficha do poço, nos dados consolidados e, em 3 Perfis, ao lado do
   intervalo na avaliação de formação, para comparar com o resultado (não entram no cálculo). Na contribuição para a
   Comunidade, eles vão escritos na observação do intervalo.
+
+### Corrigido
+- **Produção da ANP: um projeto não apaga mais os meses do outro.** Na 1.8, se dois projetos tinham o mesmo campo e um
+  deles baixava um período menor, o outro ficava só com esse período ao ser aberto. Agora os meses dos dois se juntam.
+  Se faltarem meses num campo seu, baixe a produção dele de novo com o período maior.
+- **Atualizar a produção traz as correções da ANP.** O SIAPP agora confere se um arquivo já baixado mudou na ANP, mesmo
+  quando o nome é o mesmo.
+- **Os arquivos de produção são baixados uma vez só** e servem para todos os projetos do computador.
+- Quando um arquivo da ANP falha no download, **Atualizar bases** diz que a produção daquele campo está incompleta, em
+  vez de mostrar a data de hoje.
 
 ### Segurança
 - As figuras SVG mostradas pelo SIAPP passam a recusar também endereços `data:` e `vbscript:` dentro do desenho, além

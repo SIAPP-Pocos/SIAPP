@@ -16,6 +16,7 @@ from motor import producao as mpr
 from motor import publico_comum as mpc
 from motor import viabilidade as mvi
 
+from . import base
 from .base import ErroUsuario, resposta_segura
 from .comunidade import _abrir_no_sistema
 
@@ -57,7 +58,8 @@ class ExternosAPI:
         self._cancela_externos = False
         try:
             feito = mpr.baixar(self._banco, self._projeto.pasta, campo, ano_ini=ano_ini, ano_fim=ano_fim,
-                               zona=bool(zona), progresso=self._status, cancelar=self._cancelar_externos)
+                               zona=bool(zona), progresso=self._status, cancelar=self._cancelar_externos,
+                               pasta_comum=base.pasta_acervo_comum())
         except mpr.Cancelado:
             raise ErroUsuario("Download da produção cancelado (o que já veio ficou guardado).") from None
         except mpr.ErroProducao as e:

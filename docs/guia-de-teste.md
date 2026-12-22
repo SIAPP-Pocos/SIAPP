@@ -164,7 +164,21 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 1.9.0 — nomes dos poços, camadas do Google Earth, imagem do mapa e intervalo-alvo
+## 1.9.0 — nomes e camadas no mapa, imagem do mapa, banco do projeto, intervalo-alvo e produção
+
+**Banco do projeto** (1 Acervo, no projeto Tucano Sul)
+- [ ] Os dez indicadores aparecem. Confira dois: "Arquivos baixados" com o total de **Meus arquivos** e "Poços no
+      cadastro da ANP" com **Atualizar bases › Cadastro da ANP**.
+- [ ] Clique em "Topos de formação": a tela desce até a tabela **Topos do AGP**.
+- [ ] Crescimento: troque **Mostrar** entre as quatro opções. Passe o mouse numa barra: aparece o total e o que entrou.
+      **Ver os números** abre os mesmos valores numa tabela.
+- [ ] Quanto veio da comunidade: aplique a base em Comunidade › Contribuir, volte e veja a versão da base e as barras.
+- [ ] Tabelas: escolha **Cadastro de poços da ANP**, busque por um campo sem acento e por um poço em outra grafia
+      (ex.: `7gmr13`). Clique no título de uma coluna: ordena; de novo: inverte. **Anterior** e **Próxima** passam as páginas.
+- [ ] Clique no nome de um poço: abre a ficha. **ver tudo** mostra o registro inteiro.
+- [ ] **Exportar CSV** com uma busca feita: abra o arquivo no Excel. Só vêm as linhas da busca, os acentos estão certos e
+      os números têm vírgula. Com o arquivo aberto no Excel, exporte de novo: o SIAPP pede para fechar.
+- [ ] Tema escuro e janela estreita: tudo continua legível.
 
 **Nomes dos poços** (4 Poços)
 - [ ] Embaixo de **Cor dos poços**, marque **Nomes dos poços no mapa**. Com o mapa longe, nenhum nome aparece e a barra
@@ -211,6 +225,13 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] 4 Poços › ficha do poço: o intervalo mostra os mesmos valores. 3 Perfis › Avaliação de formação: eles aparecem ao
       lado do intervalo, e o resultado do cálculo não muda.
 - [ ] Um intervalo guardado antes desta versão continua aparecendo como antes.
+
+**Produção entre projetos** (Atualizar bases › Produção)
+- [ ] No projeto A, baixe a produção de um campo com **10 anos**. No projeto B, baixe o mesmo campo com o **último ano**.
+      Abra o A de novo: o período do campo continua o de 10 anos.
+- [ ] Ainda no B, baixe outro campo da mesma bacia com o último ano: termina rápido (usa os arquivos já baixados).
+- [ ] Desligue a internet no meio de um download da produção: **Atualizar bases** mostra "incompleta" naquele campo.
+      Baixe de novo com a internet ligada: volta a mostrar a data.
 
 ## 1.8.0 — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 

@@ -23,7 +23,12 @@ Como funciona:
   `producao_por_poco_terra_2026_2_trim.csv`…);
 - cada arquivo é **nacional**: o SIAPP baixa, fica só com as linhas do campo (pelo nome sem
   acento: GUAMARÉ = Guamaré) e guarda uma **cópia compactada** em
-  `ambiente_teste\fontes\anp\producao\` — o próximo campo não baixa de novo;
+  `Acervo comum\fontes\anp\producao\` — o próximo campo, de qualquer projeto, não baixa de novo (até a 1.8 a cópia
+  ficava em `fontes\anp\producao\` do projeto; ela passa para o acervo comum quando é usada);
+- a ANP corrige dados mantendo o nome do arquivo: ao baixar um campo, o SIAPP pergunta se a cópia mudou (1 dia depois da
+  última conferência para arquivos deste ano e do anterior, 30 dias para os outros) por ETag, Last-Modified ou tamanho, e só
+  baixa de novo o que mudou. Ao lado de cada cópia fica um `.json` com essas informações;
+- se um arquivo falha, o campo guarda a lista `faltaram`, e a data do download não muda;
 - unidades gravadas: óleo, condensado e água em **m³**; gás em **mil m³** (o "Mm³" da ANP);
   vapor em t. A produção por zona vem em vazão média (m³/d) e é gravada como volume do mês
   (× dias do mês);
@@ -320,7 +325,8 @@ levantamento compartilhado, e a pasta `sig\` ao lado dele):
 - **Ao importar ou baixar** (cadastro, produção de um campo, camada baixada ou importada), o projeto publica a sua
   cópia no comum, se ela for mais nova que a de lá. Uma falha aqui só vai para o registro: o projeto já tem os dados.
 - **Ao abrir um projeto**, o SIAPP traz do comum o que for mais novo que o do projeto: o cadastro (pela data de
-  importação; os poços que não vieram do cadastro ficam), a produção de cada campo (pela data de atualização do campo)
+  importação; os poços que não vieram do cadastro ficam), a produção de cada campo (**mês a mês**: os meses que faltam
+  entram; nos meses que os dois têm, vale o campo atualizado por último; nenhum mês é apagado por faltar no outro lado)
   e as camadas (pela data de download de cada uma). Depois publica no comum o que o projeto tem de mais novo. A barra
   de status diz o que veio.
 - O projeto guarda sempre a própria cópia: apagar o Acervo comum não tira nada de nenhum projeto.
@@ -333,5 +339,6 @@ Atualizar bases › Produção da ANP com o período padrão.
 `publico_comum.situacao` (API `bases_situacao`) diz, para cada base, quando foi baixada e o estado: `nunca` (só o
 cadastro, que o mapa exige), `opcional` (produção ou camadas nunca baixadas), `velha` (mais de
 `DIAS_PARA_ATUALIZAR` = 90 dias) ou `ok`. Para a produção e as camadas vale a data da mais antiga. Os 90 dias são um
-prazo do SIAPP para lembrar de atualizar, não um prazo de publicação da ANP. O menu ganha um ponto quando algum item
+prazo do SIAPP para lembrar de atualizar, não um prazo de publicação da ANP. A produção também fica `velha` quando a
+última atualização de algum campo não trouxe todos os arquivos (`incompletos`). O menu ganha um ponto quando algum item
 está `nunca` ou `velha`, e relê as datas ao abrir o projeto e depois de cada download ou importação de base.

@@ -122,6 +122,72 @@ def test_arquivo_que_falha_vira_aviso(tmp_path):
     del s.arquivos[URL_PT_NOVO]
     f = mpr.baixar(Banco(str(tmp_path / "p.sqlite")), str(tmp_path), "Campo Teste", sessao=s)
     assert any("404" in a for a in f["avisos"]) and f["linhas_poco"] == 2
+    assert f["faltaram"] == [URL_PT_NOVO.rsplit("/", 1)[-1]]
+
+
+class _Servidor:
+    """Um arquivo da ANP que pode mudar mantendo o nome. `modo`: o que o servidor informa na resposta."""
+
+    def __init__(self, modo="etag"):
+        self.modo, self.versao, self.dados, self.corpos, self.pedidos, self.fora = modo, 1, b"versao 1", 0, 0, False
+
+    def get(self, url, timeout=None, headers=None, stream=False):
+        import requests
+        from externos_util import Resposta
+        self.pedidos += 1
+        if self.fora:
+            raise requests.exceptions.ConnectionError("fora do ar")
+        etag = f'"{self.versao}"'
+        if self.modo == "etag" and headers.get("If-None-Match") == etag:
+            return Resposta(304)
+        cab = {"etag": {"ETag": etag}, "tamanho": {"Content-Length": str(len(self.dados))}, "nada": {}}[self.modo]
+        r, dono = Resposta(200, self.dados, cab), self
+        ler = r.iter_content
+
+        def iter_content(n):
+            dono.corpos += 1
+            return ler(n)
+        r.iter_content = iter_content
+        return r
+
+
+def _envelhecer(pasta, dias):
+    import json
+    import time
+    for f in pasta.rglob("*.gz.json"):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        d["conferido"] = time.time() - dias * 86400
+        f.write_text(json.dumps(d), encoding="utf-8")
+
+
+@pytest.mark.parametrize("modo", ["etag", "tamanho", "nada"])
+def test_arquivo_corrigido_pela_anp_com_o_mesmo_nome(tmp_path, modo):
+    from datetime import date
+    url = f"https://www.gov.br/anp/x/arquivos/producao_por_poco_terra_{date.today().year}_1_trim.csv"
+    s = _Servidor(modo)
+    bx = mpr.Baixador(str(tmp_path / "a"), sessao=s, pasta_comum=str(tmp_path / "comum"))
+    assert bx.bytes(url) == b"versao 1" and bx.bytes(url) == b"versao 1"
+    assert s.pedidos == 1                                  # no mesmo dia, nem pergunta
+    _envelhecer(tmp_path, 2)
+    assert bx.bytes(url) == b"versao 1" and s.pedidos == 2
+    assert s.corpos == (2 if modo == "nada" else 1)        # não mudou: só baixa de novo se não der para saber
+    s.versao, s.dados = 2, b"versao 2, corrigida"
+    _envelhecer(tmp_path, 2)
+    assert bx.bytes(url) == b"versao 2, corrigida"
+    # sem a ANP, a cópia continua valendo
+    s.fora = True
+    _envelhecer(tmp_path, 2)
+    assert bx.bytes(url) == b"versao 2, corrigida"
+
+
+def test_arquivo_da_anp_serve_a_todos_os_projetos(tmp_path):
+    url = "https://www.gov.br/anp/x/arquivos/producao-terra-2015-2sem.csv"
+    s = _Servidor()
+    mpr.Baixador(str(tmp_path / "a"), sessao=s).bytes(url)               # cópia de antes, na pasta do projeto
+    comum = str(tmp_path / "comum")
+    assert mpr.Baixador(str(tmp_path / "a"), sessao=s, pasta_comum=comum).bytes(url) == b"versao 1"
+    assert mpr.Baixador(str(tmp_path / "b"), sessao=s, pasta_comum=comum).bytes(url) == b"versao 1"
+    assert s.pedidos == 1 and not list((tmp_path / "a").rglob("*.gz"))
 
 
 # ------------------------------------------------------------------ camadas

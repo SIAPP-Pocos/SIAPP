@@ -49,6 +49,7 @@ const COMO_USAR = [
       "__Para cadastro, produção e mapas da ANP__: em **Atualizar bases**, use **Cadastro da ANP**, **Produção da ANP** e " +
         "**Camadas geográficas** (baixados uma vez, valem para todos os projetos do computador).",
       "__Para ver tudo de um poço junto, com a fonte de cada dado__: **Dados consolidados**.",
+      "__Para ver os números do projeto e consultar ou exportar cada tabela__: **Banco do projeto**.",
     ],
     dica: "Os downloads correm em segundo plano e, se a internet cair, continuam de onde pararam.",
     ir: ["Ir ao Acervo", "catalogo"],

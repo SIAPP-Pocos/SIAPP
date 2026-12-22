@@ -49,6 +49,50 @@ def test_producao_por_campo(tmp_path):
     assert mpc.usar_producao(b, comum) == []
 
 
+def _mes(periodo, valor=1.0):
+    return {"poco": "7-GMR-13-RN", "periodo": periodo, "instalacao": "", **{k: valor for k in mpr.VOLUMES_POCO}}
+
+
+def _meses(banco):
+    with banco.leitura() as c:
+        return {r[0]: r[1] for r in c.execute("SELECT periodo, oleo_m3 FROM producao_poco")}
+
+
+def test_periodo_menor_de_outro_projeto_nao_apaga_o_historico(tmp_path):
+    """1.8.0: um projeto que baixava só o último ano apagava o histórico do campo nos outros."""
+    comum = str(tmp_path / "Acervo comum")
+    a, pa = _projeto(tmp_path, "a")
+    b, pb = _projeto(tmp_path, "b")
+    d, pd = _projeto(tmp_path, "d")
+    # B baixou antes, só dois meses; A baixa depois o histórico até 2025-01 (sem o mês novo de B)
+    mpr.guardar_poco(b, "Guamaré", [_mes("2025-01", 5), _mes("2025-02", 5)], "b.csv")
+    mpr.guardar_campo(b, "Guamaré", nome="GUAMARÉ", pd={"area_km2": 70})
+    mpc.sincronizar(b, pb, comum)
+    time.sleep(1.1)
+    mpr.guardar_poco(a, "Guamaré", [_mes("1990-01"), _mes("2025-01")], "a.csv")
+    mpr.guardar_campo(a, "Guamaré", nome="GUAMARÉ")
+    assert mpc.sincronizar(a, pa, comum)["producao"] == ["GUAMARÉ"]
+    # o mês em comum vale o baixado por último (A); o que só um tem fica
+    certo = {"1990-01": 1.0, "2025-01": 1.0, "2025-02": 5.0}
+    assert _meses(a) == certo
+    assert mpr.campo_guardado(a, "Guamaré")["pd"]["area_km2"] == 70       # o PD que só B tinha veio junto
+    mpc.sincronizar(b, pb, comum)
+    mpc.sincronizar(d, pd, comum)
+    assert _meses(b) == certo and _meses(d) == certo
+    # tudo igual: nada mais a trazer
+    assert mpc.sincronizar(a, pa, comum)["producao"] == [] and mpc.sincronizar(b, pb, comum)["producao"] == []
+
+
+def test_producao_incompleta_pede_para_baixar_de_novo(tmp_path):
+    a, pasta = _projeto(tmp_path, "a")
+    mpr.guardar_campo(a, "Guamaré", nome="GUAMARÉ", faltaram=["producao_2026.csv"])
+    s = mpc.situacao(a, pasta)["producao"]
+    assert s["estado"] == "velha" and s["incompletos"] == ["GUAMARÉ"]
+    mpr.guardar_campo(a, "Guamaré", faltaram=[], baixado_em=mpr.agora())
+    s = mpc.situacao(a, pasta)["producao"]
+    assert s["estado"] == "ok" and s["incompletos"] == []
+
+
 def test_camadas_copiam_arquivo_e_indice(tmp_path):
     comum = str(tmp_path / "Acervo comum")
     _, pa = _projeto(tmp_path, "a")

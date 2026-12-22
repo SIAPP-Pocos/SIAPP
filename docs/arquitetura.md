@@ -36,6 +36,7 @@
     pvt.py          análise PVT (liberação diferencial e flash): saturação, Bo/Rs/Bg × pressão, composição
     topos.py        topos de várias fontes: candidatos por unidade, diferença, escolha do usuário, precedência
     consolidado.py  dados consolidados: por tema, as fontes, a tabela onde ficam e os módulos que as usam
+    consulta_banco.py  Banco do projeto: indicadores, crescimento, origem dos dados e consulta às tabelas (só leitura)
     geoquimica.py   geoquímica: δ¹³C dos gases (planilha XML 2003, xls, xlsx), geoquímica de rocha
     checkshot.py    sísmica de poço: cabeçalhos do SEG-Y → tabela tempo × profundidade, TWT, CSV
     operador.py     perfis processados pela operadora: famílias do levantamento refeitas, pesquisa, comparação
