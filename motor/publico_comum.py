@@ -6,8 +6,9 @@ projeto que abre e não tem (ou tem uma mais velha) passa a usar a do acervo com
 
 - Cadastro: as linhas de `pocos` que vieram da ANP (`fonte` começa com "anp"), os apelidos da ANP e o registro
   `cadastro_anp` (quando foi importado). Vale o importado por último.
-- Produção: por campo (`producao_poco`, `producao_zona` e `campos_anp`, pela chave do campo). Vale a baixada por último
-  (`campos_anp.atualizado_em`).
+- Produção: por campo (`producao_poco`, `producao_zona` e `campos_anp`, pela chave do campo), **mês a mês**: os meses que
+  só um lado tem se juntam; no mês que os dois têm, vale o baixado por último (`campos_anp.atualizado_em`). Um projeto
+  que baixou só o último ano nunca apaga o histórico de outro.
 - Camadas: os arquivos de `sig\\` (GeoJSON e, quando há, o shapefile original) e o índice `sig\\camadas.json`. Vale a
   baixada por último (`baixado_em` de cada camada).
 
@@ -114,39 +115,75 @@ def _campos(banco: Banco) -> dict[str, str]:
         return {r["chave"]: r["atualizado_em"] or "" for r in c.execute("SELECT chave, atualizado_em FROM campos_anp")}
 
 
-def _copiar_campo(de: Banco, para: Banco, chave: str) -> None:
+TABELAS_PRODUCAO = ("producao_poco", "producao_zona")
+
+
+def _meses(banco: Banco) -> dict[str, set]:
+    """Por campo: os (tabela, mês) guardados."""
+    out: dict[str, set] = {}
+    with banco.leitura() as c:
+        for t in TABELAS_PRODUCAO:
+            for r in c.execute(f"SELECT DISTINCT campo, periodo FROM {t}"):
+                out.setdefault(r[0], set()).add((t, r[1]))
+    return out
+
+
+def _dados(texto: str | None) -> dict:
+    try:
+        d = json.loads(texto or "{}")
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
+def _juntar_campo(de: Banco, para: Banco, chave: str) -> None:
+    """Junta em `para` a produção que `de` tem do campo: entram os meses que faltam e, se `de` foi baixado depois, os
+    meses em comum são trocados. Nenhum mês que só `para` tem sai."""
     with _anexado(para, de) as c:
-        for t, k in (("producao_poco", "campo"), ("producao_zona", "campo"), ("campos_anp", "chave")):
-            c.execute(f"DELETE FROM main.{t} WHERE {k} = ?", (chave,))
+        reg = {e: c.execute(f"SELECT nome, dados, atualizado_em FROM {e}.campos_anp WHERE chave = ?", (chave,)).fetchone()
+               for e in ("outro", "main")}
+        novo = not reg["main"] or (reg["outro"]["atualizado_em"] or "") > (reg["main"]["atualizado_em"] or "")
+        for t in TABELAS_PRODUCAO:
+            if novo:
+                c.execute(f"DELETE FROM main.{t} WHERE campo = ? AND periodo IN "
+                          f"(SELECT periodo FROM outro.{t} WHERE campo = ?)", (chave, chave))
             cols = _comuns(c, "outro", "main", t)
-            c.execute(f"INSERT INTO main.{t} ({cols}) SELECT {cols} FROM outro.{t} WHERE {k} = ?", (chave,))
+            c.execute(f"INSERT INTO main.{t} ({cols}) SELECT {cols} FROM outro.{t} WHERE campo = ? AND periodo NOT IN "
+                      f"(SELECT periodo FROM main.{t} WHERE campo = ?)", (chave, chave))
+        # a ficha do campo: vale a mais nova, completada com o que só a outra tem (o sumário do PD, por exemplo)
+        velha, nova = (reg["main"], reg["outro"]) if novo else (reg["outro"], reg["main"])
+        dados = {**(_dados(velha["dados"]) if velha else {}), **_dados(nova["dados"])}
+        c.execute("INSERT OR REPLACE INTO main.campos_anp (chave, nome, dados, atualizado_em) VALUES (?, ?, ?, ?)",
+                  (chave, nova["nome"], json.dumps(dados, ensure_ascii=False), nova["atualizado_em"]))
+
+
+def _a_juntar(de: Banco, para: Banco) -> list[str]:
+    """Campos em que `de` tem algo que `para` não tem: baixado depois, ou com meses que faltam em `para`."""
+    datas, deles = _campos(de), _campos(para)
+    meses, tem = _meses(de), _meses(para)
+    return [k for k, q in datas.items() if q and (q > deles.get(k, "") or meses.get(k, set()) - tem.get(k, set()))]
 
 
 def publicar_producao(projeto: Banco, pasta: str, campo: str | None = None) -> list[str]:
-    """Projeto → acervo comum: os campos (ou só `campo`) que o projeto tem mais novos que o comum."""
+    """Projeto → acervo comum: os campos (ou só `campo`) em que o projeto tem algo que o comum não tem."""
     from .producao import chave_campo
-    meus = _campos(projeto)
-    if campo:
-        meus = {k: v for k, v in meus.items() if k == chave_campo(campo)}
-    if not meus:
+    if not _campos(projeto):
         return []
     comum = mac.abrir(pasta)
-    deles = _campos(comum)
-    feitos = [k for k, q in meus.items() if q and q > deles.get(k, "")]
+    feitos = [k for k in _a_juntar(projeto, comum) if not campo or k == chave_campo(campo)]
     for k in feitos:
-        _copiar_campo(projeto, comum, k)
+        _juntar_campo(projeto, comum, k)
     return feitos
 
 
 def usar_producao(projeto: Banco, pasta: str) -> list[str]:
-    """Acervo comum → projeto: os campos que o comum tem mais novos (ou que o projeto não tem). Devolve os nomes."""
+    """Acervo comum → projeto: os campos em que o comum tem algo que o projeto não tem. Devolve os nomes."""
     if not os.path.isfile(os.path.join(pasta, mac.ARQUIVO_BANCO)):
         return []
     comum = mac.abrir(pasta)
-    meus = _campos(projeto)
-    feitos = [k for k, q in _campos(comum).items() if q and q > meus.get(k, "")]
+    feitos = _a_juntar(comum, projeto)
     for k in feitos:
-        _copiar_campo(comum, projeto, k)
+        _juntar_campo(comum, projeto, k)
     if not feitos:
         return []
     with projeto.leitura() as c:
@@ -257,13 +294,21 @@ def situacao(projeto: Banco, pasta_projeto: str, hoje: datetime | None = None) -
     obrigatória (o mapa depende dele); produção e camadas só contam depois de baixadas uma vez."""
     cad = _quando_cadastro(projeto)
     campos = _campos(projeto)
-    prod = min(campos.values()) if campos else ""
+    datas_prod, incompletos = [], []
+    with projeto.leitura() as c:
+        for r in c.execute("SELECT nome, dados, atualizado_em FROM campos_anp"):
+            d = _dados(r["dados"])
+            if d.get("faltaram"):                     # a última atualização não trouxe todos os arquivos
+                incompletos.append(r["nome"])
+            datas_prod.append(d.get("baixado_em") or r["atualizado_em"] or "")
+    prod = min(datas_prod) if datas_prod else ""
     idx = mca.indice(pasta_projeto)["camadas"] if pasta_projeto else {}
     datas = [c.get("baixado_em") or "" for c in idx.values()]
     cam = min(datas) if datas else ""
     itens = {
         "cadastro": {"em": cad, "estado": _estado(cad, True, hoje)},
-        "producao": {"em": prod, "n": len(campos), "estado": _estado(prod, False, hoje)},
+        "producao": {"em": prod, "n": len(campos), "incompletos": incompletos,
+                     "estado": "velha" if incompletos else _estado(prod, False, hoje)},
         "camadas": {"em": cam, "n": len(idx), "estado": _estado(cam, False, hoje)},
     }
     return {**itens, "dias": DIAS_PARA_ATUALIZAR,

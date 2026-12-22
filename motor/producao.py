@@ -29,11 +29,17 @@ import io
 import json
 import os
 import re
+import shutil
+import time
 import unicodedata
+import zlib
+from datetime import date
+from email.utils import formatdate, parsedate_to_datetime
 from html.parser import HTMLParser
 from urllib.parse import urljoin
 
 from .banco import Banco, agora
+from .projeto import ler_json, salvar_json
 
 BASE_ANP = "https://www.gov.br/anp/pt-br/"
 PAGINA_PRODUCAO = BASE_ANP + "centrais-de-conteudo/dados-abertos/fase-de-desenvolvimento-e-producao"
@@ -542,12 +548,32 @@ def linhas_csv_zona(banco: Banco, campo: str) -> tuple[list[str], list[list]]:
 
 
 # ====================================================================== download
-class Baixador:
-    """Baixa da ANP com cópia local compactada (um arquivo nacional serve para todos os campos)."""
+# De quanto em quanto tempo o SIAPP pergunta à ANP se um arquivo já baixado mudou (a ANP corrige dados mantendo o nome).
+DIAS_CONFERIR_RECENTE = 1       # arquivo do ano corrente ou do anterior
+DIAS_CONFERIR_ANTIGO = 30
 
-    def __init__(self, pasta_projeto: str, sessao=None, progresso=None, cancelar=None, timeout: float = 120):
+
+def _recente(url: str) -> bool:
+    anos = [int(a) for a in re.findall(r"(?:19|20)\d{2}", url.rsplit("/", 1)[-1])]
+    return bool(anos) and max(anos) >= date.today().year - 1
+
+
+def _data_http(texto: str | None) -> float | None:
+    try:
+        return parsedate_to_datetime(texto).timestamp() if texto else None
+    except (TypeError, ValueError):
+        return None
+
+
+class Baixador:
+    """Baixa da ANP com cópia local compactada (um arquivo nacional serve para todos os campos). Com `pasta_comum` (o
+    acervo comum do computador), a cópia fica lá e serve a todos os projetos; a que já estava no projeto vai para lá."""
+
+    def __init__(self, pasta_projeto: str, sessao=None, progresso=None, cancelar=None, timeout: float = 120,
+                 pasta_comum: str | None = None):
         import requests
-        self.pasta = os.path.join(pasta_projeto, PASTA_CACHE)
+        self.pasta_do_projeto = os.path.join(pasta_projeto, PASTA_CACHE)
+        self.pasta = os.path.join(pasta_comum, PASTA_CACHE) if pasta_comum else self.pasta_do_projeto
         self.sessao = sessao or requests.Session()
         self.progresso = progresso or (lambda texto: None)
         self.cancelar = cancelar or (lambda: False)
@@ -561,45 +587,130 @@ class Baixador:
     def texto(self, url: str) -> str:
         return decodificar(self.bytes(url, guardar=False))
 
-    def bytes(self, url: str, guardar: bool = True, rotulo: str = "") -> bytes:
-        """Conteúdo de `url` — da cópia local (.gz) se já baixado."""
-        import requests
-        nome = re.sub(r"[^A-Za-z0-9._-]+", "_", url.split("/arquivos/")[-1].split("/assuntos/")[-1])[-150:]
-        cache = os.path.join(self.pasta, nome + ".gz")
-        if guardar and os.path.exists(cache):
-            with gzip.open(cache, "rb") as f:
+    # --------------------------------------------------------------- a cópia local
+    def _copia(self, nome: str) -> str | None:
+        """Caminho da cópia local. A que está só na pasta do projeto (até a 1.8) passa para a pasta comum."""
+        comum, antiga = os.path.join(self.pasta, nome), os.path.join(self.pasta_do_projeto, nome)
+        if os.path.isfile(comum):
+            return comum
+        if not os.path.isfile(antiga):
+            return None
+        try:
+            os.makedirs(self.pasta, exist_ok=True)
+            shutil.move(antiga, comum)
+            return comum
+        except OSError:
+            return antiga
+
+    @staticmethod
+    def _ler_copia(caminho: str) -> bytes | None:
+        try:
+            with gzip.open(caminho, "rb") as f:
                 return f.read()
+        except (OSError, EOFError, zlib.error):   # cópia estragada: baixa de novo
+            return None
+
+    @staticmethod
+    def _ficha_da_copia(caminho: str) -> dict:
+        """O que se sabe da cópia: o que a ANP disse dela ao baixar e quando foi conferida pela última vez."""
+        d = ler_json(caminho + ".json", {})
+        d = d if isinstance(d, dict) else {}
+        if not isinstance(d.get("conferido"), (int, float)):
+            d["conferido"] = os.path.getmtime(caminho)
+        return d
+
+    @staticmethod
+    def _igual(headers, ficha: dict, tamanho: int) -> bool | None:
+        """O arquivo da ANP é o mesmo da cópia? None quando a resposta não permite saber."""
+        h = {str(k).lower(): v for k, v in (headers or {}).items()}
+        if h.get("etag") and ficha.get("etag"):
+            return h["etag"] == ficha["etag"]
+        mudou = _data_http(h.get("last-modified"))
+        if mudou is not None:
+            return mudou <= (_data_http(ficha.get("last_modified")) or ficha["conferido"])
+        if h.get("content-length") and not h.get("content-encoding"):
+            return str(h["content-length"]) == str(tamanho)
+        return None
+
+    def bytes(self, url: str, guardar: bool = True, rotulo: str = "") -> bytes:
+        """Conteúdo de `url`. Com `guardar`, vale a cópia local; de tempos em tempos o SIAPP pergunta à ANP se o arquivo
+        mudou e só então baixa de novo. Sem resposta da ANP, a cópia continua valendo."""
+        import requests
+        nome = re.sub(r"[^A-Za-z0-9._-]+", "_", url.split("/arquivos/")[-1].split("/assuntos/")[-1])[-150:] + ".gz"
+        copia = self._copia(nome) if guardar else None
+        guardado = self._ler_copia(copia) if copia else None
+        cabecalhos, ficha = dict(AGENTE), {}
+        if guardado is not None:
+            ficha = self._ficha_da_copia(copia)
+            dias = DIAS_CONFERIR_RECENTE if _recente(url) else DIAS_CONFERIR_ANTIGO
+            if time.time() - ficha["conferido"] < dias * 86400:
+                return guardado
+            if ficha.get("etag"):
+                cabecalhos["If-None-Match"] = ficha["etag"]
+            cabecalhos["If-Modified-Since"] = ficha.get("last_modified") or formatdate(ficha["conferido"], usegmt=True)
         self._checar()
         try:
-            r = self.sessao.get(url, timeout=(30, self.timeout), headers=AGENTE, stream=True)
+            r = self.sessao.get(url, timeout=(30, self.timeout), headers=cabecalhos, stream=True)
         except requests.exceptions.RequestException as e:
+            if guardado is not None:
+                return guardado
             raise ErroProducao(f"Sem conexão com a ANP ({type(e).__name__}). Tente de novo mais tarde.") from e
+        if guardado is not None:
+            igual = True if r.status_code == 304 else \
+                self._igual(r.headers, ficha, len(guardado)) if r.status_code == 200 else None
+            if igual is None and (r.status_code != 200 or not _recente(url)):
+                igual = True                      # sem como saber: a cópia vale (nos anos recentes, baixa de novo)
+                conferido = False
+            else:
+                conferido = bool(igual)
+            if igual:
+                r.close()
+                if conferido:
+                    self._anotar(copia, {**ficha, "conferido": time.time()})
+                return guardado
         if r.status_code != 200:
             raise ErroProducao(f"A ANP respondeu HTTP {r.status_code} para {url}")
         partes, n = [], 0
-        for bloco in r.iter_content(1 << 16):
-            self._checar()
-            partes.append(bloco)
-            n += len(bloco)
-            if rotulo and n % (1 << 20) < (1 << 16):
-                self.progresso(f"{rotulo} ({n / 1e6:.0f} MB)")
+        try:
+            for bloco in r.iter_content(1 << 16):
+                self._checar()
+                partes.append(bloco)
+                n += len(bloco)
+                if rotulo and n % (1 << 20) < (1 << 16):
+                    self.progresso(f"{rotulo} ({n / 1e6:.0f} MB)")
+        except requests.exceptions.RequestException as e:
+            if guardado is not None:
+                return guardado
+            raise ErroProducao(f"O download da ANP foi interrompido ({type(e).__name__}).") from e
         dados = b"".join(partes)
         self.baixados_bytes += len(dados)
         if guardar:
             os.makedirs(self.pasta, exist_ok=True)
-            tmp = cache + ".tmp"
+            cache = os.path.join(self.pasta, nome)
+            tmp = f"{cache}.{os.getpid()}.tmp"
             with gzip.open(tmp, "wb", compresslevel=6) as f:
                 f.write(dados)
             os.replace(tmp, cache)
+            h = {str(k).lower(): v for k, v in (r.headers or {}).items()}
+            self._anotar(cache, {"etag": h.get("etag"), "last_modified": h.get("last-modified"), "conferido": time.time()})
         return dados
+
+    @staticmethod
+    def _anotar(copia: str, ficha: dict) -> None:
+        try:
+            salvar_json(copia + ".json", ficha)
+        except OSError:
+            pass                                  # sem a ficha, a cópia é conferida de novo na próxima vez
 
 
 def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None = None, ano_fim: int | None = None,
-           zona: bool = True, pd: bool = True, progresso=None, cancelar=None, sessao=None) -> dict:
+           zona: bool = True, pd: bool = True, progresso=None, cancelar=None, sessao=None,
+           pasta_comum: str | None = None) -> dict:
     """Traz tudo do campo para o banco do projeto: ficha e polígono, PD, produção por poço no
-    período e por zona. Volta o que foi feito (arquivos, linhas, avisos)."""
+    período e por zona. Volta o que foi feito (arquivos, linhas, avisos). `pasta_comum`: o acervo comum do
+    computador, onde fica a cópia dos arquivos nacionais."""
     prog = progresso or (lambda t: None)
-    bx = Baixador(pasta_projeto, sessao=sessao, progresso=prog, cancelar=cancelar)
+    bx = Baixador(pasta_projeto, sessao=sessao, progresso=prog, cancelar=cancelar, pasta_comum=pasta_comum)
     avisos: list[str] = []
     feito = {"campo": campo, "arquivos": 0, "linhas_poco": 0, "linhas_zona": 0, "avisos": avisos}
     # ficha do campo (ambiente, início da produção) e polígono
@@ -617,7 +728,6 @@ def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None 
     ambiente = "mar" if (ficha.get("ambiente") or "").lower().startswith("mar") else "terra"
     m = re.search(r"(19|20)\d{2}", ficha.get("inicio_producao") or "")
     inicio = int(m.group(0)) if m else 1941
-    from datetime import date
     hoje = date.today().year
     ano_ini = max(inicio, ano_ini or inicio)
     ano_fim = min(hoje, ano_fim or hoje)
@@ -644,6 +754,7 @@ def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None 
     fila = [("poco", a) for a in escolher(arquivos, "poco", ambiente, ano_ini, ano_fim)]
     if zona:
         fila += [("zona", a) for a in escolher(arquivos, "zona", "", max(ano_ini, ZONA_DESDE), ano_fim)]
+    faltaram = []
     for k, (tipo, a) in enumerate(fila, 1):
         rot = f"Produção {'por zona' if tipo == 'zona' else 'por poço'} — arquivo {k} de {len(fila)} ({a['rotulo'] or a['ano_ini']})"
         prog(rot)
@@ -651,6 +762,7 @@ def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None 
             dados = bx.bytes(a["url"], rotulo=rot)
         except ErroProducao as e:
             avisos.append(f"{a['url'].rsplit('/', 1)[-1]}: {e}")
+            faltaram.append(a["url"].rsplit("/", 1)[-1])
             continue
         nome = a["url"].rsplit("/", 1)[-1]
         if tipo == "poco":
@@ -660,5 +772,8 @@ def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None 
             feito["linhas_zona"] += guardar_zona(banco, campo, ler_producao_zona(dados, campo), nome)
         feito["arquivos"] += 1
     feito["mb_baixados"] = round(bx.baixados_bytes / 1e6, 1)
-    guardar_campo(banco, campo, baixado_em=agora(), periodo_pedido=[ano_ini, ano_fim])
+    feito["faltaram"] = faltaram
+    # com arquivo faltando, a data da última vez que veio tudo não muda (o menu Atualizar bases pede de novo)
+    guardar_campo(banco, campo, periodo_pedido=[ano_ini, ano_fim], faltaram=faltaram,
+                  baixado_em=None if faltaram else agora())
     return feito

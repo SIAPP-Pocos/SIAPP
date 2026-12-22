@@ -177,6 +177,14 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       lado do intervalo, e o resultado do cálculo não muda.
 - [ ] Um intervalo guardado antes desta versão continua aparecendo como antes.
 
+## Próxima versão (em preparação) — produção entre projetos
+
+- [ ] No projeto A, baixe a produção de um campo com **10 anos**. No projeto B, baixe o mesmo campo com o **último ano**.
+      Abra o A de novo: o período do campo continua o de 10 anos.
+- [ ] Ainda no B, baixe outro campo da mesma bacia com o último ano: termina rápido (usa os arquivos já baixados).
+- [ ] Desligue a internet no meio de um download da produção: **Atualizar bases** mostra "incompleta" naquele campo.
+      Baixe de novo com a internet ligada: volta a mostrar a data.
+
 ## 1.8.0 — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 
 **Apagar projeto** (Início)
