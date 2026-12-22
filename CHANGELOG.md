@@ -5,7 +5,26 @@ versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
+
+## [1.9.0] — 2026-12-22
 ### Novidades
+- **Nomes dos poços no mapa.** Em 4 Poços, marque **Nomes dos poços no mapa** (embaixo de Cor dos poços): de perto, o
+  nome de cada poço aparece escrito ao lado do marcador, como no Google Earth. Para o mapa não travar, os nomes só
+  aparecem com o mapa aproximado e com até 600 poços na tela; mais longe, a barra lateral pede para aproximar. A escolha
+  fica guardada para a próxima vez.
+- **Suas camadas: dutos, locações e poços de um arquivo seu.** Em 4 Poços › Camadas no mapa (ou em Acervo › Atualizar
+  bases › Camadas geográficas), **Importar arquivo seu…** traz um arquivo do **Google Earth (.kml ou .kmz)**, um
+  shapefile em .zip ou um GeoJSON, em graus (WGS84 ou SIRGAS 2000). A camada aparece no mapa na hora, enquadrada, com
+  as cores do arquivo do Google Earth; os pontos mostram o nome escrito ao lado (de perto), as linhas mostram o nome ao
+  passar o mouse e um clique mostra os dados de cada um. A camada fica só no projeto (não vai para o acervo comum) e
+  sai pelo botão **Remover**. Importar de novo um arquivo de mesmo nome troca a camada.
+- **Imagem do mapa para relatórios.** Em 4 Poços › Imagem do mapa, **Salvar imagem do mapa** grava o que está na tela
+  como PNG, com título, norte, barra de escala, coordenadas na borda, legenda (só as cores e camadas que aparecem) e as
+  fontes dos dados. Sai no dobro do tamanho da tela (mais nítido) ou no tamanho da tela, com a base de ruas ou o
+  satélite que estiver ligado, os nomes dos poços e as suas camadas. A imagem fica em `exportacoes\mapas` do projeto,
+  com uma prévia na barra lateral.
+- **Poços para o Google Earth.** **Exportar os poços à vista para o Google Earth** grava um .kml com os poços que estão
+  na tela, cada um com o nome, a cor do mapa, o campo e a situação.
 - **Banco do projeto.** Em 1 Acervo, a sub-aba nova **Banco do projeto** mostra tudo o que o SIAPP guarda do projeto:
   - **Indicadores**: poços com arquivo baixado, arquivos e espaço em disco, documentos, curvas, topos, dados transcritos,
     correções do OCR, produção e tamanho do banco. Clicar num deles abre a tabela.

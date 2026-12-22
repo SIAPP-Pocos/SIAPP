@@ -164,9 +164,9 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## Próxima versão (em preparação) — Banco do projeto
+## 1.9.0 — nomes e camadas no mapa, imagem do mapa, banco do projeto, intervalo-alvo e produção
 
-**1 Acervo › Banco do projeto** (no projeto Tucano Sul)
+**Banco do projeto** (1 Acervo, no projeto Tucano Sul)
 - [ ] Os dez indicadores aparecem. Confira dois: "Arquivos baixados" com o total de **Meus arquivos** e "Poços no
       cadastro da ANP" com **Atualizar bases › Cadastro da ANP**.
 - [ ] Clique em "Topos de formação": a tela desce até a tabela **Topos do AGP**.
@@ -180,8 +180,41 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       os números têm vírgula. Com o arquivo aberto no Excel, exporte de novo: o SIAPP pede para fechar.
 - [ ] Tema escuro e janela estreita: tudo continua legível.
 
-## Próxima versão (em preparação) — intervalo-alvo completo
+**Nomes dos poços** (4 Poços)
+- [ ] Embaixo de **Cor dos poços**, marque **Nomes dos poços no mapa**. Com o mapa longe, nenhum nome aparece e a barra
+      lateral diz "Aproxime o mapa para ver os nomes".
+- [ ] Aproxime num campo (ex.: Pilar ou Furado): o nome de cada poço aparece ao lado do marcador, em branco com contorno
+      escuro, legível no **Mapa** e no **Satélite** (botão de camadas no canto).
+- [ ] Arraste e aproxime/afaste: os nomes acompanham sem travar. Numa área com mais de 600 poços na tela, a barra diz
+      para aproximar mais.
+- [ ] Esconda uma cor na legenda: os nomes dos poços escondidos somem. Um poço destacado mostra o nome só uma vez.
+- [ ] Feche e abra o SIAPP: a opção continua marcada.
 
+**Imagem do mapa** (4 Poços › Imagem do mapa)
+- [ ] Aproxime num campo, ligue os nomes e uma camada, escreva um título e **Salvar imagem do mapa**: aparece a prévia
+      na barra lateral e o nome do arquivo (clique para abrir). A imagem tem título, norte, escala, coordenadas na borda,
+      legenda e fontes; os nomes e as cores batem com a tela.
+- [ ] Troque para **Satélite** e salve de novo: o fundo é a imagem de satélite e a fonte muda na nota de rodapé.
+- [ ] **Tamanho: o da tela**: a imagem sai menor. Desmarque legenda e coordenadas: somem da imagem.
+- [ ] Sem internet: a imagem sai com fundo cinza e o aviso diz que o fundo não carregou.
+- [ ] **Abrir a pasta**: abre `exportacoes\mapas` do projeto.
+- [ ] **Exportar os poços à vista para o Google Earth**: abra o .kml no Google Earth; os poços aparecem com nome e a cor
+      do mapa, e o clique mostra campo e situação.
+
+**Camadas suas: KML/KMZ do Google Earth** (4 Poços › Camadas no mapa)
+- [ ] No Google Earth, salve uma pasta com dutos e poços como .kmz (botão direito › Salvar lugar como…). No SIAPP,
+      **Importar arquivo seu…** e escolha o .kmz: a camada aparece na hora, enquadrada, com as cores do Google Earth, e
+      fica marcada na lista com o nome do arquivo.
+- [ ] De perto, os pontos (poços, locações) mostram o nome ao lado. Passe o mouse num duto: aparece o nome dele. Clique:
+      a janela mostra o nome, a pasta do Google Earth e os dados que houver.
+- [ ] Desmarque a camada: dutos e nomes somem. Marque de novo: voltam.
+- [ ] Importe também um .kml, um shapefile em .zip e um .geojson. Um shapefile em metros (UTM) é recusado com aviso.
+- [ ] Importe de novo o mesmo arquivo: a camada é trocada, não duplicada.
+- [ ] Acervo › Atualizar bases › Camadas geográficas: a camada aparece em **Minhas camadas**, com o número de feições e
+      a data; **Remover** tira do mapa e do projeto. O ponto de "hora de atualizar" do menu Atualizar bases não conta as
+      suas camadas, e outro projeto não as recebe.
+
+**Intervalo-alvo completo** (2 Documentos › Dados do poço)
 - [ ] Documentos › abra uma página com a análise de um intervalo › **Dados do poço** › O que é: **Intervalo-alvo**.
       Aparecem Grupo, Formação, Espessura, Porosidade efetiva, Swm e Fluido identificado; nos outros tipos, não.
 - [ ] Preencha nome, topo e base. Clique em **Porosidade efetiva** e desenhe a caixa em volta do valor na imagem: o
@@ -193,8 +226,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       lado do intervalo, e o resultado do cálculo não muda.
 - [ ] Um intervalo guardado antes desta versão continua aparecendo como antes.
 
-## Próxima versão (em preparação) — produção entre projetos
-
+**Produção entre projetos** (Atualizar bases › Produção)
 - [ ] No projeto A, baixe a produção de um campo com **10 anos**. No projeto B, baixe o mesmo campo com o **último ano**.
       Abra o A de novo: o período do campo continua o de 10 anos.
 - [ ] Ainda no B, baixe outro campo da mesma bacia com o último ano: termina rápido (usa os arquivos já baixados).
