@@ -77,6 +77,50 @@ no QGIS). `sig\camadas.json` registra a origem, a data, o número de feições e
 O leitor de shapefile é do SIAPP (ponto, multiponto, linha e polígono com buracos; codificação
 do `.cpg` ou do byte de idioma do `.dbf`) — sem GDAL.
 
+## Suas camadas: Google Earth, shapefile e GeoJSON (1.9)
+
+**Importar arquivo seu…** (aba Poços › Camadas no mapa, ou Acervo › Atualizar bases › Camadas geográficas) guarda um
+arquivo seu como camada em `sig\minhas\minha_<nome do arquivo>.geojson`, com `fonte: "Minhas"` no `sig\camadas.json`.
+Aceita:
+
+- **KML** e **KMZ** do Google Earth (do KMZ, o `doc.kml` ou o primeiro `.kml`). O leitor é do SIAPP: `Point`,
+  `LineString`, `LinearRing`, `Polygon` (com buracos) e `MultiGeometry` (vira uma feição por parte, com os mesmos
+  dados). De cada `Placemark` ficam o `name` (`nome`), as pastas (`pasta`, "Poços / Norte"), a `description` curta e
+  sem HTML (`descricao`) e o `ExtendedData` (`Data` e `SimpleData`). A cor e a espessura vêm do `Style` do próprio
+  Placemark ou do `styleUrl` (com `StyleMap`, o estilo "normal"), em `_estilo` (`linha`, `preench`, `icone`, `peso`).
+  Arquivos com `DOCTYPE`/`ENTITY` são recusados (KML não usa); o arquivo pode ter até 300 MB.
+- **Shapefile em .zip** e **GeoJSON**, como nas terras indígenas: em graus (WGS84/SIRGAS 2000); em metros, recusa.
+
+O nome da camada é o do arquivo; importar de novo um arquivo de mesmo nome troca a camada. As camadas suas não vão para
+o acervo comum (ficam só no projeto) e não contam no menu "Atualizar bases". **Remover** apaga o GeoJSON e o registro.
+
+No mapa, cada feição usa a cor do KML (sem cor: linhas laranja, pontos verdes). O nome vem de `nome`, `name`, `NOME`,
+`poco` ou `id` (nessa ordem): nas linhas e polígonos, ao passar o mouse; nos pontos, escrito ao lado, de perto (mesma
+regra dos nomes dos poços, abaixo). A camada é enquadrada ao ser ligada.
+
+## Imagem do mapa e poços para o Google Earth (1.9)
+
+**Salvar imagem do mapa** (aba Poços › Imagem do mapa) não tira foto da tela: redesenha num canvas o que está à vista,
+na escala escolhida (1× ou 2× a tela). No 2×, o fundo vem do zoom seguinte do servidor de mapas (OpenStreetMap ou Esri
+World Imagery, o que estiver ligado), então fica nítido, não ampliado. Por cima vêm, nesta ordem, as camadas ligadas,
+os poços (com a cor e o tamanho da tela), os destaques, a linha da seção e os nomes. O norte, a barra de escala (medida
+no centro da imagem, que na Mercator muda com a latitude) e as marcas de latitude/longitude na borda (passo de 1′ a
+10°, escolhido para dar ~4 marcas) são desenhados pelo SIAPP. A legenda mostra só as classes de cor com algum poço na
+imagem e as camadas ligadas; a nota de rodapé dá as fontes, a versão do SIAPP e a data. Pedaço do fundo que não
+carrega (sem internet) fica cinza e o aviso conta quantos faltaram; se o servidor não liberar o uso da imagem, o fundo
+sai inteiro em cinza. O PNG vai para `exportacoes\mapas\<título>_<data-hora>.png` (até 60 MB; a ponte confere que é PNG).
+
+**Exportar os poços à vista para o Google Earth** grava `exportacoes\mapas\<título>_<data-hora>.kml` com um
+`Placemark` por poço dentro da tela (até 20 mil): nome, cor do mapa (estilo por cor), e `ExtendedData` com campo,
+situação e a classe da legenda. O próprio leitor de KML do SIAPP lê esse arquivo de volta.
+
+## Nomes dos poços no mapa (1.9)
+
+**Nomes dos poços no mapa** (embaixo de Cor dos poços) escreve o nome de cada poço visível ao lado do marcador. Para o
+mapa não travar com o cadastro inteiro (~30 mil poços), os nomes só aparecem a partir do zoom 12 e com até 600 nomes na
+área (poços e pontos das suas camadas somados); são redesenhados a cada movimento do mapa, só para a área à vista. Os
+poços destacados já têm o nome e não se repetem. A escolha fica nas preferências (`nomes_pocos`).
+
 ## No mapa e diante de um campo (0.25)
 
 - **Mostrar no mapa**: as camadas baixadas ligam e desligam no mapa (cor por tipo; clique

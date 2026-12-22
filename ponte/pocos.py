@@ -16,6 +16,10 @@ from motor import pocos as mpo
 from motor import projeto as mp
 
 from .base import ErroUsuario, resposta_segura
+from .comunidade import _abrir_no_sistema
+
+PASTA_MAPAS = os.path.join("exportacoes", "mapas")
+MAX_PNG_MAPA = 60 * 1024 * 1024
 
 
 class PocosAPI:
@@ -86,6 +90,60 @@ class PocosAPI:
         return {"resumo": r, "bacias": mpo.bacias(self._banco)}
 
     # --------------------------------------------------------- mapa e ficha
+    @resposta_segura
+    def mapa_salvar_png(self, dados_url: str, titulo: str = ""):
+        """1.9: grava a imagem do mapa que a janela montou (data:image/png;base64,…) em exportacoes/mapas/."""
+        import base64
+        self._exigir_projeto()
+        prefixo = "data:image/png;base64,"
+        if not isinstance(dados_url, str) or not dados_url.startswith(prefixo) or len(dados_url) > MAX_PNG_MAPA:
+            raise ErroUsuario("Imagem inválida.")
+        dados = base64.b64decode(dados_url[len(prefixo):])
+        if not dados.startswith(b"\x89PNG"):
+            raise ErroUsuario("Imagem inválida.")
+        saida = self._saida_mapa(titulo, "png")
+        with open(saida + ".tmp", "wb") as f:
+            f.write(dados)
+        os.replace(saida + ".tmp", saida)
+        self._projeto.registrar("exportou_mapa", formato="png", arquivo=self._projeto.rel(saida))
+        return {"arquivo": os.path.relpath(saida, self._projeto.pasta).replace(os.sep, "/")}
+
+    @resposta_segura
+    def mapa_exportar_kml(self, pocos: list, titulo: str = ""):
+        """1.9: os poços à vista no mapa num KML para o Google Earth (exportacoes/mapas/)."""
+        from motor import camadas as mca
+        self._exigir_projeto()
+        lista = [p for p in (pocos or [])[:20000] if isinstance(p, dict)]
+        if not lista:
+            raise ErroUsuario("Nenhum poço para exportar.")
+        saida = self._saida_mapa(titulo, "kml")
+        with open(saida, "wb") as f:
+            f.write(mca.pocos_kml(lista, str(titulo or "")))
+        self._projeto.registrar("exportou_mapa", formato="kml", pocos=len(lista), arquivo=self._projeto.rel(saida))
+        return {"arquivo": os.path.relpath(saida, self._projeto.pasta).replace(os.sep, "/"), "pocos": len(lista)}
+
+    def _saida_mapa(self, titulo, ext: str) -> str:
+        from datetime import datetime
+        pasta = self._projeto.pasta_de(PASTA_MAPAS)
+        base = mp.nome_seguro(str(titulo or "").strip())[:60] if str(titulo or "").strip() else "mapa"
+        return os.path.join(pasta, f"{base}_{datetime.now():%Y%m%d-%H%M%S}.{ext}")
+
+    @resposta_segura
+    def mapa_abrir_imagem(self, rel: str):
+        self._exigir_projeto()
+        pasta = os.path.realpath(os.path.join(self._projeto.pasta, PASTA_MAPAS))
+        alvo = os.path.realpath(os.path.join(self._projeto.pasta, str(rel)))
+        if not alvo.startswith(pasta + os.sep) or not os.path.isfile(alvo):
+            raise ErroUsuario("A imagem não está mais na pasta.")
+        _abrir_no_sistema(alvo, proprio=True)
+        return {}
+
+    @resposta_segura
+    def mapa_abrir_pasta(self):
+        self._exigir_projeto()
+        _abrir_no_sistema(self._projeto.pasta_de(PASTA_MAPAS))
+        return {}
+
     @resposta_segura
     def pocos_mapa(self, filtros: dict | None = None):
         self._exigir_projeto()

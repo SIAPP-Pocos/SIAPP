@@ -1080,6 +1080,18 @@ td.ql-questionavel { color: var(--erro); font-weight: 600; }
 
 /* ---------- mapa: destaque, linha da seção, produção na ficha (0.34) ---------- */
 .rot-destaque { font: 600 11px var(--sans); padding: 1px 5px; }
+.rot-poco { pointer-events: none; }
+.rot-poco span {
+  display: inline-block; white-space: nowrap; font: 600 11px var(--sans); color: #fff; transform: translateY(-50%);
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000;
+}
+.cm-minhas { margin-top: 10px; }
+.mi-resultado { margin: 8px 0; font-size: 12px; }
+.mi-resultado:empty { display: none; }
+.mi-previa { display: block; width: 100%; height: auto; border: 1px solid var(--linha); border-radius: 4px; margin-bottom: 4px; }
+.cm-minhas h4 { margin: 6px 0 2px; }
+.cm-minhas .cm-minha { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.cm-minhas .cm-minha small { color: var(--suave); }
 .mapa-div.desenhando, .mapa-div.desenhando .leaflet-interactive { cursor: crosshair; }
 .mapa-linha {
   position: absolute; right: 12px; top: 64px; z-index: 460; width: 300px; max-height: calc(100% - 100px); overflow: auto;

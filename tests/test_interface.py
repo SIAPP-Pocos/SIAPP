@@ -3614,3 +3614,99 @@ def test_tela_nao_executa_html_vindo_de_fora(janela):
     assert p.evaluate("escaparHtml('<img src=x onerror=1> & \"\\'')") == "&lt;img src=x onerror=1&gt; &amp; &quot;&#39;"
     assert p.evaluate("colocarSvg(document.getElementById('fig-teste'), '<b>não é svg</b>') === undefined")
     assert p.inner_html("#fig-teste") == ""
+
+
+# ---------------------------------------------------------------- 1.9: nomes dos poços e camadas suas (Google Earth)
+def test_nomes_dos_pocos_e_kml_do_google_earth(janela, tmp_path):
+    from test_minhas_camadas import KML
+    from test_pocos import csv_exemplo
+    p = janela.page
+    abrir_projeto(janela)
+    janela.api._importar_cadastro(csv_exemplo(), "anp:teste")
+    ir(p, "mapa")
+    janela.esperar("document.getElementById('mapa-resumo').textContent.includes('poço')")
+    p.select_option("#f-bacia", "Potiguar")
+    janela.esperar("camadaPocos.getLayers().length === 2 && !mapa._animatingZoom")
+    p.evaluate("mapa.setView([-5.11, -36.33], 8, {animate: false})")
+    p.check("#f-nomes")
+    janela.esperar("prefs.nomes_pocos === true")
+    assert janela.api._preferencias().ler()["nomes_pocos"] is True
+    assert p.locator("#mapa .rot-poco").count() == 0 and "Aproxime" in p.text_content("#f-nomes-ajuda")
+    p.evaluate("mapa.setView([-5.11, -36.33], 13, {animate: false})")
+    janela.esperar("document.querySelectorAll('#mapa .rot-poco').length === 1")
+    assert p.text_content("#mapa .rot-poco") == "7-GMR-13-RN" and p.is_hidden("#f-nomes-ajuda")
+    destacarPocos = "destacarPocos(['7-GMR-13-RN'], '#e0218a')"
+    p.evaluate(destacarPocos)                        # o destacado já tem o nome: não repete
+    janela.esperar("document.querySelectorAll('#mapa .rot-poco').length === 0")
+    p.uncheck("#f-nomes")
+    janela.esperar("prefs.nomes_pocos === false")
+    # um KML do Google Earth com poços e dutos: entra pelo botão do Mapa e já aparece, enquadrado
+    kml = tmp_path / "Campo Teste.kml"
+    kml.write_bytes(KML)
+    api = janela.api
+    original = api._janela.create_file_dialog
+    api._janela.create_file_dialog = lambda tipo, **kw: (str(kml),)
+    p.click("#cm-importar-minha-mapa")
+    janela.esperar("sig.camadas.minha_campo_teste && mapa.hasLayer(sig.camadas.minha_campo_teste)", 30)
+    api._janela.create_file_dialog = original
+    assert p.is_checked("#cm-mapa input[data-camada='minha_campo_teste']")
+    assert p.evaluate("sig.camadas.minha_campo_teste.getLayers().length") == 6
+    janela.esperar("[...document.querySelectorAll('#mapa .rot-poco')].map(e => e.textContent).sort().join() === "
+                   "'7-TST-1-AL,7-TST-2D-AL'")
+    cor = p.evaluate("sig.camadas.minha_campo_teste.getLayers().find(l => l.feature.properties.nome && "
+                     "l.feature.properties.nome.startsWith('Linha')).options.color")
+    assert cor == "#f0641e"                          # a cor do KML
+    assert p.evaluate("sig.camadas.minha_campo_teste.getLayers().find(l => l.feature.properties.nome === '7-TST-1-AL')"
+                      ".options.fillColor") == "#00ff00"
+    assert p.evaluate("sig.camadas.minha_campo_teste.getLayers().find(l => l.feature.geometry.type === 'LineString')"
+                      ".getTooltip().getContent()") == "Linha 7-TST-1 → estação"
+    # some ao desligar; e sai do projeto pelo botão Remover (Acervo › Atualizar bases › Camadas geográficas)
+    p.uncheck("#cm-mapa input[data-camada='minha_campo_teste']")
+    janela.esperar("!sig.camadas.minha_campo_teste && document.querySelectorAll('#mapa .rot-poco').length === 0")
+    ir(p, "dados", "camadas")
+    janela.esperar("document.querySelector('#cm-minhas [data-remover=\"minha_campo_teste\"]') !== null", 30)
+    assert "Campo Teste" in p.text_content("#cm-minhas")
+    p.click("#cm-minhas [data-remover='minha_campo_teste']")
+    janela.esperar("document.getElementById('cm-minhas').textContent.includes('Nenhuma ainda')", 30)
+    assert "minha_campo_teste" not in api.camadas_catalogo()["camadas"].__repr__()
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_imagem_do_mapa_e_pocos_para_o_google_earth(janela, tmp_path):
+    import struct
+    from test_minhas_camadas import KML
+    from test_pocos import csv_exemplo
+    p = janela.page
+    abrir_projeto(janela)
+    api = janela.api
+    api._importar_cadastro(csv_exemplo(), "anp:teste")
+    ir(p, "mapa")
+    janela.esperar("document.getElementById('mapa-resumo').textContent.includes('poço')")
+    kml = tmp_path / "Dutos.kml"
+    kml.write_bytes(KML)
+    original = api._janela.create_file_dialog
+    api._janela.create_file_dialog = lambda tipo, **kw: (str(kml),)
+    p.click("#cm-importar-minha-mapa")
+    janela.esperar("sig.camadas.minha_dutos && !mapa._animatingZoom", 30)
+    api._janela.create_file_dialog = original
+    p.check("#f-nomes")
+    p.evaluate("mapa.setView([-9.705, -36.105], 14, {animate: false})")
+    janela.esperar("document.querySelectorAll('#mapa .rot-poco').length === 2")
+    p.fill("#mi-titulo", "Campo Teste: poços e dutos")
+    p.click("#mi-salvar")
+    janela.esperar("document.querySelector('#mi-resultado img') !== null", 60)
+    rel = p.text_content("#mi-resultado button")
+    assert rel.startswith("exportacoes/mapas/Campo_Teste") and rel.endswith(".png")
+    dados = open(os.path.join(api._projeto.pasta, rel), "rb").read()
+    largura, altura = struct.unpack(">II", dados[16:24])
+    tela = p.evaluate("[mapa.getSize().x, mapa.getSize().y]")
+    assert largura == 2 * tela[0] + 64 and altura > 2 * tela[1]                  # o dobro da tela, com a margem
+    assert "Imagem do mapa salva" in p.text_content("#status")
+    # os poços à vista vão para o Google Earth
+    p.evaluate("mapa.setView([-5.2, -36.6], 8, {animate: false})")
+    p.click("#mi-kml")
+    janela.esperar("document.getElementById('status').textContent.includes('Google Earth')", 30)
+    arq = re.search(r"exportacoes/mapas/\S+\.kml", p.text_content("#status")).group(0)
+    texto = open(os.path.join(api._projeto.pasta, arq), encoding="utf-8").read()
+    assert "<name>7-GMR-13-RN</name>" in texto and "<name>1-AURI-12-RN</name>" in texto
+    assert not janela.erros_js, janela.erros_js
