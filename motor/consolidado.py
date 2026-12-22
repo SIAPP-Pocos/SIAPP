@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 
+from . import intervalo as miv
 from .banco import Banco
 
 
@@ -169,7 +170,8 @@ def _linhas(c, f: dict, pid: str) -> list[dict]:
     if t == "fato":
         return [{"topo": r["prof_topo"], "base": r["prof_base"], "nome": r["nome"] or "",
                  "valor": f"{r['valor'] or ''} {r['unidade'] or ''}".strip(),
-                 "detalhe": f"{r['origem']}" + (f" · {r['autor']}" if r["autor"] else ""), "fonte": r["fonte_rel"] or ""}
+                 "detalhe": " · ".join(x for x in (miv.texto(json.loads(r["detalhes"] or "{}")), r["origem"], r["autor"]) if x),
+                 "fonte": r["fonte_rel"] or ""}
                 for r in c.execute("SELECT * FROM fatos WHERE poco_id = ? AND tipo = ? ORDER BY prof_topo LIMIT ?",
                                    (pid, a[0], LIMITE))]
     if t == "agp_unid":

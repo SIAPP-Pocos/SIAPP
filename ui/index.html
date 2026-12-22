@@ -948,6 +948,17 @@
                 <option value="RGO (razão gás-óleo)"><option value="Bo (fator volume-formação do óleo)"><option value="Viscosidade do óleo"><option value="BSW"></datalist>
               <label><span id="tr-topo-txt">Profundidade (m)</span> <input id="tr-topo" type="text" inputmode="decimal"></label>
               <label>Base (m) <input id="tr-base" type="text" inputmode="decimal" placeholder="se for intervalo"></label>
+              <div class="largo tr-detalhes" id="tr-detalhes" hidden>
+                <p class="ajuda">O que o documento diz deste intervalo (opcional). Clique num campo e desenhe a caixa em
+                  volta do valor: o que o OCR ler entra nele.</p>
+                <label>Grupo <input id="tr-det-grupo" data-campo="grupo" type="text" placeholder="ex.: Brotas"></label>
+                <label>Formação <input id="tr-det-formacao" data-campo="formacao" type="text" placeholder="ex.: Sergi"></label>
+                <label>Espessura (m) <input id="tr-det-espessura" data-campo="espessura_m" type="text" inputmode="decimal" placeholder="a que está escrita"></label>
+                <label>Porosidade efetiva (%) <input id="tr-det-porosidade" data-campo="porosidade_pct" type="text" inputmode="decimal" placeholder="ex.: 21,5"></label>
+                <label title="Saturação de água média do intervalo">Swm, água média (%) <input id="tr-det-swm" data-campo="swm_pct" type="text" inputmode="decimal" placeholder="ex.: 35"></label>
+                <label>Fluido identificado <input id="tr-det-fluido" data-campo="fluido" type="text" list="tr-fluidos" placeholder="ex.: óleo"></label>
+                <datalist id="tr-fluidos"><option value="Óleo"><option value="Gás"><option value="Óleo e gás"><option value="Condensado"><option value="Água"><option value="Óleo e água"><option value="Gás e água"></datalist>
+              </div>
               <label>Valor <input id="tr-valor" type="text" placeholder="ex.: 12,5"></label>
               <label>Unidade <input id="tr-unidade" type="text" placeholder="ex.: m, pol, kgf/cm²"></label>
               <label class="largo tr-so-trecho">Trecho <textarea id="tr-trecho" rows="5" placeholder="Desenhe uma caixa em volta do trecho na imagem: o texto lido aparece aqui para conferir. Ou digite/cole o texto."></textarea></label>

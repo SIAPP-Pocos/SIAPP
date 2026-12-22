@@ -6,7 +6,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
 
-## [1.9.0] — 2026-12-17
+## [1.9.0] — 2026-12-22
 ### Novidades
 - **Nomes dos poços no mapa.** Em 4 Poços, marque **Nomes dos poços no mapa** (embaixo de Cor dos poços): de perto, o
   nome de cada poço aparece escrito ao lado do marcador, como no Google Earth. Para o mapa não travar, os nomes só
@@ -25,6 +25,12 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   com uma prévia na barra lateral.
 - **Poços para o Google Earth.** **Exportar os poços à vista para o Google Earth** grava um .kml com os poços que estão
   na tela, cada um com o nome, a cor do mapa, o campo e a situação.
+- **Intervalo-alvo com o que o documento diz dele.** Em Documentos › Dados do poço, o tipo **Intervalo-alvo** guarda
+  também **grupo, formação, espessura, porosidade efetiva, Swm (saturação de água média) e fluido identificado**, todos
+  opcionais. Clique num campo e desenhe a caixa em volta do valor na página: o que o OCR ler entra nele, para você
+  conferir. Os valores aparecem na lista da página, na ficha do poço, nos dados consolidados e, em 3 Perfis, ao lado do
+  intervalo na avaliação de formação, para comparar com o resultado (não entram no cálculo). Na contribuição para a
+  Comunidade, eles vão escritos na observação do intervalo.
 
 ### Segurança
 - As figuras SVG mostradas pelo SIAPP passam a recusar também endereços `data:` e `vbscript:` dentro do desenho, além

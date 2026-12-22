@@ -1537,6 +1537,68 @@ def test_transcrever_trecho_de_texto_livre(janela, tmp_path):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_intervalo_alvo_com_o_que_o_documento_diz(janela, tmp_path):
+    """Grupo, formação, espessura, porosidade, Swm e fluido: a caixa preenche o campo com o cursor."""
+    p = janela.page
+    abrir_projeto(janela)
+    rels = _docs_de_teste(janela, tmp_path)
+    p.click("#aba-docs")
+    janela.esperar("document.querySelectorAll('#lista-docs button').length === 3")
+    p.evaluate(f"abrirPagina({rels[0]!r}, 1, '')")
+    janela.esperar("document.getElementById('pg-num').textContent === 'pág 1 de 3'")
+    janela.esperar("document.getElementById('pg-img').complete && document.getElementById('pg-img').naturalWidth > 0")
+    p.click("#pg-aba-dados")
+    assert not p.is_visible("#tr-detalhes")
+    p.select_option("#tr-tipo", "intervalo_alvo")
+    assert p.locator("#tr-detalhes input:visible").count() == 6
+    p.fill("#tr-nome", "Reservatório A")
+    p.fill("#tr-topo", "1000")
+    p.fill("#tr-base", "1020")
+    # duas caixas na imagem, cada uma com o cursor no seu campo
+    p.evaluate("tr.palavras = [[0.10, 0.10, 0.20, 0.12, 'PHIE'], [0.22, 0.10, 0.30, 0.12, '21,5'], "
+               "[0.40, 0.20, 0.50, 0.22, 'Sergi']]")
+    p.locator("#painel-pagina").evaluate("e => e.scrollTop = 0")
+
+    def caixa(x0, y0, x1, y1):
+        img = p.locator("#pg-img").bounding_box()
+        p.mouse.move(img["x"] + img["width"] * x0, img["y"] + img["height"] * y0)
+        p.mouse.down()
+        p.mouse.move(img["x"] + img["width"] * x1, img["y"] + img["height"] * y1)
+        p.mouse.up()
+
+    p.evaluate("document.getElementById('tr-det-porosidade').focus({ preventScroll: true })")
+    caixa(0.09, 0.09, 0.31, 0.13)
+    assert p.input_value("#tr-det-porosidade") == "21,5"
+    p.evaluate("document.getElementById('tr-det-formacao').focus({ preventScroll: true })")
+    caixa(0.39, 0.19, 0.51, 0.23)
+    assert p.input_value("#tr-det-formacao") == "Sergi" and p.input_value("#tr-nome") == "Reservatório A"
+    assert p.input_value("#tr-topo") == "1000" and p.input_value("#tr-det-porosidade") == "21,5"
+    # fração em vez de porcentagem: explica e não guarda
+    p.fill("#tr-det-swm", "0,35")
+    p.click("#tr-form button[type=submit]")
+    janela.esperar("document.getElementById('status').textContent.includes('digite 35')")
+    assert janela.api._banco.fatos() == []
+    p.fill("#tr-det-swm", "35")
+    p.fill("#tr-det-fluido", "Óleo")
+    p.click("#tr-form button[type=submit]")
+    janela.esperar("document.getElementById('tr-n').textContent === '1'")
+    f = janela.api._banco.fatos()[0]
+    assert f["detalhes"] == {"formacao": "Sergi", "porosidade_pct": 21.5, "swm_pct": 35.0, "fluido": "Óleo"}
+    assert f["caixa"][0] < 0.1 and f["caixa"][2] > 0.5 and f["caixa"][1] < 0.1 and f["caixa"][3] > 0.22
+    assert "Porosidade efetiva: 21,5% · Swm: 35%" in p.text_content("#tr-lista .fato-detalhes")
+    assert p.input_value("#tr-det-swm") == ""                     # limpa para o próximo
+    # na avaliação de formação, ao lado do intervalo
+    av = p.evaluate("(f) => caixaIntervalo(f, false).textContent", f)
+    assert "documento: Formação: Sergi" in av and "Swm: 35%" in av
+    # editar por outro caminho (sem os campos) não apaga o que já estava guardado
+    r = janela.api._salvar_fato({"id": f["id"], "tipo": "intervalo_alvo", "poco": f["poco_id"], "nome": "B",
+                                 "prof_topo": "1000", "prof_base": "1020"})
+    assert r["nome"] == "B" and r["detalhes"] == f["detalhes"]
+    p.select_option("#tr-tipo", "topo_formacao")
+    assert not p.is_visible("#tr-detalhes")
+    assert not janela.erros_js, janela.erros_js
+
+
 # ---------------------------------------------------------------- 0.32: bloco 3D
 def test_bloco_aparencia_dos_pocos_vale_na_hora(janela, tmp_path):
     import numpy as np

@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 1.9.0 — nomes dos poços, camadas do Google Earth e imagem do mapa
+## 1.9.0 — nomes dos poços, camadas do Google Earth, imagem do mapa e intervalo-alvo
 
 **Nomes dos poços** (4 Poços)
 - [ ] Embaixo de **Cor dos poços**, marque **Nomes dos poços no mapa**. Com o mapa longe, nenhum nome aparece e a barra
@@ -199,6 +199,18 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Acervo › Atualizar bases › Camadas geográficas: a camada aparece em **Minhas camadas**, com o número de feições e
       a data; **Remover** tira do mapa e do projeto. O ponto de "hora de atualizar" do menu Atualizar bases não conta as
       suas camadas, e outro projeto não as recebe.
+
+**Intervalo-alvo completo** (2 Documentos › Dados do poço)
+- [ ] Documentos › abra uma página com a análise de um intervalo › **Dados do poço** › O que é: **Intervalo-alvo**.
+      Aparecem Grupo, Formação, Espessura, Porosidade efetiva, Swm e Fluido identificado; nos outros tipos, não.
+- [ ] Preencha nome, topo e base. Clique em **Porosidade efetiva** e desenhe a caixa em volta do valor na imagem: o
+      número entra nesse campo, em amarelo, e os outros não mudam. Repita com o Swm.
+- [ ] Guarde só com alguns campos preenchidos: funciona, e a lista embaixo mostra o que foi preenchido.
+- [ ] Digite 0,21 na porosidade: o SIAPP pede para escrever 21. Digite uma espessura maior que a distância entre o topo
+      e a base: ele pede para conferir.
+- [ ] 4 Poços › ficha do poço: o intervalo mostra os mesmos valores. 3 Perfis › Avaliação de formação: eles aparecem ao
+      lado do intervalo, e o resultado do cálculo não muda.
+- [ ] Um intervalo guardado antes desta versão continua aparecendo como antes.
 
 ## 1.8.0 — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 
