@@ -88,7 +88,7 @@ function preferenciasMudaram(p) {
 
 // ---------------------------------------------------------------- abas e layout
 function normalizarAba(qual) {
-  if (["catalogo", "cadastro", "levantamento", "tipos", "baixados", "producao", "camadas", "consolidado"].includes(qual)) { ui.subDados = qual; return "dados"; }
+  if (["catalogo", "cadastro", "levantamento", "tipos", "baixados", "producao", "camadas", "consolidado", "banco"].includes(qual)) { ui.subDados = qual; return "dados"; }
   if (qual === "secao" || qual === "bloco") { ui.subInterp = qual; return "interp"; }
   if (["contribuir", "painel", "biblioteca"].includes(qual)) { ui.subCom = qual; return "comunidade"; }
   if (qual === "inicio") return "projeto";

@@ -164,6 +164,22 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
+## Próxima versão (em preparação) — Banco do projeto
+
+**1 Acervo › Banco do projeto** (no projeto Tucano Sul)
+- [ ] Os dez indicadores aparecem. Confira dois: "Arquivos baixados" com o total de **Meus arquivos** e "Poços no
+      cadastro da ANP" com **Atualizar bases › Cadastro da ANP**.
+- [ ] Clique em "Topos de formação": a tela desce até a tabela **Topos do AGP**.
+- [ ] Crescimento: troque **Mostrar** entre as quatro opções. Passe o mouse numa barra: aparece o total e o que entrou.
+      **Ver os números** abre os mesmos valores numa tabela.
+- [ ] Quanto veio da comunidade: aplique a base em Comunidade › Contribuir, volte e veja a versão da base e as barras.
+- [ ] Tabelas: escolha **Cadastro de poços da ANP**, busque por um campo sem acento e por um poço em outra grafia
+      (ex.: `7gmr13`). Clique no título de uma coluna: ordena; de novo: inverte. **Anterior** e **Próxima** passam as páginas.
+- [ ] Clique no nome de um poço: abre a ficha. **ver tudo** mostra o registro inteiro.
+- [ ] **Exportar CSV** com uma busca feita: abra o arquivo no Excel. Só vêm as linhas da busca, os acentos estão certos e
+      os números têm vírgula. Com o arquivo aberto no Excel, exporte de novo: o SIAPP pede para fechar.
+- [ ] Tema escuro e janela estreita: tudo continua legível.
+
 ## Próxima versão (em preparação) — intervalo-alvo completo
 
 - [ ] Documentos › abra uma página com a análise de um intervalo › **Dados do poço** › O que é: **Intervalo-alvo**.

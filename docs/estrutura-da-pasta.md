@@ -107,6 +107,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `producao.py`, `camadas.py`, `viabilidade.py`, `economia.py`, `indices.py` | produção da ANP, camadas do mapa, viabilidade técnica e econômica, correção pela inflação |
 | `comunidade.py`, `painel.py` | contribuições e base comunitária (repositório Comunidade) |
 | `consolidado.py`, `arquivos_baixados.py` | tudo o que foi lido e tudo o que foi baixado, com a procedência |
+| `consulta_banco.py` | Acervo › Banco do projeto: indicadores, tabelas, busca e CSV (só leitura) |
 | `preferencias.py`, `registro.py`, `doacao.py` | preferências, registro de erros (`siapp.log`), tela de doação |
 
 ## O projeto (`ambiente_teste\`)
