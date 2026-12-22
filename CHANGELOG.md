@@ -15,6 +15,10 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - **Tabelas**: cada tabela com nome em português, busca (sem ligar para acento nem para a grafia do nome do poço),
     ordem por qualquer coluna, o registro inteiro em **ver tudo** e **Exportar CSV** para o Excel. Clicar no poço abre a
     ficha. É só consulta: nada ali muda os dados.
+- **Cópia de segurança do projeto.** No Início, **salvar cópia** guarda o projeto num arquivo `.zip`: só o seu trabalho
+  (transcrições, topos, textos lidos, seções, modelos, exportações) ou tudo, com os arquivos baixados. **Restaurar uma
+  cópia de segurança…** traz o projeto de volta, neste ou em outro computador, sempre como um projeto novo: os que você
+  já tem não mudam.
 - **Intervalo-alvo com o que o documento diz dele.** Em Documentos › Dados do poço, o tipo **Intervalo-alvo** guarda
   também **grupo, formação, espessura, porosidade efetiva, Swm (saturação de água média) e fluido identificado**, todos
   opcionais. Clique num campo e desenhe a caixa em volta do valor na página: o que o OCR ler entra nele, para você

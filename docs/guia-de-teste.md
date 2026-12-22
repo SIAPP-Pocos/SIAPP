@@ -201,6 +201,16 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Desligue a internet no meio de um download da produção: **Atualizar bases** mostra "incompleta" naquele campo.
       Baixe de novo com a internet ligada: volta a mostrar a data.
 
+## Próxima versão (em preparação) — cópia de segurança do projeto
+
+- [ ] No Início, passe o mouse no cartão de um projeto e clique em **salvar cópia**. Escolha **Só o meu trabalho** e
+      guarde na Área de Trabalho. A barra de status diz "Cópia salva e conferida" e o tamanho.
+- [ ] Clique em **Restaurar uma cópia de segurança…**, escolha o arquivo e confirme. Aparece um projeto novo, com
+      "(restaurado)" no nome; o original continua igual.
+- [ ] Abra o restaurado: transcrições, seções e modelos estão lá.
+- [ ] Repita com **Tudo, com os arquivos baixados** num projeto pequeno e abra um documento no projeto restaurado.
+- [ ] Tente restaurar um `.zip` qualquer: o SIAPP avisa que não é uma cópia dele.
+
 ## 1.8.0 — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 
 **Apagar projeto** (Início)

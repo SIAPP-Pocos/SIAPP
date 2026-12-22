@@ -2765,6 +2765,32 @@ def test_apagar_projeto_pela_tela_inicial(janela, tmp_path):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_copia_de_seguranca_pela_tela_inicial(janela, tmp_path):
+    """1.9: salvar a cópia do projeto aberto e restaurar como projeto novo."""
+    p = janela.page
+    abrir_projeto(janela)
+    janela.esperar("document.querySelectorAll('#ini-projetos .proj').length === 2")
+    copia = tmp_path / "copia.zip"
+    janela.api._janela.escolha = (str(copia),)
+    p.hover("#ini-projetos .proj >> nth=0")
+    p.click("#ini-projetos .proj-copia >> nth=0")
+    janela.esperar("document.getElementById('dlg-titulo').textContent.startsWith('Salvar uma cópia')")
+    assert p.is_checked("input[name='copia-modo'][value='trabalho']")
+    p.click("#dlg-pe .btn:not(.secundario)")
+    janela.esperar("document.getElementById('dialogo').hidden")
+    assert copia.is_file() and "Cópia salva e conferida" in janela.status()
+    p.click("#ini-restaurar")
+    janela.esperar("document.getElementById('dlg-titulo').textContent === 'Restaurar uma cópia'")
+    assert "não tem os arquivos baixados" in p.text_content("#dlg-corpo")
+    p.fill("#rc-nome", "Volta")
+    p.click("#dlg-pe .btn:not(.secundario)")
+    janela.esperar("document.getElementById('dlg-titulo').textContent === 'Abrir Volta?'")
+    p.click("#dlg-pe .secundario")
+    assert p.locator("#ini-projetos .proj", has_text="Volta").count() == 1
+    assert (tmp_path / "projetos" / "volta" / "siapp.json").is_file()
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_novidades_e_configuracao_de_atualizar(janela):
     p = janela.page
     p.click("#btn-ajuda")

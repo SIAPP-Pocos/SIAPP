@@ -6,6 +6,9 @@ import subprocess
 import sys
 import threading
 
+import webview
+
+from motor import copia as mcs
 from motor import projetos as mpj
 
 from . import base
@@ -99,6 +102,100 @@ class ProjetosAPI:
         if self._projeto:
             self._projeto.registrar("apagou_projeto", nome=nome, pasta=alvo, destino=destino)
         return {"nome": nome, "destino": destino}
+
+    # ------------------------------------------------------------ cópia de segurança (1.9)
+    def _progresso_copia(self, fracao: float, texto: str):
+        por_cento = int(fracao * 100)
+        if (por_cento, texto) != getattr(self, "_copia_mostrado", None):       # a janela só recebe o que mudou
+            self._copia_mostrado = (por_cento, texto)
+            self._js("progressoCopia", {"por_cento": por_cento, "texto": texto})
+
+    def _rodar_copia(self, func, *args, **kw):
+        """Salvar ou restaurar: uma de cada vez, com andamento e cancelamento."""
+        if getattr(self, "_copia_rodando", False):
+            raise ErroUsuario("Já há uma cópia de segurança em andamento.")
+        self._copia_rodando, self._copia_mostrado = True, None
+        try:
+            return func(*args, progresso=self._progresso_copia, cancelar=lambda: self._copia_cancelada, **kw)
+        except mcs.Cancelada:
+            return None
+        except mpj.ErroProjeto as e:
+            raise ErroUsuario(str(e)) from e
+        except OSError as e:
+            raise ErroUsuario(f"A cópia parou: {e.strerror or e}. Confira o espaço e se a pasta aceita gravação.") from e
+        finally:
+            self._copia_rodando = False
+
+    @resposta_segura
+    def projeto_copia_opcoes(self, pasta: str):
+        """O tamanho de cada tipo de cópia (antes de compactar)."""
+        alvo = self._projeto_conhecido(pasta)
+        try:
+            return {"nome": mpj.nome_do_projeto(alvo, base.PASTA_PROJETO), "tamanhos": mcs.tamanhos(alvo)}
+        except mpj.ErroProjeto as e:
+            raise ErroUsuario(str(e)) from e
+
+    @resposta_segura
+    def projeto_copia_salvar(self, pasta: str, modo: str):
+        """Pergunta onde guardar e grava a cópia de segurança do projeto."""
+        alvo = self._projeto_conhecido(pasta)
+        if self._projeto and os.path.normcase(self._projeto.pasta) == os.path.normcase(alvo) and (m := self._ocupado()):
+            raise ErroUsuario(f"{m}. Espere terminar (ou cancele) antes de fazer a cópia.")
+        nome = mpj.nome_do_projeto(alvo, base.PASTA_PROJETO)
+        self._copia_cancelada = False
+        escolha = self._janela.create_file_dialog(webview.FileDialog.SAVE, directory=os.path.expanduser("~"),
+                                                  save_filename=mcs.nome_sugerido(nome),
+                                                  file_types=("Cópia do SIAPP (*.zip)",))
+        if not escolha:
+            return {"cancelado": True}
+        destino = escolha[0] if isinstance(escolha, (list, tuple)) else escolha
+        r = self._rodar_copia(mcs.salvar, alvo, destino, modo, nome=nome)
+        if r is None:
+            return {"cancelado": True}
+        mpj.Projeto(alvo).registrar("salvou_copia", arquivo=os.path.basename(r["arquivo"]), modo=modo,
+                                    arquivos=r["arquivos"], bytes=r["bytes"])
+        return r
+
+    @resposta_segura
+    def projeto_copia_cancelar(self):
+        self._copia_cancelada = True
+        return {}
+
+    @resposta_segura
+    def projeto_copia_escolher(self):
+        """Escolhe uma cópia e mostra o que há nela (nada é gravado)."""
+        escolha = self._janela.create_file_dialog(webview.FileDialog.OPEN, directory=os.path.expanduser("~"),
+                                                  file_types=("Cópia do SIAPP (*.zip)", "Todos os arquivos (*.*)"))
+        if not escolha:
+            return {"cancelado": True}
+        caminho = escolha[0] if isinstance(escolha, (list, tuple)) else escolha
+        try:
+            previa = mcs.previa(caminho)
+        except mpj.ErroProjeto as e:
+            raise ErroUsuario(str(e)) from e
+        self._copia_escolhida = caminho
+        usados = {mpj.nome_do_projeto(p, base.PASTA_PROJETO).lower() for p in self._pastas_projetos()}
+        nome = previa["nome"] or "Projeto"
+        sugerido, k = nome, 2
+        while sugerido.lower() in usados:
+            sugerido = f"{nome[:44]} (restaurado)" if k == 2 else f"{nome[:44]} (restaurado {k - 1})"
+            k += 1
+        return {"arquivo": os.path.basename(caminho), "previa": previa, "nome_sugerido": sugerido}
+
+    @resposta_segura
+    def projeto_copia_restaurar(self, nome: str):
+        """Cria um projeto novo com a cópia escolhida em `projeto_copia_escolher`."""
+        caminho = getattr(self, "_copia_escolhida", None)
+        if not caminho:
+            raise ErroUsuario("Escolha o arquivo da cópia de novo.")
+        self._copia_cancelada = False
+        pasta = self._rodar_copia(mcs.restaurar, caminho, self._raiz_app(), nome)
+        if pasta is None:
+            return {"cancelado": True}
+        self._copia_escolhida = None
+        prefs = self._preferencias().ler()
+        self._preferencias().atualizar({"projetos": [*prefs.get("projetos", []), pasta]})
+        return {"pasta": pasta, "nome": mpj.nome_do_projeto(pasta)}
 
     # ------------------------------------------------------------ trocar de projeto
     def _ocupado(self) -> str:
