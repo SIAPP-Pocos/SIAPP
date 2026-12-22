@@ -92,6 +92,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `reate.py` | cliente do portal REATE (listar pastas, baixar) |
 | `downloads.py` | fila de downloads, retomável |
 | `projeto.py`, `projetos.py`, `banco.py` | a pasta do projeto, a lista de projetos e o banco `projeto.sqlite` |
+| `copia.py` | cópia de segurança do projeto (`.zip`) e a volta dela |
 | `pocos.py` | identificador canônico do poço e o cadastro da ANP |
 | `levantamento.py`, `tipos_dado.py` | o que cada poço tem no portal, sem baixar; procurar poços por tipo de dado |
 | `formatos.py` | o formato real do arquivo pelo conteúdo, não pela extensão |

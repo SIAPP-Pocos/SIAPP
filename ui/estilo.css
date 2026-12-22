@@ -1563,7 +1563,7 @@ details.avancado > .etapa { border-bottom: 0; padding-top: 0; }
 .proj-nome strong { font-size: 14.5px; min-width: 0; overflow-wrap: anywhere; }
 .proj-renomear { font-size: 12px; flex: none; }
 .proj:not(:hover):not(:focus-within) .proj-renomear { visibility: hidden; }
-.proj-acoes { flex: none; display: flex; gap: 8px; }
+.proj-acoes { display: flex; gap: 12px; }
 .proj-apagar { color: var(--erro); }
 .lista-apagar { margin: 4px 0 8px 18px; }
 .aviso-apagar { font-size: 12.5px; padding: 8px 10px; border-radius: 6px; background: var(--aviso-fundo); border: 1px solid var(--aviso-linha); }
@@ -1585,6 +1585,9 @@ details.avancado > .etapa { border-bottom: 0; padding-top: 0; }
   border-radius: 8px; padding: 8px 12px; max-height: 220px; overflow: auto; }
 .np-bacias legend { font-size: 12px; color: var(--suave); padding: 0 4px; }
 .np-bacias .opcao { font-weight: 400; display: flex; }
+.form-projeto .copia-opcao { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-weight: 400; }
+.copia-opcao > span { display: grid; gap: 2px; }
+#ini-restaurar { justify-self: start; }
 .novidades h2 { font: 700 15px var(--serif); margin: 14px 0 4px; }
 .novidades h3 { font: 600 11.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--suave); margin: 10px 0 2px; }
 .novidades ul { margin: 2px 0 6px; }

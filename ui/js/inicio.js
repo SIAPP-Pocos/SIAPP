@@ -122,6 +122,7 @@ async function carregarProjetos() {
               el("span", "ajuda", "Uma pasta separada, com as suas bacias, arquivos e modelos."));
   novo.onclick = novoProjeto;
   grade.appendChild(novo);
+  $("ini-restaurar").onclick = restaurarCopia;
 }
 
 // Minimapa: os poços do projeto (amostra) num retângulo, sem fundo: dá a forma da área de trabalho.
@@ -153,7 +154,13 @@ function cartaoProjeto(p) {
   ren.onclick = (ev) => { ev.stopPropagation(); renomearProjeto(p); };
   const acoes = el("span", "proj-acoes");
   acoes.appendChild(ren);
-  nome.appendChild(acoes);
+  if (p.existe) {
+    const cop = el("button", "link proj-renomear proj-copia", "salvar cópia");
+    cop.type = "button";
+    cop.title = "Guardar o projeto num arquivo .zip, para restaurar depois ou em outro computador";
+    cop.onclick = (ev) => { ev.stopPropagation(); salvarCopia(p); };
+    acoes.appendChild(cop);
+  }
   if (p.existe && !p.aberto && !p.principal) {       // 1.8: o aberto e o principal não se apagam
     const apg = el("button", "link proj-renomear proj-apagar", "apagar");
     apg.type = "button";
@@ -168,7 +175,7 @@ function cartaoProjeto(p) {
   for (const [v, rot] of [[p.pocos, "poços"], [p.arquivos, "arquivos"], [p.documentos, "documentos"], [p.perfis, "perfis"]]) {
     nums.append(el("dt", "", numInicio(v)), el("dd", "", rot));
   }
-  corpo.append(nome, bacias, nums);
+  corpo.append(nome, bacias, nums, acoes);
   if (!p.existe) corpo.appendChild(el("p", "ajuda", "Pasta não encontrada: foi movida ou apagada?"));
   c.append(mapa, corpo);
   c.title = p.pasta;
@@ -275,7 +282,7 @@ async function apagarProjeto(p) {
     "lista). Os outros projetos não mudam. Se a pasta for grande demais para a Lixeira, o Windows avisa antes de apagar."));
   if (r.transcritos || r.secoes || r.blocos) {
     corpo.appendChild(el("p", "aviso-apagar", "Seu trabalho neste projeto (transcrições, seções e modelos) vai junto. " +
-      "Se quiser guardar algo, exporte antes."));
+      "Para guardar, use antes “salvar cópia” no cartão do projeto."));
   }
   abrirDialogo(`Apagar o projeto “${r.nome}”?`, corpo, [
     botaoDialogo("Cancelar", "btn secundario", fecharDialogo),
@@ -288,6 +295,106 @@ async function apagarProjeto(p) {
     }),
   ]);
   $("dlg-pe").querySelector(".btn.secundario").focus();   // o padrão (Enter) é não apagar
+}
+
+// ---------------------------------------------------------------- cópia de segurança (1.9)
+const MODOS_COPIA = [
+  ["trabalho", "Só o meu trabalho", "Transcrições, topos, textos lidos, seções, modelos, avaliações e exportações. Os arquivos " +
+    "baixados ficam de fora: dá para baixar de novo."],
+  ["completa", "Tudo, com os arquivos baixados", "Também os documentos e perfis do REATE e os dados públicos. Pode ficar grande."],
+];
+
+function progressoCopia(p) {
+  const t = $("copia-andamento");
+  if (t) t.textContent = `${p.texto}: ${p.por_cento}%`;
+}
+
+// Enquanto copia, o diálogo mostra o andamento; fechar o diálogo cancela.
+function dialogoCopia(titulo) {
+  const corpo = el("div");
+  const t = el("p", "", "Escolha o lugar na janela que abriu.");
+  t.id = "copia-andamento";
+  t.setAttribute("role", "status");
+  corpo.appendChild(t);
+  abrirDialogo(titulo, corpo, [botaoDialogo("Cancelar", "btn secundario", fecharDialogo)]);
+  aoFecharDialogo = () => api.projeto_copia_cancelar();
+}
+
+function fecharDialogoCopia() {
+  if (!$("copia-andamento")) return;
+  aoFecharDialogo = null;
+  fecharDialogo();
+}
+
+async function salvarCopia(p) {
+  const r = await chamar(null, "projeto_copia_opcoes", p.pasta);
+  if (!r.ok) return;
+  const corpo = el("div", "form-projeto");
+  corpo.appendChild(el("p", "", "O projeto vira um arquivo .zip. Guarde em outro disco, pen drive ou nuvem."));
+  for (const [modo, rotulo, texto] of MODOS_COPIA) {
+    const t = r.tamanhos[modo];
+    const linha = el("label", "opcao copia-opcao");
+    const c = el("input");
+    c.type = "radio";
+    c.name = "copia-modo";
+    c.value = modo;
+    c.checked = modo === "trabalho";
+    const txt = el("span");
+    txt.append(el("strong", "", `${rotulo} (${tamanho(t.bytes)} antes de compactar)`), el("span", "ajuda", texto));
+    linha.append(c, txt);
+    corpo.appendChild(linha);
+  }
+  abrirDialogo(`Salvar uma cópia de “${r.nome}”`, corpo, [
+    botaoDialogo("Cancelar", "btn secundario", fecharDialogo),
+    botaoDialogo("Escolher onde guardar…", "btn", async () => {
+      const modo = corpo.querySelector("input[name='copia-modo']:checked").value;
+      dialogoCopia(`Salvando a cópia de “${r.nome}”`);
+      const x = await chamar(null, "projeto_copia_salvar", p.pasta, modo);
+      fecharDialogoCopia();
+      if (!x.ok) return;
+      if (x.cancelado) { status("Cópia cancelada: nada foi gravado."); return; }
+      const falta = x.fora.length ? ` ${x.fora.length} arquivo(s) ficaram de fora: ${x.fora.slice(0, 3).join(", ")}.` : "";
+      status(`Cópia salva e conferida (${tamanho(x.bytes)}): ${x.arquivo}.${falta}`, falta ? "erro" : "ok");
+    }),
+  ]);
+}
+
+async function restaurarCopia() {
+  const r = await chamar($("ini-restaurar"), "projeto_copia_escolher");
+  if (!r.ok || r.cancelado) return;
+  const f = el("form", "form-projeto");
+  f.appendChild(el("p", "", `Cópia de “${r.previa.nome}”, feita em ${dataCurta(r.previa.criada)}: ` +
+    `${numInicio(r.previa.arquivos)} arquivo(s), ${tamanho(r.previa.bytes)}.`));
+  if (r.previa.modo === "trabalho") {
+    f.appendChild(el("p", "ajuda", "Esta cópia não tem os arquivos baixados. Os dados já lidos voltam; para abrir um " +
+      "documento ou perfil original, baixe-o de novo no Acervo."));
+  }
+  const rot = el("label", "", "Nome do projeto");
+  const nome = el("input");
+  nome.id = "rc-nome";
+  nome.maxLength = 60;
+  nome.value = r.nome_sugerido;
+  rot.appendChild(nome);
+  f.append(rot, el("p", "ajuda", "Vira um projeto novo na lista. Os projetos que você já tem não mudam. " +
+    "Restaure só cópias suas ou de quem você confia."));
+  const restaurar = async (ev) => {
+    if (ev) ev.preventDefault();
+    const escolhido = nome.value;
+    if (escolhido.trim().length < 2) { status("Dê um nome ao projeto (2 letras ou mais).", "erro"); return; }
+    dialogoCopia("Restaurando a cópia");
+    $("copia-andamento").textContent = "Preparando…";
+    const x = await chamar(null, "projeto_copia_restaurar", escolhido);
+    fecharDialogoCopia();
+    if (!x.ok) return;
+    if (x.cancelado) { status("Restauração cancelada: nenhum projeto foi criado."); return; }
+    await carregarProjetos();
+    status(`Projeto “${x.nome}” restaurado.`, "ok");
+    const p = projetosConhecidos.find((y) => y.pasta === x.pasta);
+    if (p) trocarProjeto(p);
+  };
+  f.onsubmit = restaurar;
+  abrirDialogo("Restaurar uma cópia", f, [botaoDialogo("Cancelar", "btn secundario", fecharDialogo),
+                                          botaoDialogo("Restaurar", "btn", restaurar)]);
 }
 
 function ligarInicio() {}
