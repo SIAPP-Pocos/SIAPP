@@ -20,7 +20,7 @@ dados e quais são os limites.
 
 | Etapa | Documentos |
 |---|---|
-| Acervo e download | [Levantamento do acervo](levantamento.md) · [Procurar por tipo de dado](tipos-de-dado.md) · [Arquivos baixados](arquivos-baixados.md) |
+| Acervo e download | [Levantamento do acervo](levantamento.md) · [Procurar por tipo de dado](tipos-de-dado.md) · [Arquivos baixados](arquivos-baixados.md) · [Banco do projeto](banco-do-projeto.md) |
 | Documentos | [OCR e correção de texto](ocr.md) · [AGP](agp.md) · [Formulários da ANP](formularios-anp.md) · [PAG](pag.md) · [Esquemas de ferramentas](ferramentas.md) |
 | Perfis | [Perfis DLIS, LIS e LAS](perfis.md) · [Perfis da operadora](perfis-processados.md) · [Avaliação de formação](avaliacao.md) · [Petrofísica de testemunho](petrofisica.md) |
 | Dados do poço | [Pressões](pressoes.md) · [PVT](pvt.md) · [Geoquímica](geoquimica.md) · [Checkshot](checkshot.md) · [Dados consolidados](dados-consolidados.md) |

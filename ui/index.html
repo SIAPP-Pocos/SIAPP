@@ -156,6 +156,7 @@
         <button class="sub-btn" data-sub="tipos">Buscar por tipo</button>
         <button class="sub-btn" data-sub="baixados">Meus arquivos</button>
         <button class="sub-btn" data-sub="consolidado">Dados consolidados</button>
+        <button class="sub-btn" data-sub="banco">Banco do projeto</button>
         <div class="menu sub-mais">
           <button class="sub-btn" type="button" aria-haspopup="menu" aria-expanded="false"
                   id="bases-btn"
@@ -295,6 +296,50 @@
         </div>
         <div id="co-resultado"></div>
       </section>
+      </div>
+      <div class="sub-painel" data-sub-painel="banco" hidden>
+        <div class="com-sub" id="bd">
+          <header class="pn-cab">
+            <h2>Banco do projeto</h2>
+            <p class="ajuda">Tudo o que o SIAPP guarda deste projeto, em números e tabela por tabela. Aqui você só
+              consulta e exporta: nada muda os dados.</p>
+          </header>
+          <div class="pn-kpis" id="bd-kpis"></div>
+          <div class="cartoes">
+            <section class="cartao">
+              <h2>Crescimento do projeto</h2>
+              <label class="bd-medida">Mostrar <select id="bd-medida"></select></label>
+              <div id="bd-crescimento"></div>
+            </section>
+            <section class="cartao">
+              <h2>Quanto veio da comunidade</h2>
+              <p class="ajuda" id="bd-base"></p>
+              <div id="bd-origens"></div>
+            </section>
+          </div>
+          <section class="cartao" id="bd-consulta">
+            <h2>Tabelas</h2>
+            <div class="bd-grade">
+              <div class="bd-tabelas" id="bd-tabelas" role="group" aria-label="Tabelas do banco"></div>
+              <div class="bd-dados">
+                <div class="bd-cab">
+                  <div><h3 id="bd-nome"></h3><p class="ajuda" id="bd-explicacao"></p></div>
+                  <form class="bd-acoes" id="bd-form">
+                    <input type="search" id="bd-busca" placeholder="Buscar nesta tabela" aria-label="Buscar nesta tabela" autocomplete="off">
+                    <button class="btn secundario pequeno" type="submit" id="bd-buscar">Buscar</button>
+                    <button class="btn secundario pequeno" type="button" id="bd-csv" title="Todas as colunas; com uma busca, só o que ela achou">Exportar CSV</button>
+                  </form>
+                </div>
+                <div class="tabela-rolar" id="bd-linhas"></div>
+                <div class="bd-paginas">
+                  <span class="ajuda" id="bd-contagem" aria-live="polite"></span>
+                  <button class="btn secundario pequeno" type="button" id="bd-anterior">Anterior</button>
+                  <button class="btn secundario pequeno" type="button" id="bd-proxima">Próxima</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
       <div class="sub-painel cartoes" data-sub-painel="producao" hidden>
       <section class="etapa" id="pr-etapa">
@@ -2099,6 +2144,7 @@
   <script src="js/levantamento.js"></script>
   <script src="js/dados_poco.js"></script>
   <script src="js/consolidado.js"></script>
+  <script src="js/consulta_banco.js"></script>
   <script src="js/tipos_dado.js"></script>
   <script src="js/arquivos_baixados.js"></script>
   <script src="js/ferramentas.js"></script>

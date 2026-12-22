@@ -50,10 +50,8 @@ existe e a validação científica ficam **para o final**.
       aviso de OCR por intervalo. Ver `docs/zonas-produtoras.md`.
 - [x] **Abrir como um software** (0.47): dois cliques no atalho abrem uma janelinha de carregamento, sem console.
       Ver `docs/lancador.md`.
-- [ ] **Tela para ver o banco de dados do projeto** (pedido de 01/12/2026, para depois): ver o que o SQLite do projeto
-      guarda (poços, documentos, perfis, dados transcritos, vocabulário, contribuições) e alguns indicadores do tamanho
-      do acervo e de quanto a comunidade contribuiu, para mostrar como o SIAPP e a comunidade crescem. Ponto de
-      partida: o painel de preenchimento (0.35) e o resumo da base comunitária (1.3).
+- [x] **Tela para ver o banco de dados do projeto** (pedido de 01/12/2026): Acervo › Banco do projeto, com indicadores,
+      crescimento, quanto veio da comunidade e consulta a cada tabela. Ver `docs/banco-do-projeto.md`.
 - [ ] **OCR de formulários** (01/12/2026, proposta em discussão): ler as caixas impressas dos formulários antigos
       (rótulo e valor, tabela de amostras) em vez de juntar tudo o que está na mesma altura da página.
 

@@ -5,6 +5,17 @@ versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
+### Novidades
+- **Banco do projeto.** Em 1 Acervo, a sub-aba nova **Banco do projeto** mostra tudo o que o SIAPP guarda do projeto:
+  - **Indicadores**: poços com arquivo baixado, arquivos e espaço em disco, documentos, curvas, topos, dados transcritos,
+    correções do OCR, produção e tamanho do banco. Clicar num deles abre a tabela.
+  - **Crescimento do projeto**: o total acumulado de arquivos baixados, espaço, dados transcritos e correções, por dia
+    nos projetos novos e por mês nos demais.
+  - **Quanto veio da comunidade**: o que é seu, o que veio de pacotes importados e o que veio da base comunitária.
+  - **Tabelas**: cada tabela com nome em português, busca (sem ligar para acento nem para a grafia do nome do poço),
+    ordem por qualquer coluna, o registro inteiro em **ver tudo** e **Exportar CSV** para o Excel. Clicar no poço abre a
+    ficha. É só consulta: nada ali muda os dados.
+
 ### Segurança
 - As figuras SVG mostradas pelo SIAPP passam a recusar também endereços `data:` e `vbscript:` dentro do desenho, além
   de `javascript:`.
