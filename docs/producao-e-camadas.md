@@ -12,7 +12,7 @@ Código: `motor/producao.py`, `motor/camadas.py`, `motor/viabilidade.py`, `motor
 | Fonte (ANP, dados abertos) | O que vem | Período | Formato |
 |---|---|---|---|
 | Produção por poço — "Produção de Petróleo e Gás Natural Nacional" | óleo, condensado, gás associado e não associado, água; injeção de água (recuperação e descarte), gás, CO₂, N₂, vapor, polímeros — por poço e mês | 1941 até ~2 meses atrás (terra e mar em arquivos separados) | CSV nacional por ano, semestre ou trimestre (2–7 MB) |
-| Produção por zona | o mesmo por **zona produtora** (o reservatório, ex. `AÇU0250 FSP-2`) | 10/2014 em diante | CSV nacional mensal (~2 MB), em m³/d |
+| Produção por zona | o mesmo por **zona produtora** (o reservatório, ex. `AÇU0250 FSP-2`) | 10/2014 em diante | CSV nacional mensal (~2 MB) no ano corrente e um ZIP por ano nos anteriores, em m³/d |
 | Ficha dos campos e vértices | operador, ambiente, situação, início da produção; **polígono** da área do campo | atual | CSV |
 | Sumário executivo do Plano de Desenvolvimento | **volume in place** e **produção acumulada** numa data (do BAR), poços perfurados/produtores/injetores, área, reservatórios, mecanismo de produção | o PD mais recente | PDF de 1–3 páginas |
 
@@ -28,6 +28,9 @@ Como funciona:
 - a ANP corrige dados mantendo o nome do arquivo: ao baixar um campo, o SIAPP pergunta se a cópia mudou (1 dia depois da
   última conferência para arquivos deste ano e do anterior, 30 dias para os outros) por ETag, Last-Modified ou tamanho, e só
   baixa de novo o que mudou. Ao lado de cada cópia fica um `.json` com essas informações;
+- a ANP muda de formato de um arquivo para outro. O SIAPP lê a linha inteira entre aspas (terra no 1º trimestre de 2018,
+  mar de 2019 a 2021), o mês por extenso (`nov/2025`, terra no 4º trimestre de 2025) e o ZIP anual da produção por zona.
+  Se mais de 1% das linhas de um arquivo não puder ser lido, ele vira aviso e entra em `faltaram`;
 - se um arquivo falha, o campo guarda a lista `faltaram`, e a data do download não muda;
 - unidades gravadas: óleo, condensado e água em **m³**; gás em **mil m³** (o "Mm³" da ANP);
   vapor em t. A produção por zona vem em vazão média (m³/d) e é gravada como volume do mês

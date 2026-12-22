@@ -125,6 +125,40 @@ def test_arquivo_que_falha_vira_aviso(tmp_path):
     assert f["faltaram"] == [URL_PT_NOVO.rsplit("/", 1)[-1]]
 
 
+def test_formatos_diferentes_da_anp():
+    """Linha inteira entre aspas (terra 2018, mar 2019 a 2021) e mês por extenso (terra, 4º trimestre de 2025)."""
+    from externos_util import CAB
+    normal = "2019,02/2019,Alagoas,Alagoas,PARU,4-ALS-39-AL,Mar,Estação,0,1,0,2,3,,,,,,,,\n"
+    aspas = '"2019,01/2019,Alagoas,Alagoas,PARU,4-ALS-39-AL,Mar,Estação,0,""624,251"",0,""5557,15"",""334,501"",,,,,,,,"\n'
+    a, b = mpr.ler_producao_poco((CAB + "\n" + aspas + normal).encode(), "Paru")
+    assert a["periodo"] == "2019-01" and a["poco"] == "4-ALS-39-AL" and a["instalacao"] == "Estação"
+    assert (a["oleo_m3"], a["condensado_m3"], a["gas_nassoc_mil_m3"], a["agua_m3"]) == (0, 624.251, 5557.15, 334.501)
+    assert b["periodo"] == "2019-02"
+    [c] = mpr.ler_producao_poco((CAB + "\n" + normal.replace("02/2019", "nov/2025")).encode(), "Paru")
+    assert c["periodo"] == "2025-11"
+    # formato desconhecido: avisa, em vez de perder as linhas calado (mesmo que as do campo estejam boas)
+    with pytest.raises(mpr.ErroProducao, match="1 de 2 linhas"):
+        mpr.ler_producao_poco((CAB + "\n" + normal + normal.replace("02/2019", "2019T1")).encode(), "Paru")
+
+
+def test_zona_de_anos_passados_vem_em_zip(tmp_path):
+    from externos_util import URL_ZONA
+    s = SessaoFalsa()
+    url = URL_ZONA.rsplit("/", 1)[0] + "/2025.zip"
+    pagina = s.arquivos[mpr.PAGINA_PRODUCAO].decode().replace("</body>", f'<a href="{url}">2025</a></body>')
+    s.arquivos[mpr.PAGINA_PRODUCAO] = pagina.encode()
+    s.arquivos[url] = zipar({"zona_01.csv": ZONA.replace("05/2026", "01/2025").encode(),
+                             "zona_02.csv": ZONA.replace("05/2026", "02/2025").encode()}, "2025/")
+    b = Banco(str(tmp_path / "p.sqlite"))
+    f = mpr.baixar(b, str(tmp_path), "Campo Teste", sessao=s)
+    assert not f["avisos"] and f["linhas_zona"] == 4 + 4
+    assert mpr.resumo(b, "Campo Teste")["zona"]["de"] == "2025-01"
+    # ZIP estragado vira aviso, e o campo fica marcado como incompleto
+    s.arquivos[url] = b"PK\x03\x04estragado"
+    f = mpr.baixar(Banco(str(tmp_path / "q.sqlite")), str(tmp_path / "outro"), "Campo Teste", sessao=s)
+    assert f["faltaram"] == ["2025.zip"] and f["linhas_zona"] == 4
+
+
 class _Servidor:
     """Um arquivo da ANP que pode mudar mantendo o nome. `modo`: o que o servidor informa na resposta."""
 

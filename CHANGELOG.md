@@ -60,6 +60,10 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Produção da ANP: um projeto não apaga mais os meses do outro.** Na 1.8, se dois projetos tinham o mesmo campo e um
   deles baixava um período menor, o outro ficava só com esse período ao ser aberto. Agora os meses dos dois se juntam.
   Se faltarem meses num campo seu, baixe a produção dele de novo com o período maior.
+- **Produção da ANP completa.** Faltavam meses, sem aviso, em arquivos que a ANP publicou em outro formato: em terra, o
+  4º trimestre de 2025 e parte do 1º de 2018; no mar, parte de 2019, 2020 e 2021; e a produção por zona de 2014 a 2025.
+  Agora tudo entra. **Baixe de novo a produção dos seus campos** em Atualizar bases › Produção da ANP. Se a ANP mudar o
+  formato outra vez, o SIAPP avisa que o arquivo não pôde ser lido.
 - **Atualizar a produção traz as correções da ANP.** O SIAPP agora confere se um arquivo já baixado mudou na ANP, mesmo
   quando o nome é o mesmo.
 - **Os arquivos de produção são baixados uma vez só** e servem para todos os projetos do computador.

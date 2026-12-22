@@ -32,6 +32,7 @@ import re
 import shutil
 import time
 import unicodedata
+import zipfile
 import zlib
 from datetime import date
 from email.utils import formatdate, parsedate_to_datetime
@@ -174,20 +175,22 @@ def arquivos_producao(html: str) -> list[dict]:
     out, vistos = [], set()
     for texto, url in links(html, PAGINA_PRODUCAO):
         u = url.split("?")[0]
-        if not u.lower().endswith(".csv") or u in vistos:
+        if not u.lower().endswith((".csv", ".zip")) or u in vistos:
             continue
-        if "/pt/" in u or "/pm/" in u:
+        if ("/pt/" in u or "/pm/" in u) and u.lower().endswith(".csv"):
             a = _anos(u)
             if not a:
                 continue
             out.append({"tipo": "poco", "ambiente": "terra" if "/pt/" in u else "mar", "url": u,
                         "ano_ini": a[0], "ano_fim": a[1], "rotulo": texto})
         elif "producao-por-zona/" in u:
-            m = re.search(r"(\d{2})[-_]?(\d{4})\.csv$", u.split("/")[-1])
+            # o ano corrente sai em um CSV por mês; os anteriores, em um ZIP por ano (2025.zip)
+            nome = u.split("/")[-1].lower()
+            m = re.search(r"(\d{2})[-_]?(\d{4})\.csv$", nome) or re.fullmatch(r"()(20\d{2})\.zip", nome)
             if not m:
                 continue
             out.append({"tipo": "zona", "ambiente": "", "url": u, "ano_ini": int(m.group(2)),
-                        "ano_fim": int(m.group(2)), "mes": int(m.group(1)), "rotulo": texto})
+                        "ano_fim": int(m.group(2)), "mes": int(m.group(1) or 0), "rotulo": texto})
         else:
             continue
         vistos.add(u)
@@ -215,8 +218,34 @@ def url_pd(html: str, campo: str) -> str | None:
 
 
 # ====================================================================== leitores
+LINHAS_RUINS_ACEITAS = 0.01      # acima disso, o arquivo da ANP mudou de formato: melhor avisar do que perder dados
+MAX_ZIP = 300 * 1024 * 1024
+_MESES = {m: i for i, m in enumerate("jan fev mar abr mai jun jul ago set out nov dez".split(), 1)}
+
+
 def _linhas_csv(texto: str):
-    return csv.reader(io.StringIO(texto))
+    """Linhas do CSV. Em alguns arquivos da ANP (terra 2018, mar 2019 a 2021), a linha inteira vem entre aspas, como
+    uma célula só: aqui ela volta a ser uma linha."""
+    for linha in csv.reader(io.StringIO(texto)):
+        if linha and "," in linha[0] and not any(c.strip() for c in linha[1:]):
+            linha = next(csv.reader([linha[0]]), linha)
+        yield linha
+
+
+def _periodo(texto: str) -> tuple[int, int] | None:
+    """(ano, mês) de '05/2026', '01/05/2026' ou 'nov/2025' (a ANP usou os três)."""
+    t = (texto or "").strip().lower()
+    m = re.match(r"(?:\d{1,2}/)?(\d{1,2})/(\d{4})", t)
+    mes = int(m.group(1)) if m else 0
+    if not m:
+        m = re.match(r"([a-zç]{3})[a-zç]*\.?[/-](\d{4})", t)
+        mes = _MESES.get(m.group(1), 0) if m else 0
+    return (int(m.group(2)), mes) if m and 1 <= mes <= 12 else None
+
+
+def _conferir_linhas(ruins: int, total: int) -> None:
+    if ruins > total * LINHAS_RUINS_ACEITAS:
+        raise ErroProducao(f"A ANP mudou o formato deste arquivo: {ruins} de {total} linhas não puderam ser lidas.")
 
 
 def ler_producao_poco(dados: bytes, campo: str | None = None) -> list[dict]:
@@ -230,27 +259,47 @@ def ler_producao_poco(dados: bytes, campo: str | None = None) -> list[dict]:
     if cab is None:
         raise ErroProducao("Arquivo de produção por poço sem o cabeçalho esperado (Ano, Mês/Ano, …).")
     alvo = chave_campo(campo) if campo else None
-    i_campo = cab.index("campo")
+    if "campo" not in cab or "mes_ano" not in cab:
+        raise ErroProducao("Arquivo de produção por poço sem as colunas do campo e do mês.")
+    i_campo, i_data = cab.index("campo"), cab.index("mes_ano")
     out = []
+    ruins = total = 0
     for linha in leitor:
-        if len(linha) <= i_campo or (alvo and chave_campo(linha[i_campo]) != alvo):
+        if not any(linha):
+            continue
+        total += 1
+        quando = _periodo(linha[i_data]) if len(linha) > max(i_campo, i_data) else None
+        if not quando:
+            ruins += 1
+            continue
+        if alvo and chave_campo(linha[i_campo]) != alvo:
             continue
         r = {k: v for k, v in zip(cab, linha) if k}
-        m = re.match(r"(\d{1,2})/(\d{4})", r.get("mes_ano", ""))
-        if not m:
-            continue
-        reg = {"periodo": f"{m.group(2)}-{int(m.group(1)):02d}", "campo": r.get("campo", "").strip(),
+        reg = {"periodo": f"{quando[0]}-{quando[1]:02d}", "campo": r.get("campo", "").strip(),
                "poco": r.get("poco", "").strip(), "instalacao": (r.get("instalacao") or "").strip(),
                "bacia": r.get("bacia", "").strip(), "estado": r.get("estado", "").strip(),
                "ambiente": (r.get("ambiente") or "").strip().upper()}
         for k in VOLUMES_POCO:
             reg[k] = numero(r.get(k))
         out.append(reg)
+    _conferir_linhas(ruins, total)
     return out
 
 
 def ler_producao_zona(dados: bytes, campo: str | None = None) -> list[dict]:
-    """Produção por zona: vazão média do mês × dias do mês = volume do mês."""
+    """Produção por zona: vazão média do mês × dias do mês = volume do mês. `dados`: um CSV, ou o ZIP de um ano."""
+    if dados[:4] == b"PK\x03\x04":
+        out = []
+        try:
+            with zipfile.ZipFile(io.BytesIO(dados)) as z:
+                itens = sorted((i for i in z.infolist() if i.filename.lower().endswith(".csv")), key=lambda i: i.filename)
+                if not itens or sum(i.file_size for i in itens) > MAX_ZIP:
+                    raise ErroProducao("O ZIP da produção por zona não tem os CSVs esperados.")
+                for i in itens:
+                    out += ler_producao_zona(z.read(i), campo)
+        except (zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError) as e:
+            raise ErroProducao(f"O ZIP da produção por zona não abre ({type(e).__name__}).") from e
+        return out
     leitor = _linhas_csv(decodificar(dados))
     cab = None
     for linha in leitor:
@@ -260,16 +309,23 @@ def ler_producao_zona(dados: bytes, campo: str | None = None) -> list[dict]:
     if cab is None:
         raise ErroProducao("Arquivo de produção por zona sem o cabeçalho esperado (Zona, Nome poço ANP, …).")
     alvo = chave_campo(campo) if campo else None
-    i_campo = cab.index("campo")
+    if "campo" not in cab or "data" not in cab:
+        raise ErroProducao("Arquivo de produção por zona sem as colunas do campo e do mês.")
+    i_campo, i_data = cab.index("campo"), cab.index("data")
     out = []
+    ruins = total = 0
     for linha in leitor:
-        if len(linha) <= i_campo or (alvo and chave_campo(linha[i_campo]) != alvo):
+        if not any(linha):
+            continue
+        total += 1
+        quando = _periodo(linha[i_data]) if len(linha) > max(i_campo, i_data) else None
+        if not quando:
+            ruins += 1
+            continue
+        if alvo and chave_campo(linha[i_campo]) != alvo:
             continue
         r = {k: v for k, v in zip(cab, linha) if k}
-        m = re.match(r"\d{1,2}/(\d{1,2})/(\d{4})", r.get("data", ""))
-        if not m:
-            continue
-        ano, mes = int(m.group(2)), int(m.group(1))
+        ano, mes = quando
         dias = calendar.monthrange(ano, mes)[1]
         reg = {"periodo": f"{ano}-{mes:02d}", "campo": r.get("campo", "").strip(), "zona": r.get("zona", "").strip(),
                "poco": r.get("poco", "").strip(), "dias": dias}
@@ -277,6 +333,7 @@ def ler_producao_zona(dados: bytes, campo: str | None = None) -> list[dict]:
             v = numero(r.get(k))
             reg[k] = None if v is None else round(v * dias, 4)
         out.append(reg)
+    _conferir_linhas(ruins, total)
     return out
 
 
@@ -765,11 +822,17 @@ def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None 
             faltaram.append(a["url"].rsplit("/", 1)[-1])
             continue
         nome = a["url"].rsplit("/", 1)[-1]
+        try:
+            linhas = ler_producao_poco(dados, campo) if tipo == "poco" else ler_producao_zona(dados, campo)
+        except ErroProducao as e:
+            avisos.append(f"{nome}: {e}")
+            faltaram.append(nome)
+            continue
         if tipo == "poco":
-            linhas = [r for r in ler_producao_poco(dados, campo) if ano_ini <= int(r["periodo"][:4]) <= ano_fim]
+            linhas = [r for r in linhas if ano_ini <= int(r["periodo"][:4]) <= ano_fim]
             feito["linhas_poco"] += guardar_poco(banco, campo, linhas, nome)
         else:
-            feito["linhas_zona"] += guardar_zona(banco, campo, ler_producao_zona(dados, campo), nome)
+            feito["linhas_zona"] += guardar_zona(banco, campo, linhas, nome)
         feito["arquivos"] += 1
     feito["mb_baixados"] = round(bx.baixados_bytes / 1e6, 1)
     feito["faltaram"] = faltaram
