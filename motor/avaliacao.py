@@ -88,6 +88,14 @@ ESTATISTICAS_GR = {"percentil": "P5 e P95", "extremos": "mínimo e máximo"}
 CONTRASTE_MIN_GR = 20.0     # API: abaixo disto entre o limpo e a argila, a janela quase não tem folhelho (ou arenito)
 
 
+# de onde veio o Rw da avaliação: o valor de partida do SIAPP, digitado pelo usuário ou tirado do gráfico de Pickett
+RW_ORIGENS = ("padrao", "digitado", "pickett")
+PICKETT_PERCENTIL = 5        # a linha de água passa rente aos pontos de menor resistividade aparente da água
+PICKETT_PHI_MIN = 0.03       # abaixo disto o erro da porosidade domina a conta
+PICKETT_MIN_PONTOS = 20
+PICKETT_MAX_PONTOS = 1500    # desenhados; a conta usa todos
+
+
 class ErroAvaliacao(ValueError):
     pass
 
@@ -206,12 +214,9 @@ def parametros(entrada: dict | None) -> dict:
     return p
 
 
-def avaliar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dict],
-            entrada: dict | None = None) -> dict:
-    """`curvas`: {papel: {quadro, mnemonico, unidade}} (GR e RT obrigatórios).
-    `intervalos`: [{nome, topo, base}] em metros. Devolve as curvas calculadas
-    (só nos intervalos), o resumo por intervalo e os parâmetros efetivos."""
-    p = parametros(entrada)
+def _preparar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dict], p: dict) -> dict:
+    """Curvas na grade comum, com a argilosidade e a porosidade calculadas: o que a avaliação e o gráfico de Pickett têm em
+    comum. Completa `p` com o que foi estimado."""
     if not intervalos:
         raise ErroAvaliacao("Escolha ao menos um intervalo-alvo. Marque-o arrastando sobre o gráfico.")
     for i in intervalos:
@@ -237,11 +242,15 @@ def avaliar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dict]
         raise ErroAvaliacao("GR e resistividade profunda precisam ter dados no arquivo.")
 
     dentro = np.zeros(len(grade), bool)
-    rotulo = np.full(len(grade), -1)
-    for k, i in enumerate(intervalos):
-        m = (grade >= float(i["topo"])) & (grade <= float(i["base"]))
+    topos = {float(i["topo"]) for i in intervalos}
+    mascaras = []
+    for i in intervalos:
+        # 1.9: intervalos podem se sobrepor (um grupo e uma formação dele) e cada um conta as suas leituras; a leitura
+        # exatamente no limite entre dois vizinhos fica só no de baixo
+        topo, base = float(i["topo"]), float(i["base"])
+        m = (grade >= topo) & ((grade < base) if base in topos else (grade <= base))
         dentro |= m
-        rotulo[m & (rotulo < 0)] = k
+        mascaras.append(m)
     if not dentro.any():
         raise ErroAvaliacao("Os intervalos escolhidos ficam fora da profundidade do arquivo.")
 
@@ -310,6 +319,39 @@ def avaliar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dict]
         phi = phi - vsh * p["phi_argila"]
     phi = np.clip(phi, 0, 0.5)
 
+    # --- controle de qualidade
+    qc_cali = np.zeros(len(grade), bool)
+    if "CALI" in dados:
+        cali = _pol(*dados["CALI"])
+        bs = _pol(*dados["BS"]) if "BS" in dados else (np.full(len(grade), p["bs_pol"]) if p["bs_pol"] else None)
+        if bs is not None:
+            qc_cali = np.nan_to_num(cali - bs, nan=0) > p["qc_cali_pol"]
+    qc_drho = np.zeros(len(grade), bool)
+    if "DRHO" in dados and metodo in ("densidade", "densidade_neutrao"):
+        qc_drho = np.abs(np.nan_to_num(_densidade_gcc(*dados["DRHO"]), nan=0)) > p["qc_drho"]
+
+    return {"grade": grade, "passo": passo, "qc_cali": qc_cali, "qc_drho": qc_drho, "dentro": dentro, "mascaras": mascaras, "rt": rt, "vsh": vsh,
+            "phi": phi, "auto": auto, "avisos": avisos, "referencia_gr": referencia_gr, "usados": usados}
+
+
+def avaliar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dict],
+            entrada: dict | None = None) -> dict:
+    """`curvas`: {papel: {quadro, mnemonico, unidade}} (GR e RT obrigatórios).
+    `intervalos`: [{nome, topo, base}] em metros. Devolve as curvas calculadas
+    (só nos intervalos), o resumo por intervalo e os parâmetros efetivos."""
+    p = parametros(entrada)
+    x = _preparar(pasta_cache, arquivo, curvas, intervalos, p)
+    grade, passo, dentro, mascaras, rt, vsh, phi, qc_cali, qc_drho, auto, avisos, referencia_gr, usados = (
+        x[k] for k in ("grade", "passo", "dentro", "mascaras", "rt", "vsh", "phi", "qc_cali", "qc_drho", "auto", "avisos",
+                       "referencia_gr", "usados"))
+    rw_origem = (entrada or {}).get("rw_origem")
+    if rw_origem not in RW_ORIGENS:
+        rw_origem = "padrao" if p["rw"] == PADRAO["rw"] else "digitado"
+    if rw_origem == "padrao":
+        avisos.append(f"O Rw usado ({p['rw']:g} ohm·m) é só o ponto de partida do SIAPP, não um dado deste poço: a Sw e o net "
+                      "pay dependem dele. Use “Ajudar a escolher o Rw” ou digite o valor da água de formação.".replace(
+                          f"{p['rw']:g}", f"{p['rw']:g}".replace(".", ",")))
+
     # --- saturação
     if p["sw_metodo"] == "simandoux":
         if p["rsh"] is None:
@@ -329,17 +371,6 @@ def avaliar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dict]
         raise ErroAvaliacao(f"Método de Sw desconhecido: {p['sw_metodo']}")
     sw = np.where(phi > 0, sw, 1.0)
 
-    # --- controle de qualidade
-    qc_cali = np.zeros(len(grade), bool)
-    if "CALI" in dados:
-        cali = _pol(*dados["CALI"])
-        bs = _pol(*dados["BS"]) if "BS" in dados else (np.full(len(grade), p["bs_pol"]) if p["bs_pol"] else None)
-        if bs is not None:
-            qc_cali = np.nan_to_num(cali - bs, nan=0) > p["qc_cali_pol"]
-    qc_drho = np.zeros(len(grade), bool)
-    if "DRHO" in dados and metodo in ("densidade", "densidade_neutrao"):
-        qc_drho = np.abs(np.nan_to_num(_densidade_gcc(*dados["DRHO"]), nan=0)) > p["qc_drho"]
-
     valido = dentro & np.isfinite(vsh) & np.isfinite(phi) & np.isfinite(sw) & np.isfinite(rt)
     reservatorio = valido & (vsh <= p["corte_vsh"]) & (phi >= p["corte_phi"])
     pay = reservatorio & (sw <= p["corte_sw"])
@@ -354,13 +385,55 @@ def avaliar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dict]
     }
 
     resumo = []
-    for k, i in enumerate(intervalos):
-        m = rotulo == k
+    for i, m in zip(intervalos, mascaras):
         resumo.append(_resumir(i, grade, passo, m, valido, reservatorio, pay, vsh, phi, sw, qc_cali, qc_drho))
     return {"prof": grade, "passo": passo, "curvas": saida, "intervalos": resumo,
-            "parametros": p, "automaticos": auto, "avisos": avisos, "referencia_gr": referencia_gr,
+            "parametros": p, "automaticos": auto, "avisos": avisos, "referencia_gr": referencia_gr, "rw_origem": rw_origem,
             "curvas_usadas": {k: {"quadro": v["quadro"], "mnemonico": v["mnemonico"], "unidade": v.get("unidade", "")}
                               for k, v in usados.items()}}
+
+
+# ================================================================ Rw pelo gráfico de Pickett
+def pickett(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dict], entrada: dict | None = None,
+            trecho: tuple[float, float] | None = None) -> dict:
+    """Pontos (Rt, φ) para o gráfico de Pickett e uma sugestão de Rw.
+
+    Numa rocha limpa toda com água (Sw = 1), Archie dá Rt = a·Rw/φ^m: em escala log-log, uma reta. Cada ponto tem a sua
+    resistividade aparente da água, Rwa = Rt·φ^m/a, que é o Rw se ali só há água e é maior que ele se há óleo ou gás. A
+    sugestão é o percentil 5 de Rwa dos pontos limpos: rente aos menores valores, sem seguir as leituras soltas.
+    `trecho` (topo, base): usa só essas profundidades, em geral um arenito com água fora do intervalo-alvo."""
+    p = parametros({**(entrada or {}), "rw": PADRAO["rw"]})       # o Rw do formulário não entra na conta (pode estar vazio)
+    if trecho is not None:
+        topo, base = trecho
+        if topo is None or base is None or base <= topo:
+            raise ErroAvaliacao("Trecho com água: informe topo e base (base abaixo do topo).")
+        if p["gr_referencia"] == "intervalos":     # um arenito só com água não tem folhelho para o GR da argila
+            p["gr_referencia"] = "arquivo"
+        intervalos = [{"nome": "trecho com água", "topo": topo, "base": base}]
+    x = _preparar(pasta_cache, arquivo, curvas, intervalos, p)
+    phi, rt, vsh = x["phi"], x["rt"], x["vsh"]
+    ok = x["dentro"] & np.isfinite(phi) & np.isfinite(rt) & np.isfinite(vsh) & (rt > 0) & (phi >= PICKETT_PHI_MIN)
+    limpo = ok & (vsh <= p["corte_vsh"]) & ~x["qc_cali"] & ~x["qc_drho"]
+    n = int(limpo.sum())
+    if not n:
+        raise ErroAvaliacao("Nenhuma leitura limpa (Vsh até o corte, sem arrombamento) com porosidade nesse trecho. "
+                            "Escolha outro trecho.")
+    rwa = rt[limpo] * np.power(phi[limpo], p["m"]) / p["a"]
+    rw = float(np.percentile(rwa, PICKETT_PERCENTIL))
+    avisos = [a for a in x["avisos"] if "janela" in a]
+    if n < PICKETT_MIN_PONTOS:
+        avisos.append(f"Só {n} leitura(s) limpa(s) nesse trecho: a sugestão é fraca. Use um trecho maior.")
+    lo, hi = np.percentile(phi[limpo], [5, 95])
+    if hi / lo < 1.3:
+        avisos.append("A porosidade quase não varia nesse trecho: o gráfico não mostra se o m está certo.")
+    idx = np.flatnonzero(ok)
+    if len(idx) > PICKETT_MAX_PONTOS:
+        idx = idx[np.linspace(0, len(idx) - 1, PICKETT_MAX_PONTOS).astype(int)]
+    return {"rw": float(f"{rw:.3g}"), "percentil": PICKETT_PERCENTIL, "n_limpos": n, "n": int(ok.sum()),
+            "a": p["a"], "m": p["m"], "n_sat": p["n"], "corte_vsh": p["corte_vsh"], "phi_metodo": p["phi_metodo"],
+            "avisos": avisos,
+            "pontos": [[round(float(x["grade"][i]), 2), float(f"{rt[i]:.4g}"), round(float(phi[i]), 4), bool(limpo[i])]
+                       for i in idx]}
 
 
 def _resumir(intervalo, grade, passo, m, valido, res, pay, vsh, phi, sw, qc_cali, qc_drho):
@@ -386,8 +459,9 @@ def _resumir(intervalo, grade, passo, m, valido, res, pay, vsh, phi, sw, qc_cali
 
 # ============================================================ registro
 def registrar(pasta_execucoes: str, *, poco: str, rel: str, sha256: str | None, resultado: dict,
-              autor: str = "") -> tuple[str, str]:
-    """Grava o registro da execução (JSON) e as curvas (npz). Devolve (id, caminho do JSON)."""
+              autor: str = "", lote: str = "") -> tuple[str, str]:
+    """Grava o registro da execução (JSON) e as curvas (npz). Devolve (id, caminho do JSON).
+    `lote`: a tabela de vários poços de que esta avaliação faz parte (ver avaliacao_lote)."""
     os.makedirs(pasta_execucoes, exist_ok=True)
     quando = datetime.now()
     ident = f"avaliacao_{re.sub(r'[^A-Za-z0-9-]+', '_', poco or 'sem_poco')}_{quando:%Y%m%d-%H%M%S}"
@@ -403,10 +477,12 @@ def registrar(pasta_execucoes: str, *, poco: str, rel: str, sha256: str | None, 
         "metodos": {"vsh": resultado["parametros"]["vsh_metodo"], "phi": resultado["parametros"]["phi_metodo"],
                     "sw": resultado["parametros"]["sw_metodo"]},
         "parametros": resultado["parametros"], "parametros_automaticos": resultado["automaticos"],
-        "avisos": resultado.get("avisos", []), "referencia_gr": resultado.get("referencia_gr"),
+        "rw_origem": resultado.get("rw_origem"), "avisos": resultado.get("avisos", []), "referencia_gr": resultado.get("referencia_gr"),
         "passo_m": resultado["passo"], "intervalos": resultado["intervalos"],
         "formulas": __doc__.split("Fórmulas", 1)[1].strip() if "Fórmulas" in (__doc__ or "") else "",
     }
+    if lote:
+        reg["lote"] = lote
     caminho = os.path.join(pasta_execucoes, ident + ".json")
     with open(caminho, "w", encoding="utf-8") as f:
         json.dump(reg, f, ensure_ascii=False, indent=1)

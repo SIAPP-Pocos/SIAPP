@@ -95,6 +95,19 @@ def test_avaliacao_no_intervalo(tmp_path, cl):
     assert i["qc_arrombado_m"] == pytest.approx(0.5, abs=0.5)
 
 
+def test_intervalos_sobrepostos_contam_cada_um(tmp_path, cl):
+    """1.9: uma formação dentro de um grupo não fica zerada; o limite entre dois vizinhos conta uma vez só."""
+    f = tmp_path / "tst.las"
+    las_reservatorio(f)
+    cache = str(tmp_path / "cache")
+    curvas = curvas_do_inventario(mpf.inventariar(str(f), cl, cache), cl)
+    ints = [{"nome": "Grupo", "topo": 1000, "base": 1040}, {"nome": "Óleo", "topo": 1010, "base": 1020},
+            {"nome": "Água", "topo": 1020, "base": 1030}]
+    g, oleo, agua = av.avaliar(cache, "tst.las", curvas, ints, {"gr_limpo": 30, "gr_argila": 120})["intervalos"]
+    assert oleo["net_pay_m"] == g["net_pay_m"] == pytest.approx(10)
+    assert agua["net_pay_m"] == 0 and oleo["com_dados_m"] == pytest.approx(10)
+
+
 def test_parametros_automaticos_ficam_registrados(tmp_path, cl):
     f = tmp_path / "tst.las"
     las_reservatorio(f)
@@ -163,7 +176,7 @@ def test_referencia_do_gr_janela_e_minimo_maximo(tmp_path, cl):
         av.avaliar(cache, "pico.las", curvas, ints, {"gr_referencia": "intervalos"})
     r = av.avaliar(cache, "pico.las", curvas, ints)                            # arquivo inteiro, P5/P95
     assert r["parametros"]["gr_limpo"] == 30 and r["parametros"]["gr_argila"] == 120
-    assert "arquivo inteiro" in r["automaticos"]["gr_argila"] and not r["avisos"]
+    assert "arquivo inteiro" in r["automaticos"]["gr_argila"] and not any("GR" in a for a in r["avisos"])
     assert r["referencia_gr"] == {"topo": 1000.0, "base": 1040.0, "tipo": "arquivo", "estatistica": "percentil"}
     r = av.avaliar(cache, "pico.las", curvas, ints, {"gr_estatistica": "extremos"})
     assert r["parametros"]["gr_argila"] == 300 and "máximo" in r["automaticos"]["gr_argila"]
@@ -176,3 +189,71 @@ def test_referencia_do_gr_janela_e_minimo_maximo(tmp_path, cl):
     assert any("diferem só" in a for a in r["avisos"])
     with pytest.raises(av.ErroAvaliacao, match="Janela de referência"):
         av.avaliar(cache, "pico.las", curvas, ints, {"gr_referencia": "janela"})
+
+
+# ------------------------------------------------------------ Rw pelo gráfico de Pickett (1.9)
+def las_pickett(caminho, rw=0.12):
+    """Arenito 1000–1100 m com porosidade de 0,10 a 0,30: água embaixo de 1050 m (Rt = Rw/φ²), óleo em cima (Rt 10 vezes
+    maior), folhelho 1100–1140 m e um trecho arrombado, de resistividade baixa, em 1095–1100 m."""
+    prof = np.arange(1000.0, 1140.01, 0.25)
+    areia = prof < 1100
+    phi = 0.20 + 0.10 * np.sin(prof)
+    rt = np.where(prof < 1050, 10, 1) * rw / phi ** 2
+    ruim = (prof >= 1095) & areia
+    rt = np.where(ruim, 0.05, np.where(areia, rt, 1.0))
+    las = lasio.LASFile()
+    las.well["WELL"].value = "7-TST-1-RN"
+    las.append_curve("DEPT", prof, unit="M")
+    for nome, v, u in (("GR", np.where(areia, 30.0, 120.0), "gAPI"), ("RHOB", 2.65 - 1.65 * np.where(areia, phi, 0.1), "g/cm3"),
+                       ("ILD", rt, "ohmm"), ("CALI", np.where(ruim, 14.0, 8.5), "in"), ("BS", np.full_like(prof, 8.5), "in")):
+        las.append_curve(nome, v, unit=u)
+    las.write(str(caminho), version=2.0)
+
+
+@pytest.fixture
+def pickett(tmp_path, cl):
+    las_pickett(tmp_path / "pk.las")
+    cache = str(tmp_path / "cache")
+    curvas = curvas_do_inventario(mpf.inventariar(str(tmp_path / "pk.las"), cl, cache), cl)
+    return lambda ints, entrada=None, trecho=None: av.pickett(cache, "pk.las", curvas, ints, entrada, trecho)
+
+
+def test_pickett_acha_o_rw_da_agua(pickett):
+    r = pickett([{"nome": "arenito", "topo": 1000, "base": 1100}], {"rw": ""})            # Rw vazio não atrapalha
+    assert r["rw"] == pytest.approx(0.12, rel=0.02)                                       # as leituras arrombadas não puxam
+    assert r["n_limpos"] < r["n"] and not r["avisos"]
+    assert all(len(p) == 4 for p in r["pontos"])
+
+
+def test_pickett_so_com_oleo_sai_alto_e_o_trecho_com_agua_corrige(pickett):
+    oleo = [{"nome": "óleo", "topo": 1000, "base": 1045}]
+    assert pickett(oleo)["rw"] == pytest.approx(1.2, rel=0.02)                            # Rwa, não Rw: por isso o texto avisa
+    r = pickett(oleo, {"gr_referencia": "intervalos"}, (1055, 1090))
+    assert r["rw"] == pytest.approx(0.12, rel=0.02)
+    assert min(p[0] for p in r["pontos"]) >= 1055 and max(p[0] for p in r["pontos"]) <= 1090
+
+
+def test_pickett_erros_e_avisos(pickett):
+    with pytest.raises(av.ErroAvaliacao, match="topo e base"):
+        pickett([], None, (1100, None))
+    with pytest.raises(av.ErroAvaliacao, match="leitura limpa"):
+        pickett([], None, (1110, 1130))
+    assert any("Só" in a for a in pickett([], None, (1060, 1062))["avisos"])
+
+
+def test_origem_do_rw_fica_no_registro(tmp_path, cl):
+    f = tmp_path / "tst.las"
+    las_reservatorio(f)
+    cache = str(tmp_path / "cache")
+    curvas = curvas_do_inventario(mpf.inventariar(str(f), cl, cache), cl)
+
+    def rodar(entrada):
+        return av.avaliar(cache, "tst.las", curvas, [{"nome": "A", "topo": 1000, "base": 1040}], entrada)
+    r = rodar({})
+    assert r["rw_origem"] == "padrao" and any("0,05 ohm·m" in a for a in r["avisos"])
+    r = rodar({"rw": "0,05", "rw_origem": "digitado"})                                    # 0,05 de propósito: não avisa
+    assert r["rw_origem"] == "digitado" and not any("Rw usado" in a for a in r["avisos"])
+    assert rodar({"rw": "0,1"})["rw_origem"] == "digitado"
+    r = rodar({"rw": "0,1", "rw_origem": "pickett"})
+    _, caminho = av.registrar(str(tmp_path / "ex"), poco="x", rel="x", sha256=None, resultado=r)
+    assert json.load(open(caminho, encoding="utf-8"))["rw_origem"] == "pickett" and "rw_origem" not in r["parametros"]

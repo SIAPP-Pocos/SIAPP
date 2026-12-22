@@ -63,7 +63,7 @@ Antes de três ações em que o limite muda o que você faz, aparece um aviso cu
 | Ação | Botão | O aviso |
 |---|---|---|
 | Processar documentos (OCR) | `btn-processar` | OCR acha a página, não fornece números (6 de 18 profundidades erradas num teste real); número só entra transcrito e conferido |
-| Calcular a avaliação | `av-calcular` | Rw sem estimativa automática (0,05 é ponto de partida); comparar com o referencial teórico e com a operadora; caliper e DRHO ruins ficam marcados |
+| Calcular a avaliação | `av-calcular` | Rw sem estimativa automática (0,05 é ponto de partida; **Ajudar a escolher o Rw…** abre o gráfico de Pickett); comparar com o referencial teórico e com a operadora; caliper e DRHO ruins ficam marcados |
 | Montar o modelo 3D | `bl-montar` | Entre os poços é interpolação; conferir o erro em Validar; com menos de 8 poços a krigagem vira linear |
 
 Aparece uma vez por sessão até você marcar **Não mostrar de novo** (preferência `avisos_vistos`). Para ver de novo, apague a

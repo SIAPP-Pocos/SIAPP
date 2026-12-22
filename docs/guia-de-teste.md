@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 1.9.0 — nomes e camadas no mapa, imagem do mapa, banco do projeto, intervalo-alvo e produção
+## 1.9.0 — mapa, banco do projeto, intervalo-alvo, produção, cópia de segurança e avaliação de vários poços
 
 **Banco do projeto** (1 Acervo, no projeto Tucano Sul)
 - [ ] Os dez indicadores aparecem. Confira dois: "Arquivos baixados" com o total de **Meus arquivos** e "Poços no
@@ -233,8 +233,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Desligue a internet no meio de um download da produção: **Atualizar bases** mostra "incompleta" naquele campo.
       Baixe de novo com a internet ligada: volta a mostrar a data.
 
-## Próxima versão (em preparação) — cópia de segurança do projeto
-
+**Cópia de segurança** (Início)
 - [ ] No Início, passe o mouse no cartão de um projeto e clique em **salvar cópia**. Escolha **Só o meu trabalho** e
       guarde na Área de Trabalho. A barra de status diz "Cópia salva e conferida" e o tamanho.
 - [ ] Clique em **Restaurar uma cópia de segurança…**, escolha o arquivo e confirme. Aparece um projeto novo, com
@@ -242,6 +241,23 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Abra o restaurado: transcrições, seções e modelos estão lá.
 - [ ] Repita com **Tudo, com os arquivos baixados** num projeto pequeno e abra um documento no projeto restaurado.
 - [ ] Tente restaurar um `.zip` qualquer: o SIAPP avisa que não é uma cópia dele.
+
+**Escolher o Rw** (3 Perfis › Avaliação de formação)
+- [ ] Em 3 Perfis, abra um perfil com GR, resistividade e densidade e clique em **Calcular** sem mexer no Rw: o resultado
+      traz um aviso sobre o Rw de 0,05.
+- [ ] Clique em **Ajudar a escolher o Rw…**, digite o topo e a base de um arenito que você sabe ter água e **Atualizar**.
+      A reta cheia (Sw 1) passa rente aos pontos de menor resistividade.
+- [ ] Clique noutro ponto do gráfico: a reta e o Rw mudam. **Voltar à sugestão** desfaz.
+- [ ] **Usar este Rw** e **Calcular**: o aviso some.
+
+**Avaliar vários poços** (3 Perfis)
+- [ ] Em 3 Perfis, clique em **Avaliar vários poços…**. Se houver perfis não lidos, **Ler todos agora**.
+- [ ] Marque uma formação (por exemplo, a Formação Sergi): aparecem os poços que a têm, com o arquivo sugerido. Os que não
+      dá para avaliar dizem o que falta.
+- [ ] Digite um Rw para todos, outro diferente num dos poços e **Calcular**. Confira uma linha da tabela com a avaliação
+      do mesmo poço em 3 Perfis: os números são os mesmos.
+- [ ] **Exportar CSV** e abra no Excel: uma linha por poço, com vírgula decimal.
+- [ ] Feche e abra de novo: a tabela está em **Tabelas anteriores**.
 
 ## 1.8.0 — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 
