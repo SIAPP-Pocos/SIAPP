@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from motor import comunidade as mc
+from motor import intervalo as miv
 from motor import projeto as mp
 
 from .base import ErroUsuario, resposta_segura
@@ -61,6 +62,11 @@ class FatosAPI:
                 raise ErroUsuario(f"Trecho longo demais ({len(texto)} caracteres; até 4000). "
                                   "Para a página inteira, use “Editar o texto desta página”.")
             fato["observacao"] = texto
+        if tipo == "intervalo_alvo":
+            try:
+                fato["detalhes"] = miv.validar(dados.get("detalhes"), topo, base)
+            except miv.ErroDetalhes as e:
+                raise ErroUsuario(str(e)) from None
         fato.update({"id": dados.get("id"), "poco_id": self._id_poco(poco), "tipo": tipo,
                      "prof_topo": topo, "prof_base": base, "autor": self._autor(), "origem": "local"})
         if fonte_rel:
@@ -74,6 +80,8 @@ class FatosAPI:
             if not antigo or antigo["origem"] != "local":
                 raise ErroUsuario("Só dá para editar dados feitos neste computador.")
             fato["criado_em"] = antigo["criado_em"]
+            if "detalhes" not in dados and antigo["tipo"] == tipo:
+                fato["detalhes"] = antigo["detalhes"]
         id_ = self._banco.salvar_fato(fato)
         self._projeto.registrar("salvou_fato", fato=id_, poco=fato["poco_id"], tipo=tipo)
         return self._banco.fato(id_)

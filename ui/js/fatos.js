@@ -26,7 +26,7 @@ const CAMPOS_FATO = {
                 uso: "Só fica guardado no poço, para achar e conferir depois. Nenhuma ferramenta usa sozinha." },
   topo_formacao: { nome: ["Formação", "ex.: Formação Açu, Membro Mossoró"], topo: "Topo (m)",
                    uso: "Usado em 5. Correlação (seção estratigráfica), nas trilhas de 3. Perfis e na comparação de topos do poço." },
-  intervalo_alvo: { nome: ["Nome do intervalo", "ex.: Reservatório A"], topo: "Topo (m)", base: true,
+  intervalo_alvo: { nome: ["Nome do intervalo", "ex.: Reservatório A"], topo: "Topo (m)", base: true, detalhes: true,
                     uso: "Usado em 3. Perfis (avaliação por intervalo) e nas zonas produtoras do 6. Modelo 3D." },
   propriedade_fluido: { nome: ["Propriedade", "ex.: Grau API do óleo"], topo: "Profundidade (m), se tiver", base: true, valor: true,
                         lista: true, uso: "Usado na Viabilidade (fluidos do campo)." },
@@ -45,6 +45,17 @@ const GRUPOS_FATO = [
                                        "teste_formacao", "canhoneio", "contato_fluido", "profundidade_final"]],
   ["Só guardar", ["mesa_rotativa", "trecho"]],
 ];
+
+// 1.9: o que o documento diz do intervalo-alvo, numa linha para ler
+function textoDetalhes(d) {
+  if (!d) return "";
+  const n = (x) => String(x).replace(".", ",");
+  return [d.grupo && `Grupo: ${d.grupo}`, d.formacao && `Formação: ${d.formacao}`,
+          d.espessura_m != null && `Espessura: ${n(d.espessura_m)} m`,
+          d.porosidade_pct != null && `Porosidade efetiva: ${n(d.porosidade_pct)}%`,
+          d.swm_pct != null && `Swm: ${n(d.swm_pct)}%`,
+          d.fluido && `Fluido: ${d.fluido}`].filter(Boolean).join(" · ");
+}
 
 function profFato(f) {
   const t = f.prof_topo, b = f.prof_base;
@@ -95,6 +106,8 @@ function tabelaFatos(fatos, aoRemover) {
       tdValor.textContent = (f.nome ? f.nome + " — " : "") + f.observacao.slice(0, 240) + "…";
       tdValor.title = f.observacao;
     }
+    const detalhes = textoDetalhes(f.detalhes);
+    if (detalhes) tdValor.appendChild(el("div", "fato-detalhes", detalhes));
     tr.append(el("td", "", TIPOS_FATO[f.tipo] || f.tipo), tdValor,
               el("td", "mono", profFato(f)), tdFonte, tdAcao);
     t.appendChild(tr);
@@ -188,6 +201,7 @@ function ajustarCamposTranscricao() {
   mostrar("tr-topo", Boolean(c.topo));
   if (c.topo) $("tr-topo-txt").textContent = c.topo;
   mostrar("tr-base", Boolean(c.base));
+  $("tr-detalhes").hidden = !c.detalhes;
   mostrar("tr-valor", Boolean(c.valor));
   mostrar("tr-unidade", Boolean(c.valor));
   mostrar("tr-trecho", Boolean(c.trecho));
@@ -196,6 +210,11 @@ function ajustarCamposTranscricao() {
 
 // Dados do poço só aceitam caixa desenhada com a aba aberta.
 function transcrevendo() { return !$("tr-box").hidden; }
+
+function camposDetalhe() { return [...document.querySelectorAll("#tr-detalhes input")]; }
+function campoDetalheAtivo() {
+  return $("tr-detalhes").hidden ? null : camposDetalhe().find((i) => i === document.activeElement) || null;
+}
 
 function sugerirDoOCR(caixa) {
   if ($("tr-tipo").value === "trecho") { sugerirTrecho(caixa); return; }
@@ -214,6 +233,13 @@ function sugerirDoOCR(caixa) {
   const todos = util.match(/\d+(?:[.,]\d+)?/g) || [];
   const numeros = [...todos.filter((n) => /[.,]|\d{2,}/.test(n)), ...todos.filter((n) => !/[.,]|\d{2,}/.test(n))];
   const letras = util.replace(/[\d.,:;/()-]+/g, " ").replace(/\s+/g, " ").trim();
+  // campo do intervalo com o cursor: a caixa é para ele, e troca o que havia
+  const alvo = campoDetalheAtivo();
+  if (alvo) {
+    const v = alvo.inputMode === "decimal" ? numeros[0] : util.replace(/^[\s:.\-–]+|[\s:.\-–]+$/g, "");
+    if (v) { alvo.value = v; alvo.classList.add("sugestao"); }
+    return;
+  }
   const sugerir = (id, valor) => {
     if (!valor || $(id).value) return;
     $(id).value = valor;
@@ -245,6 +271,7 @@ function ligarTranscricao() {
     if (!transcrevendo() || ev.button !== 0) return;
     ev.preventDefault();
     tr.arraste = pontoNormalizado(ev);
+    tr.caixaAntes = tr.caixa;
   };
   quadro.onmousemove = (ev) => {
     if (!tr.arraste) return;
@@ -259,12 +286,19 @@ function ligarTranscricao() {
     if (!tr.caixa || (tr.caixa[2] - tr.caixa[0]) * (tr.caixa[3] - tr.caixa[1]) < 0.00005) { limparCaixa(); return; }
     tr.caixa = tr.caixa.map((x) => Math.round(x * 10000) / 10000);
     sugerirDoOCR(tr.caixa);
+    // vários valores do mesmo intervalo: a fonte guardada é a área que cobre todas as caixas
+    if (campoDetalheAtivo() && tr.caixaAntes) {
+      const a = tr.caixaAntes, b = tr.caixa;
+      tr.caixa = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+      posicionar($("tr-caixa"), tr.caixa);
+    }
   };
   quadro.onmouseup = terminar;
   quadro.onmouseleave = terminar;
 
   $("tr-limpar").onclick = () => {
-    for (const id of ["tr-nome", "tr-topo", "tr-base", "tr-valor", "tr-unidade", "tr-obs", "tr-trecho"]) {
+    for (const id of ["tr-nome", "tr-topo", "tr-base", "tr-valor", "tr-unidade", "tr-obs", "tr-trecho",
+                      ...camposDetalhe().map((i) => i.id)]) {
       $(id).value = "";
       $(id).classList.remove("sugestao");
     }
@@ -279,6 +313,9 @@ function ligarTranscricao() {
     const dados = { tipo: $("tr-tipo").value, poco: $("tr-poco").value, nome: val("tr-nome"),
                     prof_topo: num("tr-topo"), prof_base: num("tr-base"), valor: val("tr-valor"),
                     unidade: val("tr-unidade"), observacao: $("tr-obs").value, caixa: tr.caixa };
+    if (!$("tr-detalhes").hidden) {
+      dados.detalhes = Object.fromEntries(camposDetalhe().map((i) => [i.dataset.campo, i.value]));
+    }
     if (dados.tipo === "trecho") {
       dados.observacao = $("tr-trecho").value;
       dados.valor = dados.unidade = "";
