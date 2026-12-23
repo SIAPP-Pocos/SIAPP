@@ -42,7 +42,7 @@ existe e a validação científica ficam **para o final**.
       do escopo, decisão de 16/11/2026.)
 - [x] **Viabilidade refeita** (2.0): tela com o resultado ao lado do mapa, origem de cada número, faixa, avisos do campo e
       só a infraestrutura que existe. Ver `docs/viabilidade.md`.
-- [ ] **Viabilidade — comparar campos**: tabela que ordena todos os campos de uma bacia por distância, custo e indicador.
+- [x] **Viabilidade — comparar campos** (2.0): tabela e mapa com todos os campos do país, por distância, custo e indicador.
 - [x] **Gasodutos e blocos exploratórios** (0.28): distância de cada bloco exploratório (ou campo) à feição mais
       próxima da camada escolhida e o custo do duto; mapa colorido por distância; CSV com fórmulas e entradas.
 - [x] **Bo, Rs e Bg estimados por correlação** (0.28): Standing (pede o API) e Sutton + Papay, com aviso de faixa.

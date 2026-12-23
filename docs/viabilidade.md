@@ -8,7 +8,40 @@ Tudo entra na **memória de cálculo** (entradas com fonte, equação, números 
 - **Um campo**: à esquerda, campo, fluido, destino e diâmetro; o resto em Ajustes avançados. "Calcular a viabilidade" mede as
   distâncias e calcula, numa vez só. Sem produção guardada, as distâncias aparecem mesmo assim, com o motivo da falta.
 - Trocar o destino ou o jeito de medir a capacidade não recalcula: o resultado já traz todos.
+- **Comparar campos**: todos os campos do país contra um destino, com custo e capacidade (seção abaixo).
 - **Blocos e campos**: todas as áreas de uma camada contra um destino.
+
+## Comparar campos (2.0)
+
+`motor/comparacao.py`, `ui/js/comparacao.js`; na ponte, `comparacao_situacao`, `comparacao_baixar_producao`,
+`comparacao_campos` e `comparacao_csv`.
+
+**Produção de todos os campos.** Os arquivos nacionais por poço (1941 até hoje) são lidos uma vez e somados por campo, mês e
+ambiente em `Acervo comum\fontes\anp\producao\producao_campos.sqlite`. É a mesma tabela `producao_poco` do projeto, com
+"(todos os poços)" no lugar do poço, e por isso `economia.acumulados` serve sem mudança. A origem é a cópia mensal da
+Comunidade (`copia_anp.py`), um arquivo por ano; o ano que falhar vem do site da ANP, onde os arquivos que cobrem o mesmo
+período são lidos juntos, para cada poço contar uma vez só. O SHA-256 de cada ano fica guardado: só o que mudou é lido de
+novo, e o ano inteiro é trocado. Em cada campo vale a série mais completa, a do projeto ou a de todos (`fonte_producao`).
+
+**A conta** é a de Um campo (`economia.avaliar`), repetida campo a campo. O que muda é de onde vêm os valores:
+
+| Valor | De onde vem na comparação |
+|---|---|
+| Fluido, destino, diâmetro, custo, traçado, constantes e equações | os mesmos para todos os campos |
+| Pressão, temperatura, profundidade, densidades, Bo, Bg, Rs e grau API | só o que você já usou em cada campo; o que falta sai das correlações, como em Um campo |
+| Grau API suposto | digitado na tela; vale só para o campo sem API seu nem lido nos documentos, e a tabela marca quais usaram |
+
+Conferência com dados reais (dezembro de 2026, 428 campos): em 25 campos sorteados, a comparação e a tela de Um campo deram o
+mesmo resultado nos três jeitos de medir a capacidade.
+
+**Limites**
+- A ordem compara campos com a mesma conta; não diz que um campo é viável.
+- O custo de referência é de dutos em terra. No mar, serve só para comparar.
+- O campo que mudou de nome pode aparecer sem produção ou com a série incompleta: a ANP publica a produção antiga com um nome
+  e a camada de campos com outro. A coluna Atenção avisa quando a série começa depois do início da produção do campo.
+- A camada da ANP pode trazer mais de uma área para o mesmo campo; cada área é uma linha.
+- Áreas protegidas e restrições no traçado só são vistas em Um campo.
+- As cores do mapa dividem em cinco partes iguais os campos do filtro que têm indicador: mudam com o filtro.
 
 ## Que infraestrutura conta (2.0)
 

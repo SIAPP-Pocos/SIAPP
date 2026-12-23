@@ -283,3 +283,26 @@ def publicar_copia(sessao: SessaoFalsa, poco: dict[int, str], zona: dict[int, st
             for a, t in anos.items()}
     sessao.arquivos[mcp.PREFIXO + "indice.json"] = json.dumps(ind).encode()
     return ind
+
+
+# ------------------------------------------------------------------ camadas para comparar campos
+DUTO = "epe_gasodutos_transporte"
+
+
+def quadrado(lon, lat, lado=0.05):
+    return [[[lon, lat], [lon + lado, lat], [lon + lado, lat - lado], [lon, lat - lado], [lon, lat]]]
+
+
+def camadas_para_comparar(pasta: str) -> None:
+    """Quatro campos e um duto: passa a cerca de 11 km de CAMPO TESTE e cruza TIGRE; CAMPO MAR fica no mar."""
+    def campo(nome, lon, lat, ambiente="Terra", bacia="Potiguar"):
+        return {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": quadrado(lon, lat)},
+                "properties": {"NOM_CAMPO": nome, "NOM_BACIA": bacia, "OPERADOR_C": "OP", "Localizaca": ambiente}}
+    camadas = {
+        "anp_campos_producao": [campo("CAMPO TESTE", -37.0, -5.0), campo("Tigre", -37.5, -5.13, bacia="Sergipe"),
+                                campo("CAMPO MAR", -36.0, -4.0, "Mar", "Campos"), campo("SEM NADA", -38.0, -5.0)],
+        DUTO: [{"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[-38.5, -5.15], [-35.5, -5.15]]},
+                "properties": {"Nome_Dut_1": "Duto", "Categoria": "Existente"}}]}
+    for ident, feicoes in camadas.items():
+        mca._guardar(pasta, next(c for c in mca.CATALOGO if c["id"] == ident),
+                     {"type": "FeatureCollection", "features": feicoes}, "teste")

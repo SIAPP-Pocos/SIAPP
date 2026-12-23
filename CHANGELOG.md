@@ -19,6 +19,17 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Antes de confiar.** A tela avisa quando o campo é raso para CO₂ (menos de 800 m), quando fica no mar (as referências
   de custo são de dutos em terra), quando há área protegida dentro do próprio campo e quando o gás dissolvido calculado
   passa de todo o gás que o campo produziu.
+- **Comparar campos.** Em Mais › Viabilidade, a aba nova **Comparar campos** põe todos os campos do país numa tabela, do menor
+  custo de duto por unidade de espaço para o maior, com a distância, o custo, a capacidade e o que merece atenção em cada
+  um. Escolha o fluido, o destino e o diâmetro, iguais para todos.
+  - Filtre por bacia, por terra ou mar e por nome, e ordene por qualquer coluna. No mapa, a cor mostra a posição de cada
+    campo no filtro.
+  - Clique num campo para abrir a conta completa dele em **Um campo**, com o mesmo resultado.
+  - Para a capacidade, baixe uma vez a **produção de todos os campos**, ali mesmo (cerca de 75 MB). Ela serve a todos os
+    projetos e depois se atualiza sozinha.
+  - Pressão, profundidade e propriedades dos fluidos não passam de um campo para outro. Se quiser, informe um grau API
+    suposto para os campos sem esse dado: a tabela marca quais usaram a suposição.
+  - **CSV dos campos no filtro** guarda a tabela com as fontes e as contas.
 - **Cadastro e produção da ANP se atualizam sozinhos.** Ao abrir um projeto, no máximo uma vez por dia, o SIAPP confere se
   os dados da ANP mudaram e traz só o que mudou: o cadastro de poços e a produção dos campos que você já baixou. Uma
   mensagem diz o que foi atualizado, e o menu Atualizar bases mostra **em dia** e a data da conferência. Nenhum campo novo é

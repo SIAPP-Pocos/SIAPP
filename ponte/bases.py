@@ -6,6 +6,7 @@ import os
 import threading
 from contextlib import contextmanager
 
+from motor import comparacao as mcf
 from motor import copia_anp as mcp
 from motor import pocos as mpo
 from motor import producao as mpr
@@ -81,6 +82,10 @@ class BasesAPI:
                 if r["campos"]:
                     projeto.registrar("atualizou_producao_sozinho", campos=r["campos"], copia_de=feito["copia_de"])
                     mpc.publicar_producao(banco, base.pasta_acervo_comum())
+            somados = mcf.totais(base.pasta_acervo_comum())      # só para quem já usa Comparar campos
+            if somados is not None and mcf.pendentes(somados, copia):
+                trabalhou = True
+                feito["todos_os_campos"] = mcf.atualizar_da_copia(base.pasta_acervo_comum(), copia, progresso)
         except mcp.Cancelado:
             feito["parou"] = True
         except (mcp.ErroCopia, mpo.ErroCadastro, OSError) as e:

@@ -884,6 +884,7 @@ input.sugestao { background: #fff6d6; border-color: #e0b84a; }
 .vb-filtro input { width: 100%; }
 .vb-metodos { display: flex; flex-wrap: wrap; gap: 6px; }
 .vb-metodos .ativa { background: var(--destaque); color: var(--sobre-destaque); border-color: var(--destaque); }
+.vb-metodos .ativa:hover:not(:disabled) { background: var(--destaque); }
 .vb-indicador { font-size: 15px; margin: 12px 0 6px; }
 .vb-indicador b { font: 700 30px/1.1 var(--serif); font-variant-numeric: tabular-nums; }
 .vb-faixa > p { margin: 6px 0; }
@@ -896,10 +897,30 @@ input.sugestao { background: #fff6d6; border-color: #e0b84a; }
 .vb-rol th:first-child { white-space: normal; min-width: 150px; }
 .vb-rol tr.ativa { background: var(--destaque-claro); }
 .vb-ir { border: 0; background: none; padding: 2px 0; font: inherit; color: var(--destaque); text-align: left; cursor: pointer; text-decoration: underline; }
+/* comparar campos: tabela que ordena por qualquer coluna */
+.cp-producao { margin-top: 16px; border-top: 1px solid var(--linha); padding-top: 10px; }
+.cp-producao h3 { font: 600 14px var(--serif); margin: 0 0 4px; }
+.vb-filtro select { width: 100%; }
+.cp-tab thead th { position: sticky; top: 0; background: var(--fundo); z-index: 1; vertical-align: bottom; white-space: normal; }
+.vb-rol:has(.cp-tab) { overflow-x: visible; }
+.cp-tab thead .vb-sub { text-align: right; }
+.cp-ordem { border: 0; background: none; padding: 2px 0; font: inherit; font-weight: 600; color: var(--tinta); cursor: pointer; text-align: inherit; }
+.cp-ordem:hover { text-decoration: underline; }
+#cp-saida .vb-filtro label { flex-basis: 140px; }
+#cp-saida .vb-metodos { margin: 12px 0 8px; }
+.pr-resumo .cp-tab .cp-pos { width: 34px; min-width: 0; white-space: nowrap; text-align: right; color: var(--suave); font-variant-numeric: tabular-nums; border-left: 4px solid transparent; }
+.pr-resumo .cp-tab th:nth-child(2) { text-align: left; white-space: normal; min-width: 130px; padding-left: 8px; font-weight: 400; }
+.pr-resumo .cp-tab td { white-space: normal; }
+.pr-resumo .cp-tab td.vb-km { white-space: nowrap; }
+.pr-resumo .cp-tab td.vb-km .vb-sub { text-align: right; font-weight: 400; }
+.pr-resumo .cp-tab .cp-atencao, .pr-resumo .cp-tab thead th:last-child { text-align: left; white-space: normal; min-width: 90px; padding-left: 10px; color: var(--suave); font-size: 11.5px; }
+.cp-tab tbody tr:hover { background: var(--destaque-claro); }
+.cp-legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .vb-falta { color: var(--suave); font-style: italic; }
 @media (max-width: 1100px) {
   .vb-principal { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 34%; }
   .vb-mapa { border-left: 0; border-top: 1px solid var(--linha); }
+  .vb-rol:has(.cp-tab) { overflow-x: auto; }
 }
 /* de onde vem cada valor: selos e lista que se abre (ui/js/origem.js, qualquer tela) */
 .selo-origem { display: inline-block; font: 600 11.5px/1.3 var(--sans); border: 1px solid var(--tinta); border-radius: 5px; padding: 1px 6px;

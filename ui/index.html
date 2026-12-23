@@ -590,6 +590,7 @@
     <aside class="lateral" data-titulo="Viabilidade">
       <div class="sub-alternar" role="group" aria-label="O que avaliar">
         <button type="button" data-vb-modo="campo" class="ativa" aria-pressed="true">Um campo</button>
+        <button type="button" data-vb-modo="comparar" aria-pressed="false">Comparar campos</button>
         <button type="button" data-vb-modo="areas" aria-pressed="false">Blocos e campos</button>
       </div>
       <section class="etapa" id="vb-etapa">
@@ -716,6 +717,28 @@
         </div>
         <p class="vb-nota" id="vb-desatualizado" hidden>Você mudou valores. Clique em Calcular a viabilidade para atualizar o resultado.</p>
       </section>
+      <section class="etapa" id="cp-etapa" hidden>
+        <h2>Comparar campos</h2>
+        <p class="ajuda">Todos os campos do país, do menor custo de duto por unidade de espaço para o maior.</p>
+        <div class="filtros vb-principais" id="cp-form">
+          <label>Fluido injetado <select id="cp-fluido"></select></label>
+          <label>Até <select id="cp-alvo"></select></label>
+          <label>Diâmetro do duto (pol) <input type="text" class="curto" inputmode="decimal" id="cp-diametro"></label>
+          <label title="Só para os campos sem grau API seu nem lido nos documentos. Serve para o espaço poroso e a massa do fluido">Grau API suposto (opcional)
+            <input type="text" class="curto" inputmode="decimal" id="cp-api" placeholder="ex.: 30"></label>
+        </div>
+        <p class="ajuda" id="cp-ajustes"></p>
+        <div class="linha"><button class="btn" id="cp-comparar">Comparar os campos</button></div>
+        <p class="vb-nota" id="cp-desatualizado" hidden>Você mudou valores. Clique em Comparar os campos para atualizar o resultado.</p>
+        <div class="cp-producao">
+          <h3>Produção de todos os campos</h3>
+          <p class="ajuda" id="cp-producao-texto"></p>
+          <div class="linha">
+            <button class="btn secundario pequeno" id="cp-baixar">Baixar a produção de todos os campos</button>
+            <button class="btn secundario pequeno" id="cp-cancelar" hidden>Cancelar</button>
+          </div>
+        </div>
+      </section>
       <section class="etapa" id="ba-etapa" hidden>
         <h2>Blocos e campos × infraestrutura</h2>
         <p class="ajuda">Para cada bloco exploratório (ou campo de produção), a distância até a feição mais próxima da
@@ -776,6 +799,30 @@
               <div class="vb-mem" id="vb-memoria"></div>
             </details>
           </section>
+        </div>
+        <div id="cp-painel" hidden>
+          <div id="cp-resultado"><p class="ajuda">Escolha o fluido e o destino ao lado e clique em Comparar os campos.</p></div>
+          <div id="cp-saida" hidden>
+            <h2 id="cp-titulo"></h2>
+            <div class="vb-filtro">
+              <label>Bacia <select id="cp-bacia"></select></label>
+              <label>Ambiente <select id="cp-ambiente"><option value="">terra e mar</option><option value="terra">em terra</option><option value="mar">no mar</option></select></label>
+              <label>Campo ou operador <input type="search" id="cp-busca" autocomplete="off"></label>
+            </div>
+            <div class="vb-metodos" id="cp-metodos" role="group" aria-label="Jeito de medir a capacidade"></div>
+            <p class="ajuda" id="cp-resumo"></p>
+            <details class="vb-avancado" id="cp-sem"><summary></summary><ul class="vb-avisos"></ul></details>
+            <div class="vb-rol pr-resumo" id="cp-tabela"></div>
+            <section class="vb-bloco">
+              <h3>De onde vem cada coluna</h3>
+              <div id="cp-origem"></div>
+            </section>
+            <section class="vb-bloco">
+              <h3>Guardar</h3>
+              <button class="btn secundario pequeno" id="cp-csv">CSV dos campos no filtro</button>
+              <p class="ajuda" id="cp-arquivo"></p>
+            </section>
+          </div>
         </div>
         <div id="ba-painel" hidden>
           <div class="vb-filtro" id="ba-filtro-caixa" hidden>
@@ -2247,6 +2294,7 @@
   <script src="js/origem.js"></script>
   <script src="js/externos.js"></script>
   <script src="js/viabilidade.js"></script>
+  <script src="js/comparacao.js"></script>
   <script src="js/catalogo.js"></script>
   <script src="js/documentos.js"></script>
   <script src="js/leitor_agp.js"></script>

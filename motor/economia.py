@@ -637,7 +637,9 @@ def acumulados(banco: Banco, campo: str) -> dict:
     tem_pd = bool(oleo_pd or gas_pd)
     # os meses sem registro só contam como zero se o acumulado do Plano de Desenvolvimento não desmentir
     contradiz_pd = sem_registro and tem_pd and _contradiz_pd(banco, chave, acu.get("data") or "", oleo_pd + gas_pd / 1000)
-    completa = bool(serie and inicio and int(serie["de"][:4]) <= inicio and (not lacunas or (sem_registro and not contradiz_pd)))
+    # sem data de início, a série é completa se o SIAPP leu tudo o que a ANP publica, desde 1941
+    desde_o_inicio = bool(serie and (int(serie["de"][:4]) <= inicio if inicio else lidos and lidos[0] <= ANO_INICIAL_ANP))
+    completa = bool(desde_o_inicio and (not lacunas or (sem_registro and not contradiz_pd)))
     out = {"inicio_producao": inicio, "serie": serie, "serie_completa": completa,
            "meses_sem_registro": lacunas if completa else []}
 
@@ -669,17 +671,17 @@ def acumulados(banco: Banco, campo: str) -> dict:
         avisos.append("Água produzida e fluidos injetados ficam de fora do espaço poroso: só existem na série "
                       "mensal, que não cobre todo o histórico do campo. "
                       + ("A soma dos meses registrados na ANP fica bem abaixo do acumulado do Plano de Desenvolvimento, por "
-                         "isso vale o do Plano." if contradiz_pd else _como_completar(serie, inicio, lacunas)))
+                         "isso vale o do Plano." if contradiz_pd else _como_completar(serie, inicio, lacunas, lidos)))
     elif serie:
         out.update(np=serie["np"], gp=serie["gp"], wp=None, wi=None, gi=None, ate=serie["ate"], origem=mor.APROXIMADO,
                    fonte=f"produção mensal da ANP, {_mes(serie['de'])} a {_mes(serie['ate'])} — só o período baixado")
-        if inicio and int(serie["de"][:4]) <= inicio:
+        if desde_o_inicio:
             motivo = f"sem dados de {_n_meses(len(lacunas))} no meio da série: {_trechos(lacunas)}"
         else:
             motivo = (f"a série baixada começa em {_mes(serie['de'])}"
                       + (f", mas o campo produz desde {inicio}" if inicio else " e o início do campo é desconhecido"))
         avisos.append(f"Produção incompleta ({motivo}): a capacidade fica subestimada. "
-                      + _como_completar(serie, inicio, lacunas))
+                      + _como_completar(serie, inicio, lacunas, lidos))
     else:
         raise ErroEconomia(f"Nada da produção de {campo} guardado: baixe em Acervo › Atualizar bases › "
                            "Produção da ANP.")
@@ -696,6 +698,9 @@ def _contradiz_pd(banco: Banco, chave: str, data: str, oe_pd: float) -> bool:
         r = c.execute(f"SELECT {_SOMAS} FROM producao_poco WHERE campo = ? AND periodo <= ?",
                       (chave, f"{data[6:10]}-{data[3:5]}")).fetchone()
     return (r["np"] or 0) + (r["gp"] or 0) / 1000 < 0.9 * oe_pd
+
+
+ANO_INICIAL_ANP = 1941             # primeiro ano da produção por poço publicada pela ANP
 
 
 def _lacunas(banco: Banco, chave: str, de: str, ate: str) -> list[str]:
@@ -727,11 +732,14 @@ def _n_meses(n: int) -> str:
     return "1 mês" if n == 1 else f"{n} meses"
 
 
-def _como_completar(serie: dict | None, inicio: int | None, lacunas: list[str]) -> str:
+def _como_completar(serie: dict | None, inicio: int | None, lacunas: list[str], lidos: list | None = None) -> str:
     onde = "em Acervo › Atualizar bases › Produção da ANP"
     if serie and inicio and int(serie["de"][:4]) <= inicio and lacunas:
         return (f"Baixe de novo a produção com \"todo o histórico\" {onde}: com todos os arquivos lidos, o SIAPP sabe se "
                 "esses meses faltam na ANP ou só no projeto.")
+    if serie and inicio and lidos and lidos[0] <= inicio:
+        return ("Todos os arquivos da ANP desde o início do campo já foram lidos, e não há nada com este nome antes disso. O campo "
+                "pode ter mudado de nome.")
     return f"Baixe a produção com \"todo o histórico\" {onde}."
 
 
@@ -919,7 +927,8 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
     método, com a memória de cálculo completa. `sugeridos`: API e densidade do gás achados nos
     documentos dos poços ({"api": {"valor", "fonte", "origem"}, "densidade_gas": {...}}), usados
     quando o usuário não informa. `contexto`: o relatório de `viabilidade.relatorio`, de onde saem os avisos sobre o
-    ambiente (terra ou mar) e as áreas protegidas dentro do campo."""
+    ambiente (terra ou mar) e as áreas protegidas dentro do campo; pode trazer também `profundidade_m`, a mediana do fim
+    dos poços já calculada."""
     from . import __version__
     p = parametros(dados)
     fl = p["fluido"]
@@ -959,7 +968,7 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
         if p["profundidade_m"] is not None:
             prof, origem = p["profundidade_m"], "informada pelo usuário"
         else:
-            prof = profundidade_campo(banco, campo)
+            prof = contexto["profundidade_m"] if contexto and "profundidade_m" in contexto else profundidade_campo(banco, campo)
             origem = ("mediana da profundidade vertical final dos poços do campo (cadastro)" if prof is not None
                       else "não informada e sem poços do campo com profundidade no cadastro")
         cat = mor.INFORMADO if p["profundidade_m"] is not None else mor.APROXIMADO if prof is not None else None
