@@ -64,6 +64,8 @@
                     leitura automática no índice de texto, páginas que citam sem número
     leitor_agp.py   Leitor de AGP: seções do AGP com a origem e a linha do arquivo de cada valor; tela em ui/js/leitor_agp.js
     origem.py       categorias de procedência dos valores (selos), comuns a todas as telas; desenho em ui/js/origem.js
+    procedencia.py  de onde vem, como é obtido e onde é usado cada número (cartões da tela)
+    memorial.py     memoriais de cálculo: fórmula, valores usados, unidades e fontes
     economia.py     viabilidade econômica: custo do duto (R$/pol·km da EPE × diâmetro × fator do fluido), capacidade
                     de injeção em três métodos (volume produzido, espaço poroso, massa pela molécula — Peng-Robinson).
                     Cada passo é uma fórmula em texto (leitor seguro, sem eval) com memória de cálculo gravada em

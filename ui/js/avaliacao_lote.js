@@ -131,7 +131,7 @@ async function carregarPocosLote() {
   const t = el("table", "lt-tabela");
   const cab = el("tr");
   for (const [h, c] of [["", "esq"], ["Poço", "esq"], ["Intervalo", "esq"], ["Arquivo de perfil", "esq"], ["Rw", ""]]) cab.appendChild(el("th", c, h));
-  t.appendChild(cab);
+  t.appendChild(marcarOrigens(cab, "avaliacao"));
   for (const p of r.pocos) t.appendChild(linhaPocoLote(p));
   const rol = el("div", "lt-rolagem");
   rol.appendChild(t);
@@ -236,7 +236,8 @@ function mostrarLote(x) {
       tr.append(el("td", "esq", ln.nome), nome);
       celulas(tr, ln);
       const rw = el("td", "", numeroRw(ln.rw));
-      rw.title = { padrao: "valor de partida do SIAPP", pickett: "do gráfico de Pickett" }[ln.rw_origem] || "digitado";
+      comOrigem(rw, "av.rw", { padrao: {}, pickett: { origem: "calculado", com_aproximacao: true, vem: "Gráfico de Pickett deste poço." } }[ln.rw_origem] ||
+        { origem: "informado", vem: "Digitado por você para este poço." });
       const obs = el("td", "");
       const notas = [...ln.avisos];
       if (ln.com_dados_m < ln.bruto_m - 0.5) notas.push(`Só ${numero(ln.com_dados_m, 1)} m do intervalo têm todas as curvas.`);
@@ -249,11 +250,14 @@ function mostrarLote(x) {
       const tr = el("tr", "lt-media");
       tr.append(el("td", "esq", m.nome), el("td", "esq", `média de ${m.pocos} poços`));
       celulas(tr, m);
+      const memo = { tipo: "lote", argumentos: { id: x.id } };
+      for (const td of [...tr.cells].slice(2)) comOrigem(td, "lote.media", { memorial: memo });
       tr.append(el("td"), el("td"));
       t.appendChild(tr);
     }
   }
   if (x.linhas.length) {
+    marcarOrigens(t, "avaliacao", { memorial: { tipo: "lote", argumentos: { id: x.id } } });
     const rol = el("div", "lt-rolagem");
     rol.appendChild(t);
     corpo.append(rol, el("p", "ajuda", "Na média: espessuras e HPV, média simples dos poços; N/G pelos metros somados; φ ponderada pelo net pay; " +
@@ -267,6 +271,7 @@ function mostrarLote(x) {
   }
   const pe = [botaoDialogo("Voltar", "btn secundario", abrirLote)];
   if (x.linhas.length) {
+    pe.push(botaoMemorial("lote", { id: x.id }));
     pe.push(botaoDialogo("Exportar CSV", "btn", async (ev) => {
       const r = await chamar(ev.currentTarget, "lote_exportar", x.id);
       if (r.ok) status(`Tabela exportada: ${r.arquivo}`, "ok");

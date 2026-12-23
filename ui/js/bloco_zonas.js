@@ -136,7 +136,8 @@ function desenharPreviaZonas() {
 
   caixa.appendChild(el("h3", "", "Intervalos poço a poço"));
   caixa.appendChild(tabelaCandidatosZona(r));
-  if (r.comparacao) caixa.appendChild(tabelaComparacaoZona(r.comparacao));
+  marcarOrigens(caixa, "zonas");
+  if (r.comparacao) caixa.appendChild(marcarOrigens(tabelaComparacaoZona(r.comparacao), "zonas"));
 }
 
 function aplicarAjuste(c, campos) {

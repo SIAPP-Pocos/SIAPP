@@ -74,7 +74,8 @@ function desenharResumoProducao(r) {
     box.appendChild(el("h4", "", `Produção por poço, ${mes(p.de)} a ${mes(p.ate)} (soma do período)`));
     box.appendChild(el("p", "ajuda", "Soma, mês a mês, do que cada poço do campo declarou à ANP no período escolhido " +
       "(dados abertos). Não é o acumulado desde o início do campo: esse está no Plano de Desenvolvimento, abaixo."));
-    box.appendChild(tabelaPares([
+    const memo = { tipo: "producao_campo", argumentos: { campo: r.campo } };
+    box.appendChild(marcarOrigens(tabelaPares([
       ["poços com registro", n0(p.pocos), "Poços do campo com ao menos um mês declarado no período"],
       ["óleo (m³)", n0(p.oleo_m3)], ["condensado (m³)", p.condensado_m3 ? n0(p.condensado_m3) : null],
       ["gás associado (mil m³)", n0(p.gas_assoc_mil_m3)],
@@ -85,14 +86,15 @@ function desenharResumoProducao(r) {
       ["vapor injetado (t)", p.inj_vapor_t ? n0(p.inj_vapor_t) : null],
       ["gás injetado (mil m³)", p.inj_gas_mil_m3 ? n0(p.inj_gas_mil_m3) : null],
       ["CO₂ injetado (mil m³)", p.inj_co2_mil_m3 ? n0(p.inj_co2_mil_m3) : null],
-    ]));
+    ]), "producao_campo", { memorial: memo }));
+    box.appendChild(botaoMemorial(memo.tipo, memo.argumentos));
     const u = r.ultimo_mes;
     if (u) {
       box.appendChild(el("h4", "", `Último mês publicado: ${mes(u.periodo)}`));
       box.appendChild(el("p", "ajuda", "O mês mais recente que a ANP publicou para o campo: um retrato de agora."));
-      box.appendChild(tabelaPares([["poços produzindo", n0(u.produtores)], ["poços injetando", n0(u.injetores)],
+      box.appendChild(marcarOrigens(tabelaPares([["poços produzindo", n0(u.produtores)], ["poços injetando", n0(u.injetores)],
         ["óleo (m³)", n0(u.oleo_m3)], ["gás (mil m³)", n1((u.gas_assoc_mil_m3 || 0) + (u.gas_nassoc_mil_m3 || 0))],
-        ["água (m³)", n0(u.agua_m3)]]));
+        ["água (m³)", n0(u.agua_m3)]]), "ultimo_mes"));
     }
   }
   if (r.zona) {
@@ -109,7 +111,7 @@ function desenharResumoProducao(r) {
       "Produzido até: o acumulado desde o início da produção."));
     const DICA_VIP = "Volume original de hidrocarboneto no reservatório (VOIP/VGIP), estimado pela operadora na data indicada";
     const DICA_ACU = "Produção acumulada desde o início do campo até a data indicada, segundo o Plano de Desenvolvimento";
-    box.appendChild(tabelaPares([
+    box.appendChild(marcarOrigens(tabelaPares([
       [`óleo in place, ${vip.data || ""} (milhões de m³)`, vip.oleo_milhoes_m3 != null ? n1(vip.oleo_milhoes_m3) : null, DICA_VIP],
       [`gás in place, ${vip.data || ""} (milhões de m³)`, gas(vip) != null ? n1(gas(vip)) : null, DICA_VIP],
       [`óleo produzido até ${acu.data || ""} (milhões de m³)`, acu.oleo_milhoes_m3 != null ? n1(acu.oleo_milhoes_m3) : null, DICA_ACU],
@@ -117,7 +119,7 @@ function desenharResumoProducao(r) {
       ["área (km²)", pd.area_km2 != null ? n1(pd.area_km2) : null],
       [`poços perfurados (${(pd.pocos || {}).data || ""})`, (pd.pocos || {}).perfurados != null ? n0(pd.pocos.perfurados) : null],
       ["produtores / injetores", pd.pocos ? `${n0(pd.pocos.produtores)} / ${n0(pd.pocos.injetores)}` : null],
-    ]));
+    ]), "plano"));
     if (pd.reservatorios) box.appendChild(el("p", "ajuda", pd.reservatorios));
   }
 }

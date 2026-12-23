@@ -26,6 +26,7 @@ dados e quais são os limites.
 | Dados do poço | [Pressões](pressoes.md) · [PVT](pvt.md) · [Geoquímica](geoquimica.md) · [Checkshot](checkshot.md) · [Dados consolidados](dados-consolidados.md) |
 | Correlação | [Topos de formação](topos.md) · [Fontes e prioridade](fontes.md) · [Seção estratigráfica](secao.md) |
 | Modelo 3D | [Bloco 3D](bloco.md) · [Zonas produtoras](zonas-produtoras.md) |
+| Origem dos números e memoriais de cálculo | [De onde vem cada número](origem-dos-dados.md) |
 | Viabilidade | [Produção e camadas](producao-e-camadas.md) · [Viabilidade](viabilidade.md) |
 | Comunidade | [Base comunitária](comunidade.md) |
 
