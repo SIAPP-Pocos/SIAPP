@@ -215,6 +215,20 @@ def posicao(traj: dict, md) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return sai[0], sai[1], sai[2]
 
 
+def vertical_para_medida(traj: dict, tvd: float | None) -> float | None:
+    """Profundidade medida em que o poço chega pela primeira vez à profundidade vertical `tvd`
+    (None se a trajetória não chega lá)."""
+    if tvd is None:
+        return None
+    m, v = traj["md"], traj["tvd"]
+    if not m or tvd < v[0]:
+        return None
+    for i in range(1, len(m)):
+        if v[i] >= tvd > v[i - 1] or (i == 1 and tvd == v[0]):
+            return float(m[i - 1] + (tvd - v[i - 1]) * (m[i] - m[i - 1]) / ((v[i] - v[i - 1]) or 1))
+    return None
+
+
 # =================================================================== banco
 def gravar(banco: Banco, *, bacia: str, caminho: str, poco_id: str, nome: str, tamanho: int,
            arquivo_local: str = "", texto: str | None = None, erro: str = "") -> dict | None:

@@ -340,6 +340,14 @@ const NIVEL_AGP = { F: "Formação", M: "Membro", G: "Grupo", S: "Supergrupo", C
 const TIP_AGP = { L: "litoestratigráfica", C: "cronoestratigráfica", M: "marco", D: "discordância", O: "ostracodes",
                   Q: "sequência estratigráfica" };
 
+// De onde saiu a profundidade medida da unidade (o AGP antigo de poço direcional traz a vertical)
+const REFERENCIA_AGP = {
+  medida: "Profundidade medida, da tabela \"unidades medidas\" do AGP",
+  trajetoria: "Profundidade medida, calculada da vertical do AGP pela trajetória do poço",
+  aproximada: "Aproximada: o AGP só traz a vertical desta unidade; medida estimada entre as unidades vizinhas",
+  vertical: "Atenção: profundidade vertical; faltam dados para passar à medida",
+};
+
 function secaoAgpFicha(corpo, agps) {
   if (!agps || !agps.length) return;
   const g = agps[0];
@@ -361,7 +369,7 @@ function secaoAgpFicha(corpo, agps) {
   if (us.length) {
     const tu = el("table", "tabela agp-tabela");
     const cab = el("tr");
-    for (const h of ["Unidade", "Topo (m)", "Base (m)", "Fonte", "Qualidade"]) cab.appendChild(el("th", "", h));
+    for (const h of ["Unidade", "Topo medido (m)", "Base medida (m)", "Fonte", "Qualidade"]) cab.appendChild(el("th", "", h));
     tu.appendChild(cab);
     for (const u of us) {
       const tr = el("tr");
@@ -369,7 +377,12 @@ function secaoAgpFicha(corpo, agps) {
       nome.title = `${u.sigla}${u.codigo ? ` · código ${u.codigo}` : ""} · ${u.tipo_desc || TIP_AGP[u.tip] || u.tip}` +
         (u.qualidade ? ` · qualidade: ${u.qualidade}` : "") + (u.metodo_desc ? ` · método: ${u.metodo_desc}` : "") +
         (u.desc_topo ? ` · topo: ${u.desc_topo}` : "");
-      tr.append(nome, el("td", "", numero(u.topo, 1)), el("td", "", u.base == null ? "—" : numero(u.base, 1)),
+      const tdTopo = el("td", ["aproximada", "vertical"].includes(u.referencia) ? "ql-questionavel" : "", numero(u.topo, 1));
+      tdTopo.title = [REFERENCIA_AGP[u.referencia] || "Profundidade medida, como está no AGP",
+        u.topo_vertical != null ? `vertical no AGP: ${numero(u.topo_vertical, 1)} m` : "",
+        u.cota_topo != null ? `cota ${numero(u.cota_topo, 1)} m${u.cota_origem ? ", calculada pela trajetória do poço" : ""}` : ""]
+        .filter(Boolean).join(" · ");
+      tr.append(nome, tdTopo, el("td", "", u.base == null ? "—" : numero(u.base, 1)),
                 el("td", "", [u.fonte, u.data && u.data !== "01/01/1900" ? u.data : ""].filter(Boolean).join(" · ")),
                 el("td", u.qualidade === "questionável" ? "ql-questionavel" : "", u.qualidade || "—"));
       tu.appendChild(tr);
@@ -383,6 +396,11 @@ function secaoAgpFicha(corpo, agps) {
   if ((g.zonas || []).length) extras.push(`${g.zonas.length} zona(s)-reservatório`);
   if ((g.indicios || []).length) extras.push(`${g.indicios.length} indício(s) de hidrocarboneto`);
   if ((g.testes || []).length) extras.push(`${g.testes.length} teste(s) de formação`);
+  if ((g.testemunhos || []).length) {
+    extras.push(`${g.testemunhos.length} testemunho(s): ${g.testemunhos.slice(0, 6)
+      .map((x) => `${numero(x.topo, 1)}–${numero(x.base, 1)} m`).join(", ")}${g.testemunhos.length > 6 ? "…" : ""}`);
+  }
+  if ((g.pressoes_cabo || []).length) extras.push(`${g.pressoes_cabo.length} pressão(ões) de teste a cabo`);
   if ((g.revestimentos || []).length) extras.push(`${g.revestimentos.length} revestimento(s)`);
   if ((g.litologia || []).length) extras.push(`litologia descrita em ${g.litologia.length} camada(s) (trilha na aba Perfis)`);
   for (const cr of g.corridas || []) {
@@ -395,9 +413,21 @@ function secaoAgpFicha(corpo, agps) {
   if (extras.length) corpo.appendChild(el("p", "ajuda", extras.join(" · ")));
   for (const ts of (g.testes || []).slice(0, 5)) {
     const p = el("p", "ajuda", `Teste ${ts.numero} (${ts.data}) ${numero(ts.topo, 1)}–${numero(ts.base, 1)} m: ${ts.resultado || "—"}` +
-      (ts.salinidade_ppm ? ` · salinidade ${numero(ts.salinidade_ppm, 0)} ppm` : ""));
+      ((ts.fluidos || []).length ? ` · recuperado: ${ts.fluidos.join(", ").toLowerCase()}` : "") +
+      (ts.pressao_estatica ? ` · pressão estática ${numero(ts.pressao_estatica, 1)} ${ts.pressao_unidade}` : "") +
+      (ts.salinidade_mg_l ? ` · salinidade ${numero(ts.salinidade_mg_l, 0)} mg/L de NaCl`
+        : ts.salinidade_ppm ? ` · salinidade ${numero(ts.salinidade_ppm, 0)} ppm` : ""));
     p.title = ts.observacoes || "";
     corpo.appendChild(p);
+  }
+  for (const a of g.amostras_cabo || []) {
+    corpo.appendChild(el("p", "ajuda", `Amostra a cabo a ${numero(a.prof, 1)} m: ${(a.fluidos || []).join(", ").toLowerCase() || "—"}` +
+      (a.salinidade_mg_l ? ` · salinidade ${numero(a.salinidade_mg_l, 0)} mg/L de NaCl`
+        : a.salinidade_arquivo ? ` · salinidade ${numero(a.salinidade_arquivo, 1)} (o AGP não diz a unidade)` : "")));
+  }
+  const fora = [...(g.nao_lidas || []), ...(g.desconhecidas || []).map((x) => `"${x}" (seção nova para o SIAPP)`)];
+  if (fora.length) {
+    corpo.appendChild(el("p", "ajuda", `Este AGP também traz, e o SIAPP ainda não lê: ${fora.join(", ")}. Está no texto completo.`));
   }
   if (g.arquivo_local) {
     const b = el("button", "btn-abrir", "Abrir o AGP");
