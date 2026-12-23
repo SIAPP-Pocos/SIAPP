@@ -1479,6 +1479,7 @@
         <ul class="sec-avisos" id="sec-avisos"></ul>
         <h3>Topos usados</h3>
         <div class="sec-tabela-box"><table class="tabela sec-tabela" id="sec-tabela"></table></div>
+        <button class="btn secundario pequeno" id="sec-memorial" title="As cotas, as espessuras e as distâncias, com as contas">Memorial de cálculo</button>
       </div>
     </section>
   </main>
@@ -1831,6 +1832,7 @@
             <h3>Validação cruzada (deixar um poço de fora)</h3>
             <span>
               <button class="btn secundario pequeno" data-validacao="csv">CSV</button>
+              <button class="btn secundario pequeno" id="bl-val-memorial" title="Cada topo previsto e observado, com o erro">Memorial de cálculo</button>
               <span class="ajuda">Figura:</span>
               <button class="btn secundario pequeno" data-validacao="svg">SVG</button>
               <button class="btn secundario pequeno" data-validacao="pdf">PDF</button>
@@ -1923,6 +1925,7 @@
               <label>ρ CO₂ (kg/m³) <input type="text" id="bl-vol-rho" class="curto" inputmode="decimal" placeholder="ex.: 650"></label>
               <button class="btn secundario pequeno" id="bl-vol-calc">Calcular</button>
               <button class="btn secundario pequeno" id="bl-vol-csv">CSV</button>
+              <button class="btn secundario pequeno" id="bl-vol-memorial" title="A conta passo a passo, com os valores usados, as unidades e as fontes">Memorial de cálculo</button>
             </div>
             <p class="ajuda" id="bl-vol-notas"></p>
           </div>
@@ -2292,6 +2295,7 @@
   <script src="js/bloco.js"></script>
   <script src="js/bloco_zonas.js"></script>
   <script src="js/origem.js"></script>
+  <script src="js/origem_telas.js"></script>
   <script src="js/externos.js"></script>
   <script src="js/viabilidade.js"></script>
   <script src="js/comparacao.js"></script>

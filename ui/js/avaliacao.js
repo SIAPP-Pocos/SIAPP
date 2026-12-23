@@ -45,7 +45,7 @@ async function carregarAvaliacao() {
   janelaGrVisivel();
   if (r.ultima && !r.biblioteca) mostrarResultadoAv({ id: r.ultima.id, intervalos: r.ultima.intervalos,
                                      automaticos: r.ultima.parametros_automaticos, parametros: r.ultima.parametros,
-                                     avisos: r.ultima.avisos, referencia_gr: r.ultima.referencia_gr,
+                                     avisos: r.ultima.avisos, referencia_gr: r.ultima.referencia_gr, rw_origem: r.ultima.rw_origem,
                                      registro: `execucoes/${r.ultima.id}.json` }, true);
 }
 
@@ -315,7 +315,10 @@ function mostrarResultadoAv(r, anterior = false) {
     tb.appendChild(tr);
   }
   t.appendChild(tb);
-  box.appendChild(t);
+  const memo = { tipo: "avaliacao", argumentos: { id: r.id } };
+  marcarOrigens(t, "avaliacao", { memorial: memo, com_aproximacao: avaliacaoTemAproximacao(r) });
+  comOrigem(t.querySelector("[data-procedencia='av.bruto']"), "av.bruto", { memorial: memo });      // sai só do topo e da base
+  box.append(t, botaoMemorial(memo.tipo, memo.argumentos));
   const auto = Object.entries(r.automaticos || {});
   if (r.parametros && r.parametros.gr_limpo != null) {
     box.appendChild(el("p", "ajuda av-auto", `GR limpo ${numero(r.parametros.gr_limpo, 1)} API · GR da argila ` +
@@ -367,7 +370,7 @@ async function compararTestemunhoAv(caixa, ident) {
                 el("td", "", f(p.perfil_pct, 1)), el("td", "", f(p.diferenca_pp, 1)), el("td", "", f(p.perm_md, 2)));
       t.appendChild(tr);
     }
-    caixa.appendChild(t);
+    caixa.appendChild(marcarOrigens(t, "plugs"));
   };
   tabela(r.sem_deslocamento, "Sem deslocamento");
   const d = r.deslocamento;
@@ -411,7 +414,7 @@ async function compararOperadorAv(caixa, ident) {
               el("td", "", f(i.sw.siapp)), celula(i.sw, "sw"), el("td", "", `${f(i.sw.siapp_pay)} / ${f(i.sw.operador_pay)}`));
     t.appendChild(tr);
   }
-  caixa.appendChild(t);
+  caixa.appendChild(marcarOrigens(t, "operadora"));
   caixa.appendChild(el("p", "ajuda", "Médias no intervalo inteiro e no net pay do SIAPP. Em destaque, diferença grande " +
     "(Vsh ou Sw > 0,15; φ > 0,05): confira os parâmetros e as curvas usadas. Nenhuma das duas é a resposta certa por si." +
     (r.faltam.length ? ` A operadora não tem: ${r.faltam.map((k) => ({ vsh: "Vsh", phi: "φ", sw: "Sw" }[k])).join(", ")}.` : "")));
@@ -482,7 +485,7 @@ async function carregarPickett(botao, topo, base) {
   l.appendChild(rw);
   const sug = el("button", "link", `Voltar à sugestão (${numeroRw(r.rw)})`);
   sug.type = "button";
-  linha.append(l, sug, el("span", "ajuda", "Clique num ponto do gráfico para passar a reta por ele."));
+  linha.append(l, comOrigem(sug, "av.rw_pickett"), el("span", "ajuda", "Clique num ponto do gráfico para passar a reta por ele."));
   const fig = el("div", "pk-fig");
   const desenhar = () => desenharPickett(fig, r, Number(rw.value.replace(",", ".")), (v) => { rw.value = textoParam(v); desenhar(); });
   rw.oninput = desenhar;
@@ -582,7 +585,7 @@ function desenharHistoricoAv() {
     li.title = "Clique para ver no gráfico e retomar os parâmetros";
     li.onclick = () => {
       mostrarResultadoAv({ id: x.id, intervalos: x.intervalos, automaticos: x.parametros_automaticos,
-                           parametros: x.parametros, avisos: x.avisos, referencia_gr: x.referencia_gr,
+                           parametros: x.parametros, avisos: x.avisos, referencia_gr: x.referencia_gr, rw_origem: x.rw_origem,
                            registro: `execucoes/${x.id}.json` });
       preencherParametros(x.parametros, x.parametros_automaticos || {}, x.rw_origem);
       janelaGrVisivel();
@@ -609,6 +612,7 @@ async function exportarAvaliacao(formato, botao) {
 }
 
 function ligarAvaliacao() {
+  marcarCamposAvaliacao();
   ligar("av-calcular", "onclick", calcularAvaliacao);
   ligar("av-padrao", "onclick", () => { if (av.info) { preencherParametros(av.info.padrao); janelaGrVisivel(); } });
   ligar("av-rw", "oninput", () => { av.rwOrigem = "digitado"; });

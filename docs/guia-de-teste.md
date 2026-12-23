@@ -219,6 +219,25 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
       volta o resultado do campo.
 - [ ] Tema escuro e janela estreita: tudo continua legível; o mapa vai para baixo do resultado.
 
+**De onde vem cada número** (todas as telas, com poços de mais de uma bacia)
+- [ ] 3 Perfis, depois de calcular uma avaliação: pare o mouse no **Net pay** e num valor da tabela. O cartão mostra o
+      valor com a unidade, o selo, de onde vem, como foi obtido e onde é usado. Clique: ele fica aberto. Esc fecha.
+- [ ] No formulário da avaliação, pare o mouse em **Rw**: com o valor de partida o selo é "Aproximado"; depois de digitar
+      outro, "Informado por você".
+- [ ] 4 Poços, ficha de um poço com dados lidos: cadastro, topos, pressões, PVT, geoquímica e produção têm cartão, e os
+      textos fazem sentido para quem não conhece a conta.
+- [ ] 1 Acervo (levantamento e Banco do projeto), 5 Correlação, 6 Modelo 3D e Comunidade: os cabeçalhos com pontilhado
+      abrem o cartão. Anote qualquer número que não tenha cartão ou cujo texto esteja errado.
+- [ ] O cartão não atrapalha a leitura nem o clique nos botões, e some ao rolar a tela.
+
+**Memorial de cálculo**
+- [ ] Na avaliação, **Memorial de cálculo**: confira uma conta com a calculadora. Os valores típicos do SIAPP aparecem como
+      "Aproximado", e os que você digitou, como "Informado por você".
+- [ ] Abra também o memorial da tabela de vários poços, da volumetria, da validação, da seção, da produção, do gradiente de
+      pressão, da sísmica de poço e do PVT (os que você tiver).
+- [ ] **Salvar e abrir para imprimir**: a página abre no navegador e fica em `exportacoes\memoriais`.
+- [ ] Tema escuro e janela estreita: cartão e memorial continuam legíveis.
+
 **Leitor de AGP** (num projeto com o levantamento já feito, com poços de duas bacias)
 - [ ] 2 Documentos › **Leitor de AGP**: a lista mostra os poços com AGP. Filtre pelo nome do poço, pelo campo e pela bacia.
 - [ ] Escolha um poço: aparecem a mesa rotativa, a profundidade final e a tabela de topos. À esquerda, **O que este AGP

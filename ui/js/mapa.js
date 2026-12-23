@@ -678,7 +678,7 @@ async function abrirFicha(id) {
       .filter(([k, v]) => v === "S" && /PERFI|CDPE|AGP|TESTE|TESTEMUNHO|AMOSTRA|SISMICA|DIRECION|GEOQUIM|CANHONEIO|PAG$|^PC$/.test(k))
       .map(([k]) => k.toLowerCase().replaceAll("_", " "));
     linhaFicha(t, "A ANP registra", flags.join(", "));
-    corpo.appendChild(t);
+    corpo.appendChild(marcarOrigens(t, "cadastro"));
   }
 
   corpo.appendChild(tituloFicha("fi-s-reate", "No portal REATE"));
@@ -715,6 +715,7 @@ async function abrirFicha(id) {
     corpo.appendChild(tituloFicha("fi-s-curvas", "Curvas disponíveis"));
     const t = el("table", "tabela");
     for (const c of r.curvas) linhaFicha(t, c.familia, `${c.n} curva(s) · ${profundidade(c.topo)} a ${profundidade(c.base)}`);
+    for (const th of t.querySelectorAll("th")) comOrigem(th, "ficha.curvas");
     corpo.appendChild(t);
   }
 
@@ -886,7 +887,8 @@ function secaoProducaoFicha(corpo, pr, campo, id) {
     return v != null ? `${n.toLowerCase()} ${numero(v, k === "gas" ? 1 : 0)} ${un}` : "";
   }).filter(Boolean).join(" · "));
   if (pr.zonas && pr.zonas.length) linhaFicha(t, "Zonas", pr.zonas.map((z) => z.zona).join(", "));
-  corpo.appendChild(t);
+  const memo = { tipo: "producao_poco", argumentos: { poco: id } };
+  corpo.append(marcarOrigens(t, "producao_poco", { memorial: memo }), botaoMemorial(memo.tipo, memo.argumentos));
   const graf = el("div", "ficha-producao");
   for (const [k, n, un, cor] of FLUIDOS_PROD) {
     const vals = pr.meses.map((m) => valorFluido(m, k)).filter((v) => v != null);

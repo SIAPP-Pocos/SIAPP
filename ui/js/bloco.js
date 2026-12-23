@@ -743,6 +743,8 @@ async function calcularVolumetria() {
   mostrarVolumetria(r, inf);
 }
 
+const memorialVol = () => ({ tipo: "volumetria", argumentos: { id: bl.ultimo, informados: informadosVol(), co2: co2Vol() } });
+
 function mostrarVolumetria(v, inf) {
   const t = limpar($("bl-vol-tabela"));
   const cab = document.createElement("thead");
@@ -763,6 +765,7 @@ function mostrarVolumetria(v, inf) {
     i.onkeydown = (ev) => { if (ev.key === "Enter") calcularVolumetria(); };
     return { nos: [i] };
   };
+  marcarOrigens(cab, "volumetria", { memorial: memorialVol });
   for (const l of v.linhas) {
     linhaTabela(corpo, [chipUnidade(l.nome, l.cor), numero(l.area_km2, 1), l.espessura_media_m == null ? "—" : numero(l.espessura_media_m, 0),
                         mi(l.grv_m3, 0), campo(l, "ntg", l.ntg, l.fonte.ntg), campo(l, "phi", l.phi, l.fonte.phi),
@@ -854,6 +857,7 @@ function mostrarComparacao(c) {
     return { nos: [document.createTextNode(m), el("small", "", resto.join(", "))], cls: x.id === c.melhor ? "melhor" : "" };
   };
   linhaTabela(cab, ["unidade", "n", ...cand.map(cabMetodo)], true);
+  for (const th of [...cab.querySelectorAll("th")].slice(1)) comOrigem(th, th.textContent === "n" ? "bl.val_n" : "bl.comparacao");
   const corpo = document.createElement("tbody");
   t.appendChild(corpo);
   const celula = (g) => (g && g.mediana != null ? `${m1(g.mediana)} / ${m1(g.p68)}` : "—");
@@ -950,6 +954,9 @@ function mostrarValidacao(val) {
   const cab2 = document.createElement("thead");
   fx.appendChild(cab2);
   linhaTabela(cab2, ["distância ao poço mais próximo", "topos", "68% ≤ (fechado)", "68% ≤ (superfícies)"], true);
+  const memo = { memorial: () => ({ tipo: "validacao", argumentos: { id: bl.ultimo } }) };
+  marcarOrigens(cab, "validacao", memo);
+  marcarOrigens(cab2, "validacao", memo);
   const corpo2 = document.createElement("tbody");
   fx.appendChild(corpo2);
   for (const q of val.faixas) {
@@ -995,6 +1002,7 @@ function mostrarPrognostico(p) {
   t.appendChild(cab);
   linhaTabela(cab, ["camada", "topo (cota, m)", "prof. abaixo do terreno (m)", "± (m)", "espessura (m)",
                     "base (cota, m)", "", "poço mais próximo com a unidade a"], true);
+  marcarOrigens(cab, "prognostico");
   const corpo = document.createElement("tbody");
   t.appendChild(corpo);
   for (const c of p.camadas) {
@@ -1379,6 +1387,8 @@ function ligarBloco() {
   for (const id of ["bl-ecl-nz", "bl-ecl-dx", "bl-ecl-max"]) ligar(id, "onchange", () => previaEcl());
   ligar("bl-vol-calc", "onclick", calcularVolumetria);
   ligar("bl-vol-csv", "onclick", exportarVolumetria);
+  ligar("bl-vol-memorial", "onclick", () => { const m = memorialVol(); abrirMemorial(m.tipo, m.argumentos, $("bl-vol-memorial")); });
+  ligar("bl-val-memorial", "onclick", () => abrirMemorial("validacao", { id: bl.ultimo }, $("bl-val-memorial")));
   ligar("bl-glb", "onclick", exportarGlb);
   for (const b of document.querySelectorAll("[data-validacao]")) b.onclick = () => exportarValidacao(b);
   ligar("bl-prog-clique", "onclick", () => {

@@ -449,6 +449,74 @@ def test_avaliacao_de_formacao_no_intervalo(janela, tmp_path):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_origem_do_numero_no_cartao_e_memorial_de_calculo(janela, tmp_path, monkeypatch):
+    """2.0: passar o mouse mostra de onde vem o número; Enter ou o botão abre a conta; Esc fecha um de cada vez."""
+    import ponte.memorial as pm
+    from interface_util import foto
+    from test_avaliacao import las_reservatorio
+    p = janela.page
+    abrir_projeto(janela)
+    pasta = tmp_path / "ambiente_teste" / "bruto" / "Potiguar" / "7-TST-1-RN" / "Perfil Convencional"
+    pasta.mkdir(parents=True)
+    las_reservatorio(pasta / "tst.las")
+    janela.api._abrir_projeto(str(tmp_path / "ambiente_teste"))
+    p.click("#aba-perfis")
+    janela.esperar("document.querySelectorAll('#lista-perfis button').length === 1")
+    p.click("#lista-perfis button")
+    janela.esperar("document.querySelectorAll('.av-curva').length === 8", 30)
+    p.fill("#pf-int-nome", "Açu")
+    p.fill("#pf-int-topo", "1005")
+    p.fill("#pf-int-base", "1035")
+    p.click("#pf-form-int button")
+    janela.esperar("document.querySelectorAll('.av-int').length === 1")
+    p.fill("#av-gr_limpo", "30")
+    p.fill("#av-gr_argila", "120")
+    # no formulário, a categoria segue o que está no campo
+    p.locator("[data-procedencia='av.gr_limpo']").hover()
+    janela.esperar("(document.getElementById('dica-origem') || {textContent: ''}).textContent.includes('Informado')")
+    p.mouse.move(2, 2)
+    janela.esperar("!document.getElementById('dica-origem') || document.getElementById('dica-origem').hidden")
+    p.fill("#av-rw", "0,05")
+    p.click("#av-calcular")
+    janela.esperar("document.querySelector('#av-resultado table') !== null", 30)
+    # a célula responde pela coluna, com o valor e a unidade
+    p.locator("#av-resultado tbody td.destaque").first.hover()
+    janela.esperar("document.getElementById('dica-origem') && !document.getElementById('dica-origem').hidden")
+    cartao = p.text_content("#dica-origem")
+    for t in ("Net pay", "10", "Calculado", "De onde vem", "Como foi obtido", "Onde é usado"):
+        assert t in cartao, (t, cartao)
+    foto(janela, "origem_1_cartao")
+    caixa = p.locator("#dica-origem").bounding_box()
+    assert caixa["x"] >= 0 and caixa["y"] >= 0 and caixa["x"] + caixa["width"] <= 1400 and caixa["y"] + caixa["height"] <= 900
+    p.keyboard.press("Escape")
+    janela.esperar("document.getElementById('dica-origem').hidden")
+    # pelo teclado: foco mostra o cartão, Enter abre o memorial, Esc fecha
+    p.locator("#av-resultado [data-procedencia='av.net_pay']").focus()
+    janela.esperar("!document.getElementById('dica-origem').hidden")
+    p.keyboard.press("Enter")
+    janela.esperar("document.getElementById('memorial') !== null")
+    texto = p.text_content("#memorial")
+    for t in ("20 × 0,5", "10,00 m", "7-TST-1-RN", "Dados de entrada", "Sw = (a·Rw / (φ^m · Rt))^(1/n)"):
+        assert t in texto, t
+    foto(janela, "origem_2_memorial")
+    abertos = []
+    monkeypatch.setattr(pm, "_abrir_no_sistema", lambda c, **k: abertos.append(c))
+    p.click("#mm-salvar")
+    janela.esperar("document.querySelector('#memorial .mm-pe').textContent.includes('exportacoes/memoriais/')")
+    assert len(abertos) == 1
+    p.keyboard.press("Escape")
+    janela.esperar("document.getElementById('memorial') === null")
+    p.evaluate("document.documentElement.dataset.tema = 'escuro'")
+    p.locator("#av-resultado .mm-abrir").click()
+    janela.esperar("document.getElementById('memorial') !== null")
+    foto(janela, "origem_3_memorial_escuro")
+    p.click("#mm-fechar")
+    p.locator("#av-resultado [data-procedencia='av.sw']").hover()
+    janela.esperar("!document.getElementById('dica-origem').hidden")
+    foto(janela, "origem_4_cartao_escuro")
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_rw_pelo_grafico_de_pickett(janela, tmp_path):
     """2.0: o gráfico sugere o Rw, o clique move a reta e o valor vai para o formulário."""
     from test_avaliacao import las_pickett
@@ -2352,7 +2420,7 @@ def test_checkshot_na_ficha_e_twt_nos_perfis(janela, tmp_path):
     p.click("#aba-mapa")
     p.locator("#fi-dados-poco .dp-checkshot").scroll_into_view_if_needed()
     foto(janela, "ck_1_ficha")
-    p.locator("#fi-dados-poco .dp-checkshot button").click()
+    p.locator("#fi-dados-poco .dp-checkshot button", has_text="Exportar").click()
     janela.esperar("historicoStatus.some((m) => m.texto.includes('checkshot_tempo_profundidade.csv'))")
     p.click("#aba-perfis")
     janela.esperar("document.querySelectorAll('#lista-perfis button').length >= 1")

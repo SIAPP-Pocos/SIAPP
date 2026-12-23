@@ -214,6 +214,13 @@ def parametros(entrada: dict | None) -> dict:
     return p
 
 
+def leituras_do_intervalo(grade, intervalo: dict, topos: set) -> np.ndarray:
+    """2.0: intervalos podem se sobrepor (um grupo e uma formação dele) e cada um conta as suas leituras; a leitura
+    exatamente no limite entre dois vizinhos fica só no de baixo. `topos`: os topos de todos os intervalos."""
+    topo, base = float(intervalo["topo"]), float(intervalo["base"])
+    return (grade >= topo) & ((grade < base) if base in topos else (grade <= base))
+
+
 def _preparar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dict], p: dict) -> dict:
     """Curvas na grade comum, com a argilosidade e a porosidade calculadas: o que a avaliação e o gráfico de Pickett têm em
     comum. Completa `p` com o que foi estimado."""
@@ -245,10 +252,7 @@ def _preparar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dic
     topos = {float(i["topo"]) for i in intervalos}
     mascaras = []
     for i in intervalos:
-        # 2.0: intervalos podem se sobrepor (um grupo e uma formação dele) e cada um conta as suas leituras; a leitura
-        # exatamente no limite entre dois vizinhos fica só no de baixo
-        topo, base = float(i["topo"]), float(i["base"])
-        m = (grade >= topo) & ((grade < base) if base in topos else (grade <= base))
+        m = leituras_do_intervalo(grade, i, topos)
         dentro |= m
         mascaras.append(m)
     if not dentro.any():

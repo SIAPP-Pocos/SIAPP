@@ -108,15 +108,17 @@ function desenharDadosPoco(caixa, dp, id) {
   }
 
   const pr = dp.pressoes || {};
-  if ((pr.pontos || []).length) blocoDp(caixa, "Pressões × profundidade", pr.pontos.length, true, secaoPressoes(pr));
+  if ((pr.pontos || []).length) blocoDp(caixa, "Pressões × profundidade", pr.pontos.length, true, secaoPressoes(pr, id));
   for (const t of pr.tfr || []) blocoDp(caixa, `Teste de formação ${t.nome || ""} — relatório`, null, true, secaoTfr(t, pr.series || []));
-  for (const v of dp.pvt || []) blocoDp(caixa, `Análise PVT — liberação diferencial (${intervaloM(v.amostra.topo, v.amostra.base)} m)`,
-                                        null, true, secaoPvt(v));
+  for (const [k, v] of (dp.pvt || []).entries()) blocoDp(caixa, `Análise PVT — liberação diferencial (${intervaloM(v.amostra.topo, v.amostra.base)} m)`,
+                                        null, true, secaoPvt(v, { tipo: "pvt", argumentos: { poco: id, indice: k } }));
   for (const c of dp.composicao || []) blocoDp(caixa, `Composição do fluido — liberação flash`, c.componentes.length, false,
                                                secaoComposicao(c));
+  const antesPag = caixa.children.length;
   secaoPag(caixa, it, topos);
-  for (const ck of dp.checkshot || []) blocoDp(caixa, "Sísmica de poço — tempo × profundidade (checkshot)", ck.niveis.length, true,
-                                               secaoCheckshot(ck, id));
+  for (const n of [...caixa.children].slice(antesPag)) marcarOrigens(n, "pag");
+  for (const [k, ck] of (dp.checkshot || []).entries()) blocoDp(caixa, "Sísmica de poço — tempo × profundidade (checkshot)", ck.niveis.length, true,
+                                               secaoCheckshot(ck, id, k));
   secaoGeoquimica(caixa, it);
   secaoPetrofisica(caixa, it);
 
@@ -218,6 +220,7 @@ function desenharDadosPoco(caixa, dp, id) {
       blocoDp(caixa, `Observações — ${d.titulo || d.documento}`, null, false, p);
     }
   }
+  marcarOrigens(caixa, "formularios");             // o que as seções acima não marcaram vem do formulário
   const b = el("button", "btn secundario pequeno", "Ler os formulários de novo");
   b.onclick = async () => {
     const r = await chamar(b, "reler_dados_poco", id);
@@ -294,7 +297,15 @@ function graficoPressoes(svg, pontos, retas) {
   svg.appendChild(g);
 }
 
-function secaoPressoes(pr) {
+// a mesma coluna tem pressões de três fontes, cada uma obtida de um jeito
+const ORIGEM_PRESSAO = {
+  "teste a cabo": { origem: "calculado", vem: "Registro de pressão do teste a cabo (DLIS).",
+    como: "Mediana dos últimos 20 segundos do patamar, antes de a sonda soltar. A qualidade ao lado diz se a pressão tinha estabilizado." },
+  TFR: { origem: "interpretado", vem: "Relatório do teste de formação (TFR).",
+    como: "Pressão estática que o intérprete extrapolou da curva do teste." },
+};
+
+function secaoPressoes(pr, id) {
   const c = el("div", "dp-pressoes");
   const svg = svgEl("svg", { class: "dp-svg", role: "img", "aria-label": "Pressão versus profundidade" });
   c.appendChild(svg);
@@ -320,7 +331,7 @@ function secaoPressoes(pr) {
     const q = el("td", "", p.qualidade || "—");
     if (p.anterior_kgf_cm2 != null) q.title = `patamar anterior: ${numero(p.anterior_kgf_cm2, 2)} kgf/cm²`;
     if (p.inclinacao_psi_min != null) q.title = (q.title ? q.title + " · " : "") + `fim do patamar: ${numero(p.inclinacao_psi_min, 2)} psi/min`;
-    const tdP = el("td", "", numero(p.pressao_kgf_cm2, 2));
+    const tdP = comOrigem(el("td", "", numero(p.pressao_kgf_cm2, 2)), "pr.pressao", ORIGEM_PRESSAO[p.origem] || {});
     if (p.pressao_kgf_cm2 != null) tdP.title = `${numero(p.pressao_kgf_cm2 * KGF_PSI, 0)} psi`;
     const tdO = el("td", "", p.origem);
     tdO.title = p.rotulo || "";
@@ -335,7 +346,7 @@ function secaoPressoes(pr) {
     tr.appendChild(tdB);
     t.appendChild(tr);
   }
-  c.appendChild(t);
+  c.appendChild(marcarOrigens(t, "pressoes"));
   const linha = el("div", "linha dp-grad-acoes");
   const bg = el("button", "btn secundario pequeno", "Calcular gradiente");
   const res = el("div", "dp-grad-res");
@@ -349,19 +360,21 @@ function secaoPressoes(pr) {
     const r = await chamar(bg, "gradiente_pressoes", grupos);
     limpar(res);
     if (!r.ok) return;
-    const retas = [];
+    const retas = [], memo = { tipo: "gradiente", argumentos: { grupos, poco: id } };
     for (const k of ["A", "B"]) {
       const gr = r[k];
       if (!gr) continue;
       retas.push({ ...gr, grupo: k });
-      res.appendChild(el("p", "", `Grupo ${k}: ${numero(gr.gradiente_kgf_cm2_m, 4)} kgf/cm²/m = ${numero(gr.gradiente_psi_ft, 3)} psi/ft → ` +
+      res.appendChild(comOrigem(el("p", "", `Grupo ${k}: ${numero(gr.gradiente_kgf_cm2_m, 4)} kgf/cm²/m = ${numero(gr.gradiente_psi_ft, 3)} psi/ft → ` +
         `densidade ${numero(gr.densidade_g_cm3, 3)} g/cm³, compatível com ${gr.fluido_compativel} ` +
-        `(${gr.n} pontos, ${numero(gr.topo, 1)}–${numero(gr.base, 1)} m, R² ${numero(gr.r2, 4)})`));
+        `(${gr.n} pontos, ${numero(gr.topo, 1)}–${numero(gr.base, 1)} m, R² ${numero(gr.r2, 4)})`), "pr.gradiente", { memorial: memo }));
     }
     if (r.contato != null) {
       retas.contato = r.contato;
-      res.appendChild(el("p", "dp-contato-txt", `As duas retas se cruzam a ${numero(r.contato, 1)} m — contato provável entre os fluidos dos grupos A e B.`));
+      res.appendChild(comOrigem(el("p", "dp-contato-txt", `As duas retas se cruzam a ${numero(r.contato, 1)} m — contato provável entre os fluidos dos grupos A e B.`),
+        "pr.contato", { memorial: memo }));
     }
+    res.appendChild(botaoMemorial(memo.tipo, memo.argumentos));
     graficoPressoes(svg, pr.pontos, retas);
   };
   linha.append(bg, el("span", "ajuda", "Marque A (e B) nos pontos de cada fluido: o SIAPP ajusta a reta, dá a densidade e, com dois grupos, a profundidade do contato."));
@@ -453,7 +466,7 @@ function secaoTfr(t, series) {
   }
   if ((t.outros_arquivos || []).length)
     c.appendChild(el("p", "ajuda", `Também no ZIP: ${t.outros_arquivos.map((o) => o.arquivo.split("/").pop()).join(", ")}.`));
-  return c;
+  return marcarOrigens(c, "tfr");
 }
 
 
@@ -488,7 +501,7 @@ function graficoXY(svg, xs, ys, xRot, yRot, marcaX, inverterY = false) {
   svg.appendChild(g);
 }
 
-function secaoPvt(v) {
+function secaoPvt(v, memo) {
   const c = el("div", "dp-pvt");
   const a = v.amostra || {}, s = v.saturacao || {};
   const t = el("table", "tabela ficha");
@@ -514,12 +527,16 @@ function secaoPvt(v) {
     tab.map((r) => [numero(r.p_kgf_cm2, 1), numero(r.bo, 4), numero(r.rs, 2), numero(r.mu_o_cp, 2), numero(r.rho_o_g_cm3, 4),
                     r.bg != null ? numero(r.bg, 5) : "—", r.z != null ? numero(r.z, 3) : "—"]), "dp-tab-pvt"));
   c.appendChild(el("p", "ajuda", "Linha tracejada: pressão de saturação (o maior Bo). A viabilidade usa esta tabela na pressão do reservatório."));
-  return c;
+  for (const th of t.querySelectorAll("th")) {
+    if (/^(Pressão de saturação|Compress)/.test(th.textContent)) marcarOrigens(th.parentElement, "pvt", { memorial: memo });
+  }
+  if (s.p_kgf_cm2 != null) c.appendChild(botaoMemorial(memo.tipo, memo.argumentos));
+  return marcarOrigens(c, "pvt");
 }
 
 function secaoComposicao(cp) {
-  return tabelaSimples(["Componente", "Óleo estabilizado (%)", "Gás (%)", "Fluido do reservatório (%)"],
-    cp.componentes.map((x) => [x.componente, numero(x.oleo_pct, 2), numero(x.gas_pct, 2), numero(x.fluido_pct, 2)]));
+  return marcarOrigens(tabelaSimples(["Componente", "Óleo estabilizado (%)", "Gás (%)", "Fluido do reservatório (%)"],
+    cp.componentes.map((x) => [x.componente, numero(x.oleo_pct, 2), numero(x.gas_pct, 2), numero(x.fluido_pct, 2)])), "composicao");
 }
 
 
@@ -582,7 +599,7 @@ function secaoPag(caixa, it, toposRfp) {
 
 
 // ------------------------------------------------ checkshot: tempo × profundidade
-function secaoCheckshot(ck, id) {
+function secaoCheckshot(ck, id, indice) {
   const c = el("div", "dp-checkshot");
   const r = ck.referencia || {}, h = ck.cabecalho || {};
   const t = el("table", "tabela ficha");
@@ -611,8 +628,9 @@ function secaoCheckshot(ck, id) {
     const x = await chamar(b, "exportar_checkshot", id);
     if (x.ok) status(`Tabela tempo × profundidade (${x.niveis} níveis) em ${x.arquivo}.`, "ok");
   };
-  c.appendChild(b);
-  return c;
+  const memo = { tipo: "checkshot", argumentos: { poco: id, indice } };
+  c.append(b, botaoMemorial(memo.tipo, memo.argumentos));
+  return marcarOrigens(c, "checkshot", { memorial: memo });
 }
 
 
@@ -626,14 +644,14 @@ function secaoGeoquimica(caixa, it) {
                       numero(x.extra.C3, 2), x.nome])));
     c.appendChild(el("p", "ajuda", "δ¹³C do metano mais pesado que −50 ‰: gás termogênico; mais leve que −60 ‰: biogênico " +
       "(Schoell, 1983; Whiticar, 1999). É indício da origem do gás, não prova."));
-    blocoDp(caixa, "Geoquímica — isótopos de carbono do gás", iso.length, true, c);
+    blocoDp(caixa, "Geoquímica — isótopos de carbono do gás", iso.length, true, marcarOrigens(c, "geoquimica"));
   }
   if (roc.length) {
-    blocoDp(caixa, "Geoquímica de rocha", roc.length, roc.length <= 10, tabelaSimples(
+    blocoDp(caixa, "Geoquímica de rocha", roc.length, roc.length <= 10, marcarOrigens(tabelaSimples(
       ["Prof. (m)", "COT (%)", "S1", "S2", "S3", "Tmax (°C)", "IH", "IO", "Ro (%)"],
       roc.map((x) => [intervaloM(x.prof_topo, x.prof_base), numero(x.valor, 2), numero(x.extra.s1, 2), numero(x.extra.s2, 2),
                       numero(x.extra.s3, 2), numero(x.extra.tmax, 0), numero(x.extra.ih, 0), numero(x.extra.io, 0),
-                      numero(x.extra.ro, 2)])));
+                      numero(x.extra.ro, 2)])), "geoquimica"));
   }
 }
 
@@ -656,7 +674,7 @@ function secaoPetrofisica(caixa, it) {
       `permeabilidade ${faixaTexto(plugs.map((x) => x.extra.permeabilidade), 2)} mD. A planilha não diz a unidade da ` +
       "densidade (valores perto de 2,65 sugerem densidade de grãos em g/cm³, mas confira com a operadora). " +
       "É medida em plug de testemunho, não perfil: serve de referência para a porosidade do perfil, não a substitui."));
-    blocoDp(caixa, "Petrofísica de testemunho — plugs", plugs.length, true, c);
+    blocoDp(caixa, "Petrofísica de testemunho — plugs", plugs.length, true, marcarOrigens(c, "petrofisica"));
   }
   if (gama.length) {
     const prof = gama.map((x) => x.prof_topo);
@@ -666,7 +684,7 @@ function secaoPetrofisica(caixa, it) {
       "do testemunho com a do perfil de raios gama (a diferença é o deslocamento do testemunho)."));
     c.appendChild(tabelaSimples(["Testemunho", "Prof. (m)", "Gama (API)"],
       gama.map((x) => [x.nome, numero(x.prof_topo, 2), numero(x.valor, 1)])));
-    blocoDp(caixa, "Gama do testemunho (COREGAMA)", gama.length, gama.length <= 10, c);
+    blocoDp(caixa, "Gama do testemunho (COREGAMA)", gama.length, gama.length <= 10, marcarOrigens(c, "petrofisica"));
   }
 }
 
@@ -721,6 +739,6 @@ function desenharToposFicha(caixa, tp, id) {
     tr.appendChild(td);
     t.appendChild(tr);
   }
-  caixa.appendChild(t);
+  caixa.appendChild(marcarOrigens(t, "topos"));
   caixa.appendChild(el("p", "ajuda", "Em negrito, o topo usado. Passe o mouse num valor para ver de qual documento veio."));
 }

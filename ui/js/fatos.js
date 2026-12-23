@@ -70,6 +70,7 @@ function tabelaFatos(fatos, aoRemover) {
   const cab = el("tr");
   for (const h of ["Tipo", "Nome / valor", "Profundidade", "Fonte", ""]) cab.appendChild(el("th", "", h));
   t.appendChild(cab);
+  marcarOrigens(t, "fatos");
   for (const f of fatos) {
     const tr = el("tr");
     const valor = [f.nome, f.valor && `${f.valor}${f.unidade ? " " + f.unidade : ""}`].filter(Boolean).join(" · ");

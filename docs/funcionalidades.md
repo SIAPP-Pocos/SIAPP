@@ -43,6 +43,8 @@ motor/            toda a lógica, sem nenhuma dependência de interface
   viabilidade.py  campo × infraestrutura: polígono, distâncias geodésicas, depleção; blocos/campos em lote
   fluidos.py      grau API e densidade do gás nas pastas de poço (dados transcritos e leitura automática)
   origem.py       categorias de procedência dos valores (Medido, Calculado, Aproximado…), comuns a todas as telas
+  procedencia.py  de onde vem, como é obtido e onde é usado cada número (cartões da tela)
+  memorial.py     memoriais de cálculo: fórmula, valores usados, unidades e fontes
   economia.py     custo do duto ÷ capacidade de injeção (simples/PIBIC, espaço poroso, pela molécula), com memória de cálculo
   bloco_validacao.py validação cruzada (deixar um poço de fora) e prognóstico num ponto
   bloco_mapas.py  mapas de topo e isópaca: GeoTIFF e XYZ em SIRGAS 2000 / UTM

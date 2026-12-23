@@ -10,7 +10,15 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   clique uma vez em **Calcular a viabilidade**. O resultado aparece ao lado do mapa: a distância, o custo do duto, quanto
   o campo comporta e o custo por unidade de espaço. O resto fica guardado em **Ajustes avançados**, que mostra quantos
   valores você mudou.
-- **De onde vem cada número.** Cada valor da Viabilidade tem um selo: **Medido**, **Calculado**, **Aproximado**,
+- **De onde vem cada número, em todo o SIAPP.** Passe o mouse no que tem um pontilhado embaixo, ou num valor de tabela: um
+  cartão diz se ele é medido, interpretado, calculado, aproximado ou informado por você, de onde vem, como foi obtido e
+  onde é usado. Vale na avaliação de formação, na ficha do poço, na correlação, no Modelo 3D, na produção, no levantamento,
+  no banco do projeto e na Comunidade. Clique para manter o cartão aberto; Esc fecha. Pelo teclado, use Tab.
+- **Memorial de cálculo.** O botão **Memorial de cálculo** abre a conta inteira, com os valores usados, as unidades, as
+  fontes e a fórmula com os números no lugar. Existe para a avaliação de formação, a tabela de vários poços, a volumetria,
+  a validação do Modelo 3D, a seção, a produção, o gradiente de pressão, a sísmica de poço e o PVT. **Salvar e abrir para
+  imprimir** guarda uma página em `exportacoes\memoriais` do projeto.
+- **Selos na Viabilidade.** Cada valor da Viabilidade tem um selo: **Medido**, **Calculado**, **Aproximado**,
   **Informado por você** ou **Constante**. Clique num item para ver de onde ele vem, como foi obtido e onde é usado. Uma
   conta que depende de um valor aproximado avisa: "Calculado, com aproximação". Os selos também vão para a memória de
   cálculo e para o CSV.

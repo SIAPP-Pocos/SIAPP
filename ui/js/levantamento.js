@@ -268,6 +268,7 @@ function desenharResumoLevantamento(r) {
     }
     box.appendChild(te);
   }
+  for (const th of box.querySelectorAll("th")) comOrigem(th, th.querySelector(".bola") ? "lv.situacao" : "lv.contagem", { titulo: th.textContent.trim() });
   if (r.atualizado_em) box.appendChild(el("p", "ajuda", `Atualizado em ${dataCurta(r.atualizado_em)}.`));
 }
 
@@ -364,7 +365,7 @@ function secaoAgpFicha(corpo, agps) {
   linhaFicha(t, "Datum", c.datum);
   linhaFicha(t, "Cota altimétrica", c.bap != null ? `${numero(c.bap, 1)} m` : "");
   if (c.sigla_pais && c.sigla_pais_id !== c.poco_id) linhaFicha(t, "Nome antigo (Petrobras)", c.sigla_pais);
-  corpo.appendChild(t);
+  corpo.appendChild(marcarOrigens(t, "agp"));
   const us = (g.unidades || []).filter((u) => u.tip === "L");
   if (us.length) {
     const tu = el("table", "tabela agp-tabela");
@@ -387,7 +388,7 @@ function secaoAgpFicha(corpo, agps) {
                 el("td", u.qualidade === "questionável" ? "ql-questionavel" : "", u.qualidade || "—"));
       tu.appendChild(tr);
     }
-    corpo.appendChild(tu);
+    corpo.appendChild(marcarOrigens(tu, "agp"));
     const nota = el("details", "nota-agp");
     nota.append(el("summary", "", "O que são \"fonte\" e \"qualidade\"?"), notaFonteAgp(el("div", "nota-agp-texto")));
     corpo.appendChild(nota);

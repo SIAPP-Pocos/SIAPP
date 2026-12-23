@@ -4,7 +4,8 @@ Cada valor mostrado ganha uma categoria (o "selo") e três respostas: de onde ve
 resultado calculado que depende, direta ou indiretamente, de um valor aproximado diz isso no próprio selo
 ("Calculado, com aproximação"), para ninguém tomar a conta por medida.
 
-A tela desenha os selos com `ui/js/origem.js`, que recebe esta mesma lista.
+A tela desenha os selos com `ui/js/origem.js`, que recebe esta mesma lista. O que está por trás de cada número de cada tela
+(o texto dos tooltips) fica em `motor/procedencia.py`, e a conta aberta com os valores usados, em `motor/memorial.py`.
 """
 
 from __future__ import annotations

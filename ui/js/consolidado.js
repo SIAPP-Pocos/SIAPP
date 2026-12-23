@@ -48,7 +48,7 @@ function desenharConsolidadoProjeto(r) {
     tr.append(el("th", "", tm.nome), fontes, onde, usos);
     t.appendChild(tr);
   }
-  box.appendChild(t);
+  box.appendChild(marcarOrigens(t, "consolidado"));
   if ((r.leituras || []).length) {
     box.appendChild(el("h3", "", "Documentos lidos pelos leitores do bloco 9"));
     box.appendChild(tabelaSimples(["Leitor", "Documento", "Lidos", "Sem leitura", "De outro poço"],
@@ -95,7 +95,7 @@ function desenharConsolidadoPoco(r) {
         linhas.push([f.rotulo, prof, x.nome, x.valor, x.detalhe]);
       }
     }
-    d.appendChild(tabelaSimples(["Fonte", "Prof. (m)", "Nome", "Valor", "Detalhe"], linhas, "co-tabela-poco"));
+    d.appendChild(marcarOrigens(tabelaSimples(["Fonte", "Prof. (m)", "Nome", "Valor", "Detalhe"], linhas, "co-tabela-poco"), "consolidado"));
     const onde = el("p", "ajuda", "Onde fica: " + tm.fontes.map((f) => `${f.rotulo} → ${f.onde}`).join(" · "));
     d.append(onde, listaUsos(tm.usos));
     box.appendChild(d);
