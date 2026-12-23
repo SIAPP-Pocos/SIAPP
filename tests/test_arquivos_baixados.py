@@ -66,7 +66,7 @@ def test_lista_o_disco_com_formato_situacao_e_onde_aparece(api):
     assert a["notas.txt"]["estado"] == "sem_leitor" and a["notas.txt"]["categoria"] == "texto"
     assert a["dados.zip"]["categoria"] == "compactado"
     assert a["relatorio.pdf"]["categoria"] == "documento" and a["relatorio.pdf"]["estado"] == "pendente"
-    assert "Processar" in a["relatorio.pdf"]["situacao"]
+    assert "Documentos › Ler" in a["relatorio.pdf"]["situacao"]
     assert a["imagem.tif"]["categoria"] == "documento"                                   # lido pelo 1 KB inicial
     assert a["baixando.pdf.part"]["estado"] == "incompleto"
     assert a["instalar.exe"]["pode_abrir"] is False

@@ -28,6 +28,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 
 import numpy as np
 import pymupdf
@@ -231,6 +232,18 @@ def _qualidade(texto: str, dic: dict) -> int:
 def extrair_texto(caminho: str, dic: dict, tessdata: str | None, idioma: str = IDIOMA_OCR) -> tuple[str, str]:
     """(texto, método): "embutido", "ocr" ou "embutido+ocr". Sem o modelo do OCR,
     devolve só o texto embutido (pode ser vazio)."""
+    return _juntar(extrair_paginas(caminho, dic, tessdata, idioma)[0])
+
+
+def _juntar(paginas: list) -> tuple[str, str]:
+    metodos = {m for _, ms in paginas for m in ms}
+    metodo = "+".join(m for m in ("embutido", "ocr") if m in metodos) or "vazio"
+    return "\n".join(t for t, ms in paginas if ms), metodo
+
+
+def extrair_paginas(caminho: str, dic: dict, tessdata: str | None, idioma: str = IDIOMA_OCR, progresso=None,
+                    cancelar=None) -> tuple[list, int]:
+    """([(texto, {métodos})] das primeiras páginas, nº de páginas do arquivo)."""
     try:
         doc = pymupdf.open(caminho)
     except Exception as e:  # noqa: BLE001 — PDF corrompido etc.
@@ -239,8 +252,15 @@ def extrair_texto(caminho: str, dic: dict, tessdata: str | None, idioma: str = I
         raise ErroEsquema(f"{os.path.basename(caminho)} é protegido por senha.")
     if not doc.is_pdf:                               # TIF/PNG/JPG: abre como documento de imagem
         doc = pymupdf.open("pdf", doc.convert_to_pdf())
-    textos, metodos = [], set()
-    for page in list(doc)[:MAX_PAGINAS]:
+    paginas, total = [], doc.page_count
+    for k, page in enumerate(list(doc)[:MAX_PAGINAS]):
+        if cancelar is not None and cancelar.is_set():
+            from .documentos import ProcessamentoCancelado
+            raise ProcessamentoCancelado()
+        if progresso:
+            progresso(k + 1, min(total, MAX_PAGINAS))
+        textos, metodos = [], set()
+        paginas.append((textos, metodos))
         embutido = page.get_text()
         rico = len(embutido.strip()) >= MIN_TEXTO_EMBUTIDO and len(analisar_texto(embutido, dic)["ferramentas"]) >= 2
         tem_imagem = bool(page.get_image_info())
@@ -262,8 +282,7 @@ def extrair_texto(caminho: str, dic: dict, tessdata: str | None, idioma: str = I
             metodos.add("embutido")
         textos.append(melhor)
         metodos.add("ocr")
-    metodo = "+".join(m for m in ("embutido", "ocr") if m in metodos) or "vazio"
-    return "\n".join(textos), metodo
+    return [("\n".join(t), m) for t, m in paginas], total
 
 
 def _sem_carimbo(texto: str) -> str:
@@ -431,10 +450,10 @@ def tipo_pelas_familias(familias: list[str]) -> str | None:
 
 
 def ler_esquema(caminho: str, nome: str, dic: dict, *, poco_id: str = "", pasta: str = "",
-                tessdata: str | None = None, idioma: str = IDIOMA_OCR) -> dict:
-    """Tudo o que o SIAPP tira de um esquema: nome + conteúdo."""
+                tessdata: str | None = None, idioma: str = IDIOMA_OCR, paginas: list | None = None) -> dict:
+    """Tudo o que o SIAPP tira de um esquema: nome + conteúdo. `paginas`: o que `extrair_paginas` já leu."""
     pelo_nome = ler_nome(nome, dic, pasta)
-    texto, metodo = extrair_texto(caminho, dic, tessdata, idioma)
+    texto, metodo = _juntar(paginas) if paginas is not None else extrair_texto(caminho, dic, tessdata, idioma)
     a = analisar_texto(texto, dic)
     c = carimbo(texto)
     if c.get("poco") and poco_id:
@@ -449,6 +468,24 @@ def ler_esquema(caminho: str, nome: str, dic: dict, *, poco_id: str = "", pasta:
     return {"nome": nome, "metodo": metodo, "pelo_nome": pelo_nome,
             "tipo": tipo_conteudo or pelo_nome["tipo"], "tipo_conteudo": tipo_conteudo,
             "carimbo": c, **a, "aviso": aviso, "caracteres": len(texto.strip())}
+
+
+def ler_documento(caminho: str, tessdata: str | None, *, dicionario: str, poco_id: str = "", pasta: str = "",
+                  progresso=None, cancelar=None) -> dict:
+    """Um esquema baixado, no formato da aba Documentos (texto por página, que entra na busca) mais os dados do esquema
+    em "esquema". Só as primeiras páginas têm texto (MAX_PAGINAS)."""
+    inicio = time.monotonic()
+    dic = ler_dicionario(dicionario)
+    nome = os.path.basename(caminho)
+    lidas, total = extrair_paginas(caminho, dic, tessdata, progresso=progresso, cancelar=cancelar)
+    dados = ler_esquema(caminho, nome, dic, poco_id=poco_id, pasta=pasta, tessdata=tessdata, paginas=lidas)
+    if dados["metodo"] == "vazio" and not idioma_disponivel(tessdata or ""):
+        raise ErroEsquema(f"{nome} é uma imagem: precisa do modelo de OCR em inglês, que não foi baixado.")
+    paginas = [{"pagina": i + 1, "metodo": "ocr" if i < len(lidas) and "ocr" in lidas[i][1] else "embutido",
+                "texto": lidas[i][0] if i < len(lidas) else "", "titulo": "", "palavras": []} for i in range(total)]
+    return {"n_paginas": total, "idioma": IDIOMA_OCR, "versao_extracao": VERSAO_LEITOR, "processado_em": agora(),
+            "segundos": round(time.monotonic() - inicio, 1), "bytes_origem": os.path.getsize(caminho),
+            "paginas": paginas, "esquema": dados}
 
 
 # ================================================================ vínculos
@@ -666,6 +703,42 @@ def ler_do_portal(banco: Banco, cliente, bacia: str, itens: list[dict], dic: dic
                arquivo_local=local if os.path.isfile(destino) else "", dados=dados, erro=erro)
         feitos += 1
     return feitos
+
+
+def _registro_do_arquivo(c, rel: str):
+    """Onde o arquivo baixado está no portal: a chave dele na tabela de esquemas."""
+    return c.execute("""SELECT a.bacia, a.caminho_remoto AS caminho, a.poco_id, a.bytes, v.poco_caminho, v.nome,
+                               e.arquivo_local, e.dados, e.erro
+                        FROM arquivos a
+                        LEFT JOIN acervo_arquivos v ON v.bacia = a.bacia AND v.caminho = a.caminho_remoto
+                        LEFT JOIN esquemas e ON e.bacia = a.bacia AND e.caminho = a.caminho_remoto
+                        WHERE a.rel = ? AND a.caminho_remoto IS NOT NULL AND a.caminho_remoto <> ''""", (rel,)).fetchone()
+
+
+def gravar_do_baixado(banco: Banco, rel: str, dados: dict) -> bool:
+    """O esquema lido na aba Documentos vale também na ficha do poço e nos rótulos da aba Perfis. False: o arquivo não
+    veio do portal (sem registro de download), então só a aba Documentos mostra o que foi lido."""
+    with banco.conexao() as c:
+        r = _registro_do_arquivo(c, rel)
+    if r is None:
+        return False
+    gravar(banco, bacia=r["bacia"], caminho=r["caminho"], poco_caminho=r["poco_caminho"] or "", poco_id=r["poco_id"] or "",
+           nome=r["nome"] or os.path.basename(rel), tamanho=r["bytes"] or 0, arquivo_local=r["arquivo_local"] or "",
+           dados=dados)
+    return True
+
+
+def lido_do_baixado(banco: Banco, rel: str) -> dict | None:
+    """O que já se leu deste esquema (pela aba Documentos, pela ficha ou pelo levantamento)."""
+    with banco.conexao() as c:
+        r = _registro_do_arquivo(c, rel)
+    return json.loads(r["dados"]) if r is not None and r["dados"] else None
+
+
+def baixados_ja_lidos(banco: Banco) -> set[str]:
+    with banco.conexao() as c:
+        return {r[0] for r in c.execute("""SELECT a.rel FROM arquivos a JOIN esquemas e
+            ON e.bacia = a.bacia AND e.caminho = a.caminho_remoto WHERE e.dados IS NOT NULL""")}
 
 
 def resumo(banco: Banco, bacia: str) -> dict:

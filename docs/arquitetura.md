@@ -17,6 +17,7 @@
   motor/  (não conhece a interface; pode ser usado por script ou notebook)
     reate.py        portal REATE via WebDAV          banco.py       projeto.sqlite
     downloads.py    fila em segundo plano            pocos.py       nome canônico, cadastro ANP
+    tipos_documento.py  tipo de cada documento (nome > pasta; a escolha do usuário manda)
     documentos.py   texto/OCR, índice FTS5           perfis.py      DLIS/LIS/LAS → metros
     layout.py       texto da página remontado pelas caixas das palavras (linhas, colunas, parágrafos)
     dicionario.py   dicionário de português: palavra partida, possíveis erros, sugestões, legibilidade

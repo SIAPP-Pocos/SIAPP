@@ -10,19 +10,41 @@ let achadoAtual = -1;          // índice em `achados` da página aberta (-1: ne
 let verTexto = "final";        // "final" (arrumado) | "ocr" (como o OCR leu)
 const gruposFechados = new Set();   // grupos da lista que o usuário fechou
 
+// Tipos de documento (motor/tipos_documento.py): cada um tem a sua leitura. "" = todos.
+let tipoDoc = "";
+let tiposDoc = {};                  // {chave: rótulo}, na ordem da tela
+const pastasMarcadas = new Set();   // pastas de poço escolhidas para ler (nada vem marcado)
+let estimativa = { paginas: {}, segundos_por_pagina: null, medida: false };
+const ORIGEM_TIPO = { voce: "Escolhido por você.", nome: "Reconhecido pelo nome do arquivo.",
+  pasta: "Reconhecido pela pasta do portal." };
+// [singular, plural, o que a leitura faz]
+const LEITURA_TIPO = {
+  formulario: ["formulário", "formulários", "Quase todos têm texto próprio: levam segundos."],
+  esquema: ["esquema", "esquemas", "Usa o leitor de ferramentas (OCR em inglês) e liga as ferramentas às corridas na aba Perfis."],
+  folha_perfil: ["folha", "folhas", "Nas folhas compridas escaneadas, lê só o cabeçalho. As curvas ficam para ver."],
+  pag: ["perfil", "perfis", "Extrai o texto para a busca. Os dados de lama e calha ficam na ficha do poço."],
+  rocha_fluidos: ["arquivo", "arquivos", "Laudos viram texto. Fotos e lâminas ficam só para ver."],
+  outro: ["arquivo", "arquivos", "O SIAPP não sabe o tipo destes arquivos. Abra um e escolha o tipo, ou leia assim mesmo."],
+};
+
 const SITUACAO = {
   pendente: "sem texto — clique para ver",
-  desatualizado: "arquivo mudou — processar de novo",
+  desatualizado: "arquivo mudou — ler de novo",
   processado: "",
 };
 
 function descreverDoc(d) {
-  if (d.situacao !== "processado") return SITUACAO[d.situacao];
+  if (d.situacao !== "processado")
+    return d.ferramentas_lidas ? "ferramentas lidas" : d.so_ver ? "só para ver" : SITUACAO[d.situacao];
+  if (d.parcial) return `${d.n_paginas} pág · cabeçalho lido`;
   const partes = [`${d.n_paginas} pág`];
   if (d.embutido) partes.push(`${d.embutido} com texto`);
   if (d.ocr) partes.push(`${d.ocr} por OCR`);
   return partes.join(" · ");
 }
+
+// Falta ler? Foto de rocha não tem texto, e o esquema já lido pela ficha ou pelo levantamento não precisa de novo.
+function faltaLer(d) { return d.situacao !== "processado" && !d.so_ver && !d.ferramentas_lidas; }
 
 async function carregarDocumentos() {
   if (!projetoAberto) {
@@ -32,12 +54,12 @@ async function carregarDocumentos() {
   const r = await chamar(null, "documentos");
   if (!r.ok) return;
   docs = r.documentos;
-  const pend = docs.filter((d) => d.situacao !== "processado");
+  tiposDoc = r.tipos;
+  const pend = docs.filter(faltaLer);
   $("docs-resumo").textContent = docs.length
-    ? `${docs.length} documento(s) · ${docs.length - pend.length} processado(s) · ${pend.length} pendente(s)`
+    ? `${docs.length} documento(s) · ${pend.length} ainda não lido(s)`
     : "Nenhum PDF, TIF ou imagem baixado ainda. Baixe na Acervo › Catálogo do REATE.";
-  $("btn-processar").disabled = pend.length === 0;
-  $("aviso-idioma").hidden = r.idioma_ok || pend.length === 0;
+  idiomaPronto = r.idioma_ok;
   preencherFiltrosDocs();
   desenharDocs();
   carregarAtalhos();
@@ -64,18 +86,22 @@ function filtroDocs() {
            situacao: $("df-situacao").value };
 }
 
-function filtroAtivo() {
+// Os campos do filtro (o tipo escolhido em cima conta à parte)
+function filtroPreenchido() {
   const f = filtroDocs();
   return Boolean(f.texto || f.bacia || f.campo || f.situacao);
 }
 
+function filtroAtivo() { return Boolean(tipoDoc) || filtroPreenchido(); }
+
 function docsFiltrados() {
   const f = filtroDocs();
   return docs.filter((d) => {
+    if (tipoDoc && d.tipo !== tipoDoc) return false;
     if (f.bacia && d.bacia !== f.bacia) return false;
     if (f.campo && d.campo !== f.campo) return false;
     if (f.situacao === "revisado" ? !d.revisadas
-        : f.situacao === "pendente" ? d.situacao === "processado"
+        : f.situacao === "pendente" ? !faltaLer(d)
         : f.situacao && d.situacao !== f.situacao) return false;
     if (f.texto && !norm(`${d.nome} ${d.poco} ${d.pasta} ${d.campo}`).includes(f.texto)) return false;
     return true;
@@ -89,8 +115,9 @@ function botaoDoc(d) {
   b.title = `${d.rel}\n${tamanho(d.tamanho)}`;
   if (docAtual && docAtual.rel === d.rel) b.classList.add("ativo");
   const info = el("span", "d-info");
+  if (!tipoDoc) info.append(el("span", "d-tipo", tiposDoc[d.tipo] || ""));
   if (!$("df-agrupar").value) info.append(el("span", "", d.poco || "—"));
-  const sel = el("span", "selo" + (d.situacao === "processado" ? " ok" : ""), descreverDoc(d));
+  const sel = el("span", "selo" + (d.situacao === "processado" || d.ferramentas_lidas ? " ok" : ""), descreverDoc(d));
   sel.id = "sit-" + d.rel;
   info.appendChild(sel);
   if (d.revisadas) info.appendChild(el("span", "selo rev", `${d.revisadas} revisada(s)`));
@@ -103,7 +130,7 @@ function botaoDoc(d) {
 function grupoDocs(chave, classe, rotulo, sub, n, abertoPadrao) {
   const g = el("details", "grupo-docs " + classe);
   g.dataset.chave = chave;
-  g.open = filtroAtivo() || (gruposFechados.has(chave) ? false : abertoPadrao);
+  g.open = filtroPreenchido() || (gruposFechados.has(chave) ? false : abertoPadrao);
   const s = el("summary");
   s.append(el("span", "g-nome", rotulo));
   if (sub) s.append(el("span", "g-campo", sub));
@@ -119,14 +146,17 @@ function desenharDocs() {
   const caixa = limpar($("lista-docs"));
   const lista = docsFiltrados();
   const agrupar = $("df-agrupar").value;
-  const filtrando = filtroAtivo();
-  $("df-resumo").textContent = filtrando ? `${lista.length} de ${docs.length} documento(s) no filtro.` : "";
+  const filtrando = filtroPreenchido();
+  const doTipo = tipoDoc ? docs.filter((d) => d.tipo === tipoDoc).length : docs.length;
+  desenharTiposDoc();
+  desenharLeitura();
+  $("df-resumo").textContent = filtrando ? `${lista.length} de ${doTipo} documento(s) no filtro.` : "";
   $("df-limpar").hidden = !filtrando;
   $("btn-reler-filtro").hidden = !filtrando || !lista.length;
   $("btn-reler-filtro").textContent = `Reler os ${lista.length} do filtro`;
   atualizarEscopo();
   if (!lista.length) {
-    if (docs.length) caixa.appendChild(el("p", "ajuda", "Nenhum documento neste filtro."));
+    if (docs.length) caixa.appendChild(el("p", "ajuda", filtrando ? "Nenhum documento neste filtro." : "Nenhum documento deste tipo."));
     return;
   }
   if (!agrupar) {
@@ -176,6 +206,165 @@ function desenharDocs() {
   }
 }
 
+// ---------------------------------------------------- tipos: escolher, ler e corrigir
+function desenharTiposDoc() {
+  const caixa = limpar($("docs-tipos"));
+  if (!docs.length) return;
+  const botao = (chave, rotulo, n) => {
+    const b = el("button", "tipo-doc" + (tipoDoc === chave ? " ativo" : "") + (chave === "outro" && n ? " avisa" : ""));
+    b.type = "button";
+    b.dataset.tipo = chave;
+    b.setAttribute("aria-pressed", String(tipoDoc === chave));
+    b.append(el("span", "", rotulo), el("span", "contagem", numero(n, 0)));
+    b.onclick = () => escolherTipoDoc(chave);
+    caixa.appendChild(b);
+  };
+  botao("", "Todos", docs.length);
+  for (const [chave, rotulo] of Object.entries(tiposDoc)) botao(chave, rotulo, docs.filter((d) => d.tipo === chave).length);
+}
+
+function escolherTipoDoc(chave) {
+  tipoDoc = chave;
+  desenharDocs();
+}
+
+function duracao(s) {
+  if (s < 90) return "1 minuto";
+  if (s < 5400) return `${Math.round(s / 60)} minutos`;
+  return `${numero(s / 3600, s < 36000 ? 1 : 0)} horas`;
+}
+
+// O tempo do OCR das pastas: pela velocidade medida aqui ou, sem leituras anteriores, pela faixa de referência
+function textoTempo(paginas) {
+  const [a, b] = estimativa.segundos_por_pagina || [9, 35];
+  const [de, ate] = [duracao(paginas * a), duracao(paginas * b)];
+  if (estimativa.medida) return `cerca de ${de}, pela velocidade das leituras já feitas neste projeto`;
+  return `${de === ate ? `cerca de ${de}` : `entre ${de} e ${ate}`} (aproximação: ${a} a ${b} s por página)`;
+}
+
+// O que o botão Ler vai ler: as pastas marcadas, ou tudo o que falta no tipo (e no filtro)
+function docsParaLer() {
+  const falta = docsFiltrados().filter(faltaLer);
+  return tipoDoc === "pasta_poco" ? falta.filter((d) => pastasMarcadas.has(d.rel)) : tipoDoc ? falta : [];
+}
+
+let idiomaPronto = true;       // o idioma português do OCR já está no computador
+function desenharLeitura() {
+  const falta = docsFiltrados().filter(faltaLer);
+  // o esquema tem OCR próprio, em inglês; os formulários já trazem o texto
+  $("aviso-idioma").hidden = idiomaPronto || !falta.length || ["esquema", "formulario"].includes(tipoDoc);
+  $("doc-segunda").parentElement.hidden = tipoDoc === "esquema";
+  const texto = limpar($("ler-texto")), botao = $("btn-processar");
+  const pastas = tipoDoc === "pasta_poco" && falta.length > 0;
+  $("docs-ler").hidden = !docs.length;
+  $("ler-pastas").hidden = $("ler-tempo").hidden = !pastas;
+  botao.hidden = !tipoDoc || !falta.length;
+  botao.disabled = false;
+  if (!tipoDoc) {
+    texto.append("Escolha um tipo para ler: cada um tem a sua leitura e o seu tempo.");
+  } else if (!falta.length) {
+    texto.append(docs.some((d) => d.tipo === tipoDoc) ? "Nada por ler aqui." : "Nenhum documento deste tipo baixado ainda.");
+  } else if (pastas) {
+    texto.append(el("strong", "", "Pastas escaneadas demoram. "), "Marque quais ler.");
+    desenharPastasParaLer(falta);
+  } else {
+    const [um, varios, explica] = LEITURA_TIPO[tipoDoc];
+    const rotulo = `${numero(falta.length, 0)} ${falta.length === 1 ? um : varios}`;
+    texto.append(el("strong", "", `${rotulo} por ler. `), explica);
+    botao.textContent = `Ler ${rotulo}`;
+  }
+}
+
+let pedidoEstimativa = 0;
+const MAX_PASTAS_LISTADAS = 100;
+async function desenharPastasParaLer(falta) {
+  const mostradas = falta.slice(0, MAX_PASTAS_LISTADAS);
+  const caixa = $("ler-pastas"), rolagem = caixa.scrollTop;
+  limpar(caixa);
+  for (const d of mostradas) {
+    const l = el("label");
+    const c = el("input");
+    c.type = "checkbox";
+    c.checked = pastasMarcadas.has(d.rel);
+    c.dataset.rel = d.rel;
+    c.onchange = () => { if (c.checked) pastasMarcadas.add(d.rel); else pastasMarcadas.delete(d.rel); resumirPastas(); };
+    const n = estimativa.paginas[d.rel];
+    const pag = el("span", "ajuda", n ? `${numero(n, 0)} pág` : tamanho(d.tamanho));
+    l.title = d.nome;
+    l.append(c, el("span", "lp-nome", d.poco || d.nome), pag);
+    if (/secreta/i.test(d.nome)) l.querySelector(".lp-nome").append(" (secreta)");
+    caixa.appendChild(l);
+  }
+  if (falta.length > mostradas.length)
+    caixa.appendChild(el("p", "ajuda", `Mais ${numero(falta.length - mostradas.length, 0)}: use o filtro abaixo para achar o poço.`));
+  caixa.scrollTop = rolagem;
+  resumirPastas();
+  const novas = mostradas.map((d) => d.rel).filter((rel) => !(rel in estimativa.paginas));
+  if (!novas.length) return;
+  const meu = ++pedidoEstimativa;
+  const r = await chamar(null, "estimar_leitura", novas);
+  if (!r.ok) return;
+  estimativa = { ...r, paginas: { ...estimativa.paginas, ...r.paginas } };
+  if (meu === pedidoEstimativa && tipoDoc === "pasta_poco") desenharLeitura();
+}
+
+function resumirPastas() {
+  const lista = docsParaLer(), botao = $("btn-processar");
+  const paginas = lista.reduce((n, d) => n + (estimativa.paginas[d.rel] || 0), 0);
+  botao.disabled = !lista.length;
+  botao.textContent = lista.length ? `Ler ${lista.length} pasta${lista.length === 1 ? "" : "s"}` : "Ler";
+  const contando = lista.some((d) => !(d.rel in estimativa.paginas));
+  $("ler-tempo").textContent = !lista.length ? "Nenhuma marcada."
+    : contando ? "Contando as páginas…"
+    : paginas ? `${numero(paginas, 0)} ${paginas === 1 ? "página" : "páginas"}: ${textoTempo(paginas)}.`
+    : "Não deu para contar as páginas.";
+}
+
+async function lerDoTipo() {
+  const rels = docsParaLer().map((d) => d.rel);
+  if (!rels.length) return;
+  const r = await chamar($("btn-processar"), "processar_documentos", rels, segundaPassadaOcr());
+  if (!r.ok) return;
+  pastasMarcadas.clear();
+  desenharLeitura();
+  status(`${r.enfileirados} documento(s) na fila de leitura.`, "trab");
+}
+
+// Tipo do documento aberto: mostra de onde veio e deixa corrigir
+function desenharTipoPagina(r) {
+  tiposDoc = r.tipos || tiposDoc;         // a página pode abrir (vinda de outra aba) antes de a lista carregar
+  const sel = limpar($("pg-tipo"));
+  for (const [chave, rotulo] of Object.entries(tiposDoc)) sel.appendChild(new Option(rotulo, chave));
+  sel.value = r.tipo;
+  $("pg-tipo-origem").textContent = ORIGEM_TIPO[r.tipo_origem]
+    || (r.tipo_detalhe ? `Da pasta ${r.tipo_detalhe}, sem grupo próprio.` : "O nome e a pasta não dizem o que é.");
+  $("pg-tipo-auto").hidden = r.tipo_origem !== "voce";
+  const f = limpar($("pg-ferramentas"));
+  f.hidden = !r.esquema;
+  if (!r.esquema) return;
+  const lista = r.esquema.ferramentas;
+  f.append(lista.length ? "Ferramentas reconhecidas: " : r.esquema.aviso || "Nenhuma ferramenta reconhecida.");
+  for (const x of lista) { const c = el("span", "chip", x.codigo); c.title = x.nome; f.append(c, " "); }
+}
+
+async function mudarTipoPagina(tipo) {
+  if (!docAtual) return;
+  const rel = docAtual.rel;
+  const r = await chamar(null, "definir_tipo_documento", rel, tipo);
+  if (!r.ok) { desenharTipoPagina(paginaAtual); return; }
+  const novo = { tipo: r.tipo, tipo_origem: r.tipo_origem, tipo_detalhe: r.tipo_detalhe, so_ver: r.so_ver };
+  const d = docs.find((x) => x.rel === rel);
+  if (d) Object.assign(d, novo, r.tipo === "esquema" ? {} : { ferramentas_lidas: false });
+  pastasMarcadas.delete(rel);
+  if (paginaAtual && paginaAtual.rel === rel) {
+    Object.assign(paginaAtual, novo, r.tipo === "esquema" ? {} : { esquema: null });
+    desenharTipoPagina(paginaAtual);
+  }
+  if (tipoDoc) tipoDoc = r.tipo;          // a lista acompanha o arquivo para o grupo novo
+  desenharDocs();
+  status(`Tipo: ${tiposDoc[r.tipo]}. Vale só para este arquivo, que continua na mesma pasta.`, "ok");
+}
+
 function limparFiltroDocs() {
   $("df-texto").value = "";
   $("df-bacia").value = $("df-campo").value = $("df-situacao").value = "";
@@ -187,7 +376,8 @@ function limparFiltroDocs() {
 function atualizarEscopo() {
   const sel = $("busca-escopo");
   const n = docsFiltrados().filter((d) => d.situacao === "processado").length;
-  sel.options[1].textContent = filtroAtivo() ? `só os do filtro ao lado (${n})` : "só os do filtro ao lado";
+  sel.options[1].textContent = !filtroAtivo() ? "só os do filtro ao lado"
+    : filtroPreenchido() ? `só os do filtro ao lado (${n})` : `só em ${tiposDoc[tipoDoc]} (${n})`;
   sel.options[1].disabled = !filtroAtivo();
   sel.options[2].disabled = !(docAtual && docAtual.processado);
   sel.options[2].textContent = docAtual ? `só o documento aberto (${(docs.find((d) => d.rel === docAtual.rel) || {}).nome || "…"})` : "só o documento aberto";
@@ -195,6 +385,8 @@ function atualizarEscopo() {
 }
 
 function ligarDocumentos() {
+  $("pg-tipo").onchange = () => mudarTipoPagina($("pg-tipo").value);
+  $("pg-tipo-auto").onclick = () => mudarTipoPagina("");
   ligar("btn-reler-filtro", "onclick", relerFiltro);
   ligar("pg-sumario", "onchange", () => { const v = Number($("pg-sumario").value); if (v && docAtual) abrirPagina(docAtual.rel, v); });
   $("df-texto").oninput = desenharDocs;
@@ -299,13 +491,6 @@ async function relerFiltro() {
   if (r.ok) status(`${r.enfileirados} documento(s) na fila para ler de novo.`, "trab");
 }
 
-async function processarPendentes() {
-  const rels = docs.filter((d) => d.situacao !== "processado").map((d) => d.rel);
-  if (!rels.length) return;
-  const r = await chamar($("btn-processar"), "processar_documentos", rels, segundaPassadaOcr());
-  if (r.ok) status(`${r.enfileirados} documento(s) na fila de processamento.`, "trab");
-}
-
 // Escopo da busca: todos, os documentos do filtro da lista (bacia, campo, poço, pasta…)
 // ou só o documento aberto. null = todos.
 function docsDoEscopo() {
@@ -329,10 +514,10 @@ async function buscar(ev) {
   ul.innerHTML = "";
   const resumo = $("busca-resumo");
   const onde = escopo === null ? "" : escopo.length === 1 && docAtual && escopo[0] === docAtual.rel
-    ? " neste documento" : ` nos ${escopo.length} documento(s) do filtro`;
+    ? " neste documento" : ` nos ${escopo.length} documento(s) ${filtroPreenchido() ? "do filtro" : `de ${tiposDoc[tipoDoc]}`}`;
   resumo.textContent = r.resultados.length
     ? `${r.resultados.length} página(s) em ${r.documentos} documento(s) para “${termo}”${onde}.`
-    : `Nada encontrado para “${termo}”${onde}. Os documentos pendentes ainda não entram na busca.`;
+    : `Nada encontrado para “${termo}”${onde}. Os documentos ainda não lidos não entram na busca.`;
   if (r.expansoes && r.expansoes.length) {
     const v = el("span", "variacoes", " Também procurei, como possível erro de OCR: ");
     r.expansoes.forEach((e, i) => {
@@ -354,6 +539,7 @@ async function buscar(ev) {
     const cab = el("span", "r-cab");
     cab.append(el("strong", "", res.poco || "—"), el("span", "", res.arquivo),
                el("span", "", `pág ${res.pagina}`),
+               el("span", "selo conv", tiposDoc[(docs.find((d) => d.rel === res.doc) || {}).tipo] || ""),
                el("span", "selo" + (res.metodo === "ocr" ? "" : " ok"), res.metodo === "ocr" ? "OCR" : "texto"));
     b.appendChild(cab);
     if (res.titulo) b.appendChild(el("span", "r-titulo", res.titulo));
@@ -432,6 +618,8 @@ async function abrirPagina(rel, pagina, termo) {
   $("pg-prox").disabled = r.pagina >= r.n_paginas;
   $("pg-aviso").hidden = r.metodo !== "ocr";
   $("pg-pendente").hidden = r.processado;
+  $("pg-parcial").hidden = r.parcial !== "cabecalho";
+  desenharTipoPagina(r);
   $("pg-processar").disabled = false;
   $("pg-img").src = r.imagem;
   $("pg-aba-texto").disabled = !r.processado;
@@ -914,7 +1102,7 @@ async function carregarAtalhos() {
     }
     caixa.appendChild(linha);
   }
-  if (!algum) caixa.appendChild(el("p", "ajuda", "Processe documentos para ver as palavras-chave encontradas neles."));
+  if (!algum) caixa.appendChild(el("p", "ajuda", "Leia documentos para ver as palavras-chave encontradas neles."));
 }
 
 // ------------------------------------------------------- dicionário
@@ -993,7 +1181,7 @@ window.eventoDocumento = function (ev) {
   const painel = $("ocr");
   if (ev.tipo === "idioma") {
     painel.hidden = false;
-    $("ocr-nome").textContent = "Baixando idioma português do OCR (só na primeira vez)";
+    $("ocr-nome").textContent = `Baixando o idioma ${ev.idioma || "português"} do OCR (só na primeira vez)`;
     $("ocr-barra").style.width = ev.total ? (100 * ev.feito / ev.total).toFixed(1) + "%" : "0%";
     $("ocr-num").textContent = tamanho(ev.feito) + (ev.total ? ` de ${tamanho(ev.total)}` : "");
   } else if (ev.tipo === "inicio") {

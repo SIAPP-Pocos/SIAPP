@@ -5,7 +5,18 @@ versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
+### Novidades
+- **Documentos separados por tipo.** A aba Documentos agora tem um grupo para cada tipo: formulários da ANP, pasta do poço,
+  esquema de ferramentas, perfil composto e gráfico, acompanhamento geológico, rocha e fluidos, e outros. A lista, a busca
+  e o botão **Ler** valem para o tipo escolhido. Os arquivos continuam nas mesmas pastas do projeto.
+  - **Pasta do poço**: marque só as pastas que quer ler e veja, antes de começar, quantas páginas são e quanto tempo deve
+    levar.
+  - **Esquema de ferramentas**: é lido pelo leitor de ferramentas, e o resultado aparece na ficha do poço e na aba Perfis.
+  - **Trocar o tipo**: se um arquivo caiu no grupo errado, abra-o e escolha o **Tipo**. O que o SIAPP não reconhece fica em
+    **Outros e não identificados**.
 ### Corrigido
+- **Perfis compostos e gráficos muito compridos** davam erro na leitura. Agora o SIAPP lê o cabeçalho da folha, em cerca de
+  meio minuto; as curvas ficam para ver na imagem.
 - **Arquivos `.tif` que são perfil.** No REATE, a maioria dos `.tif` guarda curvas digitais (DLIS ou LIS), não imagens.
   Em Acervo › Meus arquivos, eles agora aparecem com o formato verdadeiro (por exemplo, "LIS (em .tif)") mesmo antes de
   serem abertos, e **Abrir** leva o perfil para a aba Perfis em vez de chamar outro programa do computador. O mesmo vale

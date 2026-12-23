@@ -59,8 +59,11 @@ const COMO_USAR = [
     fala: "O OCR encontra a página. O número, você confere na imagem.",
     intro: "Relatórios, boletins e perfis escaneados abrem em **2. Documentos**.",
     passos: [
-      "Os PDFs e as imagens baixados aparecem em **Documentos baixados**. Os escaneados precisam de leitura por OCR: " +
-        "clique em **Processar pendentes**.",
+      "Os PDFs e as imagens baixados aparecem separados por **tipo**: formulários da ANP, pasta do poço, esquema de " +
+        "ferramentas, perfil composto e gráfico, acompanhamento geológico, rocha e fluidos. Escolha um tipo e clique em **Ler**.",
+      "As **pastas do poço** são escaneadas e demoram: marque só as que quer ler. O tempo aparece antes de começar.",
+      'Se um arquivo caiu no grupo errado ou em "Outros e não identificados", abra-o e troque o **Tipo**. Ele muda de ' +
+        "grupo, mas continua na mesma pasta do projeto.",
       "A opção **Segunda leitura das páginas ruins (mais lento)** vem marcada: as páginas escaneadas que saíram ruins " +
         "são lidas de novo, em resolução maior. A leitura fica melhor, mas essas páginas levam cerca de duas vezes mais " +
         "tempo. Com muitos documentos e pouca pressa de qualidade, desmarque para terminar antes.",

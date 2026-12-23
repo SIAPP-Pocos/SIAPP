@@ -134,7 +134,7 @@ def _situacao(rel: str, nome: str, ext: str, cat: str, ctx: dict, remoto: tuple 
         if leitor:
             estado, frase = "pendente", f"Pode ser lido ({mdp.LEITORES[leitor].NOME.split('(')[0].strip()}): abra o projeto para ler."
         elif cat == "documento" and ext in (".pdf", ".tif", ".tiff"):
-            estado, frase = "pendente", "Ainda não processado: Documentos › Processar."
+            estado, frase = "pendente", "Ainda não lido: Documentos › Ler."
         elif cat == "perfil":
             estado, frase = "pendente", "Perfil ainda não aberto: aba Perfis."
     return estado, frase, "; ".join(dict.fromkeys(onde))
@@ -259,5 +259,6 @@ def apagar(projeto, banco: Banco, rel: str, indice=None, enviar=None) -> dict:
     if os.path.isfile(texto):
         os.remove(texto)
     projeto.mapa_resumo_texto.apagar([rel])
+    projeto.mapa_tipos_documento.apagar([rel])
     _limpar_registro(projeto, rel)
     return {"rel": rel, "destino": destino, **efeito}

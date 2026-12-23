@@ -97,13 +97,13 @@ você já tinha baixado (com SHA-256) e refaz o índice de busca uma vez.
 
 - [ ] **Documentos**: um PDF ou TIF ainda não processado aparece como "sem texto — clique
       para ver". Clicar abre a página na hora, com o aviso amarelo e o botão
-      **Processar este documento**.
+      **Ler este documento**.
 - [ ] TIF de várias páginas: **‹ ›** passam as páginas.
 - [ ] **Ampliar** (ou duplo clique na imagem): tela cheia. Ctrl + roda aproxima no ponto do
       mouse; arrastar move; **Largura** e **1:1**; **Esc** fecha.
 - [ ] Com um perfil escaneado em TIF (pasta de perfis do poço): rolar até o fim no visor —
       as faixas vão aparecendo, sem travar a janela.
-- [ ] **Processar este documento**: quando termina, o texto aparece na mesma página.
+- [ ] **Ler este documento**: quando termina, o texto aparece na mesma página.
 - [ ] Buscar `barreiras` e abrir o resultado de um TIF já processado: o destaque amarelo
       aparece (antes dava erro).
 - [ ] **Catálogo** → abrir um poço: os arquivos baixados têm o botão **Ver** (PDF/TIF),
@@ -163,6 +163,21 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Como usar o SIAPP › Primeiros passos: as abas aparecem como "1. Acervo", "4. Poços"…; o passo 4 diz onde abre
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
+
+## Próxima versão (em preparação) — documentos por tipo
+
+- [ ] Aba **Documentos**: os tipos aparecem no alto da lateral, com a quantidade de cada um. Escolher um tipo muda a lista.
+- [ ] **Pasta do poço**: nada vem marcado. Marque uma: aparecem as páginas e o tempo. Sem leituras anteriores, o tempo é uma
+      faixa e diz "aproximação"; depois de ler uma pasta, usa a velocidade do seu computador.
+- [ ] **Formulários da ANP** › **Ler**: termina em segundos. Uma pasta do poço só é lida se você marcar.
+- [ ] **Esquema de ferramentas** › **Ler**: abra um esquema lido; as ferramentas reconhecidas aparecem acima da página e
+      na ficha do poço.
+- [ ] **Perfil composto e gráfico** › **Ler** num perfil bem comprido (ex.: 1-CF-2-BA, 3-PIR-13-AL): termina sem erro e avisa
+      que só o cabeçalho foi lido. **Ampliar** mostra a folha inteira.
+- [ ] Abra um arquivo de **Outros e não identificados** e troque o **Tipo**: ele muda de grupo. **voltar ao automático**
+      desfaz. Feche e abra o projeto: a escolha continua.
+- [ ] **Buscar** com um tipo escolhido: em "Buscar em", dá para procurar só nesse tipo. Cada resultado mostra o tipo.
+- [ ] Confira pelo menos um poço de cada bacia que você tem baixada.
 
 ## Próxima versão (em preparação) — arquivos `.tif` que são perfil
 
@@ -717,7 +732,7 @@ to create and approve pull requests** (o robô precisa abrir o pull request).
       de volta).
 
 **OCR**
-- [ ] **Documentos › Processar pendentes** num PDF escaneado de muitas páginas. Enquanto roda, troque de aba, abra a ficha
+- [ ] **Documentos › (escolha o tipo) › Ler** num PDF escaneado de muitas páginas. Enquanto roda, troque de aba, abra a ficha
       de um poço, role a lista: a janela responde (antes: "Não respondendo").
 - [ ] **Cancelar** no rodapé: para na hora. No Gerenciador de Tarefas, um segundo "Python" aparece durante o OCR e some
       quando a fila termina.
@@ -766,7 +781,7 @@ Esta é a última vez que você precisa do `git pull`: a partir dela, o atalho t
 - [ ] **Ctrl+3** vai a Perfis, **Ctrl+0** ao Início, **Ctrl+Enter** em Acervo › Catálogo conecta à bacia.
 - [ ] **Ajuda › Atalhos de teclado**: mude "3 · Perfis" para outra tecla e use; dê a uma ação a tecla de outra (as duas trocam);
       **Restaurar os padrões**.
-- [ ] **Documentos › Processar pendentes**: aparece "Antes de ler documentos escaneados". **Cancelar** não processa. De novo,
+- [ ] **Documentos › (escolha o tipo) › Ler**: aparece "Antes de ler documentos escaneados". **Cancelar** não processa. De novo,
       marque **Não mostrar de novo** e **Entendi**: processa, e não aparece mais (nem depois de fechar e abrir o SIAPP).
 - [ ] O mesmo em **Perfis › Calcular** e **Modelo 3D › Montar o bloco**.
 - [ ] **Ajuda › Guia do REATE** e **Limites e confiabilidade** abrem numa janela; **Esc** fecha. **Sobre** mostra a versão 0.57.0.
@@ -840,7 +855,7 @@ Use o **1-BRSA-1304-BA** (tem canhoneado, teste e análise de perfis lidos) e, p
 ## 0.53 — segunda leitura (OCR) das páginas ruins
 
 - [ ] Em **Documentos**, a caixa **Segunda leitura das páginas ruins (mais lento)** aparece ligada.
-- [ ] Escolha um PDF escaneado (ex.: a pasta de poço do 3-FGT-4-AL) e **Processar este documento**: leva mais tempo que
+- [ ] Escolha um PDF escaneado (ex.: a pasta de poço do 3-FGT-4-AL) e **Ler este documento**: leva mais tempo que
       antes nas páginas ruins, mas termina.
 - [ ] Compare o texto de uma página ruim com a imagem: deve estar melhor ou igual ao de antes (números continuam a conferir
       na imagem).

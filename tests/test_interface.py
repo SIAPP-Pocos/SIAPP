@@ -1488,6 +1488,47 @@ def _docs_de_teste(janela, tmp_path):
     return feitos
 
 
+def test_documentos_por_tipo_ler_corrigir_e_buscar(janela):
+    import test_tipos_documento as ttd
+    p = janela.page
+    abrir_projeto(janela)
+    ttd.montar(janela.api)
+    p.click("#aba-docs")
+    janela.esperar("document.querySelectorAll('#lista-docs button').length === 5")
+    assert p.is_hidden("#btn-processar") and "Escolha um tipo" in p.text_content("#ler-texto")
+    # pasta do poço: nada marcado; ao marcar, o tempo aparece como aproximação
+    p.click("[data-tipo=pasta_poco]")
+    janela.esperar("document.querySelectorAll('#lista-docs button').length === 1")
+    assert p.is_disabled("#btn-processar") and not p.is_checked("#ler-pastas input")
+    p.check("#ler-pastas input")
+    janela.esperar("document.getElementById('ler-tempo').textContent.includes('aproximação')")
+    assert p.text_content("#btn-processar") == "Ler 1 pasta"
+    # formulários: leem na hora, sem o aviso do OCR
+    p.click("[data-tipo=formulario]")
+    assert p.text_content("#btn-processar") == "Ler 1 formulário"
+    p.click("#btn-processar")
+    janela.esperar("document.getElementById('ler-texto').textContent.includes('Nada por ler')")
+    # busca só no tipo escolhido; o resultado diz o tipo
+    p.select_option("#busca-escopo", "filtrados")
+    p.fill("#busca", "circulacao")
+    p.click("#btn-buscar")
+    janela.esperar("document.querySelectorAll('#resultados button').length === 1")
+    assert "Formulários da ANP" in p.text_content("#resultados")
+    assert "de Formulários da ANP" in p.text_content("#busca-resumo")
+    # não identificado: escolher o tipo muda o arquivo de grupo; dá para voltar
+    p.click("[data-tipo=outro]")
+    p.click("#lista-docs button")
+    janela.esperar("document.getElementById('pg-tipo').value === 'outro'")
+    p.select_option("#pg-tipo", "pag")
+    janela.esperar("document.querySelector('[data-tipo=pag]').classList.contains('ativo')")
+    assert "Escolhido por você" in p.text_content("#pg-tipo-origem")
+    assert p.text_content("[data-tipo=pag] .contagem") == "1" and p.text_content("[data-tipo=outro] .contagem") == "0"
+    p.click("#pg-tipo-auto")
+    janela.esperar("document.querySelector('[data-tipo=outro]').classList.contains('ativo')")
+    assert p.is_hidden("#pg-tipo-auto")
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_lista_agrupada_filtro_e_busca_no_escopo(janela, tmp_path):
     p = janela.page
     abrir_projeto(janela)

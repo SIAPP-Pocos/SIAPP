@@ -126,7 +126,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `catalogo\<bacia>\` | o que existe no portal: categorias, listas de poços e a **árvore** de cada poço explorado | sim: o SIAPP lista de novo (demora) |
 | `bruto\<bacia>\<poço>\<pasta do portal>\` | os **arquivos baixados, intocados**, com os mesmos nomes do portal | só se quiser baixar de novo |
 | `bruto\registro_downloads.json` (+ `.mudancas.jsonl`) | procedência de cada arquivo baixado (endereço, tamanho, data, hash) | não |
-| `texto\` | texto de cada documento (embutido ou OCR), por página, `resumo.json` e `indice.sqlite` (busca) | sim: refaz o OCR (demora horas) |
+| `texto\` | texto de cada documento (embutido ou OCR), por página, `resumo.json` e `indice.sqlite` (busca). `tipos_documento.json`: os tipos de documento que você trocou à mão | sim, mas refaz o OCR (demora horas) e perde os tipos trocados à mão |
 | `pocos\` | cópia rápida das curvas de cada perfil já lido | sim: relê dos DLIS/LIS |
 | `agp\` | AGPs baixados para os topos e a litologia de calha | sim: baixa de novo |
 | `cadastro\` | Tabela de Poços da ANP (dados abertos) | sim: baixa de novo |
