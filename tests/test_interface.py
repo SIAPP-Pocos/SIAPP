@@ -2449,6 +2449,32 @@ def test_viabilidade_052_campos_novos_e_botoes(janela):
     assert p.evaluate("document.getElementById('vb-restricoes').hidden")                # só aparece depois de medir
 
 
+def test_arquivos_baixados_abrir_perfil_vai_para_a_aba_perfis(janela, monkeypatch):
+    """Um .tif que é perfil abre em Perfis; um PDF continua no programa do computador."""
+    import test_arquivos_baixados as tab
+    from ponte import arquivos as ponte_arquivos
+    p = janela.page
+    abrir_projeto(janela)
+    raiz = tab.montar(janela.api)
+    pasta = os.path.join(raiz, *tab.BASE.split("/"), "Perfis_digitais")
+    os.makedirs(pasta)
+    with open(os.path.join(pasta, "novo.tif"), "wb") as f:
+        f.write(b"   1V1.00RECORD 8192" + b" " * 60)
+    fora = []
+    monkeypatch.setattr(ponte_arquivos, "_abrir_no_sistema", fora.append)
+    ir(p, "dados", "baixados")
+    janela.esperar("document.querySelectorAll('#ab-lista tr').length > 5")
+    p.evaluate("window.__perfil = null; abrirPerfil = (x) => { window.__perfil = x; }")
+    p.locator("#ab-lista tr", has_text="relatorio.pdf").locator("button", has_text="Abrir").click()
+    janela.page.wait_for_timeout(300)
+    assert len(fora) == 1 and fora[0].endswith("relatorio.pdf")
+    linha = p.locator("#ab-lista tr", has_text="novo.tif")
+    assert "DLIS (em .tif)" in linha.text_content()
+    linha.locator("button", has_text="Abrir").click()
+    janela.esperar("window.__perfil && window.__perfil.rel.endsWith('novo.tif')")
+    assert p.locator("#aba-perfis").get_attribute("aria-selected") == "true" and len(fora) == 1
+
+
 def test_arquivos_baixados_arvore_filtros_e_apagar_para_a_lixeira(janela, monkeypatch):
     """0.54: árvore bacia › poço › pasta, lista com situação, filtros, programas sem 'Abrir', apagar com confirmação."""
     import test_arquivos_baixados as tab

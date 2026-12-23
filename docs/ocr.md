@@ -35,7 +35,8 @@ documento para um **processo trabalhador** (`motor/ocr_processo.py`):
 | **DLIS / LIS** — passada principal (`_raw`, `_P`) | Perfil digital | Visualizador de perfis (trilhas) | Curvas → Parquet padronizado | Petrofísica, seção, modelo 3D |
 | **DLIS** — passada repetida (`_R`) | Perfil digital, trecho curto | Sobreposto à principal | Curvas | Controle de qualidade da curva |
 | **DLIS** — testador de formação (`RFT`, `sft`, `rft`) | Pressões pontuais | Gráfico pressão × profundidade | Tabela de pontos | Gradiente de fluido, contatos, pressão de poros |
-| **TIF** em `Perfis_digitais` | Imagem escaneada do perfil em papel | Visualizador de imagem com zoom | Cabeçalho via OCR (escalas, ferramentas, data) | Contexto; curva só com digitalização |
+| **TIF** em `Perfis_digitais` | Quase sempre curvas digitais (DLIS ou LIS), não imagem: ver [acervo-reate.md](acervo-reate.md) | Visualizador de perfis (trilhas) | Curvas | Petrofísica, seção, modelo 3D |
+| **TIF** ou **PDF** em `Gráfico de Perfil` | Imagem do perfil em papel | Visualizador de imagem com zoom | Cabeçalho via OCR (escalas, ferramentas, data) | Contexto; curva só com digitalização |
 | **PDF** — Pasta do poço | Documento escaneado (relatórios antigos) | Visualizador de PDF | **OCR → texto pesquisável** | Busca, topos de formação, eventos de perfuração |
 | **PDF** — Perfil composto | Perfil final consolidado | Visualizador de PDF | Texto (direto ou OCR) | Topos, litologia descrita |
 | **PDF** — Esquema de ferramentas | Coluna de ferramentas da corrida | Visualizador de PDF | **Nome das ferramentas** | Identificar automaticamente o tipo de cada DLIS |

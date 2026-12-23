@@ -164,6 +164,16 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
+## Próxima versão (em preparação) — arquivos `.tif` que são perfil
+
+- [ ] Acervo › **Meus arquivos**, busque `.tif`: um perfil ainda não aberto aparece como "LIS (em .tif)" ou
+      "DLIS (em .tif)", não como "imagem TIFF".
+- [ ] **Abrir** nesse arquivo → a aba **Perfis** abre com as curvas, sem chamar outro programa do Windows.
+- [ ] **Abrir** num `.dlis` ou `.lis` → também abre na aba Perfis. Num PDF, continua abrindo no programa do Windows.
+- [ ] Baixe um `.tif` de uma pasta de gráfico de perfil (há em Potiguar): aparece como "imagem TIFF" e, em
+      Documentos, abre no visor.
+- [ ] No guia do SIAPP, "O que tem em cada pasta do REATE" explica os dois casos.
+
 ## 1.9.0 — mapa, banco do projeto, intervalo-alvo, produção, cópia de segurança e avaliação de vários poços
 
 **Banco do projeto** (1 Acervo, no projeto Tucano Sul)

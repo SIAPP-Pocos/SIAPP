@@ -12,7 +12,7 @@ Por arquivo:
 
 | Coluna | De onde vem |
 |---|---|
-| Formato | extensão; para perfis, o formato real inventariado (ex.: "LIS (em .tif)"); `.tif` que o banco não conhece é olhado em 1 KB |
+| Formato | extensão; para perfis, o formato real inventariado (ex.: "LIS (em .tif)"); `.tif` ainda não aberto em Perfis é olhado em 1 KB, para dizer se é imagem ou perfil |
 | Tamanho, data | disco e data do download (banco); sem registro, a data do arquivo |
 | O que o SIAPP fez | `leituras` (leitor e quantos dados), `perfis` (inventário), texto extraído (Documentos), e as leituras do levantamento (AGP, direcionais, esquemas) |
 | Onde aparece | o destino de cada leitor: ficha do poço (Petrofísica, PVT, PAG, Pressões, Geoquímica, Sísmica de poço), Perfis, Avaliação, Seção, Bloco 3D, Documentos |
@@ -22,7 +22,7 @@ SIAPP ainda não lê; dá para abrir e usar fora), **erro** (com a mensagem) e *
 
 ## Botões
 
-- **Abrir**: programa padrão do Windows. **Nunca** abre programas e scripts (`.exe`, `.bat`, `.cmd`, `.msi`, `.vbs`, `.js`, `.ps1`,
+- **Abrir**: perfis (DLIS, LIS, LAS e os `.tif` que são perfil) abrem na aba Perfis; o resto, no programa padrão do Windows. **Nunca** abre programas e scripts (`.exe`, `.bat`, `.cmd`, `.msi`, `.vbs`, `.js`, `.ps1`,
   `.lnk`, `.dll`, `.iso`…): para esses, só "Mostrar na pasta". Só abre arquivos dentro de `bruto/`.
 - **Mostrar na pasta**: Explorer com o arquivo selecionado.
 - **Ver na ficha**: abre a ficha do poço no Mapa.

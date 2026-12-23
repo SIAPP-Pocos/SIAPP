@@ -136,9 +136,14 @@ function desenharListaBaixados(lista) {
     est.appendChild(el("span", "ab-pasta", a.situacao));
     const acoes = el("td", "ab-acoes");
     const abrir = el("button", "btn secundario pequeno", "Abrir");
-    abrir.disabled = !a.pode_abrir;
-    abrir.title = a.pode_abrir ? "Abrir no programa padrão do Windows" : "Programas e scripts não abrem pelo SIAPP: use Mostrar na pasta";
-    abrir.onclick = () => chamar(abrir, "abrir_arquivo_baixado", a.rel);
+    if (a.categoria === "perfil" && a.estado !== "incompleto") {          // DLIS, LIS, LAS e os .tif que são perfil
+      abrir.title = "Abrir na aba Perfis do SIAPP";
+      abrir.onclick = () => abrirBaixado(a.rel, abrir, "perfil");
+    } else {
+      abrir.disabled = !a.pode_abrir;
+      abrir.title = a.pode_abrir ? "Abrir no programa padrão do Windows" : "Programas e scripts não abrem pelo SIAPP: use Mostrar na pasta";
+      abrir.onclick = () => chamar(abrir, "abrir_arquivo_baixado", a.rel);
+    }
     const mostrar = el("button", "btn secundario pequeno", "Mostrar na pasta");
     mostrar.onclick = () => chamar(mostrar, "mostrar_arquivo_na_pasta", a.rel);
     const ficha = el("button", "btn secundario pequeno", "Ver na ficha");

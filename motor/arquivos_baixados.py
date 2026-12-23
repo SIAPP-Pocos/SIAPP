@@ -2,7 +2,7 @@
 
 A lista vem do **disco** (o que de fato está lá), cruzada com o banco do projeto: tipo e data do download (`arquivos`), perfis
 inventariados (`perfis`), leituras de dados do poço (`leituras`, `dados_poco`) e texto extraído de documentos. Nada aqui lê o
-conteúdo dos arquivos, só o começo (1 KB) dos `.tif` que o banco não conhece, para saber se é imagem ou perfil.
+conteúdo dos arquivos, só o começo (1 KB) dos `.tif` ainda não abertos em Perfis, para saber se é imagem ou perfil.
 
 **Apagar** manda o arquivo para a Lixeira do Windows (dá para restaurar) e tira do banco o que foi *derivado* dele: leituras,
 dados do poço, perfil inventariado, índice de busca, texto extraído. O trabalho **seu** (transcrições em `fatos` e correções
@@ -163,9 +163,14 @@ def listar(projeto, banco: Banco) -> dict:
             reg = ctx["arquivos"].get(rel) or {}
             per = ctx["perfis"].get(rel)
             tipo_banco = reg.get("tipo") or None
-            if not tipo_banco and ext in (".tif", ".tiff"):
-                tipo_banco = formatos.tipo(caminho)                       # 1 KB: imagem ou perfil em envelope
-            cat = categoria(ext, tipo_banco, per["formato"] if per else None)
+            formato_perfil = per["formato"] if per else None
+            if not formato_perfil and ext in (".tif", ".tiff"):           # 1 KB: imagem ou perfil (DLIS/LIS)
+                real = formatos.pelo_conteudo(caminho)
+                if real in formatos.PERFIL:
+                    formato_perfil = real
+                elif real:                                                # o conteúdo vale mais do que o tipo no banco
+                    tipo_banco = formatos.tipo_de(real)
+            cat = categoria(ext, tipo_banco, formato_perfil)
             bacia = sob[0] if len(sob) > 1 else ""
             poco = sob[1] if len(sob) > 2 else ""
             pasta = "/".join(sob[2:-1]) if len(sob) > 3 else ""
@@ -177,7 +182,7 @@ def listar(projeto, banco: Banco) -> dict:
                 or datetime.fromtimestamp(st.st_mtime).isoformat(timespec="seconds")
             saida.append({"rel": rel, "bacia": bacia, "poco": poco, "poco_id": reg.get("poco_id") or por_nome[poco],
                           "pasta": pasta, "nome": nome, "ext": ext, "bytes": st.st_size, "data": quando,
-                          "categoria": cat, "formato": rotulo_formato(ext, per["formato"] if per else None),
+                          "categoria": cat, "formato": rotulo_formato(ext, formato_perfil),
                           "estado": estado, "situacao": frase, "onde": onde, "pode_abrir": pode_abrir(nome),
                           "registrado": rel in ctx["arquivos"]})
     return {"arquivos": saida, "n": len(saida), "bytes": sum(a["bytes"] for a in saida),

@@ -5,6 +5,11 @@ versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
+### Corrigido
+- **Arquivos `.tif` que são perfil.** No REATE, a maioria dos `.tif` guarda curvas digitais (DLIS ou LIS), não imagens.
+  Em Acervo › Meus arquivos, eles agora aparecem com o formato verdadeiro (por exemplo, "LIS (em .tif)") mesmo antes de
+  serem abertos, e **Abrir** leva o perfil para a aba Perfis em vez de chamar outro programa do computador. O mesmo vale
+  para `.dlis`, `.lis` e `.las`. O guia "O que tem em cada pasta do REATE" também foi corrigido.
 
 ## [1.9.0] — 2026-12-22
 ### Novidades
