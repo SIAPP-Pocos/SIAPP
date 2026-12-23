@@ -1,4 +1,4 @@
-"""Avaliação de formação em vários poços de uma vez (1.9): a mesma formação, com os mesmos métodos e cortes, numa tabela.
+"""Avaliação de formação em vários poços de uma vez (2.0): a mesma formação, com os mesmos métodos e cortes, numa tabela.
 
 Cada poço é uma avaliação comum (`avaliacao.avaliar`), com o seu próprio registro em `execucoes/`; o lote guarda a tabela
 (`lote_<data>.json`) e o que não deu para calcular, com o motivo. O que depende do poço (GR limpo e da argila, Rsh, broca,

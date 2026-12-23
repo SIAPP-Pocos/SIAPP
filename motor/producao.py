@@ -760,6 +760,16 @@ class Baixador:
             pass                                  # sem a ficha, a cópia é conferida de novo na próxima vez
 
 
+def _juntar_anos(antes: list | None, novo: list[int]) -> list[int]:
+    """Anos com todos os arquivos por poço lidos, num trecho só: junta o de antes com o novo se eles se encostam;
+    senão fica o maior. Serve para saber se um mês sem linha é "sem registro na ANP" ou "arquivo que não foi baixado"."""
+    if not antes:
+        return novo
+    if novo[0] <= antes[1] + 1 and antes[0] <= novo[1] + 1:
+        return [min(antes[0], novo[0]), max(antes[1], novo[1])]
+    return max(antes, novo, key=lambda p: p[1] - p[0])
+
+
 def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None = None, ano_fim: int | None = None,
            zona: bool = True, pd: bool = True, progresso=None, cancelar=None, sessao=None,
            pasta_comum: str | None = None) -> dict:
@@ -811,7 +821,7 @@ def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None 
     fila = [("poco", a) for a in escolher(arquivos, "poco", ambiente, ano_ini, ano_fim)]
     if zona:
         fila += [("zona", a) for a in escolher(arquivos, "zona", "", max(ano_ini, ZONA_DESDE), ano_fim)]
-    faltaram = []
+    faltaram, poco_falhou = [], False
     for k, (tipo, a) in enumerate(fila, 1):
         rot = f"Produção {'por zona' if tipo == 'zona' else 'por poço'} — arquivo {k} de {len(fila)} ({a['rotulo'] or a['ano_ini']})"
         prog(rot)
@@ -820,6 +830,7 @@ def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None 
         except ErroProducao as e:
             avisos.append(f"{a['url'].rsplit('/', 1)[-1]}: {e}")
             faltaram.append(a["url"].rsplit("/", 1)[-1])
+            poco_falhou = poco_falhou or tipo == "poco"
             continue
         nome = a["url"].rsplit("/", 1)[-1]
         try:
@@ -827,6 +838,7 @@ def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None 
         except ErroProducao as e:
             avisos.append(f"{nome}: {e}")
             faltaram.append(nome)
+            poco_falhou = poco_falhou or tipo == "poco"
             continue
         if tipo == "poco":
             linhas = [r for r in linhas if ano_ini <= int(r["periodo"][:4]) <= ano_fim]
@@ -837,6 +849,9 @@ def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None 
     feito["mb_baixados"] = round(bx.baixados_bytes / 1e6, 1)
     feito["faltaram"] = faltaram
     # com arquivo faltando, a data da última vez que veio tudo não muda (o menu Atualizar bases pede de novo)
+    if not poco_falhou and any(t == "poco" for t, _ in fila):
+        antes = (campo_guardado(banco, campo) or {}).get("anos_lidos")
+        guardar_campo(banco, campo, anos_lidos=_juntar_anos(antes, [ano_ini, ano_fim]))
     guardar_campo(banco, campo, periodo_pedido=[ano_ini, ano_fim], faltaram=faltaram,
                   baixado_em=None if faltaram else agora())
     return feito

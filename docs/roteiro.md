@@ -3,7 +3,7 @@
 Decidido em 16/10/2026: primeiro as **funcionalidades novas**; as melhorias do que já
 existe e a validação científica ficam **para o final**.
 
-**1.0 lançada em 16/11/2026** (primeira versão oficial, com instalador). O que ainda está aberto abaixo segue em 1.x.
+**1.0 lançada em 16/11/2026** (primeira versão oficial, com instalador). O que ainda está aberto abaixo segue na 2.x.
 
 ## Agora — funcionalidades novas
 
@@ -40,6 +40,9 @@ existe e a validação científica ficam **para o final**.
 - [x] Viabilidade — refinamentos (0.52): diâmetro pela vazão, correção do custo pela inflação (IPCA/INCC) e restrições
       ambientais (UCs federais e terras indígenas importadas). Ver `docs/viabilidade.md`. (API e densidade de Guamaré: fora
       do escopo, decisão de 16/11/2026.)
+- [x] **Viabilidade refeita** (2.0): tela com o resultado ao lado do mapa, origem de cada número, faixa, avisos do campo e
+      só a infraestrutura que existe. Ver `docs/viabilidade.md`.
+- [ ] **Viabilidade — comparar campos**: tabela que ordena todos os campos de uma bacia por distância, custo e indicador.
 - [x] **Gasodutos e blocos exploratórios** (0.28): distância de cada bloco exploratório (ou campo) à feição mais
       próxima da camada escolhida e o custo do duto; mapa colorido por distância; CSV com fórmulas e entradas.
 - [x] **Bo, Rs e Bg estimados por correlação** (0.28): Standing (pede o API) e Sutton + Papay, com aviso de faixa.

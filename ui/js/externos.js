@@ -180,7 +180,7 @@ function desenharCamadas() {
   desenharMinhasCamadas();
 }
 
-// 1.9: camadas suas (KML/KMZ do Google Earth, shapefile, GeoJSON), com o botão de remover
+// 2.0: camadas suas (KML/KMZ do Google Earth, shapefile, GeoJSON), com o botão de remover
 function desenharMinhasCamadas() {
   const box = limpar($("cm-minhas"));
   const minhas = ext.camadas.filter((c) => c.fonte === "Minhas");
@@ -258,23 +258,9 @@ function ligarExternos() {
   ligar("pr-campo", "onchange", () => { $("pr-campo").dataset.doBloco = "0"; mostrarResumoProducao(); });
   ligar("cm-baixar", "onclick", baixarCamadas);
   ligar("cm-pasta", "onclick", () => chamar(null, "abrir_pasta_sig"));
-  ligar("vb-medir", "onclick", medirDistancias);
-  ligar("vb-restricoes", "onclick", restricoesViabilidade);
   ligar("cm-importar-ti", "onclick", importarTerrasIndigenas);
   ligar("cm-importar-minha", "onclick", () => importarMinhaCamada($("cm-importar-minha")));
   ligar("cm-importar-minha-mapa", "onclick", () => importarMinhaCamada($("cm-importar-minha-mapa")));
-  ligar("vb-csv", "onclick", exportarViabilidade);
-  ligar("vb-campo", "onchange", () => {
-    $("vb-eco").hidden = true;
-    limpar($("vb-eco-resultado"));
-    $("vb-mem-caixa").hidden = true;
-  });
-  ligar("vb-avaliar", "onclick", avaliarViabilidade);
-  ligar("vb-eco-csv", "onclick", exportarEconomia);
-  ligar("vb-fonte-custo", "onchange", aplicarReferenciaCusto);
-  ligar("vb-custo", "oninput", () => { $("vb-fonte-custo").value = "manual"; ajudaCustoVb(); });
-  ligar("vb-diametro", "oninput", ajudaCustoVb);
-  ligar("vb-fluido", "onchange", ajudaCustoVb);
   ligar("ba-medir", "onclick", medirAreas);
   ligar("vb-fl-buscar", "onclick", () => carregarFluidos($("vb-fl-buscar")));
   ligar("vb-fl-processar", "onclick", async () => {
@@ -287,8 +273,7 @@ function ligarExternos() {
     if (r.ok) status(`Salvo na pasta do projeto: ${r.arquivo}`, "ok");
   });
   ligar("ba-filtro", "oninput", () => ba.resultado && desenharAreas(ba.resultado));
-  ligar("vb-eq-padrao", "onclick", () => preencherParametrosVb({ ...lerParametrosVb(), constantes: {}, equacoes: {} }));
-  ligar("vb-mem-abrir", "onclick", () => vbEco.memoria && chamar($("vb-mem-abrir"), "viabilidade_abrir_memoria", vbEco.memoria.html));
+  ligarViabilidade();
 }
 
 // ---------------------------------------------------------------- camadas no mapa
@@ -333,14 +318,6 @@ function criarMapaVb() {
   L.control.scale({ imperial: false }).addTo(mapaVb);
 }
 
-async function carregarViabilidade() {
-  criarMapaVb();
-  setTimeout(() => mapaVb && mapaVb.invalidateSize(), 50);   // a aba estava oculta
-  if (!projetoAberto) return;
-  if (!$("pr-lista-campos").options.length) carregarProducao();   // lista de campos do "Campo"
-  carregarAreas();
-}
-
 function desenharListaMapaCamadas() {
   const box = limpar($("cm-mapa"));
   const baixadas = ext.camadas.filter((c) => c.baixada);
@@ -369,7 +346,7 @@ function popupSig(props, nome) {
   return `<strong>${escaparHtml(nome)}</strong><table class="pp-tabela">${linhas}</table>`;
 }
 
-// 1.9: o nome de uma feição das suas camadas (KML: <name>; shapefile/GeoJSON: o primeiro campo com cara de nome)
+// 2.0: o nome de uma feição das suas camadas (KML: <name>; shapefile/GeoJSON: o primeiro campo com cara de nome)
 const CAMPOS_NOME = ["nome", "name", "Name", "NOME", "NAME", "poco", "POCO", "Poço", "id", "ID"];
 function nomeFeicao(props) {
   for (const k of CAMPOS_NOME) {
@@ -441,54 +418,6 @@ function mostrarMinhaCamada(id, r, enquadrar) {
          (rotulos.length ? "; os nomes dos pontos aparecem de perto." : "."), "ok");
 }
 
-// ---------------------------------------------------------------- campo × infraestrutura
-async function medirDistancias() {
-  const campo = $("vb-campo").value.trim();
-  if (!campo) { status("Escolha o campo.", "erro"); return; }
-  const r = await chamar($("vb-medir"), "viabilidade_relatorio", campo);
-  if (!r.ok) return;
-  desenharViabilidade(r.relatorio);
-  $("vb-csv").hidden = false;
-  if (await carregarOpcoesViabilidade()) {
-    preencherParametrosVb(r.parametros);
-    carregarFluidos();
-    limpar($("vb-eco-resultado"));
-    $("vb-eco-csv").hidden = true;
-    $("vb-eco").hidden = false;
-    $("vb-restricoes").hidden = false;
-    limpar($("vb-restricoes-resultado"));
-  }
-  status(`Distâncias de ${campo} medidas (polígono: ${r.relatorio.fonte_poligono}).`, "ok");
-}
-
-// Restrições ambientais (0.52): UCs federais e terras indígenas cruzadas pela linha reta até cada infraestrutura.
-async function restricoesViabilidade() {
-  const r = await chamar($("vb-restricoes"), "viabilidade_restricoes", $("vb-campo").value.trim());
-  if (!r.ok) return;
-  const box = limpar($("vb-restricoes-resultado"));
-  box.appendChild(el("h4", "", "Restrições ambientais no traçado"));
-  const faltam = r.camadas.filter((c) => !r.linhas.length || !(r.linhas[0].camadas.find((x) => x.id === c.id) || {}).baixada);
-  if (faltam.length) {
-    box.appendChild(el("p", "aviso", `Camada(s) não baixada(s): ${faltam.map((c) => c.rotulo).join(", ")}. ` +
-      "Baixe as UCs em Acervo › Atualizar bases › Camadas geográficas; as terras indígenas, importe o arquivo da FUNAI. Sem a camada, ela não entra na conta."));
-  }
-  if (!r.linhas.length) { box.appendChild(el("p", "ajuda", "Nenhuma infraestrutura medida com traçado para testar (meça as distâncias antes).")); return; }
-  const t = el("table", "tabela");
-  const cab = el("tr");
-  for (const h of ["Infraestrutura", "Distância (km)", "Áreas protegidas atravessadas (km dentro)"]) cab.appendChild(el("th", "", h));
-  t.appendChild(cab);
-  for (const l of r.linhas) {
-    const tr = el("tr");
-    const txt = l.cruza.length ? l.cruza.map((c) => `${c.nome} (${c.rotulo}, ${numero(c.km_dentro, 1)} km)`).join("; ") : "nenhuma nas camadas baixadas";
-    tr.append(el("td", "", l.rotulo), el("td", "n", numero(l.distancia_km, 1)), el("td", l.cruza.length ? "vb-falta" : "", txt));
-    t.appendChild(tr);
-  }
-  box.appendChild(t);
-  box.appendChild(el("p", "ajuda", "É a linha reta do campo até a infraestrutura mais próxima, não um traçado real; o trecho dentro " +
-    "é medido de 0,1 em 0,1 km. Serve de triagem: licenciamento e traçado de verdade pedem estudo próprio. Só entram UCs federais " +
-    "(ICMBio) e as terras indígenas que você importou."));
-}
-
 async function importarTerrasIndigenas() {
   const r = await chamar($("cm-importar-ti"), "camadas_importar", "terras_indigenas");
   if (!r.ok || r.cancelado) return;
@@ -496,402 +425,6 @@ async function importarTerrasIndigenas() {
   desenharCamadas();
   desenharListaMapaCamadas();
   status(`Terras indígenas importadas: ${numero(r.camada.feicoes, 0)} feição(ões).`, "ok");
-}
-
-function desenharViabilidade(rel) {
-  const box = limpar($("vb-resultado"));
-  box.appendChild(el("p", "ajuda", `Polígono: ${rel.fonte_poligono}.`));
-  const t = document.createElement("table");
-  const faltam = [];
-  for (const d of rel.distancias) {
-    if (!d.baixada) { faltam.push(d.rotulo); continue; }
-    if (d.distancia_km == null) continue;
-    const tr = document.createElement("tr");
-    const th = el("th", "", d.rotulo);
-    const desc = Object.values(d.feicao || {}).slice(0, 3).join(" · ");
-    if (desc) th.appendChild(el("span", "vb-sub", desc));
-    const km = d.toca_o_campo ? "no campo" : `${numero(d.distancia_km, d.distancia_km < 10 ? 1 : 0)} km`;
-    tr.append(th, el("td", "vb-km", km));
-    t.appendChild(tr);
-  }
-  box.appendChild(t);
-  if (faltam.length) box.appendChild(el("p", "ajuda", `Sem a camada (baixe acima para medir): ${faltam.join(", ")}.`));
-  const dep = rel.deplecao;
-  if (dep) {
-    box.appendChild(el("h4", "", `Depleção — ${dep.fonte || "Plano de Desenvolvimento"}${dep.data_pd ? ", " + dep.data_pd : ""}`));
-    const t2 = document.createElement("table");
-    for (const [nome, rot] of [["oleo", "óleo"], ["gas", "gás"]]) {
-      const d = dep[nome];
-      if (!d) continue;
-      const tr = document.createElement("tr");
-      const th = el("th", "", `${rot}: produzido / in place`);
-      th.appendChild(el("span", "vb-sub", `${numero(d.produzido_pd_milhoes_m3, 2)} de ${numero(d.in_place_milhoes_m3, 2)} milhões de m³`));
-      tr.append(th, el("td", "vb-km", d.fracao_pd != null ? `${numero(d.fracao_pd * 100, 1)}%` : "—"));
-      t2.appendChild(tr);
-      if (d.fracao_atual_estimada != null) {
-        const tr2 = document.createElement("tr");
-        const th2 = el("th", "", `${rot}: estimativa até ${d.ate.slice(5, 7)}/${d.ate.slice(0, 4)}`);
-        th2.appendChild(el("span", "vb-sub", `+ ${numero(d.produzido_depois_milhoes_m3, 3)} milhões de m³ na produção mensal da ANP`));
-        tr2.append(th2, el("td", "vb-km", `${numero(d.fracao_atual_estimada * 100, 1)}%`));
-        t2.appendChild(tr2);
-      }
-    }
-    box.appendChild(t2);
-  } else {
-    box.appendChild(el("p", "ajuda", "Depleção: baixe a produção do campo (Acervo › Atualizar bases › Produção da ANP) para ter o sumário do PD."));
-  }
-  desenharViabilidadeNoMapa(rel);
-}
-
-function desenharViabilidadeNoMapa(rel) {
-  criarMapaVb();
-  if (!mapaVb) return;
-  if (sig.vb) mapaVb.removeLayer(sig.vb);
-  const g = L.layerGroup();
-  const poli = L.polygon(rel.poligono, { color: "#f1c40f", weight: 3, fillOpacity: 0.08 }).bindTooltip(escaparHtml(rel.campo));
-  g.addLayer(poli);
-  const pontos = rel.poligono.slice();
-  for (const d of rel.distancias) {
-    if (!d.baixada || d.distancia_km == null || d.toca_o_campo) continue;
-    const e = ESTILO_CAMADA[d.id] || { cor: "#333" };
-    const linha = L.polyline([d.ponto_campo, d.ponto_feicao], { color: e.cor, weight: 1.5, dashArray: "4 4" });
-    linha.bindTooltip(escaparHtml(`${d.rotulo}: ${numero(d.distancia_km, 1)} km`), { className: "vb-rotulo" });
-    g.addLayer(linha);
-    g.addLayer(L.circleMarker(d.ponto_feicao, { radius: 4, color: e.cor, fillOpacity: 1 }));
-    if (d.distancia_km < 150) pontos.push(d.ponto_feicao);
-  }
-  sig.vb = g.addTo(mapaVb);
-  $("mapa-vb-vazio").hidden = true;
-  mapaVb.fitBounds(L.latLngBounds(pontos).pad(0.1));
-}
-
-async function exportarViabilidade() {
-  const r = await chamar($("vb-csv"), "viabilidade_csv", $("vb-campo").value.trim());
-  if (r.ok) status(`Salvo na pasta do projeto: ${r.arquivo}`, "ok");
-}
-
-// ---------------------------------------------------------------- viabilidade econômica (0.26)
-const vbEco = { opcoes: null, memoria: null };
-const semEspaco = (f) => String(f || "").replace(/\s+/g, "").replace(/\^/g, "**");
-const num6 = (v) => (v == null ? "—" : typeof v === "string" ? v
-  : Number(v).toLocaleString("pt-BR", { maximumSignificantDigits: 6 }));
-
-function numeroBr(s) {
-  const t = String(s == null ? "" : s).trim();
-  if (!t) return null;
-  const n = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
-  return Number.isFinite(n) ? n : null;
-}
-
-async function carregarOpcoesViabilidade() {
-  if (vbEco.opcoes) return vbEco.opcoes;
-  const r = await chamar(null, "viabilidade_opcoes");
-  if (!r.ok) return null;
-  vbEco.opcoes = r;
-  const fl = limpar($("vb-fluido"));
-  for (const f of r.fluidos) {
-    const o = el("option", "", f.rotulo);
-    o.value = f.id;
-    fl.appendChild(o);
-  }
-  const fc = limpar($("vb-fonte-custo"));
-  for (const f of r.fontes_custo) {
-    const o = el("option", "", `${f.rotulo} — R$ ${numero(f.r_mil_pol_km, 0)} mil/pol·km`);
-    o.value = f.id;
-    fc.appendChild(o);
-  }
-  const m = el("option", "", "informado por mim");
-  m.value = "manual";
-  fc.appendChild(m);
-  montarConstantesVb(r.constantes);
-  montarEquacoesVb(r.equacoes, r.simbolos);
-  return r;
-}
-
-function montarConstantesVb(lista) {
-  const box = limpar($("vb-constantes"));
-  let grupo = null, grade = null;
-  for (const c of lista) {
-    if (c.grupo !== grupo) {
-      grupo = c.grupo;
-      box.appendChild(el("div", "vb-const-grupo", grupo));
-      grade = el("div", "filtros vb-form");
-      box.appendChild(grade);
-    }
-    const lab = el("label", "", `${c.rotulo}${c.unidade && c.unidade !== "—" ? " (" + c.unidade + ")" : ""}`);
-    lab.title = `Padrão ${num6(c.valor)} — ${c.fonte}. Aceito: ${num6(c.faixa[0])} a ${num6(c.faixa[1])}.`;
-    const inp = el("input", "curto");
-    inp.type = "text";
-    inp.inputMode = "decimal";
-    inp.placeholder = num6(c.valor);
-    inp.dataset.vbc = c.id;
-    inp.oninput = () => { inp.classList.toggle("alterada", inp.value.trim() !== ""); ajudaCustoVb(); };
-    lab.appendChild(inp);
-    grade.appendChild(lab);
-  }
-}
-
-function montarEquacoesVb(lista, simbolos) {
-  const box = limpar($("vb-equacoes"));
-  for (const q of lista) {
-    const d = el("div", "vb-eq");
-    d.appendChild(el("b", "", `${q.titulo} → ${q.resultado} (${q.unidade})`));
-    const sel = document.createElement("select");
-    sel.dataset.vbeSel = q.id;
-    const op = (rot, val) => { const o = el("option", "", rot); o.value = val; sel.appendChild(o); };
-    op(`padrão: ${q.padrao}`, "__padrao");
-    q.alternativas.forEach((a, i) => op(`${a.nome}: ${a.formula}`, String(i)));
-    op("a minha fórmula", "__propria");
-    const inp = el("input");
-    inp.type = "text";
-    inp.dataset.vbe = q.id;
-    inp.spellcheck = false;
-    inp.value = q.padrao;
-    sel.onchange = () => {
-      if (sel.value === "__padrao") inp.value = q.padrao;
-      else if (sel.value !== "__propria") inp.value = q.alternativas[Number(sel.value)].formula;
-      else inp.focus();
-      sincronizarEquacaoVb(q, sel, inp);
-    };
-    inp.oninput = () => sincronizarEquacaoVb(q, sel, inp);
-    const vars = q.variaveis.map((v) => `${v} = ${(simbolos[v] || {}).descricao || v}` +
-      ((simbolos[v] || {}).unidade ? ` (${simbolos[v].unidade})` : "")).join("; ");
-    d.append(sel, inp, el("p", "ajuda", q.explicacao), el("p", "ajuda", `Variáveis: ${vars}.`));
-    box.appendChild(d);
-  }
-  const t = limpar($("vb-simbolos"));
-  for (const [k, v] of Object.entries(simbolos)) {
-    const tr = document.createElement("tr");
-    tr.append(el("td", "", k), el("td", "", `${v.descricao}${v.unidade ? " (" + v.unidade + ")" : ""}`));
-    t.appendChild(tr);
-  }
-}
-
-function sincronizarEquacaoVb(q, sel, inp) {
-  const f = semEspaco(inp.value);
-  if (f === semEspaco(q.padrao)) sel.value = "__padrao";
-  else {
-    const i = q.alternativas.findIndex((a) => semEspaco(a.formula) === f);
-    sel.value = i >= 0 ? String(i) : "__propria";
-  }
-  inp.classList.toggle("alterada", sel.value !== "__padrao");
-}
-
-function preencherParametrosVb(guardados) {
-  const g = guardados || {};
-  const v = { ...vbEco.opcoes.padroes, ...g };
-  for (const e of document.querySelectorAll("[data-vb]")) {
-    const x = v[e.dataset.vb];
-    e.value = x == null ? "" : typeof x === "number" ? String(x).replace(".", ",") : String(x);
-  }
-  if (g.custo_mil_pol_km == null || g.custo_mil_pol_km === "") aplicarReferenciaCusto();
-  const cs = g.constantes || {};
-  for (const e of document.querySelectorAll("[data-vbc]")) {
-    const x = cs[e.dataset.vbc];
-    e.value = x == null ? "" : String(x).replace(".", ",");
-    e.classList.toggle("alterada", e.value !== "");
-  }
-  const eqs = g.equacoes || {};
-  for (const q of vbEco.opcoes.equacoes) {
-    const inp = document.querySelector(`[data-vbe="${q.id}"]`), sel = document.querySelector(`[data-vbe-sel="${q.id}"]`);
-    inp.value = eqs[q.id] || q.padrao;
-    sincronizarEquacaoVb(q, sel, inp);
-  }
-  ajudaCustoVb();
-}
-
-function aplicarReferenciaCusto() {
-  const f = vbEco.opcoes.fontes_custo.find((x) => x.id === $("vb-fonte-custo").value);
-  if (f) $("vb-custo").value = String(f.r_mil_pol_km);
-  ajudaCustoVb();
-}
-
-function ajudaCustoVb() {
-  if (!vbEco.opcoes) return;
-  const fl = vbEco.opcoes.fluidos.find((x) => x.id === $("vb-fluido").value);
-  const custo = numeroBr($("vb-custo").value), d = numeroBr($("vb-diametro").value);
-  if (!fl || custo == null || d == null) { $("vb-custo-ajuda").textContent = ""; return; }
-  const alt = document.querySelector(`[data-vbc="f_${fl.id}"]`);
-  const fator = (alt && numeroBr(alt.value)) || fl.fator;
-  $("vb-custo-ajuda").textContent = `Duto de ${numero(d, 1)}″ para ${fl.rotulo}: R$ ${numero(custo * d * fator / 1000, 2)} ` +
-    `milhões por km pela equação padrão (×${numero(fator, 2)}` + (fator === fl.fator ? ` — ${fl.motivo}).` : ", alterado por você).");
-}
-
-function lerParametrosVb() {
-  const p = {};
-  for (const e of document.querySelectorAll("[data-vb]")) {
-    if (e.value.trim() !== "") p[e.dataset.vb] = e.value.trim();
-  }
-  p.constantes = {};
-  for (const e of document.querySelectorAll("[data-vbc]")) {
-    if (e.value.trim() !== "") p.constantes[e.dataset.vbc] = e.value.trim();
-  }
-  p.equacoes = {};
-  for (const q of (vbEco.opcoes || { equacoes: [] }).equacoes) {
-    const f = document.querySelector(`[data-vbe="${q.id}"]`).value.trim();
-    if (f && semEspaco(f) !== semEspaco(q.padrao)) p.equacoes[q.id] = f;
-  }
-  return p;
-}
-
-async function avaliarViabilidade() {
-  const campo = $("vb-campo").value.trim();
-  if (!campo) { status("Escolha o campo.", "erro"); return; }
-  const r = await chamar($("vb-avaliar"), "viabilidade_economia", campo, lerParametrosVb());
-  if (!r.ok) return;
-  desenharEconomia(r.avaliacao);
-  vbEco.memoria = r.memoria;
-  desenharMemoria(r.avaliacao, r.memoria);
-  $("vb-eco-csv").hidden = false;
-  const feitos = Object.values(r.avaliacao.metodos).filter((m) => m.valor).length;
-  status(`Viabilidade de ${campo}: ${feitos} de 3 métodos com dados suficientes.`, "ok");
-}
-
-const reais = (v) => (v == null ? "—" : numero(v, v < 1 ? 3 : v < 100 ? 2 : 0));
-
-function textoCapacidade(m) {
-  if (m.valor == null) return null;
-  if (m.metodo === "molecula") {
-    if (m.massa_mt != null) return `${numero(m.massa_mt, m.massa_mt < 1 ? 3 : 2)} Mt de CO₂`;
-    if (m.energia_util_mwh != null) return `${numero(m.valor, 0)} t de H₂ úteis`;
-    return `${numero(m.volume_padrao_util_milhoes_m3, 1)} milhões de m³ úteis`;
-  }
-  return m.valor >= 1e6 ? `${numero(m.valor / 1e6, 3)} milhões de ${m.unidade}` : `${numero(m.valor, 0)} ${m.unidade}`;
-}
-
-function detalheCapacidade(m) {
-  if (m.falta) return `falta: ${m.falta.join(", ")}`;
-  if (m.metodo === "molecula") {
-    const c = m.condicoes;
-    let t = `ρ = ${numero(m.densidade_kg_m3, 1)} kg/m³ a ${numero(c.pressao_bar, 0)} bar e ${numero(c.temperatura_c, 0)} °C ` +
-      `(${c.origem_pressao === "informada" && c.origem_temperatura === "informada" ? "P e T informadas"
-        : `${c.origem_pressao}; ${c.origem_temperatura}`}` + (c.origem_profundidade && c.origem_profundidade !== "informada"
-        ? `; ${numero(c.profundidade_m, 0)} m pela ${c.origem_profundidade}` : "") + ")";
-    if (m.energia_util_mwh != null) t += ` · ${numero(m.energia_util_mwh / 1000, 1)} GWh (PCI)`;
-    if (m.colchao != null) t += ` · colchão ${numero(m.colchao * 100, 0)}%`;
-    return t;
-  }
-  return m.formula;
-}
-
-function desenharEconomia(av) {
-  const box = limpar($("vb-eco-resultado"));
-  const c = av.custo;
-  box.appendChild(el("p", "ajuda", `Duto: R$ ${numero(c.r_por_km / 1e6, 2)} milhões por km — ${c.referencia}` +
-    `${c.data_base ? ", data-base " + c.data_base : ""}; ${numero(c.diametro_pol, 1)}″` +
-    `${c.diametro_modo && c.diametro_modo !== "informado" ? " (pela vazão)" : ""}, ×${numero(c.fator_fluido, 2)} pelo fluido` +
-    `${av.parametros.fator_tracado !== 1 ? `, traçado ×${numero(av.parametros.fator_tracado, 2)}` : ""}` +
-    `${c.inflacao ? `, corrigido pelo ${c.inflacao.rotulo.split(" ")[0]} de ${c.inflacao.de} a ${c.inflacao.ate} (×${numero(c.fator_inflacao, 4)})` : ""}.`));
-  box.appendChild(el("p", "ajuda", `Produção acumulada: ${av.acumulados.fonte}.`));
-
-  box.appendChild(el("h4", "", "Capacidade de injeção"));
-  const t = document.createElement("table");
-  for (const k of ["simples", "poroso", "molecula"]) {
-    const m = av.metodos[k];
-    const tr = document.createElement("tr");
-    const th = el("th", "", m.rotulo);
-    th.appendChild(el("span", "vb-sub", detalheCapacidade(m)));
-    const v = textoCapacidade(m);
-    tr.append(th, el("td", v ? "vb-km" : "vb-falta", v || "sem dados"));
-    t.appendChild(tr);
-  }
-  box.appendChild(t);
-
-  box.appendChild(el("h4", "", "Custo do duto ÷ capacidade"));
-  const temMwh = av.linhas.some((l) => l.r_por_mwh != null);
-  const t2 = document.createElement("table");
-  t2.className = "vb-ind";
-  const cab = document.createElement("tr");
-  for (const h of ["Até", "Duto R$ mi", "R$/m³ oe", "R$/m³ res", `R$/t ${vbEco.opcoes.fluidos.find((f) => f.id === av.parametros.fluido).rotulo}`]
-    .concat(temMwh ? ["R$/MWh"] : [])) cab.appendChild(el("th", "", h));
-  t2.appendChild(cab);
-  for (const l of av.linhas) {
-    const tr = document.createElement("tr");
-    if (l.origem_tipica) tr.className = "vb-origem";
-    const th = el("th", "", (l.origem_tipica ? "★ " : "") + l.rotulo);
-    th.appendChild(el("span", "vb-sub", l.toca_o_campo ? "no campo" : `${numero(l.distancia_km, 1)} km`));
-    tr.append(th, el("td", "", numero(l.custo_r / 1e6, l.custo_r < 1e7 ? 2 : 0)));
-    for (const k of ["simples", "poroso", "molecula"]) tr.appendChild(el("td", "vb-km", reais(l.indicadores[k])));
-    if (temMwh) tr.appendChild(el("td", "vb-km", reais(l.r_por_mwh)));
-    t2.appendChild(tr);
-  }
-  box.appendChild(t2);
-  box.appendChild(el("p", "ajuda", "★ origem natural do fluido escolhido. Menor = mais viável: menos investimento em duto " +
-    "por unidade de espaço. É triagem para comparar campos — pressão e injetividade só a simulação responde."));
-  if (av.avisos.length) {
-    const ul = el("ul", "vb-avisos");
-    for (const a of av.avisos) ul.appendChild(el("li", "", a));
-    box.appendChild(ul);
-  }
-}
-
-async function exportarEconomia() {
-  const r = await chamar($("vb-eco-csv"), "viabilidade_economia_csv", $("vb-campo").value.trim(), lerParametrosVb());
-  if (r.ok) status(`Salvo na pasta do projeto: ${r.arquivo}`, "ok");
-}
-
-// memória de cálculo na tela (a mesma que vai para o HTML e o JSON em execucoes/viabilidade)
-const NOMES_METODO = { custo: "Custo do duto por km", simples: "Método simples (PIBIC)", poroso: "Espaço poroso",
-  molecula: "Pela molécula", condicoes: "Condições do reservatório", pvt: "Propriedades dos fluidos (correlações)" };
-
-function passoMemoria(s, curto) {
-  const d = el("div", "passo");
-  if (s.id === "nota") {
-    d.appendChild(el("b", "", s.titulo));
-    d.appendChild(el("div", "ajuda", s.explicacao));
-    if (s.detalhes && s.detalhes.length) {
-      const t = document.createElement("table");
-      for (const x of s.detalhes) {
-        const tr = document.createElement("tr");
-        tr.append(el("td", "", x.grandeza), el("td", "", x.expressao), el("td", "", num6(x.valor)));
-        t.appendChild(tr);
-      }
-      d.appendChild(t);
-    }
-    d.appendChild(el("div", "res", `= ${num6(s.resultado)} ${s.unidade || ""}`));
-    return d;
-  }
-  const tit = el("b", "", s.titulo + (curto && s.metodo !== "linha" ? ` (${NOMES_METODO[s.metodo] || s.metodo})` : ""));
-  d.appendChild(tit);
-  if (s.alterada) {
-    d.appendChild(document.createTextNode(" "));
-    d.appendChild(el("span", "tag", s.alternativa ? `alternativa: ${s.alternativa}` : "fórmula do usuário"));
-  }
-  d.appendChild(el("code", s.alterada ? "alt" : "", `${s.resultado_simbolo} = ${s.equacao}`));
-  d.appendChild(el("code", "", `${s.resultado_simbolo} = ${s.substituida}`));
-  d.appendChild(el("div", "res", `${s.resultado_simbolo} = ${num6(s.resultado)} ${s.unidade}`));
-  return d;
-}
-
-function desenharMemoria(av, arquivos) {
-  const box = limpar($("vb-memoria"));
-  const m = av.memoria;
-  $("vb-mem-caixa").hidden = false;
-  $("vb-mem-arquivo").textContent = arquivos ? `Gravada na pasta do projeto: ${arquivos.html} (e .json ao lado), com ` +
-    `todos os dados, equações e resultados desta execução.` : "";
-  box.appendChild(el("h5", "", "Dados de entrada e de onde vieram"));
-  const t = document.createElement("table");
-  for (const x of m.entradas) {
-    const tr = document.createElement("tr");
-    const th = el("td", "", x.simbolo);
-    th.title = x.descricao;
-    const fonte = el("td", "", x.fonte);
-    tr.append(th, el("td", "", `${num6(x.valor)} ${x.unidade || ""}`), fonte);
-    t.appendChild(tr);
-  }
-  box.appendChild(t);
-  let atual = null;
-  for (const s of m.passos) {
-    if (s.metodo !== atual) { atual = s.metodo; box.appendChild(el("h5", "", NOMES_METODO[atual] || atual)); }
-    box.appendChild(passoMemoria(s, false));
-  }
-  for (const l of av.linhas) {
-    const det = el("details");
-    det.appendChild(el("summary", "", `${l.rotulo}: duto e indicadores`));
-    det.appendChild(el("div", "ajuda", l.fonte_distancia));
-    for (const s of l.memoria) det.appendChild(passoMemoria(s, true));
-    box.appendChild(det);
-  }
 }
 
 // ---------------------------------------------------------------- blocos e campos × infraestrutura (0.28)
@@ -914,7 +447,7 @@ async function carregarAreas() {
     const sel = $(id), atual = sel.value;
     limpar(sel);
     for (const a of lista) {
-      const o = el("option", "", a.baixada ? a.rotulo : `${a.rotulo} (baixe acima)`);
+      const o = el("option", "", a.baixada ? a.rotulo : `${a.rotulo} (não baixada)`);
       o.value = a.id;
       o.disabled = !a.baixada;
       sel.appendChild(o);
@@ -927,7 +460,7 @@ async function carregarAreas() {
 async function medirAreas() {
   const areas = $("ba-areas").value, alvo = $("ba-alvo").value;
   if (!areas || !alvo) { status("Baixe a camada de áreas e a de infraestrutura no quadro Camadas geográficas.", "erro"); return; }
-  const parametros = vbEco.opcoes ? lerParametrosVb() : {};
+  const parametros = lerParametrosVb();
   status("Medindo as distâncias de todas as áreas…", "trab");
   const r = await chamar($("ba-medir"), "areas_distancias", areas, alvo, parametros);
   if (!r.ok) return;
@@ -949,6 +482,9 @@ function desenharAreas(res) {
   for (const l of res.linhas) {
     const k = classeDist(l.distancia_km);
     if (k) cont[CLASSES_DIST.indexOf(k)]++;
+  }
+  if (res.fora_da_conta && Object.keys(res.fora_da_conta).length) {
+    box.appendChild(el("p", "ajuda", textoForaDaConta(res.fora_da_conta, res.rotulo_alvo)));
   }
   const leg = el("p", "ajuda");
   CLASSES_DIST.forEach(([, rot, cor], i) => {
@@ -1003,7 +539,6 @@ async function desenharAreasNoMapa(res) {
         ` até ${res.rotulo_alvo} · R$ ${numero(l.custo_r / 1e6, 1)} mi`));
     },
   }).addTo(mapaVb);
-  $("mapa-vb-vazio").hidden = true;
   mapaVb.fitBounds(ba.camada.getBounds().pad(0.05));
 }
 

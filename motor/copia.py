@@ -1,5 +1,5 @@
 """
-Cópia de segurança de um projeto (1.9): um arquivo `.zip` só, com o que está na pasta do projeto, e a volta dele.
+Cópia de segurança de um projeto (2.0): um arquivo `.zip` só, com o que está na pasta do projeto, e a volta dele.
 
 Dois tamanhos:
 - `trabalho`: o banco, os textos lidos, as execuções, as exportações e as camadas que o usuário importou. Ficam de fora os

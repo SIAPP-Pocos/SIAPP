@@ -2,7 +2,7 @@
 "use strict";
 
 let mapa = null;            // L.Map
-let basesMapa = null;       // {ruas, satelite}: as duas bases (1.9: a imagem do mapa usa a que está ligada)
+let basesMapa = null;       // {ruas, satelite}: as duas bases (2.0: a imagem do mapa usa a que está ligada)
 let camadaPocos = null;     // L.FeatureGroup com os marcadores
 const marcadores = new Map();   // id → marcador, reaproveitado entre consultas (0.62)
 let pocosMapa = [];         // [{id, lat, lon, ...}] da última consulta
@@ -51,7 +51,7 @@ const MODOS_COR = {
 const legenda = { ocultas: {} };
 const destaques = new Map();         // id → {cor, lat, lon, campo}
 let camadaDestaques = null;
-// 1.9: nomes escritos no mapa (poços e pontos das camadas que você importou). Só de perto e com um teto, para o
+// 2.0: nomes escritos no mapa (poços e pontos das camadas que você importou). Só de perto e com um teto, para o
 // mapa não travar com o cadastro inteiro.
 let camadaNomes = null;
 const ZOOM_NOMES = 12;

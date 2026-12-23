@@ -46,7 +46,7 @@ const GRUPOS_FATO = [
   ["Só guardar", ["mesa_rotativa", "trecho"]],
 ];
 
-// 1.9: o que o documento diz do intervalo-alvo, numa linha para ler
+// 2.0: o que o documento diz do intervalo-alvo, numa linha para ler
 function textoDetalhes(d) {
   if (!d) return "";
   const n = (x) => String(x).replace(".", ",");

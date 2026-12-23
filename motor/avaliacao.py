@@ -245,7 +245,7 @@ def _preparar(pasta_cache: str, arquivo: str, curvas: dict, intervalos: list[dic
     topos = {float(i["topo"]) for i in intervalos}
     mascaras = []
     for i in intervalos:
-        # 1.9: intervalos podem se sobrepor (um grupo e uma formação dele) e cada um conta as suas leituras; a leitura
+        # 2.0: intervalos podem se sobrepor (um grupo e uma formação dele) e cada um conta as suas leituras; a leitura
         # exatamente no limite entre dois vizinhos fica só no de baixo
         topo, base = float(i["topo"]), float(i["base"])
         m = (grade >= topo) & ((grade < base) if base in topos else (grade <= base))

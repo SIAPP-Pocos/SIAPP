@@ -1,4 +1,4 @@
-// SIAPP — aba Poços: imagem do mapa (1.9). Redesenha num canvas o que está na tela (base de ruas ou satélite, camadas,
+// SIAPP — aba Poços: imagem do mapa (2.0). Redesenha num canvas o que está na tela (base de ruas ou satélite, camadas,
 // poços, destaques e nomes) com título, norte, escala, coordenadas na borda, legenda e fontes, e grava um PNG na pasta
 // do projeto. Também exporta os poços visíveis para o Google Earth (KML).
 "use strict";

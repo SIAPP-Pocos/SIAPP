@@ -450,7 +450,7 @@ def test_avaliacao_de_formacao_no_intervalo(janela, tmp_path):
 
 
 def test_rw_pelo_grafico_de_pickett(janela, tmp_path):
-    """1.9: o gráfico sugere o Rw, o clique move a reta e o valor vai para o formulário."""
+    """2.0: o gráfico sugere o Rw, o clique move a reta e o valor vai para o formulário."""
     from test_avaliacao import las_pickett
     p = janela.page
     abrir_projeto(janela)
@@ -482,7 +482,7 @@ def test_rw_pelo_grafico_de_pickett(janela, tmp_path):
 
 
 def test_avaliar_varios_pocos(janela, tmp_path):
-    """1.9: lê os perfis que faltam, escolhe a formação, calcula a tabela e exporta."""
+    """2.0: lê os perfis que faltam, escolhe a formação, calcula a tabela e exporta."""
     from test_avaliacao import las_reservatorio
     p = janela.page
     abrir_projeto(janela)
@@ -551,6 +551,21 @@ def test_agp_na_ficha_e_na_avaliacao(janela, monkeypatch, tmp_path):
     assert "1 testemunho(s): 975–993 m" in corpo and "Topo medido (m)" in corpo
     assert "Amostra a cabo a 726 m: filtrado · salinidade 80 (o AGP não diz a unidade)" in corpo
     assert "o SIAPP ainda não lê: falhas" in corpo
+    # Leitor de AGP: abre no poço, mostra a origem do valor e a linha do arquivo
+    p.evaluate("[...document.querySelectorAll('#fi-corpo button')].find((b) => b.textContent === 'Ver no Leitor de AGP').click()")
+    janela.esperar("document.querySelectorAll('#ag-centro tbody tr').length > 0")
+    assert "AGP do 1-AURI-12-RN" in p.text_content("#ag-centro") and not p.is_visible("#form-busca")
+    p.click("#ag-centro .ag-escolher:has-text('Formação Açu')")
+    det = p.text_content("#ag-detalhe")
+    assert "topo a 300 m" in det and "Onde é usado" in det and "312010" in det
+    assert p.text_content("#ag-centro tr.ativa .selo-origem") == "Interpretado"
+    p.click("#ag-secoes .ag-secao:has-text('Testes e amostras')")
+    assert "20.000 ppm" in p.text_content("#ag-centro") and "80 (sem unidade)" in p.text_content("#ag-centro")
+    assert "Falhas" in p.text_content("#ag-fora")
+    p.fill("#ag-filtro", "zzz")
+    janela.esperar("document.getElementById('ag-resumo').textContent.includes('Nenhum poço com AGP bate')")
+    p.click("#docs-modo-docs")
+    assert p.is_visible("#form-busca") and not p.is_visible("#ag-centro")
     # perfil do mesmo poço: as unidades do AGP viram intervalos candidatos na avaliação
     pasta = tmp_path / "ambiente_teste" / "bruto" / "Potiguar" / "1-AURI-12-RN" / "Perfil Convencional"
     pasta.mkdir(parents=True)
@@ -1198,37 +1213,59 @@ def test_camadas_no_mapa_e_distancias_do_campo(janela, tmp_path, monkeypatch):
     # campo × infraestrutura (aba Viabilidade)
     ir(p, "viab")
     p.fill("#vb-campo", "CAMPO TESTE")
-    p.click("#vb-medir")
-    janela.esperar("document.getElementById('vb-resultado').textContent.includes('Gasoduto de transporte')", 30)
-    texto = p.text_content("#vb-resultado")
-    assert "ANP — vértices" in texto and "Depleção" in texto and "10,1%" in texto
-    assert "Sem a camada" in texto and "Porto" in texto
-    p.click("#vb-csv")
-    janela.esperar("document.getElementById('status').textContent.includes('distancias_campo_teste.csv')", 30)
-    # viabilidade econômica: só com a produção, o método simples (PIBIC)
-    janela.esperar("!document.getElementById('vb-eco').hidden", 30)
-    assert p.input_value("#vb-custo") == "488" and p.input_value("#vb-diametro") == "8"
     p.click("#vb-avaliar")
     janela.esperar("document.getElementById('vb-eco-resultado').textContent.includes('Custo do duto')", 30)
+    texto = p.text_content("#vb-saida")
+    assert "ANP — vértices" in texto and "10,1%" in texto                        # polígono e depleção do PD
+    assert "Sem a camada" in texto and "Porto" in texto
+    assert p.input_value("#vb-custo") == "488" and p.input_value("#vb-diametro") == "8"
+    # só com a produção: o método simples (PIBIC); os outros dizem o que falta
+    # o gasoduto cruza o campo: sem indicador, com a explicação; o projeto de H₂ fica fora e tem número e faixa
     t = p.text_content("#vb-eco-resultado")
-    assert "Simples (PIBIC)" in t and "m³ de óleo equivalente" in t and "falta: Bo (ou o grau API" in t
-    assert "Gasoduto de transporte" in t and "R$/m³ oe" in t and "Plano de Desenvolvimento" in t
+    assert "m³ de óleo equivalente" in t and "já cruza o campo" in t and "Antes de confiar" in t
+    # trocar o destino muda o resultado sem calcular de novo
+    p.click("#vb-resultado .vb-ir:has-text('Hidrogênio')")
+    assert p.input_value("#vb-alvo") == "epe_h2_projetos"
+    janela.esperar("document.getElementById('vb-eco-resultado').textContent.includes('Distância até Hidrogênio')", 30)
+    t = p.text_content("#vb-eco-resultado")
+    assert "R$/m³ oe" in t and not p.is_visible("#vb-desatualizado")
+    assert "Pode ir de" in t and "30% mais longo" in t
+    assert "Gasoduto de transporte" in p.text_content("#vb-resultado")
+    p.click("[data-vb-metodo='poroso']")
+    assert "Faltam dados" in p.text_content("#vb-eco-resultado") and "Bo (ou o grau API" in p.text_content("#vb-eco-resultado")
+    p.click("[data-vb-metodo='simples']")
+    # de onde vem cada número: do resultado até a referência de custo e a produção, com o selo de cada um
+    itens = p.locator("#vb-origem .lista-origem > li")
+    assert "Calculado, com aproximação" in itens.first.text_content()
+    orig = p.text_content("#vb-origem")
+    assert "Plano de Desenvolvimento" in orig and "EPE PIG 2024" in orig and "Distância do campo" in orig
+    assert "Aproximado" in orig and "Medido" in orig and "Onde é usado" in orig
+    p.click("#vb-csv")
+    janela.esperar("document.getElementById('status').textContent.includes('distancias_campo_teste.csv')", 30)
+    # mudar um valor avisa que o resultado ficou para trás
+    p.fill("#vb-diametro", "10")
+    assert p.is_visible("#vb-desatualizado")
+    p.fill("#vb-diametro", "8")
+    p.click("summary:has-text('Ajustes avançados')")
     # com Bo, Bg, Rs, P e T: os três métodos
-    p.click("summary:has-text('Espaço poroso')")
+    p.click("summary:has-text('Espaço poroso —')")
     p.fill("[data-vb='bo']", "1,2")
     p.fill("[data-vb='bg']", "0,006")
     p.fill("[data-vb='rs']", "100")
     p.click("summary:has-text('Pela molécula')")
     p.fill("[data-vb='pressao_bar']", "80")
     p.fill("[data-vb='temperatura_c']", "35")
+    assert "alterados" in p.text_content("#vb-ajustes-n")
+    p.click("[data-vb-metodo='molecula']")
     p.click("#vb-avaliar")
     janela.esperar("document.getElementById('vb-eco-resultado').textContent.includes('Mt de CO₂')", 30)
     assert "sem dados" not in p.text_content("#vb-eco-resultado")
+    assert "Informado por você" in p.text_content("#vb-origem") and "Peng-Robinson" in p.text_content("#vb-origem")
     p.select_option("#vb-fluido", "h2")
     assert "×1,05" in p.text_content("#vb-custo-ajuda")
     p.click("#vb-avaliar")
     janela.esperar("document.getElementById('vb-eco-resultado').textContent.includes('R$/MWh')", 30)
-    assert "★ Hidrogênio verde" in p.text_content("#vb-eco-resultado")
+    assert "★ Hidrogênio verde" in p.text_content("#vb-resultado")
     # memória de cálculo, equações e constantes editáveis
     janela.esperar("!document.getElementById('vb-mem-caixa').hidden", 30)
     assert "pasta do projeto: execucoes/viabilidade/" in p.text_content("#vb-mem-arquivo")
@@ -1249,12 +1286,19 @@ def test_camadas_no_mapa_e_distancias_do_campo(janela, tmp_path, monkeypatch):
     assert p.input_value("[data-vbe-sel='espaco_poroso']") == "__propria"
     p.click("#vb-avaliar")
     janela.esperar("document.getElementById('status').textContent.includes('variável desconhecida Zz')", 30)
+    assert "variável desconhecida Zz" in p.text_content("#vb-eco-resultado")       # as distâncias continuam na tela
     p.select_option("[data-vbe-sel='espaco_poroso']", "__padrao")
+    p.click("#vb-avaliar")
+    janela.esperar("!document.getElementById('vb-eco-csv').hidden", 30)
     p.click("#vb-eco-csv")
     janela.esperar("document.getElementById('status').textContent.includes('viabilidade_campo_teste.csv')", 30)
     # os parâmetros ficam guardados no campo
     p.fill("[data-vb='bo']", "")
-    p.click("#vb-medir")
+    p.fill("#vb-campo", "OUTRO CAMPO")
+    p.press("#vb-campo", "Tab")
+    janela.esperar("document.getElementById('vb-fluido').value === 'co2'", 30)
+    p.fill("#vb-campo", "CAMPO TESTE")
+    p.press("#vb-campo", "Tab")
     janela.esperar("document.querySelector(\"[data-vb='bo']\").value === '1,2'", 30)
     assert p.input_value("#vb-fluido") == "h2"
     # API e densidade nos documentos dos poços do campo
@@ -1270,6 +1314,8 @@ def test_camadas_no_mapa_e_distancias_do_campo(janela, tmp_path, monkeypatch):
     janela.esperar("document.getElementById('vb-fl-resultado').textContent.includes('dado transcrito')", 30)
     assert "Dados transcritos" in p.text_content("#vb-fl-resultado")
     assert "transcrito" in p.get_attribute("[data-vb='api']", "placeholder")
+    p.click("[data-vb-modo='areas']")
+    assert not p.is_visible("#vb-saida")
     # blocos e campos × infraestrutura: os campos de produção contra o gasoduto
     janela.esperar("[...document.querySelectorAll('#ba-areas option')].some(o => o.value === 'anp_campos_producao' && !o.disabled)", 30)
     p.select_option("#ba-areas", "anp_campos_producao")
@@ -1283,6 +1329,8 @@ def test_camadas_no_mapa_e_distancias_do_campo(janela, tmp_path, monkeypatch):
     assert "0 área(s) no filtro" in p.text_content("#ba-resultado")
     p.click("#ba-csv")
     janela.esperar("document.getElementById('status').textContent.includes('distancias_anp_campos_producao')", 30)
+    p.click("[data-vb-modo='campo']")
+    assert p.is_visible("#vb-saida") and p.evaluate("!mapaVb.hasLayer(ba.camada) && mapaVb.hasLayer(sig.vb)")
     assert not janela.erros_js, janela.erros_js
 
 
@@ -1494,6 +1542,47 @@ def _docs_de_teste(janela, tmp_path):
         c.execute("INSERT INTO pocos (id, campo, bacia) VALUES ('7-GMR-13-RN', 'GUAMARÉ', 'Potiguar'), "
                   "('7-GMR-14-RN', 'GUAMARÉ', 'Potiguar'), ('3-PIA-12-AL', 'PILAR', 'Alagoas')")
     return feitos
+
+
+def test_documentos_por_tipo_ler_corrigir_e_buscar(janela):
+    import test_tipos_documento as ttd
+    p = janela.page
+    abrir_projeto(janela)
+    ttd.montar(janela.api)
+    p.click("#aba-docs")
+    janela.esperar("document.querySelectorAll('#lista-docs button').length === 5")
+    assert p.is_hidden("#btn-processar") and "Escolha um tipo" in p.text_content("#ler-texto")
+    # pasta do poço: nada marcado; ao marcar, o tempo aparece como aproximação
+    p.click("[data-tipo=pasta_poco]")
+    janela.esperar("document.querySelectorAll('#lista-docs button').length === 1")
+    assert p.is_disabled("#btn-processar") and not p.is_checked("#ler-pastas input")
+    p.check("#ler-pastas input")
+    janela.esperar("document.getElementById('ler-tempo').textContent.includes('aproximação')")
+    assert p.text_content("#btn-processar") == "Ler 1 pasta"
+    # formulários: leem na hora, sem o aviso do OCR
+    p.click("[data-tipo=formulario]")
+    assert p.text_content("#btn-processar") == "Ler 1 formulário"
+    p.click("#btn-processar")
+    janela.esperar("document.getElementById('ler-texto').textContent.includes('Nada por ler')")
+    # busca só no tipo escolhido; o resultado diz o tipo
+    p.select_option("#busca-escopo", "filtrados")
+    p.fill("#busca", "circulacao")
+    p.click("#btn-buscar")
+    janela.esperar("document.querySelectorAll('#resultados button').length === 1")
+    assert "Formulários da ANP" in p.text_content("#resultados")
+    assert "de Formulários da ANP" in p.text_content("#busca-resumo")
+    # não identificado: escolher o tipo muda o arquivo de grupo; dá para voltar
+    p.click("[data-tipo=outro]")
+    p.click("#lista-docs button")
+    janela.esperar("document.getElementById('pg-tipo').value === 'outro'")
+    p.select_option("#pg-tipo", "pag")
+    janela.esperar("document.querySelector('[data-tipo=pag]').classList.contains('ativo')")
+    assert "Escolhido por você" in p.text_content("#pg-tipo-origem")
+    assert p.text_content("[data-tipo=pag] .contagem") == "1" and p.text_content("[data-tipo=outro] .contagem") == "0"
+    p.click("#pg-tipo-auto")
+    janela.esperar("document.querySelector('[data-tipo=outro]').classList.contains('ativo')")
+    assert p.is_hidden("#pg-tipo-auto")
+    assert not janela.erros_js, janela.erros_js
 
 
 def test_lista_agrupada_filtro_e_busca_no_escopo(janela, tmp_path):
@@ -2454,7 +2543,33 @@ def test_viabilidade_052_campos_novos_e_botoes(janela):
       return lerParametrosVb();
     }""")
     assert lido["diametro_modo"] == "vazao" and lido["corrigir_inflacao"] == "ipca" and lido["vazao_sm3_d"] == "2000000"
-    assert p.evaluate("document.getElementById('vb-restricoes').hidden")                # só aparece depois de medir
+    assert p.evaluate("document.getElementById('vb-saida').hidden")                     # só aparece depois de calcular
+
+
+def test_arquivos_baixados_abrir_perfil_vai_para_a_aba_perfis(janela, monkeypatch):
+    """Um .tif que é perfil abre em Perfis; um PDF continua no programa do computador."""
+    import test_arquivos_baixados as tab
+    from ponte import arquivos as ponte_arquivos
+    p = janela.page
+    abrir_projeto(janela)
+    raiz = tab.montar(janela.api)
+    pasta = os.path.join(raiz, *tab.BASE.split("/"), "Perfis_digitais")
+    os.makedirs(pasta)
+    with open(os.path.join(pasta, "novo.tif"), "wb") as f:
+        f.write(b"   1V1.00RECORD 8192" + b" " * 60)
+    fora = []
+    monkeypatch.setattr(ponte_arquivos, "_abrir_no_sistema", fora.append)
+    ir(p, "dados", "baixados")
+    janela.esperar("document.querySelectorAll('#ab-lista tr').length > 5")
+    p.evaluate("window.__perfil = null; abrirPerfil = (x) => { window.__perfil = x; }")
+    p.locator("#ab-lista tr", has_text="relatorio.pdf").locator("button", has_text="Abrir").click()
+    janela.page.wait_for_timeout(300)
+    assert len(fora) == 1 and fora[0].endswith("relatorio.pdf")
+    linha = p.locator("#ab-lista tr", has_text="novo.tif")
+    assert "DLIS (em .tif)" in linha.text_content()
+    linha.locator("button", has_text="Abrir").click()
+    janela.esperar("window.__perfil && window.__perfil.rel.endsWith('novo.tif')")
+    assert p.locator("#aba-perfis").get_attribute("aria-selected") == "true" and len(fora) == 1
 
 
 def test_arquivos_baixados_arvore_filtros_e_apagar_para_a_lixeira(janela, monkeypatch):
@@ -2841,7 +2956,7 @@ def test_apagar_projeto_pela_tela_inicial(janela, tmp_path):
 
 
 def test_copia_de_seguranca_pela_tela_inicial(janela, tmp_path):
-    """1.9: salvar a cópia do projeto aberto e restaurar como projeto novo."""
+    """2.0: salvar a cópia do projeto aberto e restaurar como projeto novo."""
     p = janela.page
     abrir_projeto(janela)
     janela.esperar("document.querySelectorAll('#ini-projetos .proj').length === 2")
@@ -3691,7 +3806,7 @@ def test_tela_nao_executa_html_vindo_de_fora(janela):
     assert p.inner_html("#fig-teste") == ""
 
 
-# ---------------------------------------------------------------- 1.9: nomes dos poços e camadas suas (Google Earth)
+# ---------------------------------------------------------------- 2.0: nomes dos poços e camadas suas (Google Earth)
 def test_nomes_dos_pocos_e_kml_do_google_earth(janela, tmp_path):
     from test_minhas_camadas import KML
     from test_pocos import csv_exemplo

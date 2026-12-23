@@ -583,41 +583,38 @@
   </main>
 
   <main class="grade viab" id="vista-viab" hidden>
-    <aside class="lateral" data-titulo="Campo e infraestrutura">
+    <aside class="lateral" data-titulo="Viabilidade">
+      <div class="sub-alternar" role="group" aria-label="O que avaliar">
+        <button type="button" data-vb-modo="campo" class="ativa" aria-pressed="true">Um campo</button>
+        <button type="button" data-vb-modo="areas" aria-pressed="false">Blocos e campos</button>
+      </div>
       <section class="etapa" id="vb-etapa">
-        <h2>Campo e infraestrutura</h2>
-        <p class="ajuda">Distância do campo (polígono da ANP) até o gasoduto, o duto de escoamento, a UPGN, o projeto
-          de hidrogênio, a termelétrica (fonte de CO₂) e o porto mais próximos, e quanto do volume in place já foi
-          produzido (sumário do Plano de Desenvolvimento). Usa as camadas e a produção baixadas no Acervo. Depois de medir, a viabilidade econômica: custo do duto ÷ capacidade de injeção.</p>
-        <div class="filtros">
+        <h2>Viabilidade de um campo</h2>
+        <p class="ajuda">Quanto custa o duto até a infraestrutura mais próxima, dividido por quanto o campo comporta.</p>
+        <div class="filtros vb-principais">
           <label>Campo <input type="text" id="vb-campo" list="pr-lista-campos" autocomplete="off" placeholder="ex.: GUAMARÉ"></label>
+          <label>Fluido injetado <select id="vb-fluido" data-vb="fluido"></select></label>
+          <label>Até <select id="vb-alvo"></select></label>
+          <label>Diâmetro do duto (pol) <input type="text" class="curto" inputmode="decimal" id="vb-diametro" data-vb="diametro_pol"></label>
         </div>
-        <div class="linha">
-          <button class="btn secundario" id="vb-medir">Medir as distâncias</button>
-          <button class="btn secundario pequeno" id="vb-csv" hidden>CSV</button>
-        </div>
-        <div class="pr-resumo" id="vb-resultado"></div>
-        <div class="linha">
-          <button class="btn secundario pequeno" id="vb-restricoes" hidden title="Que unidades de conservação e terras indígenas a linha reta até cada infraestrutura atravessa">Restrições ambientais no traçado</button>
-        </div>
-        <div class="pr-resumo" id="vb-restricoes-resultado"></div>
-        <fieldset class="vb-eco" id="vb-eco" hidden>
-          <legend>Viabilidade econômica</legend>
-          <p class="ajuda">Custo do duto até cada infraestrutura medida ÷ quanto o campo comporta. Três jeitos de
-            medir o espaço: <b>simples (PIBIC)</b>, o volume produzido — vale para todo campo com produção;
-            <b>espaço poroso</b>, o volume liberado no reservatório — pede Bo e Bg; <b>pela molécula</b>, esse
-            espaço cheio de CO₂, H₂ ou CH₄ nas condições do reservatório — pede também P e T (ou a profundidade).</p>
-          <div class="filtros vb-form">
-            <label>Fluido injetado <select id="vb-fluido" data-vb="fluido"></select></label>
-            <label>Custo de referência <select id="vb-fonte-custo" data-vb="fonte_custo"></select></label>
-            <label title="Custo de um gasoduto de gás natural por polegada de diâmetro e por km">R$ mil por pol·km
-              <input type="text" class="curto" inputmode="decimal" id="vb-custo" data-vb="custo_mil_pol_km"></label>
-            <label>Diâmetro (pol) <input type="text" class="curto" inputmode="decimal" id="vb-diametro" data-vb="diametro_pol"></label>
-            <label title="Comprimento real do duto ÷ distância em linha reta (1 = a distância, como no PIBIC)">Fator de traçado
-              <input type="text" class="curto" inputmode="decimal" data-vb="fator_tracado"></label>
-            <label title="Usada pelas equações alternativas de custo (afim ou valor por km informado)">Parcela fixa (R$ mil/km)
-              <input type="text" class="curto" inputmode="decimal" data-vb="custo_fixo_km"></label>
-          </div>
+        <p class="ajuda" id="vb-custo-ajuda"></p>
+        <details class="vb-avancado vb-ajustes" id="vb-ajustes">
+          <summary>Ajustes avançados <span id="vb-ajustes-n"></span></summary>
+          <details class="vb-avancado">
+            <summary>Infraestrutura, custo e traçado</summary>
+            <div class="filtros vb-form">
+              <label title="A EPE publica juntos os dutos e as UPGNs que existem e os que são só plano">Medir até <select data-vb="infraestrutura">
+                <option value="existente">só o que existe e está em operação</option>
+                <option value="todas">também o planejado e o fora de operação</option></select></label>
+              <label>Custo de referência <select id="vb-fonte-custo" data-vb="fonte_custo"></select></label>
+              <label title="Custo de um gasoduto de gás natural por polegada de diâmetro e por km">R$ mil por pol·km
+                <input type="text" class="curto" inputmode="decimal" id="vb-custo" data-vb="custo_mil_pol_km"></label>
+              <label title="Comprimento real do duto ÷ distância em linha reta (1 = a distância, como no PIBIC)">Fator de traçado
+                <input type="text" class="curto" inputmode="decimal" data-vb="fator_tracado"></label>
+              <label title="Usada pelas equações alternativas de custo (afim ou valor por km informado)">Parcela fixa (R$ mil/km)
+                <input type="text" class="curto" inputmode="decimal" data-vb="custo_fixo_km"></label>
+            </div>
+          </details>
           <details class="vb-avancado" id="vb-det-diametro">
             <summary>Diâmetro pela vazão e correção pela inflação</summary>
             <p class="ajuda">Em vez de informar o diâmetro, o SIAPP calcula o diâmetro <b>interno mínimo</b> para a vazão
@@ -626,7 +623,7 @@
               partida do SIAPP</b>: use a do seu projeto.</p>
             <div class="filtros vb-form">
               <label>Diâmetro <select id="vb-diametro-modo" data-vb="diametro_modo">
-                <option value="informado">o informado acima</option>
+                <option value="informado">o informado na tela</option>
                 <option value="vazao">calculado pela vazão</option>
                 <option value="vazao_comercial">pela vazão, no tamanho comercial acima</option></select></label>
               <label>Vazão (m³ padrão/dia) <input type="text" class="curto" inputmode="decimal" data-vb="vazao_sm3_d" placeholder="ex.: 2000000"></label>
@@ -645,7 +642,6 @@
               <label title="Só para custo informado por você (referência manual)">Data-base do custo <input type="text" class="curto" data-vb="data_base_custo" placeholder="ex.: jun/2024"></label>
             </div>
           </details>
-          <p class="ajuda" id="vb-custo-ajuda"></p>
           <details class="vb-avancado">
             <summary>Espaço poroso — Bo, Bg, Rs do campo (ou estimados)</summary>
             <p class="ajuda">Vazios, o SIAPP estima nas condições do reservatório: Rs e Bo por Standing (pede o grau API),
@@ -710,59 +706,112 @@
             <details class="vb-simbolos"><summary>Símbolos</summary><table id="vb-simbolos"></table></details>
             <button class="btn secundario pequeno" id="vb-eq-padrao">Voltar tudo ao padrão</button>
           </details>
-          <div class="linha">
-            <button class="btn" id="vb-avaliar">Calcular a viabilidade</button>
-            <button class="btn secundario pequeno" id="vb-eco-csv" hidden>CSV</button>
-          </div>
-          <div class="pr-resumo" id="vb-eco-resultado"></div>
-          <details class="vb-avancado vb-mem-caixa" id="vb-mem-caixa" hidden>
-            <summary>Memória de cálculo — passo a passo</summary>
-            <p class="ajuda" id="vb-mem-arquivo"></p>
-            <button class="btn secundario pequeno" id="vb-mem-abrir">Abrir a memória (HTML)</button>
-            <div class="vb-mem" id="vb-memoria"></div>
-          </details>
-        </fieldset>
+        </details>
+        <div class="linha">
+          <button class="btn" id="vb-avaliar">Calcular a viabilidade</button>
+        </div>
+        <p class="vb-nota" id="vb-desatualizado" hidden>Você mudou valores. Clique em Calcular a viabilidade para atualizar o resultado.</p>
       </section>
-      <section class="etapa" id="ba-etapa">
+      <section class="etapa" id="ba-etapa" hidden>
         <h2>Blocos e campos × infraestrutura</h2>
         <p class="ajuda">Para cada bloco exploratório (ou campo de produção), a distância até a feição mais próxima da
-          camada escolhida e o custo do duto — com os parâmetros de custo da viabilidade acima (ou os padrões). No mapa,
-          as áreas ficam coloridas pela distância. Cada medição fica gravada em <code>execucoes\viabilidade</code>.</p>
+          camada escolhida e o custo do duto, com os valores de custo de “Um campo”. No mapa, as áreas ficam coloridas
+          pela distância. Cada medição fica gravada em <code>execucoes\viabilidade</code>.</p>
         <div class="filtros">
           <label>Áreas <select id="ba-areas"></select></label>
           <label>Até <select id="ba-alvo"></select></label>
         </div>
         <div class="linha">
-          <button class="btn secundario" id="ba-medir">Medir todas</button>
-          <button class="btn secundario pequeno" id="ba-csv" hidden>CSV</button>
+          <button class="btn" id="ba-medir">Medir todas</button>
         </div>
-        <div class="filtros" id="ba-filtro-caixa" hidden>
-          <label>Filtrar (nome, bacia, operador…) <input type="text" id="ba-filtro" placeholder="ex.: Potiguar"></label>
-        </div>
-        <div class="pr-resumo" id="ba-resultado"></div>
       </section>
     </aside>
-    <section class="principal mapa-principal">
-      <div id="mapa-vb" class="mapa-div"></div>
-      <div class="vazio mapa-vazio" id="mapa-vb-vazio">
-        <p class="vazio-titulo">Viabilidade</p>
-        <p class="vazio-curto">Escolha um campo ao lado e meça as distâncias.</p>
-        <details class="saiba-mais"><summary>Saiba mais</summary>
-          <p>Escolha um campo e meça as distâncias (ao lado): o campo, a infraestrutura mais próxima e as linhas
-          até cada uma aparecem aqui. Em “Blocos e campos × infraestrutura”, as áreas ficam coloridas pela distância.</p>
-        </details>
+    <section class="principal vb-principal">
+      <div class="vb-painel" id="vb-painel">
+        <div class="vazio" id="vb-vazio">
+          <p class="vazio-titulo">Viabilidade</p>
+          <p class="vazio-curto">Escolha um campo ao lado e clique em Calcular a viabilidade.</p>
+          <details class="saiba-mais"><summary>Saiba mais</summary>
+            <p>O SIAPP mede a distância do campo até o gasoduto, a UPGN, o projeto de hidrogênio, a termelétrica e o porto
+              mais próximos, estima o custo do duto e divide pelo que o campo comporta. Usa as camadas geográficas e a
+              produção baixadas em Acervo › Atualizar bases. É uma triagem para comparar campos: pressão e injetividade só a
+              simulação responde.</p>
+          </details>
+        </div>
+        <div id="vb-saida" hidden>
+          <div id="vb-cabecalho"></div>
+          <div id="vb-eco-resultado"></div>
+          <section class="vb-bloco" id="vb-origem-caixa">
+            <h3>De onde vem cada número</h3>
+            <p class="ajuda">Clique num item para ver de onde vem, como foi obtido e onde é usado.</p>
+            <div id="vb-origem"></div>
+          </section>
+          <section class="vb-bloco">
+            <h3>Todas as infraestruturas medidas</h3>
+            <div class="pr-resumo" id="vb-resultado"></div>
+          </section>
+          <section class="vb-bloco">
+            <h3>Quanto já foi produzido</h3>
+            <div class="pr-resumo" id="vb-deplecao"></div>
+          </section>
+          <section class="vb-bloco">
+            <h3>Áreas protegidas</h3>
+            <button class="btn secundario pequeno" id="vb-restricoes" title="Que unidades de conservação e terras indígenas a linha reta até cada infraestrutura atravessa">Restrições ambientais no traçado</button>
+            <div class="pr-resumo" id="vb-restricoes-resultado"></div>
+          </section>
+          <section class="vb-bloco">
+            <h3>Guardar e conferir</h3>
+            <div class="linha">
+              <button class="btn secundario pequeno" id="vb-mem-abrir">Abrir a memória (HTML)</button>
+              <button class="btn secundario pequeno" id="vb-eco-csv">CSV da viabilidade</button>
+              <button class="btn secundario pequeno" id="vb-csv">CSV das distâncias</button>
+            </div>
+            <details class="vb-avancado vb-mem-caixa" id="vb-mem-caixa" hidden>
+              <summary>Memória de cálculo — passo a passo</summary>
+              <p class="ajuda" id="vb-mem-arquivo"></p>
+              <div class="vb-mem" id="vb-memoria"></div>
+            </details>
+          </section>
+        </div>
+        <div id="ba-painel" hidden>
+          <div class="vb-filtro" id="ba-filtro-caixa" hidden>
+            <label>Filtrar (nome, bacia, operador…) <input type="text" id="ba-filtro" placeholder="ex.: Potiguar"></label>
+            <button class="btn secundario pequeno" id="ba-csv" hidden>CSV</button>
+          </div>
+          <div class="pr-resumo" id="ba-resultado"><p class="ajuda">Escolha as áreas e a infraestrutura ao lado e clique em Medir todas.</p></div>
+        </div>
       </div>
+      <div class="vb-mapa"><div id="mapa-vb" class="mapa-div"></div></div>
     </section>
   </main>
 
   <main class="grade docs" id="vista-docs" hidden>
     <aside class="lateral" data-titulo="Documentos">
+      <div class="ag-lateral">
+        <section class="etapa">
+          <h2>Poço</h2>
+          <input id="ag-filtro" type="search" autocomplete="off" placeholder="Poço, campo ou bacia" aria-label="Filtrar os poços com AGP">
+          <p class="ajuda" id="ag-resumo"></p>
+          <div class="ag-pocos" id="ag-pocos"></div>
+        </section>
+        <section class="etapa" id="ag-secoes-box" hidden>
+          <h2>O que este AGP traz</h2>
+          <div class="ag-secoes" id="ag-secoes"></div>
+          <div id="ag-fora"></div>
+        </section>
+      </div>
       <section class="etapa">
         <h2>Documentos baixados</h2>
         <p class="ajuda" id="docs-resumo">PDFs e imagens (TIF) na pasta bruto do projeto.</p>
-        <div class="linha">
-          <button id="btn-processar" class="btn" disabled>Processar pendentes</button>
-          <button id="btn-atualizar-docs" class="btn secundario" title="Atualizar a lista">↻</button>
+        <div class="tipos-doc" id="docs-tipos" role="group" aria-label="Tipo de documento"></div>
+        <div class="ler-tipo" id="docs-ler">
+          <p id="ler-texto"></p>
+          <div class="ler-pastas" id="ler-pastas" hidden></div>
+          <p class="ajuda" id="ler-tempo" hidden></p>
+          <div class="linha">
+            <button id="btn-processar" class="btn" disabled>Ler</button>
+            <button id="btn-atualizar-docs" class="btn secundario" title="Atualizar a lista">↻</button>
+          </div>
         </div>
         <button id="btn-reler-filtro" class="btn secundario pequeno" hidden
                 title="Lê de novo os documentos do filtro (também os já lidos), com a segunda leitura se marcada abaixo">Reler os do filtro</button>
@@ -816,6 +865,14 @@
     </aside>
 
     <section class="principal">
+      <nav class="sub-nav sub-topo ag-modos" aria-label="Documentos ou AGP">
+        <button type="button" class="sub-btn ativa" id="docs-modo-docs">PDFs e imagens</button>
+        <button type="button" class="sub-btn" id="docs-modo-agp">Leitor de AGP</button>
+      </nav>
+      <div class="ag-painel" id="ag-painel">
+        <div class="ag-centro" id="ag-centro"></div>
+        <aside class="ag-detalhe" id="ag-detalhe" aria-label="Origem do valor escolhido" aria-live="polite" hidden></aside>
+      </div>
       <button type="button" class="fechar busca-fechar" id="busca-fechar" aria-label="Fechar a busca" title="Voltar à página (Esc)">×</button>
       <form class="busca" id="form-busca">
         <input id="busca" type="search" autocomplete="off"
@@ -867,11 +924,19 @@
         <button class="btn secundario pequeno" id="ac-prox" title="Próximo achado da busca (pode ser outro documento)">próximo ›</button>
         <span class="ajuda" id="ac-termo"></span>
       </div>
+      <div class="pg-tipo" id="pg-tipo-linha">
+        <label>Tipo <select id="pg-tipo" title="Muda só este arquivo de grupo; ele continua na mesma pasta"></select></label>
+        <span class="ajuda" id="pg-tipo-origem" role="status"></span>
+        <button type="button" class="link" id="pg-tipo-auto" hidden>voltar ao automático</button>
+        <span class="pg-ferramentas" id="pg-ferramentas" hidden></span>
+      </div>
       <div class="pg-aviso pg-pendente" id="pg-pendente" hidden>
         <span>Documento <strong>ainda sem texto</strong>: dá para ler, ampliar e guardar dados olhando a imagem.
-          Processar extrai o texto para a busca e para as sugestões nos dados do poço.</span>
-        <button class="btn pequeno" id="pg-processar">Processar este documento</button>
+          Ler extrai o texto para a busca e para as sugestões nos dados do poço.</span>
+        <button class="btn pequeno" id="pg-processar">Ler este documento</button>
       </div>
+      <p class="pg-aviso" id="pg-parcial" hidden>Folha comprida: o SIAPP leu <strong>só o cabeçalho</strong>. As curvas
+        ficam para ver na imagem (use Ampliar); elas não viram texto.</p>
       <p class="pg-aviso" id="pg-aviso" hidden>Texto lido por OCR: serve para encontrar a página.
         <strong>Confira qualquer número na imagem</strong> — o reconhecimento erra dígitos com frequência.</p>
       <div class="pg-corpo" id="pg-corpo">
@@ -2091,12 +2156,14 @@
             <tr><td>Perfis digitais · Perfil Convencional</td><td><code>.dlis</code> <code>.lis</code></td>
                 <td><strong>Curvas digitais</strong> medidas no poço (raios gama, resistividade, densidade, neutrão, sônico…). É o dado para petrofísica.</td></tr>
             <tr><td>Perfis digitais · Perfil Convencional</td><td><code>.tif</code></td>
-                <td><strong>Imagem</strong> do perfil impresso em papel (poços antigos). Serve para consulta; para petrofísica, precisa ser digitalizado.</td></tr>
+                <td>Quase sempre <strong>curvas digitais</strong> (DLIS ou LIS), apesar do nome: aqui <code>.tif</code> é um formato de fita, não uma imagem. Abre na aba Perfis.</td></tr>
+            <tr><td>Gráfico de Perfil</td><td><code>.pdf</code> <code>.tif</code></td>
+                <td><strong>Imagem</strong> do perfil impresso. Serve para consulta; para petrofísica, precisa ser digitalizada.</td></tr>
             <tr><td>Teste de Formação a Cabo</td><td><code>_RFT1…N.dlis</code></td>
                 <td>Testador de formação: pressões em pontos isolados do poço, não um perfil contínuo.</td></tr>
             <tr><td>Perfil Composto</td><td><code>.pdf</code> <code>.tif</code></td>
                 <td>Folha-resumo do poço: litologia, curvas principais e eventos, numa escala só.</td></tr>
-            <tr><td>Esquema de Ferramentas</td><td><code>.pdf</code></td>
+            <tr><td>Esquema de Ferramentas</td><td><code>.pdf</code> <code>.tif</code></td>
                 <td>Desenho da coluna de ferramentas de cada corrida de perfilagem.</td></tr>
             <tr><td>Pasta de Poço · Pasta_poco</td><td><code>.pdf</code></td>
                 <td>Documentos do poço (relatórios, boletins, descrição de amostras). Os antigos são escaneados: o SIAPP extrai o texto por OCR.</td></tr>
@@ -2172,9 +2239,12 @@
   <script src="js/secao.js"></script>
   <script src="js/bloco.js"></script>
   <script src="js/bloco_zonas.js"></script>
+  <script src="js/origem.js"></script>
   <script src="js/externos.js"></script>
+  <script src="js/viabilidade.js"></script>
   <script src="js/catalogo.js"></script>
   <script src="js/documentos.js"></script>
+  <script src="js/leitor_agp.js"></script>
   <script src="js/fatos.js"></script>
   <script src="js/visor.js"></script>
   <script src="js/comunidade.js"></script>

@@ -96,7 +96,7 @@ O Início mostra o **projeto aberto** (nome, bacias, pasta), os **projetos** em 
   pasta e o que some (poços, arquivos, transcrições, seções e modelos), com o botão padrão em **Cancelar**; a pasta
   inteira vai para a Lixeira do Windows (`SHFileOperationW` com desfazer e com aviso se for grande demais para a
   Lixeira) e sai da lista de projetos. API `projeto_impacto_apagar` e `projeto_apagar` (`motor/projetos.py`, `apagar`).
-- **Cópia de segurança** (1.9): **salvar cópia**, no cartão, grava o projeto num `.zip`. Há dois tipos: **só o meu
+- **Cópia de segurança** (2.0): **salvar cópia**, no cartão, grava o projeto num `.zip`. Há dois tipos: **só o meu
   trabalho** (banco, textos lidos, execuções, exportações e camadas importadas por você) e **tudo, com os arquivos
   baixados**. O banco é copiado íntegro mesmo com o projeto aberto, e o SIAPP relê o `.zip` inteiro antes de dar como
   pronto. Preferências e registros de erro não entram (são do computador), nem o índice de busca (o SIAPP refaz).

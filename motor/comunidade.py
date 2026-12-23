@@ -107,7 +107,7 @@ def _fato_para_pacote(f: dict, arquivos: dict) -> dict:
     saida = {k: f[k] for k in ("id", "tipo", "nome", "valor", "unidade", "prof_topo",
                                "prof_base", "observacao", "criado_em") if f.get(k) not in (None, "")}
     saida["poco"] = f["poco_id"]
-    # 1.9: o formato 3 não tem campos para o que o documento diz do intervalo; vai como texto, na observação
+    # 2.0: o formato 3 não tem campos para o que o documento diz do intervalo; vai como texto, na observação
     extra = miv.texto(f.get("detalhes"))
     if extra:
         junto = " · ".join(x for x in (saida.get("observacao"), extra) if x)

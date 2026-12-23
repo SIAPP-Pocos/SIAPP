@@ -1,4 +1,4 @@
-"""Avaliação de formação em vários poços de uma vez (1.9)."""
+"""Avaliação de formação em vários poços de uma vez (2.0)."""
 import csv
 import json
 import os

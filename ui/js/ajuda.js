@@ -59,8 +59,11 @@ const COMO_USAR = [
     fala: "O OCR encontra a página. O número, você confere na imagem.",
     intro: "Relatórios, boletins e perfis escaneados abrem em **2. Documentos**.",
     passos: [
-      "Os PDFs e as imagens baixados aparecem em **Documentos baixados**. Os escaneados precisam de leitura por OCR: " +
-        "clique em **Processar pendentes**.",
+      "Os PDFs e as imagens baixados aparecem separados por **tipo**: formulários da ANP, pasta do poço, esquema de " +
+        "ferramentas, perfil composto e gráfico, acompanhamento geológico, rocha e fluidos. Escolha um tipo e clique em **Ler**.",
+      "As **pastas do poço** são escaneadas e demoram: marque só as que quer ler. O tempo aparece antes de começar.",
+      'Se um arquivo caiu no grupo errado ou em "Outros e não identificados", abra-o e troque o **Tipo**. Ele muda de ' +
+        "grupo, mas continua na mesma pasta do projeto.",
       "A opção **Segunda leitura das páginas ruins (mais lento)** vem marcada: as páginas escaneadas que saíram ruins " +
         "são lidas de novo, em resolução maior. A leitura fica melhor, mas essas páginas levam cerca de duas vezes mais " +
         "tempo. Com muitos documentos e pouca pressa de qualidade, desmarque para terminar antes.",
@@ -77,6 +80,8 @@ const COMO_USAR = [
       "Para guardar um número ou nome do poço, abra **Dados do poço** (ao lado do texto), desenhe uma caixa em volta " +
         "do valor, escolha o que é e confira cada dígito na imagem. **Anotação** só guarda o valor; os outros tipos " +
         "dizem em que ferramenta o dado aparece.",
+      "Em **Leitor de AGP**, no alto da página, veja os dados gerais do poço publicados pela ANP. Clique num valor para " +
+        "saber de onde ele vem, onde é usado e em que linha do arquivo está.",
     ],
     dica: "Resumindo: corrigir troca o que o OCR leu errado; ensinar diz ao SIAPP que uma palavra certa existe. Se uma " +
       "correção automática (verde) estiver errada, clique nela e use **Desfazer a correção automática**.",
@@ -149,11 +154,11 @@ const COMO_USAR = [
     intro: "Em **Mais** › **Viabilidade**, o SIAPP mede o campo contra a infraestrutura. Ele usa as camadas e a " +
       "produção baixadas no Acervo.",
     passos: [
-      "Em **Campo e infraestrutura**, escreva o campo e clique em **Medir as distâncias**: gasoduto, UPGN, projeto " +
-        "de hidrogênio, fonte de CO₂ e porto mais próximos.",
-      "Depois de medir, a **Viabilidade econômica** calcula o custo do duto ÷ capacidade. Clique em " +
-        "**Calcular a viabilidade** e veja a conta em **Abrir a memória (HTML)**.",
-      "Em **Blocos e campos × infraestrutura**, **Medir todas** mede todas as áreas de uma vez.",
+      "Em **Um campo**, escreva o campo, escolha o fluido e até onde vai o duto, e clique em **Calcular a viabilidade**. " +
+        "O resultado aparece ao lado do mapa: distância, custo do duto, quanto o campo comporta e a faixa em que o número pode variar.",
+      "Leia **Antes de confiar** e abra os itens de **De onde vem cada número**: cada valor diz se foi medido, calculado, " +
+        "aproximado ou informado por você. O resto se muda em **Ajustes avançados**.",
+      "Em **Blocos e campos**, **Medir todas** mede todas as áreas de uma vez.",
     ],
     dica: "Antes, baixe as camadas em **1. Acervo** › **Atualizar bases** › **Camadas geográficas**.",
     ir: ["Ir a Viabilidade", "viab"],

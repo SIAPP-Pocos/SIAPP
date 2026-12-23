@@ -70,9 +70,9 @@ limpo. As duas linhas aparecem tracejadas na trilha do GR, na janela usada. Aval
 
 **O Rw nunca é estimado sozinho**: depende da água de formação (análise de água, SP ou
 Pickett). O padrão 0,05 ohm·m é só um ponto de partida; calcular com ele mostra um aviso
-no resultado (1.9).
+no resultado (2.0).
 
-### Escolher o Rw pelo gráfico de Pickett (1.9)
+### Escolher o Rw pelo gráfico de Pickett (2.0)
 
 **Ajudar a escolher o Rw…**, ao lado do campo Rw, abre o gráfico de Pickett: resistividade
 profunda no eixo x e porosidade no y, os dois em escala logarítmica, com as leituras dos
@@ -90,7 +90,7 @@ intervalos marcados ou de um **trecho com água** (topo e base) digitado ali.
 
 O registro da avaliação guarda de onde veio o Rw (`rw_origem`: `padrao`, `digitado` ou `pickett`).
 
-## Vários poços de uma vez (1.9)
+## Vários poços de uma vez (2.0)
 
 **Avaliar vários poços…**, no alto da aba Perfis. Código: `motor/avaliacao_lote.py`.
 
@@ -120,7 +120,7 @@ As avaliações anteriores ficam listadas no painel; clicar numa delas mostra o 
 gráfico e retoma os parâmetros. **Exportar** grava CSV ou LAS 2.0 em `exportacoes/<poço>/`
 (só as profundidades dentro dos intervalos).
 
-Intervalos sobrepostos (um grupo e uma formação dele) contam, cada um, todas as suas leituras (1.9); a leitura no limite
+Intervalos sobrepostos (um grupo e uma formação dele) contam, cada um, todas as suas leituras (2.0); a leitura no limite
 entre dois vizinhos conta só no de baixo.
 
 **Compartilhar na biblioteca** (0.35) leva a avaliação para Comunidade › Biblioteca de

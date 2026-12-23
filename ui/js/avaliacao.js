@@ -4,7 +4,7 @@
 "use strict";
 
 // bibId/bibRel: interpretação da biblioteca sendo refeita neste arquivo (0.35)
-// rwOrigem: de onde veio o Rw do formulário ("padrao", "digitado" ou "pickett"; 1.9)
+// rwOrigem: de onde veio o Rw do formulário ("padrao", "digitado" ou "pickett"; 2.0)
 const av = { info: null, id: null, ultimo: null, bibId: null, bibRel: null, rwOrigem: "padrao" };
 
 const PARAMS_AV = ["vsh_metodo", "gr_limpo", "gr_argila", "gr_referencia", "gr_estatistica", "gr_ref_topo", "gr_ref_base", "phi_metodo", "rho_matriz", "rho_fluido", "dt_matriz",
@@ -417,7 +417,7 @@ async function compararOperadorAv(caixa, ident) {
     (r.faltam.length ? ` A operadora não tem: ${r.faltam.map((k) => ({ vsh: "Vsh", phi: "φ", sw: "Sw" }[k])).join(", ")}.` : "")));
 }
 
-// ------------------------------------------------ Rw pelo gráfico de Pickett (1.9)
+// ------------------------------------------------ Rw pelo gráfico de Pickett (2.0)
 const PK = { L: 760, A: 350, esq: 52, dir: 52, alto: 22, baixo: 42 };
 const LINHAS_SW = [1, 0.5, 0.3];
 

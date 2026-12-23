@@ -96,7 +96,7 @@ def test_avaliacao_no_intervalo(tmp_path, cl):
 
 
 def test_intervalos_sobrepostos_contam_cada_um(tmp_path, cl):
-    """1.9: uma formação dentro de um grupo não fica zerada; o limite entre dois vizinhos conta uma vez só."""
+    """2.0: uma formação dentro de um grupo não fica zerada; o limite entre dois vizinhos conta uma vez só."""
     f = tmp_path / "tst.las"
     las_reservatorio(f)
     cache = str(tmp_path / "cache")
@@ -191,7 +191,7 @@ def test_referencia_do_gr_janela_e_minimo_maximo(tmp_path, cl):
         av.avaliar(cache, "pico.las", curvas, ints, {"gr_referencia": "janela"})
 
 
-# ------------------------------------------------------------ Rw pelo gráfico de Pickett (1.9)
+# ------------------------------------------------------------ Rw pelo gráfico de Pickett (2.0)
 def las_pickett(caminho, rw=0.12):
     """Arenito 1000–1100 m com porosidade de 0,10 a 0,30: água embaixo de 1050 m (Rt = Rw/φ²), óleo em cima (Rt 10 vezes
     maior), folhelho 1100–1140 m e um trecho arrombado, de resistividade baixa, em 1095–1100 m."""

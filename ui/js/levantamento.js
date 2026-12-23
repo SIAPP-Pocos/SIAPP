@@ -429,6 +429,11 @@ function secaoAgpFicha(corpo, agps) {
   if (fora.length) {
     corpo.appendChild(el("p", "ajuda", `Este AGP também traz, e o SIAPP ainda não lê: ${fora.join(", ")}. Está no texto completo.`));
   }
+  const bl = el("button", "btn secundario pequeno", "Ver no Leitor de AGP");
+  bl.type = "button";
+  bl.title = "Cada valor do AGP com a origem e a linha do arquivo";
+  bl.onclick = () => irPara("docs", "abrirLeitorAgp", g.poco, g.caminho);
+  corpo.appendChild(bl);
   if (g.arquivo_local) {
     const b = el("button", "btn-abrir", "Abrir o AGP");
     b.type = "button";

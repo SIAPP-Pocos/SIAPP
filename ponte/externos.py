@@ -12,6 +12,7 @@ from motor import documentos as mdoc
 from motor import economia as mec
 from motor import fluidos as mfl
 from motor import indices as mix
+from motor import origem as mor
 from motor import producao as mpr
 from motor import publico_comum as mpc
 from motor import viabilidade as mvi
@@ -156,7 +157,7 @@ class ExternosAPI:
 
     @resposta_segura
     def camadas_importar_minha(self):
-        """1.9: escolhe um arquivo seu (KML/KMZ do Google Earth, shapefile em .zip ou GeoJSON) e guarda como camada."""
+        """2.0: escolhe um arquivo seu (KML/KMZ do Google Earth, shapefile em .zip ou GeoJSON) e guarda como camada."""
         self._exigir_projeto()
         import webview
         escolha = self._janela.create_file_dialog(
@@ -185,14 +186,14 @@ class ExternosAPI:
         return {"camadas": mca.catalogo_com_estado(self._projeto.pasta)}
 
     @resposta_segura
-    def viabilidade_restricoes(self, campo: str):
+    def viabilidade_restricoes(self, campo: str, parametros: dict | None = None):
         """Áreas protegidas (UCs federais, terras indígenas) que a linha reta do campo até cada infraestrutura cruza."""
         self._exigir_projeto()
         campo = (campo or "").strip()
         if not campo:
             raise ErroUsuario("Escolha o campo.")
-        rel = self._relatorio_vb(campo)
-        return {"campo": campo, "linhas": mvi.restricoes_do_relatorio(self._projeto.pasta, rel["distancias"]),
+        rel = self._relatorio_vb(campo, self._quer_planejadas(parametros))
+        return {"campo": campo, "no_campo": (rel.get("protegidas") or {}).get("areas", []), "linhas": mvi.restricoes_do_relatorio(self._projeto.pasta, rel["distancias"]),
                 "camadas": [{"id": i, "rotulo": r} for i, r, _ in mvi.CAMADAS_AMBIENTAIS]}
 
     @resposta_segura
@@ -214,18 +215,19 @@ class ExternosAPI:
             return {"camada": reg, "geojson": json.load(f)}
 
     # ------------------------------------------------------------ campo × infraestrutura
-    def _relatorio_vb(self, campo: str) -> dict:
-        """Distâncias do campo (guardadas enquanto o polígono e as camadas não mudam)."""
+    def _relatorio_vb(self, campo: str, incluir_planejadas: bool = False) -> dict:
+        """Distâncias do campo (guardadas enquanto o polígono, as camadas e o tipo de infraestrutura não mudam)."""
         try:
             poli, _ = mvi.poligono_campo(self._banco, self._projeto.pasta, campo)
         except mvi.ErroViabilidade as e:
             raise ErroUsuario(str(e)) from e
         caminho = os.path.join(self._projeto.pasta, mca.PASTA_SIG, "camadas.json")
-        chave = (mpr.chave_campo(campo), os.path.getmtime(caminho) if os.path.exists(caminho) else 0, str(poli))
+        chave = (mpr.chave_campo(campo), os.path.getmtime(caminho) if os.path.exists(caminho) else 0, str(poli),
+                 incluir_planejadas)
         cache = getattr(self, "_cache_vb", None)
         if cache and cache[0] == chave:
-            return cache[1]
-        rel = mvi.relatorio(self._banco, self._projeto.pasta, campo)
+            return {**cache[1], "deplecao": mvi.deplecao(self._banco, campo)}     # a produção pode ter sido baixada depois
+        rel = mvi.relatorio(self._banco, self._projeto.pasta, campo, incluir_planejadas)
         self._cache_vb = (chave, rel)
         return rel
 
@@ -233,12 +235,27 @@ class ExternosAPI:
         return (mpr.campo_guardado(self._banco, campo) or {}).get("viabilidade") or {}
 
     @resposta_segura
-    def viabilidade_relatorio(self, campo: str):
+    def origem_categorias(self):
+        """As categorias de procedência dos valores (os selos), comuns a todas as telas."""
+        return mor.para_tela()
+
+    @staticmethod
+    def _quer_planejadas(parametros: dict | None) -> bool:
+        return (parametros or {}).get("infraestrutura") == "todas"
+
+    @resposta_segura
+    def viabilidade_parametros(self, campo: str):
+        """Os valores que você já usou neste campo, para preencher a tela antes de calcular."""
+        self._exigir_projeto()
+        return {"parametros": self._parametros_guardados((campo or "").strip())}
+
+    @resposta_segura
+    def viabilidade_relatorio(self, campo: str, parametros: dict | None = None):
         self._exigir_projeto()
         campo = (campo or "").strip()
         if not campo:
             raise ErroUsuario("Escolha o campo.")
-        rel = self._relatorio_vb(campo)
+        rel = self._relatorio_vb(campo, self._quer_planejadas(parametros))
         self._projeto.registrar("mediu_distancias", campo=campo,
                                 camadas=sum(1 for d in rel["distancias"] if d.get("distancia_km") is not None))
         return {"relatorio": rel, "parametros": self._parametros_guardados(campo)}
@@ -248,6 +265,7 @@ class ExternosAPI:
         """Tudo que a tela precisa para mostrar e editar: referências, constantes (com fonte),
         equações (padrão, alternativas, explicação) e o significado de cada símbolo."""
         return {"fontes_custo": mec.FONTES_CUSTO, "padroes": mec.PADROES,
+                "alvos": [{"id": a[0], "rotulo": a[1]} for a in mvi.ALVOS],
                 "fluidos": [{"id": k, "rotulo": v["rotulo"], "fator": mec.CONSTANTES[f"f_{k}"]["valor"],
                              "motivo": mec.CONSTANTES[f"f_{k}"]["fonte"], "armazenado": v["armazenado"]}
                             for k, v in mec.FLUIDOS.items()],
@@ -289,10 +307,10 @@ class ExternosAPI:
         campo = (campo or "").strip()
         if not campo:
             raise ErroUsuario("Escolha o campo.")
-        rel = self._relatorio_vb(campo)
+        rel = self._relatorio_vb(campo, self._quer_planejadas(parametros))
         sugeridos = self._resumo_fluidos(campo)["escolha"]
         try:
-            av = mec.avaliar(self._banco, campo, rel["distancias"], parametros or {}, sugeridos)
+            av = mec.avaliar(self._banco, campo, rel["distancias"], parametros or {}, sugeridos, rel)
         except mec.ErroEconomia as e:
             raise ErroUsuario(str(e)) from e
         inf = (parametros or {}).get("inflacao") or {}
@@ -339,7 +357,7 @@ class ExternosAPI:
             w = csv.writer(f, delimiter=";")
             w.writerow(["# campo", campo.strip(), "fluido", mec.FLUIDOS[p["fluido"]]["rotulo"]])
             w.writerow(["# custo do duto (R$/km)", fmt(round(c["r_por_km"], 2)), "referência", c["referencia"],
-                        "data-base", c["data_base"] or "", "diâmetro (pol)", fmt(p["diametro_pol"]),
+                        "data-base", c["data_base"] or "", "diâmetro (pol)", fmt(c["diametro_pol"]),
                         "fator do fluido", fmt(c["fator_fluido"]), "fator de traçado", fmt(p["fator_tracado"])])
             w.writerow(["# produção acumulada", av["acumulados"]["fonte"]])
             for m in av["metodos"].values():
@@ -357,9 +375,9 @@ class ExternosAPI:
         return {"arquivo": os.path.relpath(saida, self._projeto.pasta).replace(os.sep, "/")}
 
     @resposta_segura
-    def viabilidade_csv(self, campo: str):
+    def viabilidade_csv(self, campo: str, parametros: dict | None = None):
         self._exigir_projeto()
-        rel = self._relatorio_vb((campo or "").strip())
+        rel = self._relatorio_vb((campo or "").strip(), self._quer_planejadas(parametros))
         pasta = os.path.join(self._projeto.pasta, PASTA_EXPORTACAO)
         os.makedirs(pasta, exist_ok=True)
         saida = os.path.join(pasta, f"distancias_{mpr.chave_campo(campo).replace(' ', '_').lower()}.csv")
@@ -399,7 +417,8 @@ class ExternosAPI:
         parametros = self._com_inflacao(parametros)
         try:
             r = mvi.distancias_areas(self._projeto.pasta, str(ident_areas), str(ident_alvo), progresso=self._status,
-                                     cancelar=self._cancelar_externos)
+                                     cancelar=self._cancelar_externos,
+                                     incluir_planejadas=self._quer_planejadas(parametros))
             custos = mec.custos_duto(parametros or {}, [l.get("distancia_km") for l in r["linhas"]])
         except (mvi.ErroViabilidade, mec.ErroEconomia) as e:
             raise ErroUsuario(str(e)) from e

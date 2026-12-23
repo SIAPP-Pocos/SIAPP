@@ -222,7 +222,7 @@ def _sincronizar_camadas(de: str, para: str) -> list[str]:
     origem, destino = _indice(de), _indice(para)
     feitos = []
     for ident, reg in origem["camadas"].items():
-        if reg.get("fonte") == "Minhas":                   # arquivos seus ficam só no projeto (1.9)
+        if reg.get("fonte") == "Minhas":                   # arquivos seus ficam só no projeto (2.0)
             continue
         atual = destino["camadas"].get(ident)
         if atual and (atual.get("baixado_em") or "") >= (reg.get("baixado_em") or ""):

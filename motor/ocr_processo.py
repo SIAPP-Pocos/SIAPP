@@ -22,16 +22,16 @@ _contador = itertools.count(1)
 
 
 def _trabalhar(entrada, saida):
-    """Corpo do processo: lê tarefas (ident, caminho, tessdata, segunda) até receber None."""
+    """Corpo do processo: lê tarefas (ident, caminho, tessdata, segunda, leitura, esquema) até receber None."""
     from . import documentos as md
     while True:
         t = entrada.get()
         if t is None:
             return
-        ident, caminho, tessdata, segunda = t
+        ident, caminho, tessdata, segunda, leitura, esquema = t
         try:
-            r = md.processar_arquivo(caminho, tessdata, segunda_passada=segunda,
-                                     progresso=lambda p, n, i=ident: saida.put(("pagina", i, p, n)))
+            r = md.ler(caminho, tessdata, segunda_passada=segunda, leitura=leitura, esquema=esquema,
+                       progresso=lambda p, n, i=ident: saida.put(("pagina", i, p, n)))
             saida.put(("ok", ident, r))
         except md.ErroDocumento as e:
             saida.put(("erro", ident, str(e)))
@@ -59,11 +59,12 @@ class ProcessoOCR:
                                        daemon=True, name="siapp-ocr")
         self._proc.start()
 
-    def processar(self, caminho: str, tessdata: str, segunda_passada: bool = True, progresso=None, cancelar=None) -> dict:
+    def processar(self, caminho: str, tessdata: str, segunda_passada: bool = True, progresso=None, cancelar=None,
+                  leitura: str = "texto", esquema: dict | None = None) -> dict:
         from . import documentos as md
         self._garantir()
         ident = next(_contador)
-        self._entrada.put((ident, caminho, tessdata, segunda_passada))
+        self._entrada.put((ident, caminho, tessdata, segunda_passada, leitura, esquema))
         while True:
             if cancelar is not None and cancelar.is_set():
                 self.encerrar(forcar=True)                 # para no meio da página, sem esperar

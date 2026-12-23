@@ -1,4 +1,4 @@
-"""Ponte: avaliação de formação em vários poços de uma vez (1.9)."""
+"""Ponte: avaliação de formação em vários poços de uma vez (2.0)."""
 
 from __future__ import annotations
 

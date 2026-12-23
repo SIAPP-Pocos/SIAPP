@@ -21,6 +21,7 @@ Estrutura:
     ├── texto/                          texto dos documentos (embutido ou OCR)
     │   ├── <mesmo caminho de bruto>.json   texto + posição das palavras, por página
     │   ├── resumo.json                 situação de cada documento processado (+ .mudancas.jsonl, 0.61)
+    │   ├── tipos_documento.json        tipo escolhido pelo usuário, quando corrigiu o automático
     │   ├── vocabulario_projeto.json    palavras e correções do usuário
     │   └── indice.sqlite               índice de busca
     ├── pocos/                          curvas padronizadas, uma tabela por poço
@@ -41,7 +42,7 @@ from datetime import datetime
 _TRAVA_ESCRITA = threading.RLock()
 
 from . import __version__ as VERSAO_SIAPP  # noqa: E402  (uma fonte só para a versão)
-from . import formatos  # noqa: E402
+from . import formatos, tipos_documento  # noqa: E402
 ARQUIVO_CONFIG = "siapp.json"
 ARQUIVO_HISTORICO = "historico.jsonl"
 NOME_PASTA_PADRAO = "ambiente_teste"
@@ -435,6 +436,19 @@ class Projeto:
     def mapa_resumo_texto(self) -> "MapaEmDisco":
         return _mapa(self.caminho_resumo_texto)
 
+    @property
+    def mapa_tipos_documento(self) -> "MapaEmDisco":
+        """Tipo que a pessoa escolheu para um documento, quando corrigiu o automático: {rel: tipo}."""
+        return _mapa(os.path.join(self.pasta, "texto", "tipos_documento.json"))
+
+    def tipos_escolhidos(self) -> dict:
+        return {rel_padrao(k): v for k, v in self.mapa_tipos_documento.ler().items()}
+
+    def tipo_documento(self, rel: str) -> dict:
+        """Tipo do documento e de onde ele veio (motor/tipos_documento.py)."""
+        partes = rel_padrao(rel).split("/")               # bruto/<bacia>/<poço>/<pastas…>/<arquivo>
+        return tipos_documento.classificar(partes[-1], "/".join(partes[3:-1]), self.tipos_escolhidos().get(rel_padrao(rel)))
+
     def resumo_texto(self) -> dict:
         """Situação de cada documento processado (chaves sempre com "/")."""
         return {rel_padrao(k): v for k, v in self.mapa_resumo_texto.ler().items()}
@@ -443,7 +457,12 @@ class Projeto:
         rel = rel_padrao(rel)
         salvar_json(self.caminho_texto(rel), {"arquivo": rel, **resultado})
         metodos = [p["metodo"] for p in resultado["paginas"]]
-        self.mapa_resumo_texto.definir(rel, {"n_paginas": resultado["n_paginas"],
+        extra = {k: resultado[k] for k in ("segundos",) if resultado.get(k) is not None}
+        if any(p.get("parcial") for p in resultado["paginas"]):
+            extra["parcial"] = "cabecalho"
+        if resultado.get("esquema"):
+            extra["leitura"] = "esquema"
+        self.mapa_resumo_texto.definir(rel, {**extra, "n_paginas": resultado["n_paginas"],
                                              "embutido": metodos.count("embutido"), "ocr": metodos.count("ocr"),
                                              "processado_em": resultado["processado_em"],
                                              "bytes_origem": resultado["bytes_origem"]})
@@ -473,6 +492,7 @@ class Projeto:
         situação do texto: pendente, processado ou desatualizado (o arquivo
         mudou de tamanho depois de processado)."""
         resumo = self.resumo_texto()
+        escolhidos = self.tipos_escolhidos()
         docs = []
         for raiz, _, arquivos in os.walk(self.pasta_bruto):
             for nome in sorted(arquivos):
@@ -491,10 +511,14 @@ class Projeto:
                     situacao = "desatualizado"
                 else:
                     situacao = "processado"
+                pasta = "/".join(partes[2:-1])
+                tipo = tipos_documento.classificar(nome, pasta, escolhidos.get(rel))
                 docs.append({"rel": rel, "nome": nome, "tamanho": tamanho,
+                             "tipo": tipo["tipo"], "tipo_origem": tipo["origem"], "tipo_detalhe": tipo["detalhe"],
+                             "so_ver": tipos_documento.so_para_ver(tipo["tipo"], pasta),
                              "bacia": partes[0] if len(partes) > 2 else "",
                              "poco": partes[1] if len(partes) > 2 else "",
-                             "pasta": "/".join(partes[2:-1]),
+                             "pasta": pasta,
                              "situacao": situacao, **(info or {})})
         return docs
 
