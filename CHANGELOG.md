@@ -6,6 +6,39 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [Não lançado]
 
+## [1.10.0] — 2026-12-23
+### Novidades
+- **Tela de Viabilidade refeita.** Em Mais › Viabilidade, escolha o campo, o fluido, até onde vai o duto e o diâmetro, e
+  clique uma vez em **Calcular a viabilidade**. O resultado aparece ao lado do mapa: a distância, o custo do duto, quanto
+  o campo comporta e o custo por unidade de espaço. O resto fica guardado em **Ajustes avançados**, que mostra quantos
+  valores você mudou.
+- **De onde vem cada número.** Cada valor da Viabilidade tem um selo: **Medido**, **Calculado**, **Aproximado**,
+  **Informado por você** ou **Constante**. Clique num item para ver de onde ele vem, como foi obtido e onde é usado. Uma
+  conta que depende de um valor aproximado avisa: "Calculado, com aproximação". Os selos também vão para a memória de
+  cálculo e para o CSV.
+- **Faixa do resultado.** Junto do número aparece entre quanto e quanto ele pode variar, do custo de referência mais baixo
+  ao mais alto dos projetos da EPE e do duto em linha reta até 30% mais longo.
+- **Antes de confiar.** A tela avisa quando o campo é raso para CO₂ (menos de 800 m), quando fica no mar (as referências
+  de custo são de dutos em terra), quando há área protegida dentro do próprio campo e quando o gás dissolvido calculado
+  passa de todo o gás que o campo produziu.
+- **Troque o destino sem calcular de novo.** Clique em qualquer linha de **Todas as infraestruturas medidas**: o resultado
+  e o mapa mudam na hora. O mapa mostra a rede inteira do destino escolhido.
+
+### Mudou
+- **Só entra o que já existe.** A distância agora vai até o duto ou a UPGN mais próxima **em operação**. Antes, um gasoduto
+  que ainda é só plano contava como se existisse. A tela diz quantos ficaram de fora, e em Ajustes avançados dá para
+  incluir os planejados. **Um campo que você já mediu pode mudar de distância e de custo.**
+- **Infraestrutura que já cruza o campo não tem mais indicador.** Aparecia zero, como se fosse o campo mais viável de todos.
+  Agora a tela explica que não há duto novo a pagar.
+
+### Corrigido
+- **Medir as distâncias ficou muito mais rápido**: de mais de um minuto para poucos segundos.
+- **Meses sem registro na ANP.** Um campo que passou meses sem produzir era tratado como se faltasse arquivo, e a água e a
+  injeção saíam da conta. Agora, com todos os anos baixados, esses meses contam como sem produção e aparecem na tela. Se a
+  soma ficar bem abaixo do acumulado do Plano de Desenvolvimento, vale o do Plano. Para aproveitar, baixe de novo a
+  produção do campo com "todo o histórico".
+- **CSV da viabilidade**: com o diâmetro calculado pela vazão, o arquivo trazia o diâmetro digitado, não o usado na conta.
+
 ## [1.9.0] — 2026-12-22
 ### Novidades
 - **Nomes dos poços no mapa.** Em 4 Poços, marque **Nomes dos poços no mapa** (embaixo de Cor dos poços): de perto, o

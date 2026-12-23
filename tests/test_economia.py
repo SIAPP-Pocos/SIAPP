@@ -114,7 +114,7 @@ def test_acumulados_serie_completa_tem_agua_e_injecao(tmp_path):
 
 def test_acumulados_serie_parcial_e_sem_nada(tmp_path):
     b = _banco(tmp_path, pd=False)
-    with pytest.raises(mec.ErroEconomia, match="Bloco 3D"):
+    with pytest.raises(mec.ErroEconomia, match="Atualizar bases"):
         mec.acumulados(b, "Campo Teste")
     _mes(b, "2020-01", oleo=100)
     ac = mec.acumulados(b, "Campo Teste")
@@ -310,3 +310,79 @@ def test_campo_de_gas_so_precisa_de_bg(tmp_path):
     _, _, bg, _ = _standing(150, 70, 30, 0.6)
     assert av["metodos"]["poroso"]["valor"] == pytest.approx(500e6 * bg)
     assert av["metodos"]["poroso"]["estimados"] == ["Bg (Sutton + Papay)"] and av["metodos"]["molecula"]["valor"] > 0
+
+
+# ------------------------------------------------------------------ 1.10: séries com falhas, avisos e procedência
+def test_mes_sem_registro_com_todos_os_arquivos_lidos_conta_como_zero(tmp_path):
+    b = _banco(tmp_path, inicio="15/03/2010", pd=False)
+    _mes(b, "2010-03", oleo=1000, agua=400)
+    _mes(b, "2010-07", oleo=1000, agua=600)
+    assert not mec.acumulados(b, "Campo Teste")["serie_completa"]          # não se sabe se é arquivo que faltou
+    mpr.guardar_campo(b, "Campo Teste", anos_lidos=[2010, 2010])
+    ac = mec.acumulados(b, "Campo Teste")
+    assert ac["serie_completa"] and ac["wp"] == 1000 and ac["meses_sem_registro"] == ["2010-04", "2010-05", "2010-06"]
+    assert "3 meses" in ac["avisos"][0] and "04/2010 a 06/2010" in ac["avisos"][0]
+
+
+def test_plano_de_desenvolvimento_desmente_os_meses_sem_registro(tmp_path):
+    b = _banco(tmp_path, inicio="15/03/2010")                              # o PD declara 1,1 milhão de m³ até 2021
+    _mes(b, "2010-03", oleo=1000)
+    _mes(b, "2010-07", oleo=1000)
+    mpr.guardar_campo(b, "Campo Teste", anos_lidos=[2010, 2026])
+    ac = mec.acumulados(b, "Campo Teste")
+    assert not ac["serie_completa"] and ac["np"] == pytest.approx(1.1e6) and "fica bem abaixo" in ac["avisos"][0]
+
+
+def test_anos_lidos_so_juntam_trechos_que_se_encostam():
+    assert mpr._juntar_anos(None, [2020, 2026]) == [2020, 2026]
+    assert mpr._juntar_anos([2010, 2019], [2020, 2026]) == [2010, 2026]
+    assert mpr._juntar_anos([1990, 2010], [2022, 2026]) == [1990, 2010]
+
+
+def test_no_campo_nao_tem_indicador(tmp_path):
+    av = mec.avaliar(_banco(tmp_path), "Campo Teste", DIST, {})
+    no_campo = av["linhas"][2]
+    assert no_campo["toca_o_campo"] and no_campo["indicadores"]["simples"] is None and no_campo["faixa"] == {}
+    assert any("não se aplica" in a for a in av["avisos"])
+
+
+def test_avisos_do_campo(tmp_path):
+    b = _banco(tmp_path)
+    ctx = {"ambiente": "mar", "protegidas": {"areas": [{"nome": "PARQUE X", "rotulo": "UC federal", "fracao": 0.25}]}}
+    av = mec.avaliar(b, "Campo Teste", DIST, {"profundidade_m": 600}, contexto=ctx)
+    t = " ".join(av["avisos"])
+    assert "raso para CO₂: 600 m" in t and "Campo no mar" in t and "PARQUE X" in t and "25% do campo" in t
+    t = " ".join(mec.avaliar(b, "Campo Teste", DIST, {"profundidade_m": 1200, "custo_mil_pol_km": 900}, contexto=ctx)["avisos"])
+    assert "raso" not in t and "Campo no mar" not in t                    # custo informado: a referência em terra não entra
+    assert "raso" not in " ".join(mec.avaliar(b, "Campo Teste", DIST, {"profundidade_m": 600, "fluido": "h2"})["avisos"])
+    # gás dissolvido maior que todo o gás produzido (Np·Rs = 330 contra Gp = 200 milhões de m³)
+    av = mec.avaliar(b, "Campo Teste", DIST, {"bo": 1.2, "bg": 0.005, "rs": 300})
+    assert any("Np · Rs = 330" in a for a in av["avisos_poroso"])
+    assert not any("Np · Rs" in a for a in mec.avaliar(b, "Campo Teste", DIST, {"bo": 1.2, "bg": 0.005, "rs": 100})["avisos"])
+
+
+def test_procedencia_passa_de_uma_conta_para_a_outra(tmp_path):
+    b = _banco(tmp_path)
+    av = mec.avaliar(b, "Campo Teste", DIST, {})
+    assert _entrada(av, "Np")["origem"] == "medido" and _entrada(av, "gas_por_oe")["origem"] == "constante"
+    assert _entrada(av, "custo_pol_km")["origem"] == "aproximado"
+    assert av["metodos"]["simples"]["origem"] == "calculado" and not av["metodos"]["simples"]["com_aproximacao"]
+    ind = next(s for s in av["linhas"][0]["memoria"] if s["id"] == "indicador")
+    assert ind["com_aproximacao"] and set(ind["aproximados"]) == {"custo_pol_km", "D", "f_fluido", "f_tracado"}
+    # com tudo informado, a conta deixa de ter aproximação
+    av = mec.avaliar(b, "Campo Teste", DIST, {"custo_mil_pol_km": 500, "diametro_pol": 10, "fator_tracado": 1.2,
+                                              "constantes": {"f_co2": 1.3}})
+    ind = next(s for s in av["linhas"][0]["memoria"] if s["id"] == "indicador")
+    assert not ind["com_aproximacao"] and _entrada(av, "D")["origem"] == "informado"
+    assert av["linhas"][0]["faixa"]["simples"] is None                    # nada do SIAPP para variar
+    # correlação é aproximação, e a densidade herda a profundidade tirada do gradiente
+    av = mec.avaliar(b, "Campo Teste", DIST, {"profundidade_m": 1000, "api": 30})
+    assert _passo(av, "bo")["origem"] == "aproximado" and "Bo" in _passo(av, "espaco_poroso")["aproximados"]
+    assert "grad_p" in av["metodos"]["molecula"]["aproximados"]
+
+
+def test_faixa_do_indicador_a_mao(tmp_path):
+    av = mec.avaliar(_banco(tmp_path), "Campo Teste", DIST, {})
+    por_pol = 10 * 8 * 1.2 * 1000 / (NP + GP / 1000)                       # 10 km, 8 pol, CO₂
+    assert av["linhas"][0]["faixa"]["simples"] == pytest.approx([325 * por_pol, 694 * por_pol * 1.3])
+    assert len(av["faixa_premissas"]) == 2

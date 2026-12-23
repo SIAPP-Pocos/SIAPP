@@ -5,7 +5,7 @@ o espaço que a produção liberou no reservatório — a viabilidade de injetar
 e guarda; 0.25 mede distâncias e depleção; 0.26 calcula custo ÷ capacidade).
 
 Código: `motor/producao.py`, `motor/camadas.py`, `motor/viabilidade.py`, `motor/economia.py`,
-`ponte/externos.py`, `ui/js/externos.js`.
+`ponte/externos.py`, `ui/js/externos.js`, `ui/js/viabilidade.js`.
 
 ## Produção do campo (aba Bloco 3D)
 
@@ -128,7 +128,7 @@ poços destacados já têm o nome e não se repetem. A escolha fica nas preferê
 
 - **Mostrar no mapa**: as camadas baixadas ligam e desligam no mapa (cor por tipo; clique
   para os atributos).
-- **Campo e infraestrutura**: escolha o campo e **Medir as distâncias**. O polígono é o da ANP
+- **Um campo**: escolha o campo e **Calcular a viabilidade** (tela descrita em `docs/viabilidade.md`). O polígono é o da ANP
   (vértices guardados ao baixar a produção); sem ele, o da camada "Campos de produção"; sem
   ela, o contorno convexo dos poços do cadastro — o quadro diz qual. Para cada camada
   baixada, a feição mais próxima, a distância e os atributos que importam (diâmetro e

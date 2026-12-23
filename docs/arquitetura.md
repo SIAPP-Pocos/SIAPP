@@ -60,6 +60,7 @@
                     todas as áreas de uma camada (blocos exploratórios, campos) contra uma infraestrutura, com poda por limites
     fluidos.py      grau API e densidade do gás dos documentos dos poços do campo: dados transcritos (propriedade_fluido),
                     leitura automática no índice de texto, páginas que citam sem número
+    origem.py       categorias de procedência dos valores (selos), comuns a todas as telas; desenho em ui/js/origem.js
     economia.py     viabilidade econômica: custo do duto (R$/pol·km da EPE × diâmetro × fator do fluido), capacidade
                     de injeção em três métodos (volume produzido, espaço poroso, massa pela molécula — Peng-Robinson).
                     Cada passo é uma fórmula em texto (leitor seguro, sem eval) com memória de cálculo gravada em
