@@ -450,7 +450,7 @@ def test_avaliacao_de_formacao_no_intervalo(janela, tmp_path):
 
 
 def test_rw_pelo_grafico_de_pickett(janela, tmp_path):
-    """1.9: o gráfico sugere o Rw, o clique move a reta e o valor vai para o formulário."""
+    """2.0: o gráfico sugere o Rw, o clique move a reta e o valor vai para o formulário."""
     from test_avaliacao import las_pickett
     p = janela.page
     abrir_projeto(janela)
@@ -482,7 +482,7 @@ def test_rw_pelo_grafico_de_pickett(janela, tmp_path):
 
 
 def test_avaliar_varios_pocos(janela, tmp_path):
-    """1.9: lê os perfis que faltam, escolhe a formação, calcula a tabela e exporta."""
+    """2.0: lê os perfis que faltam, escolhe a formação, calcula a tabela e exporta."""
     from test_avaliacao import las_reservatorio
     p = janela.page
     abrir_projeto(janela)
@@ -1544,6 +1544,47 @@ def _docs_de_teste(janela, tmp_path):
     return feitos
 
 
+def test_documentos_por_tipo_ler_corrigir_e_buscar(janela):
+    import test_tipos_documento as ttd
+    p = janela.page
+    abrir_projeto(janela)
+    ttd.montar(janela.api)
+    p.click("#aba-docs")
+    janela.esperar("document.querySelectorAll('#lista-docs button').length === 5")
+    assert p.is_hidden("#btn-processar") and "Escolha um tipo" in p.text_content("#ler-texto")
+    # pasta do poço: nada marcado; ao marcar, o tempo aparece como aproximação
+    p.click("[data-tipo=pasta_poco]")
+    janela.esperar("document.querySelectorAll('#lista-docs button').length === 1")
+    assert p.is_disabled("#btn-processar") and not p.is_checked("#ler-pastas input")
+    p.check("#ler-pastas input")
+    janela.esperar("document.getElementById('ler-tempo').textContent.includes('aproximação')")
+    assert p.text_content("#btn-processar") == "Ler 1 pasta"
+    # formulários: leem na hora, sem o aviso do OCR
+    p.click("[data-tipo=formulario]")
+    assert p.text_content("#btn-processar") == "Ler 1 formulário"
+    p.click("#btn-processar")
+    janela.esperar("document.getElementById('ler-texto').textContent.includes('Nada por ler')")
+    # busca só no tipo escolhido; o resultado diz o tipo
+    p.select_option("#busca-escopo", "filtrados")
+    p.fill("#busca", "circulacao")
+    p.click("#btn-buscar")
+    janela.esperar("document.querySelectorAll('#resultados button').length === 1")
+    assert "Formulários da ANP" in p.text_content("#resultados")
+    assert "de Formulários da ANP" in p.text_content("#busca-resumo")
+    # não identificado: escolher o tipo muda o arquivo de grupo; dá para voltar
+    p.click("[data-tipo=outro]")
+    p.click("#lista-docs button")
+    janela.esperar("document.getElementById('pg-tipo').value === 'outro'")
+    p.select_option("#pg-tipo", "pag")
+    janela.esperar("document.querySelector('[data-tipo=pag]').classList.contains('ativo')")
+    assert "Escolhido por você" in p.text_content("#pg-tipo-origem")
+    assert p.text_content("[data-tipo=pag] .contagem") == "1" and p.text_content("[data-tipo=outro] .contagem") == "0"
+    p.click("#pg-tipo-auto")
+    janela.esperar("document.querySelector('[data-tipo=outro]').classList.contains('ativo')")
+    assert p.is_hidden("#pg-tipo-auto")
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_lista_agrupada_filtro_e_busca_no_escopo(janela, tmp_path):
     p = janela.page
     abrir_projeto(janela)
@@ -2505,6 +2546,32 @@ def test_viabilidade_052_campos_novos_e_botoes(janela):
     assert p.evaluate("document.getElementById('vb-saida').hidden")                     # só aparece depois de calcular
 
 
+def test_arquivos_baixados_abrir_perfil_vai_para_a_aba_perfis(janela, monkeypatch):
+    """Um .tif que é perfil abre em Perfis; um PDF continua no programa do computador."""
+    import test_arquivos_baixados as tab
+    from ponte import arquivos as ponte_arquivos
+    p = janela.page
+    abrir_projeto(janela)
+    raiz = tab.montar(janela.api)
+    pasta = os.path.join(raiz, *tab.BASE.split("/"), "Perfis_digitais")
+    os.makedirs(pasta)
+    with open(os.path.join(pasta, "novo.tif"), "wb") as f:
+        f.write(b"   1V1.00RECORD 8192" + b" " * 60)
+    fora = []
+    monkeypatch.setattr(ponte_arquivos, "_abrir_no_sistema", fora.append)
+    ir(p, "dados", "baixados")
+    janela.esperar("document.querySelectorAll('#ab-lista tr').length > 5")
+    p.evaluate("window.__perfil = null; abrirPerfil = (x) => { window.__perfil = x; }")
+    p.locator("#ab-lista tr", has_text="relatorio.pdf").locator("button", has_text="Abrir").click()
+    janela.page.wait_for_timeout(300)
+    assert len(fora) == 1 and fora[0].endswith("relatorio.pdf")
+    linha = p.locator("#ab-lista tr", has_text="novo.tif")
+    assert "DLIS (em .tif)" in linha.text_content()
+    linha.locator("button", has_text="Abrir").click()
+    janela.esperar("window.__perfil && window.__perfil.rel.endsWith('novo.tif')")
+    assert p.locator("#aba-perfis").get_attribute("aria-selected") == "true" and len(fora) == 1
+
+
 def test_arquivos_baixados_arvore_filtros_e_apagar_para_a_lixeira(janela, monkeypatch):
     """0.54: árvore bacia › poço › pasta, lista com situação, filtros, programas sem 'Abrir', apagar com confirmação."""
     import test_arquivos_baixados as tab
@@ -2889,7 +2956,7 @@ def test_apagar_projeto_pela_tela_inicial(janela, tmp_path):
 
 
 def test_copia_de_seguranca_pela_tela_inicial(janela, tmp_path):
-    """1.9: salvar a cópia do projeto aberto e restaurar como projeto novo."""
+    """2.0: salvar a cópia do projeto aberto e restaurar como projeto novo."""
     p = janela.page
     abrir_projeto(janela)
     janela.esperar("document.querySelectorAll('#ini-projetos .proj').length === 2")
@@ -3739,7 +3806,7 @@ def test_tela_nao_executa_html_vindo_de_fora(janela):
     assert p.inner_html("#fig-teste") == ""
 
 
-# ---------------------------------------------------------------- 1.9: nomes dos poços e camadas suas (Google Earth)
+# ---------------------------------------------------------------- 2.0: nomes dos poços e camadas suas (Google Earth)
 def test_nomes_dos_pocos_e_kml_do_google_earth(janela, tmp_path):
     from test_minhas_camadas import KML
     from test_pocos import csv_exemplo

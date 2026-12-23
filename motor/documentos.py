@@ -58,6 +58,9 @@ DPI_OCR_SEGUNDA = 450
 LEGIBILIDADE_SEGUNDA_PASSADA = 60     # % de palavras (5+ letras) conhecidas abaixo da qual vale tentar de novo
 GANHO_MINIMO_SEGUNDA = 3              # pontos de legibilidade que a 2ª passada precisa ganhar para ser a escolhida
 VERSAO_EXTRACAO = 2
+PROPORCAO_FOLHA_COMPRIDA = 3          # altura ÷ largura a partir da qual a página é uma folha comprida de perfil
+ALTURA_CABECALHO = 1.8                # quanto do topo da folha comprida vai para o OCR, em larguras da folha
+LADO_MAXIMO_OCR = 32_000              # px: o Tesseract recusa imagem com lado maior que 32.767
 
 
 class ErroDocumento(Exception):
@@ -147,9 +150,25 @@ def limiar_otsu(a: np.ndarray, minimo: int = 100, maximo: int = 200) -> int:
     return int(min(max(int(np.argmax(var)), minimo), maximo))
 
 
-def _imagem_para_ocr(page: pymupdf.Page, dpi: int = DPI_OCR, limiar: str = "fixo") -> pymupdf.Pixmap:
+def _corte_do_cabecalho(page: pymupdf.Page, so_cabecalho: bool = False) -> pymupdf.Rect | None:
+    """A parte do topo que vai para o OCR numa folha comprida (perfil composto, gráfico de perfil); None = a página
+    inteira. As curvas não viram texto útil (testado no 1-CF-2-BA: quase só ruído), e a folha muito alta passa do limite
+    do Tesseract. Em 17 folhas reais de cinco bacias, o cabeçalho com a legenda acaba até 1,8× a largura."""
+    w, h = page.rect.width, page.rect.height
+    if h <= PROPORCAO_FOLHA_COMPRIDA * w:
+        return None
+    if not so_cabecalho and h * DPI_OCR / 72 <= LADO_MAXIMO_OCR:
+        return None
+    r = page.rect
+    return pymupdf.Rect(r.x0, r.y0, r.x1, r.y0 + ALTURA_CABECALHO * w)
+
+
+def _imagem_para_ocr(page: pymupdf.Page, dpi: int = DPI_OCR, limiar: str = "fixo",
+                     corte: pymupdf.Rect | None = None) -> pymupdf.Pixmap:
     """Renderiza a página, binariza e apaga as linhas longas da grade. `limiar`: "fixo" (150, o de sempre) ou "otsu"."""
-    pix = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY)
+    alvo = corte or page.rect
+    dpi = max(36, min(dpi, int(LADO_MAXIMO_OCR * 72 / max(alvo.width, alvo.height, 1))))
+    pix = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY, clip=corte)
     a = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width)
     tinta = a < (limiar_otsu(a) if limiar == "otsu" else 150)
     traco = int(dpi * 0.3)                           # ~7,5 mm: maior que qualquer letra
@@ -183,9 +202,10 @@ def _titulo_provavel(palavras: list) -> str:
     return melhor
 
 
-def _ocr_pagina(page: pymupdf.Page, tessdata: str, dpi: int = DPI_OCR, limiar: str = "fixo"):
+def _ocr_pagina(page: pymupdf.Page, tessdata: str, dpi: int = DPI_OCR, limiar: str = "fixo",
+                corte: pymupdf.Rect | None = None):
     """Uma passada de OCR: (página do PDF pesquisável, texto, palavras)."""
-    ocr = pymupdf.open("pdf", _imagem_para_ocr(page, dpi, limiar).pdfocr_tobytes(language=IDIOMA, tessdata=tessdata))
+    ocr = pymupdf.open("pdf", _imagem_para_ocr(page, dpi, limiar, corte).pdfocr_tobytes(language=IDIOMA, tessdata=tessdata))
     fonte = ocr[0]
     return fonte, fonte.get_text(), fonte.get_text("words")
 
@@ -196,38 +216,48 @@ def _legibilidade_ocr(texto: str, conhecida=None):
     return mdic.legibilidade(texto, conhecida or mdic.padrao().conhece)
 
 
-def extrair_pagina(page: pymupdf.Page, tessdata: str, segunda_passada: bool = True, conhecida=None) -> dict:
+def extrair_pagina(page: pymupdf.Page, tessdata: str, segunda_passada: bool = True, conhecida=None,
+                   so_cabecalho: bool = False) -> dict:
+    """`so_cabecalho`: numa folha comprida sem texto embutido, lê só o topo (`parcial` = "cabecalho" no resultado)."""
     texto = page.get_text()
-    ocr_info = None
+    ocr_info = corte = None
     if len(texto.strip()) >= MIN_CARACTERES_EMBUTIDO:
         metodo, fonte = "embutido", page
         palavras_brutas = page.get_text("words")
     else:
         if not idioma_disponivel(tessdata):
             raise ErroDocumento("Idioma do OCR ausente.")
-        fonte, texto, palavras_brutas = _ocr_pagina(page, tessdata)
+        corte = _corte_do_cabecalho(page, so_cabecalho)
+        extra = {"corte": corte} if corte else {}
+        fonte, texto, palavras_brutas = _ocr_pagina(page, tessdata, **extra)
         metodo = "ocr"
         passadas = [{"dpi": DPI_OCR, "limiar": "fixo", "legibilidade": _legibilidade_ocr(texto, conhecida)}]
         escolhida = 1
         leg1 = passadas[0]["legibilidade"]
         if segunda_passada and leg1 is not None and leg1 < LEGIBILIDADE_SEGUNDA_PASSADA:
-            f2, t2, p2 = _ocr_pagina(page, tessdata, DPI_OCR_SEGUNDA, "otsu")
+            f2, t2, p2 = _ocr_pagina(page, tessdata, DPI_OCR_SEGUNDA, "otsu", **extra)
             leg2 = _legibilidade_ocr(t2, conhecida)
             passadas.append({"dpi": DPI_OCR_SEGUNDA, "limiar": "otsu", "legibilidade": leg2})
             if leg2 is not None and leg2 >= leg1 + GANHO_MINIMO_SEGUNDA:
                 fonte, texto, palavras_brutas, escolhida = f2, t2, p2, 2
         ocr_info = {"passadas": passadas, "escolhida": escolhida}
     w, h = fonte.rect.width or 1, fonte.rect.height or 1
+    if corte:                                        # as posições são sempre da página inteira
+        h *= page.rect.height / corte.height
     palavras = [(round(p[0] / w, 4), round(p[1] / h, 4), round(p[2] / w, 4),
                  round(p[3] / h, 4), p[4], p[5], p[6]) for p in palavras_brutas]
     r = {"metodo": metodo, "texto": texto, "titulo": _titulo_provavel(palavras),
          "palavras": [list(p[:5]) for p in palavras]}
     if ocr_info:
         r["ocr"] = ocr_info
+    if corte:
+        r["parcial"] = "cabecalho"
     return r
 
 
-def processar_arquivo(caminho: str, tessdata: str, progresso=None, cancelar=None, segunda_passada: bool = True) -> dict:
+def processar_arquivo(caminho: str, tessdata: str, progresso=None, cancelar=None, segunda_passada: bool = True,
+                      so_cabecalho: bool = False) -> dict:
+    inicio = time.monotonic()
     try:
         doc = pymupdf.open(caminho)
     except Exception as e:
@@ -240,10 +270,41 @@ def processar_arquivo(caminho: str, tessdata: str, progresso=None, cancelar=None
             raise ProcessamentoCancelado()
         if progresso:
             progresso(i + 1, doc.page_count)
-        paginas.append({"pagina": i + 1, **extrair_pagina(page, tessdata, segunda_passada)})
+        paginas.append({"pagina": i + 1, **extrair_pagina(page, tessdata, segunda_passada, so_cabecalho=so_cabecalho)})
     return {"n_paginas": doc.page_count, "idioma": IDIOMA, "versao_extracao": VERSAO_EXTRACAO,
             "processado_em": datetime.now().isoformat(timespec="seconds"),
+            "segundos": round(time.monotonic() - inicio, 1),
             "bytes_origem": os.path.getsize(caminho), "paginas": paginas}
+
+
+def ler(caminho: str, tessdata: str, progresso=None, cancelar=None, segunda_passada: bool = True,
+        leitura: str = "texto", esquema: dict | None = None) -> dict:
+    """A leitura própria de cada tipo de documento: "texto" (texto embutido ou OCR em português), "cabecalho" (folha
+    comprida: só o topo) ou "esquema" (leitor de ferramentas, OCR em inglês; `esquema` = dicionário, poço e pasta)."""
+    if leitura == "esquema":
+        from . import ferramentas as mf
+        try:
+            return mf.ler_documento(caminho, tessdata, progresso=progresso, cancelar=cancelar, **(esquema or {}))
+        except mf.ErroEsquema as e:
+            raise ErroDocumento(str(e)) from e
+    return processar_arquivo(caminho, tessdata, progresso, cancelar, segunda_passada, leitura == "cabecalho")
+
+
+# Sem leituras neste computador para medir: menor e maior tempo por página vistos em pastas de poço reais de quatro
+# bacias, num computador comum (dezembro de 2026)
+SEGUNDOS_POR_PAGINA = (9, 35)
+MIN_PAGINAS_VELOCIDADE = 5
+
+
+def velocidade_ocr(resumos) -> dict:
+    """Segundos por página de OCR: a mediana dos documentos já lidos aqui ("medida") ou a faixa de referência."""
+    v = sorted(r["segundos"] / r["ocr"] for r in resumos
+               if r.get("segundos") and (r.get("ocr") or 0) >= MIN_PAGINAS_VELOCIDADE
+               and r.get("leitura") != "esquema" and not r.get("parcial"))
+    if v:
+        m = v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2
+        return {"segundos_por_pagina": [m, m], "medida": True, "documentos_medidos": len(v)}
+    return {"segundos_por_pagina": list(SEGUNDOS_POR_PAGINA), "medida": False, "documentos_medidos": 0}
 
 
 def precisa_ocr(caminho: str) -> bool:
@@ -592,7 +653,8 @@ class FilaDocumentos:
         {"tipo": "erro", "doc", "erro"}
         {"tipo": "cancelado", "doc"}
         {"tipo": "ocioso", "processados", "erros", "cancelados"}
-    Cada tarefa: {"doc", "caminho", "nome", "bacia", "poco", "salvar": callable(resultado)}
+    Cada tarefa: {"doc", "caminho", "nome", "bacia", "poco", "salvar": callable(resultado)} e, conforme o tipo do
+    documento, "leitura" e "esquema" (ver `ler`)
     """
 
     def __init__(self, tessdata: str, emitir, em_processo: bool | None = None):
@@ -658,6 +720,17 @@ class FilaDocumentos:
                 with self._trava:
                     self._na_fila.discard(t["doc"])
 
+    def _garantir_idioma(self, caminho: str, leitura: str):
+        """Baixa, uma vez, o modelo que a leitura usa: português, ou inglês para os esquemas de ferramentas."""
+        aviso = lambda idioma: lambda f, tot: self._emitir(  # noqa: E731
+            {"tipo": "idioma", "idioma": idioma, "feito": f, "total": tot})
+        if leitura == "esquema":
+            from . import ferramentas as mf
+            if not mf.idioma_disponivel(self._tessdata) and precisa_ocr(caminho):
+                baixar_idioma(self._tessdata, aviso("inglês"), mf.IDIOMA_OCR, mf.MODELOS_OCR)
+        elif not idioma_disponivel(self._tessdata) and precisa_ocr(caminho):
+            baixar_idioma(self._tessdata, aviso("português"))
+
     def _processar(self, t):
         if self._cancelar.is_set():
             self._contar("cancelados")
@@ -669,23 +742,23 @@ class FilaDocumentos:
         self._emitir({"tipo": "inicio", "doc": t["doc"], "nome": t["nome"],
                       "indice": indice, "total": total})
         try:
-            if not idioma_disponivel(self._tessdata) and precisa_ocr(t["caminho"]):
-                baixar_idioma(self._tessdata, progresso=lambda f, tot: self._emitir(
-                    {"tipo": "idioma", "feito": f, "total": tot}))
+            leitura, esquema = t.get("leitura", "texto"), t.get("esquema")
+            self._garantir_idioma(t["caminho"], leitura)
             progresso = lambda p, n: self._emitir({"tipo": "pagina", "doc": t["doc"],  # noqa: E731
                                                    "pagina": p, "paginas": n})
             r = None
             if self._processo is not None:
                 try:
                     r = self._processo.processar(t["caminho"], self._tessdata, t.get("segunda_passada", True),
-                                                 progresso, self._cancelar)
+                                                 progresso, self._cancelar, leitura, esquema)
                 except (OSError, ImportError, EOFError, PermissionError) as e:
                     # sem como criar o processo neste computador: lê aqui mesmo, como antes da 0.59
                     registro.log.warning("OCR: processo separado indisponível (%s); lendo na linha de execução", e)
                     self._processo = None
             if r is None:
-                r = processar_arquivo(t["caminho"], self._tessdata, cancelar=self._cancelar,
-                                      segunda_passada=t.get("segunda_passada", True), progresso=progresso)
+                r = ler(t["caminho"], self._tessdata, cancelar=self._cancelar,
+                        segunda_passada=t.get("segunda_passada", True), progresso=progresso,
+                        leitura=leitura, esquema=esquema)
             t["salvar"](r)
         except ProcessamentoCancelado:
             self._contar("cancelados")

@@ -264,7 +264,7 @@ def test_pela_ponte_restricoes_e_inflacao(api, tmp_path, monkeypatch):
         api._com_inflacao({"corrigir_inflacao": "ipca", "custo_mil_pol_km": "400"})
 
 
-# ------------------------------------------------------------------ 1.10: situação da infraestrutura e áreas no campo
+# ------------------------------------------------------------------ 2.0: situação da infraestrutura e áreas no campo
 def test_so_o_que_existe_entra_na_medida(tmp_path):
     from test_externos import _f, _sig_falso
     poli = mvi._fechar([[0.0, 0.0], [0.0, 0.05], [-0.05, 0.05], [-0.05, 0.0]])

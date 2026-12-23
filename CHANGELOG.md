@@ -4,9 +4,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
-## [Não lançado]
-
-## [1.10.0] — 2026-12-23
+## [2.0.0] — 2026-12-23
 ### Novidades
 - **Tela de Viabilidade refeita.** Em Mais › Viabilidade, escolha o campo, o fluido, até onde vai o duto e o diâmetro, e
   clique uma vez em **Calcular a viabilidade**. O resultado aparece ao lado do mapa: a distância, o custo do duto, quanto
@@ -27,24 +25,14 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   também diz o que está no arquivo e o SIAPP ainda não lê. Na ficha do poço, o botão é **Ver no Leitor de AGP**.
 - **Troque o destino sem calcular de novo.** Clique em qualquer linha de **Todas as infraestruturas medidas**: o resultado
   e o mapa mudam na hora. O mapa mostra a rede inteira do destino escolhido.
-
-### Mudou
-- **Só entra o que já existe.** A distância agora vai até o duto ou a UPGN mais próxima **em operação**. Antes, um gasoduto
-  que ainda é só plano contava como se existisse. A tela diz quantos ficaram de fora, e em Ajustes avançados dá para
-  incluir os planejados. **Um campo que você já mediu pode mudar de distância e de custo.**
-- **Infraestrutura que já cruza o campo não tem mais indicador.** Aparecia zero, como se fosse o campo mais viável de todos.
-  Agora a tela explica que não há duto novo a pagar.
-
-### Corrigido
-- **Medir as distâncias ficou muito mais rápido**: de mais de um minuto para poucos segundos.
-- **Meses sem registro na ANP.** Um campo que passou meses sem produzir era tratado como se faltasse arquivo, e a água e a
-  injeção saíam da conta. Agora, com todos os anos baixados, esses meses contam como sem produção e aparecem na tela. Se a
-  soma ficar bem abaixo do acumulado do Plano de Desenvolvimento, vale o do Plano. Para aproveitar, baixe de novo a
-  produção do campo com "todo o histórico".
-- **CSV da viabilidade**: com o diâmetro calculado pela vazão, o arquivo trazia o diâmetro digitado, não o usado na conta.
-
-## [1.9.0] — 2026-12-22
-### Novidades
+- **Documentos separados por tipo.** A aba Documentos agora tem um grupo para cada tipo: formulários da ANP, pasta do poço,
+  esquema de ferramentas, perfil composto e gráfico, acompanhamento geológico, rocha e fluidos, e outros. A lista, a busca
+  e o botão **Ler** valem para o tipo escolhido. Os arquivos continuam nas mesmas pastas do projeto.
+  - **Pasta do poço**: marque só as pastas que quer ler e veja, antes de começar, quantas páginas são e quanto tempo deve
+    levar.
+  - **Esquema de ferramentas**: é lido pelo leitor de ferramentas, e o resultado aparece na ficha do poço e na aba Perfis.
+  - **Trocar o tipo**: se um arquivo caiu no grupo errado, abra-o e escolha o **Tipo**. O que o SIAPP não reconhece fica em
+    **Outros e não identificados**.
 - **Nomes dos poços no mapa.** Em 4 Poços, marque **Nomes dos poços no mapa** (embaixo de Cor dos poços): de perto, o
   nome de cada poço aparece escrito ao lado do marcador, como no Google Earth. Para o mapa não travar, os nomes só
   aparecem com o mapa aproximado e com até 600 poços na tela; mais longe, a barra lateral pede para aproximar. A escolha
@@ -91,6 +79,13 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   intervalo na avaliação de formação, para comparar com o resultado (não entram no cálculo). Na contribuição para a
   Comunidade, eles vão escritos na observação do intervalo.
 
+### Mudou
+- **Só entra o que já existe.** A distância agora vai até o duto ou a UPGN mais próxima **em operação**. Antes, um gasoduto
+  que ainda é só plano contava como se existisse. A tela diz quantos ficaram de fora, e em Ajustes avançados dá para
+  incluir os planejados. **Um campo que você já mediu pode mudar de distância e de custo.**
+- **Infraestrutura que já cruza o campo não tem mais indicador.** Aparecia zero, como se fosse o campo mais viável de todos.
+  Agora a tela explica que não há duto novo a pagar.
+
 ### Corrigido
 - **Topos do AGP em poço direcional.** Em parte dos AGPs antigos, o topo usado era a profundidade vertical, e a linha saía
   acima do lugar certo no perfil: poucos metros na maioria dos poços, mais de cem nos muito inclinados. Agora o SIAPP usa
@@ -116,6 +111,18 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Os arquivos de produção são baixados uma vez só** e servem para todos os projetos do computador.
 - Quando um arquivo da ANP falha no download, **Atualizar bases** diz que a produção daquele campo está incompleta, em
   vez de mostrar a data de hoje.
+- **Medir as distâncias ficou muito mais rápido**: de mais de um minuto para poucos segundos.
+- **Meses sem registro na ANP.** Um campo que passou meses sem produzir era tratado como se faltasse arquivo, e a água e a
+  injeção saíam da conta. Agora, com todos os anos baixados, esses meses contam como sem produção e aparecem na tela. Se a
+  soma ficar bem abaixo do acumulado do Plano de Desenvolvimento, vale o do Plano. Para aproveitar, baixe de novo a
+  produção do campo com "todo o histórico".
+- **CSV da viabilidade**: com o diâmetro calculado pela vazão, o arquivo trazia o diâmetro digitado, não o usado na conta.
+- **Perfis compostos e gráficos muito compridos** davam erro na leitura. Agora o SIAPP lê o cabeçalho da folha, em cerca de
+  meio minuto; as curvas ficam para ver na imagem.
+- **Arquivos `.tif` que são perfil.** No REATE, a maioria dos `.tif` guarda curvas digitais (DLIS ou LIS), não imagens.
+  Em Acervo › Meus arquivos, eles agora aparecem com o formato verdadeiro (por exemplo, "LIS (em .tif)") mesmo antes de
+  serem abertos, e **Abrir** leva o perfil para a aba Perfis em vez de chamar outro programa do computador. O mesmo vale
+  para `.dlis`, `.lis` e `.las`. O guia "O que tem em cada pasta do REATE" também foi corrigido.
 
 ### Segurança
 - As figuras SVG mostradas pelo SIAPP passam a recusar também endereços `data:` e `vbscript:` dentro do desenho, além

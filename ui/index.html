@@ -803,9 +803,15 @@
       <section class="etapa">
         <h2>Documentos baixados</h2>
         <p class="ajuda" id="docs-resumo">PDFs e imagens (TIF) na pasta bruto do projeto.</p>
-        <div class="linha">
-          <button id="btn-processar" class="btn" disabled>Processar pendentes</button>
-          <button id="btn-atualizar-docs" class="btn secundario" title="Atualizar a lista">↻</button>
+        <div class="tipos-doc" id="docs-tipos" role="group" aria-label="Tipo de documento"></div>
+        <div class="ler-tipo" id="docs-ler">
+          <p id="ler-texto"></p>
+          <div class="ler-pastas" id="ler-pastas" hidden></div>
+          <p class="ajuda" id="ler-tempo" hidden></p>
+          <div class="linha">
+            <button id="btn-processar" class="btn" disabled>Ler</button>
+            <button id="btn-atualizar-docs" class="btn secundario" title="Atualizar a lista">↻</button>
+          </div>
         </div>
         <button id="btn-reler-filtro" class="btn secundario pequeno" hidden
                 title="Lê de novo os documentos do filtro (também os já lidos), com a segunda leitura se marcada abaixo">Reler os do filtro</button>
@@ -918,11 +924,19 @@
         <button class="btn secundario pequeno" id="ac-prox" title="Próximo achado da busca (pode ser outro documento)">próximo ›</button>
         <span class="ajuda" id="ac-termo"></span>
       </div>
+      <div class="pg-tipo" id="pg-tipo-linha">
+        <label>Tipo <select id="pg-tipo" title="Muda só este arquivo de grupo; ele continua na mesma pasta"></select></label>
+        <span class="ajuda" id="pg-tipo-origem" role="status"></span>
+        <button type="button" class="link" id="pg-tipo-auto" hidden>voltar ao automático</button>
+        <span class="pg-ferramentas" id="pg-ferramentas" hidden></span>
+      </div>
       <div class="pg-aviso pg-pendente" id="pg-pendente" hidden>
         <span>Documento <strong>ainda sem texto</strong>: dá para ler, ampliar e guardar dados olhando a imagem.
-          Processar extrai o texto para a busca e para as sugestões nos dados do poço.</span>
-        <button class="btn pequeno" id="pg-processar">Processar este documento</button>
+          Ler extrai o texto para a busca e para as sugestões nos dados do poço.</span>
+        <button class="btn pequeno" id="pg-processar">Ler este documento</button>
       </div>
+      <p class="pg-aviso" id="pg-parcial" hidden>Folha comprida: o SIAPP leu <strong>só o cabeçalho</strong>. As curvas
+        ficam para ver na imagem (use Ampliar); elas não viram texto.</p>
       <p class="pg-aviso" id="pg-aviso" hidden>Texto lido por OCR: serve para encontrar a página.
         <strong>Confira qualquer número na imagem</strong> — o reconhecimento erra dígitos com frequência.</p>
       <div class="pg-corpo" id="pg-corpo">
@@ -2142,12 +2156,14 @@
             <tr><td>Perfis digitais · Perfil Convencional</td><td><code>.dlis</code> <code>.lis</code></td>
                 <td><strong>Curvas digitais</strong> medidas no poço (raios gama, resistividade, densidade, neutrão, sônico…). É o dado para petrofísica.</td></tr>
             <tr><td>Perfis digitais · Perfil Convencional</td><td><code>.tif</code></td>
-                <td><strong>Imagem</strong> do perfil impresso em papel (poços antigos). Serve para consulta; para petrofísica, precisa ser digitalizado.</td></tr>
+                <td>Quase sempre <strong>curvas digitais</strong> (DLIS ou LIS), apesar do nome: aqui <code>.tif</code> é um formato de fita, não uma imagem. Abre na aba Perfis.</td></tr>
+            <tr><td>Gráfico de Perfil</td><td><code>.pdf</code> <code>.tif</code></td>
+                <td><strong>Imagem</strong> do perfil impresso. Serve para consulta; para petrofísica, precisa ser digitalizada.</td></tr>
             <tr><td>Teste de Formação a Cabo</td><td><code>_RFT1…N.dlis</code></td>
                 <td>Testador de formação: pressões em pontos isolados do poço, não um perfil contínuo.</td></tr>
             <tr><td>Perfil Composto</td><td><code>.pdf</code> <code>.tif</code></td>
                 <td>Folha-resumo do poço: litologia, curvas principais e eventos, numa escala só.</td></tr>
-            <tr><td>Esquema de Ferramentas</td><td><code>.pdf</code></td>
+            <tr><td>Esquema de Ferramentas</td><td><code>.pdf</code> <code>.tif</code></td>
                 <td>Desenho da coluna de ferramentas de cada corrida de perfilagem.</td></tr>
             <tr><td>Pasta de Poço · Pasta_poco</td><td><code>.pdf</code></td>
                 <td>Documentos do poço (relatórios, boletins, descrição de amostras). Os antigos são escaneados: o SIAPP extrai o texto por OCR.</td></tr>

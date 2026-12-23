@@ -17,7 +17,7 @@ como shapefile, também o shapefile original em `sig/<fonte>/<camada>/`. Um índ
 (`sig/camadas.json`) diz de onde veio cada uma, quando e quantas feições tem. Este módulo
 só traz e guarda; desenhar no mapa e medir distâncias ficam para depois.
 
-Desde a 1.9, "minhas camadas": um arquivo seu (KML/KMZ do Google Earth, shapefile em .zip ou
+Desde a 2.0, "minhas camadas": um arquivo seu (KML/KMZ do Google Earth, shapefile em .zip ou
 GeoJSON) vira uma camada em `sig/minhas/`, com o nome, a pasta e a cor de cada feição do KML.
 """
 
@@ -730,7 +730,7 @@ def importar(pasta_projeto: str, ident: str, caminho: str) -> dict:
     return _guardar(pasta_projeto, item, g, f"arquivo importado: {os.path.basename(caminho)}", arqs)
 
 
-# ====================================================================== minhas camadas (1.9)
+# ====================================================================== minhas camadas (2.0)
 FONTE_MINHAS = "Minhas"
 
 
@@ -769,7 +769,7 @@ def remover_minha(pasta_projeto: str, ident: str) -> None:
     _salvar_json(os.path.join(pasta_projeto, PASTA_SIG, "camadas.json"), idx)
 
 
-# ====================================================================== poços para o Google Earth (1.9)
+# ====================================================================== poços para o Google Earth (2.0)
 def _cor_para_kml(cor: str) -> str:
     """#rrggbb → aabbggrr (opaco), a ordem do KML."""
     t = (cor or "").strip().lstrip("#")

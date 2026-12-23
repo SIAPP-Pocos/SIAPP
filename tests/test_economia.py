@@ -312,7 +312,7 @@ def test_campo_de_gas_so_precisa_de_bg(tmp_path):
     assert av["metodos"]["poroso"]["estimados"] == ["Bg (Sutton + Papay)"] and av["metodos"]["molecula"]["valor"] > 0
 
 
-# ------------------------------------------------------------------ 1.10: séries com falhas, avisos e procedência
+# ------------------------------------------------------------------ 2.0: séries com falhas, avisos e procedência
 def test_mes_sem_registro_com_todos_os_arquivos_lidos_conta_como_zero(tmp_path):
     b = _banco(tmp_path, inicio="15/03/2010", pd=False)
     _mes(b, "2010-03", oleo=1000, agua=400)

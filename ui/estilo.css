@@ -228,6 +228,25 @@ main[hidden] { display: none; }
 .aviso-idioma { margin-top: 10px; }
 
 /* filtros e grupos da lista de documentos (0.31) */
+/* tipos de documento: cada tipo tem a sua leitura */
+.tipos-doc { display: grid; gap: 1px; margin: 0 0 10px; }
+.tipo-doc { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: none;
+  color: var(--tinta); font: 13px var(--sans); padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+.tipo-doc > span:first-child { flex: 1; min-width: 0; }
+.tipo-doc:hover { background: var(--fundo); }
+.tipo-doc.ativo { background: var(--destaque-claro); color: var(--destaque); font-weight: 600; }
+.tipo-doc.avisa .contagem { background: var(--aviso-fundo); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--aviso-linha); }
+.ler-tipo { border: 1px solid var(--linha); border-radius: 8px; background: var(--painel2); padding: 10px 12px; margin-bottom: 8px; }
+.ler-tipo p { margin: 0 0 8px; font-size: 13px; }
+.ler-pastas { max-height: 190px; overflow-y: auto; margin: 0 0 8px; }
+.ler-pastas label { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 13px; cursor: pointer; }
+.ler-pastas .lp-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ler-pastas .ajuda { margin: 0; white-space: nowrap; }
+.lista-docs .d-tipo { color: var(--tinta); }
+.pg-tipo { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 8px; font-size: 13px; }
+.pg-tipo .ajuda { margin: 0; }
+.pg-ferramentas { flex-basis: 100%; }
+
 .docs-filtros { display: grid; gap: 6px; padding-top: 4px; }
 .docs-filtros input[type=search] { font: 13px var(--sans); padding: 7px 10px; border: 1px solid var(--linha); border-radius: 6px; background: var(--campo); color: var(--tinta); }
 .df-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -301,6 +320,7 @@ mark { background: #ffe58a; color: inherit; border-radius: 2px; padding: 0 1px; 
 
 /* ---------- palavras-chave e dicionário ---------- */
 .opcao { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--suave); margin: 2px 0 10px; }
+.opcao[hidden] { display: none; }
 .opcao input { accent-color: var(--destaque); }
 .atalhos { margin: 0 0 6px; }
 .atalhos > summary { cursor: pointer; font: 600 13px var(--sans); color: var(--tinta); padding: 4px 0; }

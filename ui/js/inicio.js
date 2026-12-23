@@ -297,7 +297,7 @@ async function apagarProjeto(p) {
   $("dlg-pe").querySelector(".btn.secundario").focus();   // o padrão (Enter) é não apagar
 }
 
-// ---------------------------------------------------------------- cópia de segurança (1.9)
+// ---------------------------------------------------------------- cópia de segurança (2.0)
 const MODOS_COPIA = [
   ["trabalho", "Só o meu trabalho", "Transcrições, topos, textos lidos, seções, modelos, avaliações e exportações. Os arquivos " +
     "baixados ficam de fora: dá para baixar de novo."],

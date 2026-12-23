@@ -97,13 +97,13 @@ você já tinha baixado (com SHA-256) e refaz o índice de busca uma vez.
 
 - [ ] **Documentos**: um PDF ou TIF ainda não processado aparece como "sem texto — clique
       para ver". Clicar abre a página na hora, com o aviso amarelo e o botão
-      **Processar este documento**.
+      **Ler este documento**.
 - [ ] TIF de várias páginas: **‹ ›** passam as páginas.
 - [ ] **Ampliar** (ou duplo clique na imagem): tela cheia. Ctrl + roda aproxima no ponto do
       mouse; arrastar move; **Largura** e **1:1**; **Esc** fecha.
 - [ ] Com um perfil escaneado em TIF (pasta de perfis do poço): rolar até o fim no visor —
       as faixas vão aparecendo, sem travar a janela.
-- [ ] **Processar este documento**: quando termina, o texto aparece na mesma página.
+- [ ] **Ler este documento**: quando termina, o texto aparece na mesma página.
 - [ ] Buscar `barreiras` e abrir o resultado de um TIF já processado: o destaque amarelo
       aparece (antes dava erro).
 - [ ] **Catálogo** → abrir um poço: os arquivos baixados têm o botão **Ver** (PDF/TIF),
@@ -164,13 +164,16 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 1.10.0 — Viabilidade: tela nova, origem dos números, Leitor de AGP e correções
+## 2.0.0 — Viabilidade, Leitor de AGP, Documentos por tipo, mapa, banco do projeto e avaliação de vários poços
 
-Os botões das seções antigas mudaram: **Medir as distâncias** e **Calcular a viabilidade** agora são um só.
-Antes: em Acervo › Atualizar bases, baixe as camadas da EPE e da ANP e, de novo, a produção do campo com "todo o histórico".
-Use pelo menos dois campos de bacias diferentes, um em terra e um no mar.
+A versão junta tudo o que mudou desde a 1.8.0. Comece pelo que mexe em resultados que você já tem: a produção, os topos do
+AGP e a viabilidade.
 
-**Calcular**
+**Viabilidade: antes de começar.** Os botões das seções antigas mudaram: **Medir as distâncias** e **Calcular a
+viabilidade** agora são um só. Em Acervo › Atualizar bases, baixe as camadas da EPE e da ANP e, de novo, a produção do
+campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, um em terra e um no mar.
+
+**Viabilidade: calcular**
 - [ ] Mais › Viabilidade › **Um campo**: escreva o campo e clique em **Calcular a viabilidade**. Leva poucos segundos.
 - [ ] O resultado aparece no meio e o mapa à direita, com o campo em amarelo e uma linha grossa até o destino.
 - [ ] Troque **Até**: resultado e mapa mudam sem calcular de novo. O mesmo ao clicar num nome de **Todas as infraestruturas
@@ -180,23 +183,23 @@ Use pelo menos dois campos de bacias diferentes, um em terra e um no mar.
 - [ ] Um campo cruzado pelo gasoduto: em vez de zero, a tela diz que não há duto novo a pagar.
 - [ ] Feche e abra o SIAPP: os valores que você usou no campo voltam ao escolher o campo.
 
-**Só o que existe**
+**Viabilidade: só o que existe**
 - [ ] Embaixo da tabela, a tela diz quantos dutos e UPGNs planejados ficaram de fora.
 - [ ] Ajustes avançados › Infraestrutura, custo e traçado › **também o planejado e o fora de operação**: calcule e veja se a
       distância diminui em algum campo. No mapa, o que é só plano aparece tracejado e claro.
 
-**De onde vem cada número**
+**Viabilidade: de onde vem cada número**
 - [ ] Abra cada item da lista: "De onde vem", "Como foi obtido" e "Onde é usado" fazem sentido para quem não conhece a conta.
 - [ ] Digite o custo de referência e o fator de traçado: os itens passam a "Informado por você" e a faixa muda ou some.
 - [ ] **O que cada selo quer dizer** explica os selos da lista.
 - [ ] **Abrir a memória (HTML)**: a tabela de dados de entrada tem a coluna "Tipo do dado".
 
-**Antes de confiar**
+**Viabilidade: antes de confiar**
 - [ ] Campo raso com CO₂, campo no mar e campo com área protegida dentro: cada um traz o seu aviso.
 - [ ] Campo com meses parados: os meses aparecem listados. Confira um deles na produção da ANP.
 - [ ] **Restrições ambientais no traçado**: diz também o que há dentro do próprio campo.
 
-**Blocos e campos**
+**Viabilidade: blocos e campos**
 - [ ] Na aba **Blocos e campos**, **Medir todas**: tabela no meio, áreas coloridas no mapa. Voltar a **Um campo** traz de
       volta o resultado do campo.
 - [ ] Tema escuro e janela estreita: tudo continua legível; o mapa vai para baixo do resultado.
@@ -213,7 +216,41 @@ Use pelo menos dois campos de bacias diferentes, um em terra e um no mar.
 - [ ] Com o leitor aberto, volte a **PDFs e imagens**, e também abra um PDF pela ficha do poço: o documento aparece.
 - [ ] Tema escuro e janela estreita: tudo continua legível.
 
-## 1.9.0 — mapa, banco do projeto, intervalo-alvo, produção, cópia de segurança e avaliação de vários poços
+**AGP: topos, testes e testemunhos** (ficha do poço e 3 Perfis)
+- [ ] Abrir um projeto com AGPs já lidos: a tela "Abrindo o projeto" mostra "Relendo os AGPs com o leitor novo", e na
+      segunda abertura isso não aparece mais.
+- [ ] **1-CF-2-BA**, ficha: o topo da Sergi é 2.962 m; com o mouse parado nele, aparece a vertical no AGP, 2.954,2 m.
+- [ ] 3 Perfis, 1-CF-2-BA: a linha da Sergi está em 2.962 m e bate com a mudança no GR.
+- [ ] **6-FMT-2-BA**, ficha: o Embasamento continua em 4.326 m, e a cota é −4.032,5 m, "calculada pela trajetória do poço"
+      (precisa da trajetória lida no levantamento).
+- [ ] **1-FSR-1-BA**, ficha: os testes mostram o fluido recuperado e a salinidade (38.000 mg/L no TFC 01A). Em 3 Perfis, a
+      nota perto do Rw mostra as mesmas salinidades.
+- [ ] **1-CF-1-BA**, ficha: aparecem 4 testemunhos com as profundidades.
+- [ ] Um AGP com seção que o SIAPP não lê mostra "Este AGP também traz, e o SIAPP ainda não lê: …".
+- [ ] 5 Correlação com um poço direcional (por exemplo, 1-CON-1-BA): o topo não aparece deslocado do GR.
+
+**Documentos por tipo** (2 Documentos)
+- [ ] Aba **Documentos**: os tipos aparecem no alto da lateral, com a quantidade de cada um. Escolher um tipo muda a lista.
+- [ ] **Pasta do poço**: nada vem marcado. Marque uma: aparecem as páginas e o tempo. Sem leituras anteriores, o tempo é uma
+      faixa e diz "aproximação"; depois de ler uma pasta, usa a velocidade do seu computador.
+- [ ] **Formulários da ANP** › **Ler**: termina em segundos. Uma pasta do poço só é lida se você marcar.
+- [ ] **Esquema de ferramentas** › **Ler**: abra um esquema lido; as ferramentas reconhecidas aparecem acima da página e
+      na ficha do poço.
+- [ ] **Perfil composto e gráfico** › **Ler** num perfil bem comprido (ex.: 1-CF-2-BA, 3-PIR-13-AL): termina sem erro e avisa
+      que só o cabeçalho foi lido. **Ampliar** mostra a folha inteira.
+- [ ] Abra um arquivo de **Outros e não identificados** e troque o **Tipo**: ele muda de grupo. **voltar ao automático**
+      desfaz. Feche e abra o projeto: a escolha continua.
+- [ ] **Buscar** com um tipo escolhido: em "Buscar em", dá para procurar só nesse tipo. Cada resultado mostra o tipo.
+- [ ] Confira pelo menos um poço de cada bacia que você tem baixada.
+
+**Arquivos `.tif` que são perfil** (1 Acervo › Meus arquivos)
+- [ ] Acervo › **Meus arquivos**, busque `.tif`: um perfil ainda não aberto aparece como "LIS (em .tif)" ou
+      "DLIS (em .tif)", não como "imagem TIFF".
+- [ ] **Abrir** nesse arquivo → a aba **Perfis** abre com as curvas, sem chamar outro programa do Windows.
+- [ ] **Abrir** num `.dlis` ou `.lis` → também abre na aba Perfis. Num PDF, continua abrindo no programa do Windows.
+- [ ] Baixe um `.tif` de uma pasta de gráfico de perfil (há em Potiguar): aparece como "imagem TIFF" e, em
+      Documentos, abre no visor.
+- [ ] No guia do SIAPP, "O que tem em cada pasta do REATE" explica os dois casos.
 
 **Banco do projeto** (1 Acervo, no projeto Tucano Sul)
 - [ ] Os dez indicadores aparecem. Confira dois: "Arquivos baixados" com o total de **Meus arquivos** e "Poços no
@@ -311,20 +348,6 @@ Use pelo menos dois campos de bacias diferentes, um em terra e um no mar.
       do mesmo poço em 3 Perfis: os números são os mesmos.
 - [ ] **Exportar CSV** e abra no Excel: uma linha por poço, com vírgula decimal.
 - [ ] Feche e abra de novo: a tabela está em **Tabelas anteriores**.
-
-### AGP: topos, testes e testemunhos
-
-- [ ] Abrir um projeto com AGPs já lidos: a tela "Abrindo o projeto" mostra "Relendo os AGPs com o leitor novo", e na
-      segunda abertura isso não aparece mais.
-- [ ] **1-CF-2-BA**, ficha: o topo da Sergi é 2.962 m; com o mouse parado nele, aparece a vertical no AGP, 2.954,2 m.
-- [ ] 3 Perfis, 1-CF-2-BA: a linha da Sergi está em 2.962 m e bate com a mudança no GR.
-- [ ] **6-FMT-2-BA**, ficha: o Embasamento continua em 4.326 m, e a cota é −4.032,5 m, "calculada pela trajetória do poço"
-      (precisa da trajetória lida no levantamento).
-- [ ] **1-FSR-1-BA**, ficha: os testes mostram o fluido recuperado e a salinidade (38.000 mg/L no TFC 01A). Em 3 Perfis, a
-      nota perto do Rw mostra as mesmas salinidades.
-- [ ] **1-CF-1-BA**, ficha: aparecem 4 testemunhos com as profundidades.
-- [ ] Um AGP com seção que o SIAPP não lê mostra "Este AGP também traz, e o SIAPP ainda não lê: …".
-- [ ] 5 Correlação com um poço direcional (por exemplo, 1-CON-1-BA): o topo não aparece deslocado do GR.
 
 ## 1.8.0 — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 
@@ -770,7 +793,7 @@ to create and approve pull requests** (o robô precisa abrir o pull request).
       de volta).
 
 **OCR**
-- [ ] **Documentos › Processar pendentes** num PDF escaneado de muitas páginas. Enquanto roda, troque de aba, abra a ficha
+- [ ] **Documentos › (escolha o tipo) › Ler** num PDF escaneado de muitas páginas. Enquanto roda, troque de aba, abra a ficha
       de um poço, role a lista: a janela responde (antes: "Não respondendo").
 - [ ] **Cancelar** no rodapé: para na hora. No Gerenciador de Tarefas, um segundo "Python" aparece durante o OCR e some
       quando a fila termina.
@@ -819,7 +842,7 @@ Esta é a última vez que você precisa do `git pull`: a partir dela, o atalho t
 - [ ] **Ctrl+3** vai a Perfis, **Ctrl+0** ao Início, **Ctrl+Enter** em Acervo › Catálogo conecta à bacia.
 - [ ] **Ajuda › Atalhos de teclado**: mude "3 · Perfis" para outra tecla e use; dê a uma ação a tecla de outra (as duas trocam);
       **Restaurar os padrões**.
-- [ ] **Documentos › Processar pendentes**: aparece "Antes de ler documentos escaneados". **Cancelar** não processa. De novo,
+- [ ] **Documentos › (escolha o tipo) › Ler**: aparece "Antes de ler documentos escaneados". **Cancelar** não processa. De novo,
       marque **Não mostrar de novo** e **Entendi**: processa, e não aparece mais (nem depois de fechar e abrir o SIAPP).
 - [ ] O mesmo em **Perfis › Calcular** e **Modelo 3D › Montar o bloco**.
 - [ ] **Ajuda › Guia do REATE** e **Limites e confiabilidade** abrem numa janela; **Esc** fecha. **Sobre** mostra a versão 0.57.0.
@@ -893,7 +916,7 @@ Use o **1-BRSA-1304-BA** (tem canhoneado, teste e análise de perfis lidos) e, p
 ## 0.53 — segunda leitura (OCR) das páginas ruins
 
 - [ ] Em **Documentos**, a caixa **Segunda leitura das páginas ruins (mais lento)** aparece ligada.
-- [ ] Escolha um PDF escaneado (ex.: a pasta de poço do 3-FGT-4-AL) e **Processar este documento**: leva mais tempo que
+- [ ] Escolha um PDF escaneado (ex.: a pasta de poço do 3-FGT-4-AL) e **Ler este documento**: leva mais tempo que
       antes nas páginas ruins, mas termina.
 - [ ] Compare o texto de uma página ruim com a imagem: deve estar melhor ou igual ao de antes (números continuam a conferir
       na imagem).

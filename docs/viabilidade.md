@@ -3,14 +3,14 @@
 Complementa a viabilidade econômica (`motor/economia.py`, `motor/viabilidade.py`; ver também `docs/producao-e-camadas.md`).
 Tudo entra na **memória de cálculo** (entradas com fonte, equação, números substituídos). A tela é `ui/js/viabilidade.js`.
 
-## Tela (1.10)
+## Tela (2.0)
 
 - **Um campo**: à esquerda, campo, fluido, destino e diâmetro; o resto em Ajustes avançados. "Calcular a viabilidade" mede as
   distâncias e calcula, numa vez só. Sem produção guardada, as distâncias aparecem mesmo assim, com o motivo da falta.
 - Trocar o destino ou o jeito de medir a capacidade não recalcula: o resultado já traz todos.
 - **Blocos e campos**: todas as áreas de uma camada contra um destino.
 
-## Que infraestrutura conta (1.10)
+## Que infraestrutura conta (2.0)
 
 As camadas da EPE misturam o que existe e o que é plano. `situacao_feicao` lê o atributo da própria camada (`Categoria` nos
 gasodutos de transporte e dutos de escoamento, `Situacao` nas UPGNs, `situacaofi` nos dutos do IBGE):
@@ -26,7 +26,7 @@ Camada sem esse atributo (city gate, porto, distribuição, projetos de hidrogê
 A distância de um campo usa a mesma rotina do lote (`distancia_area`), com busca por caixa e poda. Em Iraí (Tucano), caiu de
 83 s para cerca de 1 s com o mesmo resultado nas quatro camadas testadas.
 
-## De onde vem cada valor (1.10)
+## De onde vem cada valor (2.0)
 
 As categorias ficam em `motor/origem.py` e valem para o SIAPP inteiro: **Medido**, **Interpretado**, **Calculado**,
 **Aproximado**, **Informado por você** e **Constante**. A tela usa `ui/js/origem.js` (`carregarOrigens`, `seloOrigem`,
@@ -39,14 +39,14 @@ As categorias ficam em `motor/origem.py` e valem para o SIAPP inteiro: **Medido*
 - "Medido" diz de onde o número veio, não que ele está certo: a produção é a declarada à ANP, e um valor lido por OCR
   continua com o aviso para conferir.
 
-## Faixa do indicador (1.10)
+## Faixa do indicador (2.0)
 
 Varia só o que o SIAPP aproxima: o custo por pol·km, da menor à maior referência da EPE (325 a 694 mil), e o traçado, da
 linha reta até 30% mais longo. Os 30% são premissa do SIAPP, não norma. Custo ou traçado informado por você fica fixo; com
 correção pela inflação o custo também fica fixo, porque cada referência tem a sua data-base. Não é intervalo de confiança:
 a incerteza do volume, da pressão e da profundidade não está nela.
 
-## Avisos do campo (1.10)
+## Avisos do campo (2.0)
 
 - **Raso para CO₂**: profundidade menor que 800 m (IPCC, 2005, relatório especial sobre captura e armazenamento de CO₂). Sem
   profundidade informada, usa a mediana do fim dos poços, que não é a profundidade do reservatório.
@@ -54,12 +54,12 @@ a incerteza do volume, da pressão e da profundidade não está nela.
 - **Área protegida dentro do campo**: malha de 60 × 60 pontos; a parte do campo é aproximada.
 - **Np · Rs maior que Gp**: o Rs não combina com a produção; o gás livre fica em zero.
 
-## Meses sem registro na ANP (1.10)
+## Meses sem registro na ANP (2.0)
 
 Ao baixar a produção, o SIAPP guarda os anos em que todos os arquivos por poço foram lidos (`anos_lidos`). Dentro deles, mês
 sem linha é mês sem registro na ANP e conta como sem produção, com aviso. Fora deles, a série continua incompleta. Se a série
 até a data do Plano de Desenvolvimento somar menos de 90% do acumulado declarado nele, vale o do Plano. Produção baixada
-antes da 1.10 não tem essa marca: baixe de novo com "todo o histórico".
+antes da 2.0 não tem essa marca: baixe de novo com "todo o histórico".
 
 ## Diâmetro pela vazão (0.52)
 
@@ -102,6 +102,6 @@ do seu projeto (a memória diz se foi a padrão).
 - **Viabilidade › Restrições ambientais no traçado**: para cada infraestrutura medida, a linha reta do ponto do campo ao ponto
   mais próximo da feição, amostrada de 0,1 em 0,1 km; lista as áreas atravessadas e os km dentro (erro de até ~0,1 km por
   entrada). Camada não baixada/importada não entra na conta, e a tela avisa.
-- **Dentro do próprio campo** (1.10): as áreas protegidas que cobrem o campo, com a parte aproximada dele.
+- **Dentro do próprio campo** (2.0): as áreas protegidas que cobrem o campo, com a parte aproximada dele.
 - **Não é** traçado nem licenciamento: o duto real contorna, e há outras restrições (APP, quilombolas, patrimônio, zonas
   de amortecimento) que não estão aqui.

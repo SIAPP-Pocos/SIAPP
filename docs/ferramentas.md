@@ -169,3 +169,5 @@ Resultado: os 51 com fabricante e tipo certos. Cada verbete novo cita o esquema 
 - Cópia dos PDFs em `ambiente_teste/esquemas/<bacia>/<poço>/`.
 - Na interface: ficha do poço (**Esquemas de ferramentas** e o rótulo de cada arquivo no
   acervo), aba Perfis (lista e cabeçalho do perfil aberto), etapa 4 opcional do levantamento.
+- Na aba **Documentos**, o tipo **Esquema de ferramentas** usa este mesmo leitor. O texto entra na busca, as ferramentas
+  aparecem acima da página e o resultado vale também para a ficha e a aba Perfis.

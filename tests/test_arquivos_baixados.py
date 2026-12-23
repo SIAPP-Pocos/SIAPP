@@ -66,12 +66,32 @@ def test_lista_o_disco_com_formato_situacao_e_onde_aparece(api):
     assert a["notas.txt"]["estado"] == "sem_leitor" and a["notas.txt"]["categoria"] == "texto"
     assert a["dados.zip"]["categoria"] == "compactado"
     assert a["relatorio.pdf"]["categoria"] == "documento" and a["relatorio.pdf"]["estado"] == "pendente"
-    assert "Processar" in a["relatorio.pdf"]["situacao"]
+    assert "Documentos › Ler" in a["relatorio.pdf"]["situacao"]
     assert a["imagem.tif"]["categoria"] == "documento"                                   # lido pelo 1 KB inicial
     assert a["baixando.pdf.part"]["estado"] == "incompleto"
     assert a["instalar.exe"]["pode_abrir"] is False
     assert r["n"] == len(r["arquivos"]) and r["bytes"] == sum(x["bytes"] for x in r["arquivos"])
     assert all(x["rel"].startswith("bruto/") and "\\" not in x["rel"] for x in r["arquivos"])
+
+
+def test_tif_que_e_perfil_mostra_o_formato_verdadeiro_antes_de_abrir(api):
+    raiz = montar(api)
+    pasta = os.path.join(raiz, *BASE.split("/"), "Perfis_digitais")
+    os.makedirs(pasta)
+    conteudos = {"fita.tif": b"\0" * 8 + b"\x90\0\0\0" + b"\0\x84\0\0\x84\0RECALL" + b"\0" * 40,      # LIS em envelope de fita
+                 "novo.tif": b"   1V1.00RECORD 8192" + b" " * 60, "estranho.tif": b"nada conhecido"}
+    for nome, dados in conteudos.items():
+        with open(os.path.join(pasta, nome), "wb") as f:
+            f.write(dados)
+    with api._banco.conexao() as c:                                      # o tipo já registrado não esconde o formato
+        c.execute("INSERT OR REPLACE INTO arquivos(rel, bacia, poco_id, bytes, tipo, baixado_em) VALUES (?,?,?,?,?,?)",
+                  (f"{BASE}/Perfis_digitais/fita.tif", "Potiguar", POCO, 60, "perfil", "2026-12-01T10:00:00"))
+    a = por_nome(api.arquivos_baixados())
+    assert (a["fita.tif"]["formato"], a["fita.tif"]["categoria"]) == ("LIS (em .tif)", "perfil")
+    assert (a["novo.tif"]["formato"], a["novo.tif"]["categoria"]) == ("DLIS (em .tif)", "perfil")
+    assert "aba Perfis" in a["novo.tif"]["situacao"]
+    assert (a["imagem.tif"]["formato"], a["imagem.tif"]["categoria"]) == ("imagem TIFF", "documento")
+    assert a["estranho.tif"]["categoria"] == "documento"                 # sem reconhecer, segue a extensão
 
 
 def test_agp_e_direcionais_lidos_pelo_levantamento_nao_aparecem_como_sem_leitor(api):

@@ -1,4 +1,4 @@
-"""1.9: camadas suas (KML/KMZ do Google Earth, shapefile, GeoJSON) e os nomes dos poços no mapa."""
+"""2.0: camadas suas (KML/KMZ do Google Earth, shapefile, GeoJSON) e os nomes dos poços no mapa."""
 import json
 import os
 import zipfile

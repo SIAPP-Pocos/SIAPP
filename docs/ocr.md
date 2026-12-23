@@ -35,7 +35,8 @@ documento para um **processo trabalhador** (`motor/ocr_processo.py`):
 | **DLIS / LIS** — passada principal (`_raw`, `_P`) | Perfil digital | Visualizador de perfis (trilhas) | Curvas → Parquet padronizado | Petrofísica, seção, modelo 3D |
 | **DLIS** — passada repetida (`_R`) | Perfil digital, trecho curto | Sobreposto à principal | Curvas | Controle de qualidade da curva |
 | **DLIS** — testador de formação (`RFT`, `sft`, `rft`) | Pressões pontuais | Gráfico pressão × profundidade | Tabela de pontos | Gradiente de fluido, contatos, pressão de poros |
-| **TIF** em `Perfis_digitais` | Imagem escaneada do perfil em papel | Visualizador de imagem com zoom | Cabeçalho via OCR (escalas, ferramentas, data) | Contexto; curva só com digitalização |
+| **TIF** em `Perfis_digitais` | Quase sempre curvas digitais (DLIS ou LIS), não imagem: ver [acervo-reate.md](acervo-reate.md) | Visualizador de perfis (trilhas) | Curvas | Petrofísica, seção, modelo 3D |
+| **TIF** ou **PDF** em `Gráfico de Perfil` | Imagem do perfil em papel | Visualizador de imagem com zoom | Cabeçalho via OCR (escalas, ferramentas, data) | Contexto; curva só com digitalização |
 | **PDF** — Pasta do poço | Documento escaneado (relatórios antigos) | Visualizador de PDF | **OCR → texto pesquisável** | Busca, topos de formação, eventos de perfuração |
 | **PDF** — Perfil composto | Perfil final consolidado | Visualizador de PDF | Texto (direto ou OCR) | Topos, litologia descrita |
 | **PDF** — Esquema de ferramentas | Coluna de ferramentas da corrida | Visualizador de PDF | **Nome das ferramentas** | Identificar automaticamente o tipo de cada DLIS |
@@ -173,6 +174,32 @@ lista de possíveis erros (com o vocabulário técnico e as palavras que o acerv
 legibilidade da página. Nas pastas antigas, páginas manuscritas ou de gráfico dão 10–35% de palavras
 conhecidas; formulários datilografados, 50–85%; PDFs com texto embutido, 90–100%. Descrições de amostra em
 inglês (pastas dos anos 60) aparecem como possíveis erros: é só "Ensinar a palavra ao SIAPP".
+
+### Documentos por tipo, cada um com a sua leitura (23/12/2026)
+
+A aba Documentos separa a lista por tipo. Nenhum arquivo muda de lugar. Código: `motor/tipos_documento.py`.
+
+**Como o tipo é decidido**, nesta ordem: a escolha do usuário (`texto/tipos_documento.json`), o **nome do arquivo** e a
+**pasta do portal**, com tolerância a erro de digitação. O nome vem antes porque a pasta engana: nos levantamentos de
+Potiguar, Sergipe, Alagoas e Tucano Sul, 1.311 dos 1.321 PDFs em "Dados direcionais" são pastas de poço escaneadas. O que
+não é reconhecido fica em "Outros e não identificados". As regras foram conferidas nos nomes dos cerca de 36 mil PDFs e
+imagens desses levantamentos; as outras bacias ainda não foram levantadas.
+
+| Tipo | Leitura |
+|---|---|
+| Formulários da ANP | texto embutido (OCR só se faltar) |
+| Pasta do poço | OCR em português, só das pastas que o usuário marcar |
+| Esquema de ferramentas | leitor próprio, OCR em inglês ([ferramentas.md](ferramentas.md)); vale também na ficha e na aba Perfis |
+| Perfil composto e gráfico | texto embutido; na folha comprida escaneada, OCR **só do cabeçalho** |
+| Acompanhamento geológico, rocha e fluidos | texto embutido ou OCR; fotos e lâminas ficam só para ver |
+
+**Folha comprida**: página com altura maior que 3× a largura. O OCR lê o topo, até 1,8× a largura: em 17 perfis compostos
+e gráficos reais de cinco bacias, o cabeçalho com a legenda acaba antes disso. As curvas não viram texto útil. Uma folha
+alta demais para o Tesseract (mais de 32 mil pontos a 300 dpi) antes dava erro; agora, em qualquer tipo, lê o cabeçalho.
+Medido em três perfis compostos reais, dois deles altos demais: 27 a 31 s cada.
+
+**Tempo estimado das pastas**: páginas × segundos por página. Com leituras feitas no projeto (5 páginas ou mais por OCR), usa a
+mediana delas. Sem elas, mostra a faixa de 9 a 35 s por página, observada em pastas reais, e avisa que é aproximação.
 
 ### Como funcionaria no SIAPP
 

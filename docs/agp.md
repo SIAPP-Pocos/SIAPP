@@ -23,7 +23,7 @@ ficha do poço, na avaliação de formação e no gráfico de perfis.
 
 Na Categoria 1 da Potiguar, 72 de 438 AGPs (16%) estão no leiaute novo. O SIAPP 0.14.0 só
 lia o antigo; a 0.14.1 lê os dois. Quando o leitor melhora, o levantamento relê os AGPs
-**da cópia local** (sem baixar de novo). Desde a 1.9.0, isso acontece sozinho ao abrir o projeto
+**da cópia local** (sem baixar de novo). Desde a 2.0.0, isso acontece sozinho ao abrir o projeto
 (`agp.reler_pendentes`) e ao usar o que outro projeto levantou.
 
 ## Onde existe
@@ -79,7 +79,7 @@ Seções que existem no arquivo e o SIAPP conhece mas não lê (tamponamento, fa
 sísmica, amostras laterais, objetivos e resultados…) ficam em `nao_lidas`; títulos nunca vistos, em `desconhecidas`. A
 ficha do poço mostra as duas listas.
 
-### Medida, vertical e cota (1.9.0)
+### Medida, vertical e cota (2.0.0)
 
 O perfil está em profundidade **medida** (ao longo do poço). O AGP antigo tem dois casos, conferidos em 23/12/2026 nas
 bacias Potiguar, Alagoas, Sergipe e Tucano Sul, comparando os topos com os contatos da litologia e com a trajetória:
@@ -131,7 +131,7 @@ identifica a unidade do leiaute novo, que não tem código.
 - **Ficha do poço** (Mapa): seção *AGP — dados gerais do poço* com cabeçalho, tabela de
   unidades (topo, base, fonte; o mouse mostra qualidade e método), corridas com Rm/Rmf/BHT,
   testes com salinidade e o botão **Abrir o AGP** (abre a cópia local).
-- **Leitor de AGP** (2 Documentos, 1.10.0): ver abaixo.
+- **Leitor de AGP** (2 Documentos, 2.0.0): ver abaixo.
 - **Avaliação de formação** (Perfis): as unidades com topo e base e as zonas-reservatório
   viram **intervalos candidatos** ("Do AGP: topos interpretados pela operadora"),
   desmarcados por padrão. O painel mostra Rm, Rmf, BHT e gradiente do AGP como
@@ -142,7 +142,7 @@ identifica a unidade do leiaute novo, que não tem código.
   embasamento marrom, outras cinza).
 - **Exportar CSV** do levantamento: também `<bacia>_topos.csv` com todas as unidades lidas.
 
-## Leitor de AGP (1.10.0)
+## Leitor de AGP (2.0.0)
 
 Tela em 2 Documentos › **Leitor de AGP** (e botão **Ver no Leitor de AGP** na ficha do poço). `motor/leitor_agp.py` monta as
 seções a partir do que o levantamento já gravou no banco; `ui/js/leitor_agp.js` só desenha. Cada linha de tabela leva:
@@ -169,6 +169,6 @@ mostrado como salinidade da água. Conferido em 58 AGPs originais das quatro bac
   0.14.0 linha a linha; o novo, nos 72 da Categoria 1 da Potiguar (todas as 1.114 linhas de
   unidade lidas). Um leiaute novo pode deixar uma seção vazia — a cópia
   local fica sempre disponível para conferir.
-- A leitura das seções da 1.9.0 (testemunhos, testes, teste a cabo, unidades medidas) foi conferida em 58 AGPs originais
+- A leitura das seções da 2.0.0 (testemunhos, testes, teste a cabo, unidades medidas) foi conferida em 58 AGPs originais
   das quatro bacias (48 antigos e 10 novos).
 - Avaliações e intervalos já gravados com o topo antigo não mudam sozinhos: refaça os de poços direcionais.

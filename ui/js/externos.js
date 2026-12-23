@@ -180,7 +180,7 @@ function desenharCamadas() {
   desenharMinhasCamadas();
 }
 
-// 1.9: camadas suas (KML/KMZ do Google Earth, shapefile, GeoJSON), com o botão de remover
+// 2.0: camadas suas (KML/KMZ do Google Earth, shapefile, GeoJSON), com o botão de remover
 function desenharMinhasCamadas() {
   const box = limpar($("cm-minhas"));
   const minhas = ext.camadas.filter((c) => c.fonte === "Minhas");
@@ -346,7 +346,7 @@ function popupSig(props, nome) {
   return `<strong>${escaparHtml(nome)}</strong><table class="pp-tabela">${linhas}</table>`;
 }
 
-// 1.9: o nome de uma feição das suas camadas (KML: <name>; shapefile/GeoJSON: o primeiro campo com cara de nome)
+// 2.0: o nome de uma feição das suas camadas (KML: <name>; shapefile/GeoJSON: o primeiro campo com cara de nome)
 const CAMPOS_NOME = ["nome", "name", "Name", "NOME", "NAME", "poco", "POCO", "Poço", "id", "ID"];
 function nomeFeicao(props) {
   for (const k of CAMPOS_NOME) {

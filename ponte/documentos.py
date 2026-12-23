@@ -6,21 +6,25 @@ import os
 
 from motor import dicionario as mdic
 from motor import documentos as md
+from motor import ferramentas as mf
 from motor import formatos
 from motor import layout as ml
 from motor import projeto as mp
 from motor import reate as mreate
 from motor import seguranca as mseg
+from motor import tipos_documento as mtd
 from motor import vocabulario as mvoc
 
 from .base import PASTA_TESSDATA, ErroUsuario, resposta_segura
 from .comunidade import _abrir_no_sistema
+from .ferramentas import CAMINHO_FERRAMENTAS
 
 
 class DocumentosAPI:
     _indice = None
     _conhecida_cache = None
     _corpus_cache = None
+    _paginas_cache: dict | None = None
 
     # ------------------------------------------------ texto final da página
     # Ordem: texto revisado à mão (banco) > texto remontado das caixas do OCR (motor/layout)
@@ -122,10 +126,12 @@ class DocumentosAPI:
         revisadas = {}
         for rel, pags in self._banco.revisoes().items():
             revisadas[rel] = len(pags)
+        esquemas_lidos = mf.baixados_ja_lidos(self._banco)
         for d in docs:
+            d["ferramentas_lidas"] = d["tipo"] == mtd.ESQUEMA and d["rel"] in esquemas_lidos
             d["campo"] = campos.get(d["poco"], "")
             d["revisadas"] = revisadas.get(d["rel"], 0)
-        return {"documentos": docs,
+        return {"documentos": docs, "tipos": mtd.TIPOS,
                 "idioma_ok": md.idioma_disponivel(PASTA_TESSDATA),
                 "busca_fts": self._indice.fts}
 
@@ -137,9 +143,15 @@ class DocumentosAPI:
             caminho = self._projeto.caminho_seguro(rel)
             bacia, poco = self._bacia_poco_de(rel)
             nome = os.path.basename(caminho)
+            tipo = self._projeto.tipo_documento(rel)["tipo"]
+            leitura = {mtd.ESQUEMA: "esquema", mtd.FOLHA: "cabecalho"}.get(tipo, "texto")
+            esquema = {"dicionario": CAMINHO_FERRAMENTAS, "poco_id": self._id_poco(poco),
+                       "pasta": "/".join(rel.split("/")[3:-1])} if leitura == "esquema" else None
 
             def salvar(resultado, rel=rel, bacia=bacia, poco=poco, nome=nome):
                 self._projeto.salvar_texto(rel, resultado)
+                if resultado.get("esquema"):
+                    mf.gravar_do_baixado(self._banco, rel, resultado["esquema"])
                 self._corpus_cache = None
                 self._indice.substituir_documento(rel, bacia, poco, nome,
                                                   self._com_texto_final(rel, resultado["paginas"]),
@@ -147,10 +159,51 @@ class DocumentosAPI:
 
             tarefas.append({"doc": rel, "caminho": caminho, "nome": nome,
                             "bacia": bacia, "poco": poco, "salvar": salvar,
-                            "segunda_passada": bool(segunda_passada)})
+                            "segunda_passada": bool(segunda_passada), "leitura": leitura, "esquema": esquema})
         n = self._fila_docs.adicionar(tarefas)
         self._projeto.registrar("pediu_processamento", documentos=len(tarefas))
         return {"enfileirados": n}
+
+    @resposta_segura
+    def definir_tipo_documento(self, rel: str, tipo: str = ""):
+        """Corrige o tipo de um documento (vale só para ele; o arquivo não muda de lugar). `tipo` vazio: volta ao
+        automático."""
+        self._exigir_projeto()
+        rel = mp.rel_padrao(rel)
+        if not os.path.isfile(self._projeto.caminho_seguro(rel)):
+            raise ErroUsuario(f"Arquivo não encontrado: {rel}")
+        if tipo and tipo not in mtd.TIPOS:
+            raise ErroUsuario("Tipo de documento desconhecido.")
+        if tipo:
+            self._projeto.mapa_tipos_documento.definir(rel, tipo)
+        else:
+            self._projeto.mapa_tipos_documento.apagar([rel])
+        self._projeto.registrar("definiu_tipo_documento", documento=rel, tipo=tipo or "automático")
+        return {"rel": rel, **self._tipo_para_tela(rel)}
+
+    def _tipo_para_tela(self, rel: str) -> dict:
+        t = self._projeto.tipo_documento(rel)
+        return {"tipo": t["tipo"], "tipo_origem": t["origem"], "tipo_detalhe": t["detalhe"],
+                "so_ver": mtd.so_para_ver(t["tipo"], "/".join(rel.split("/")[3:-1]))}
+
+    @resposta_segura
+    def estimar_leitura(self, rels: list):
+        """Páginas de cada documento e a velocidade do OCR **neste computador** (mediana das leituras já feitas no
+        projeto). Sem leituras suficientes, devolve a faixa medida em pastas reais, para a tela dizer que é aproximação."""
+        self._exigir_projeto()
+        if self._paginas_cache is None:
+            self._paginas_cache = {}
+        paginas = {}
+        for rel in map(mp.rel_padrao, rels or []):
+            caminho = self._projeto.caminho_seguro(rel)
+            try:
+                chave = (caminho, os.path.getsize(caminho))
+                if chave not in self._paginas_cache:
+                    self._paginas_cache[chave] = md.n_paginas(caminho)
+                paginas[rel] = self._paginas_cache[chave]
+            except (OSError, md.ErroDocumento):
+                paginas[rel] = None
+        return {"paginas": paginas, **md.velocidade_ocr(self._projeto.resumo_texto().values())}
 
     @resposta_segura
     def cancelar_processamento(self):
@@ -183,7 +236,13 @@ class DocumentosAPI:
                 "n_paginas": total, "bacia": bacia, "poco": poco, "processado": texto is not None,
                 "poco_id": self._id_poco(poco) if poco else "",
                 "fatos": self._banco.fatos(documento=rel, pagina=pagina),
-                "sumario": md.sumario(caminho) if caminho.lower().endswith(".pdf") else []}
+                "sumario": md.sumario(caminho) if caminho.lower().endswith(".pdf") else [],
+                "tipos": mtd.TIPOS, **self._tipo_para_tela(rel)}
+        if base["tipo"] == mtd.ESQUEMA:
+            lido = (texto or {}).get("esquema") or mf.lido_do_baixado(self._banco, rel)
+            base["esquema"] = lido and {"ferramentas": [{"codigo": f["codigo"], "nome": f["nome"]}
+                                                        for f in lido.get("ferramentas", []) if not f.get("apoio")],
+                                        "aviso": lido.get("aviso", ""), "fabricante": lido.get("fabricante", "")}
         if texto is None:
             return {**base, "metodo": "imagem", "titulo": "", "segmentos": [], "palavras": [],
                     "n_corrigidas": 0, "imagem": md.imagem_pagina(caminho, pagina, [])}
@@ -208,7 +267,7 @@ class DocumentosAPI:
         erros = mdic.possiveis_erros(
             corrigido, lambda w: conhecida(w) or corpus(w), mdic.padrao(),
             ignorar=lambda w: mvoc.normalizar(w) in corretor.ignorar)
-        return {**base, "metodo": p["metodo"],
+        return {**base, "metodo": p["metodo"], "parcial": p.get("parcial", ""),
                 "titulo": self._indice.titulos(rel).get(pagina, ""),
                 "segmentos": segmentos,
                 "texto_ocr": p["texto"],
@@ -248,7 +307,7 @@ class DocumentosAPI:
         rel = mp.rel_padrao(rel)
         info = self._projeto.ler_texto(rel)
         if not info:
-            raise ErroUsuario("Processe o documento antes de revisar o texto.")
+            raise ErroUsuario("Leia o documento antes de revisar o texto.")
         pagina = int(pagina)
         if not 1 <= pagina <= info["n_paginas"]:
             raise ErroUsuario(f"Página {pagina} não existe neste documento.")
@@ -271,7 +330,7 @@ class DocumentosAPI:
         info = self._projeto.ler_texto(rel)
         pagina = int(pagina)
         if not info or not 1 <= pagina <= info["n_paginas"]:
-            raise ErroUsuario("Processe o documento antes de ajustar as palavras.")
+            raise ErroUsuario("Leia o documento antes de ajustar as palavras.")
         if acao not in ("apagar", "juntar"):
             raise ErroUsuario("Ajuste desconhecido.")
         if not isinstance(caixa, (list, tuple)) or len(caixa) != 4:

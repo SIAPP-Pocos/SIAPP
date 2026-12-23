@@ -266,7 +266,7 @@ MIGRACOES: list[str] = [
     );
     CREATE INDEX ajustes_palavra_pagina ON ajustes_palavra(rel, pagina);
     """,
-    # 13 — o que o documento diz do intervalo-alvo (SIAPP 1.9): grupo, formação, espessura, porosidade
+    # 13 — o que o documento diz do intervalo-alvo (SIAPP 2.0): grupo, formação, espessura, porosidade
     #      efetiva, Swm e fluido, em JSON (motor/intervalo.py)
     """
     ALTER TABLE fatos ADD COLUMN detalhes TEXT;

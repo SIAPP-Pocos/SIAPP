@@ -25,7 +25,7 @@ a 0.47, o lançador silencioso (`lancador/`). Versão atual: veja `motor/__init_
 
 ## Regras do projeto
 
-1. A 1.0 saiu em 16/11/2026: daqui em diante, 1.x (correção = 1.0.x; novidade = 1.x.0). Cada entrega é uma versão:
+1. A 1.0 saiu em 16/11/2026; a versão depois da 1.8 é a 2.0. Correção = 2.0.x; novidade = 2.x.0. Cada entrega é uma versão:
    `motor/__init__.py`, selo do `README`, `CHANGELOG.md` (português, formato Keep a Changelog), seção nova em `docs/guia-de-teste.md` (logo antes da seção da versão
    anterior), documentação do módulo e testes.
 2. Arquivos originais do REATE nunca entram no git; os testes usam só dados sintéticos (`tests/*_util.py`). A pasta

@@ -126,14 +126,14 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `catalogo\<bacia>\` | o que existe no portal: categorias, listas de poços e a **árvore** de cada poço explorado | sim: o SIAPP lista de novo (demora) |
 | `bruto\<bacia>\<poço>\<pasta do portal>\` | os **arquivos baixados, intocados**, com os mesmos nomes do portal | só se quiser baixar de novo |
 | `bruto\registro_downloads.json` (+ `.mudancas.jsonl`) | procedência de cada arquivo baixado (endereço, tamanho, data, hash) | não |
-| `texto\` | texto de cada documento (embutido ou OCR), por página, `resumo.json` e `indice.sqlite` (busca) | sim: refaz o OCR (demora horas) |
+| `texto\` | texto de cada documento (embutido ou OCR), por página, `resumo.json` e `indice.sqlite` (busca). `tipos_documento.json`: os tipos de documento que você trocou à mão | sim, mas refaz o OCR (demora horas) e perde os tipos trocados à mão |
 | `pocos\` | cópia rápida das curvas de cada perfil já lido | sim: relê dos DLIS/LIS |
 | `agp\` | AGPs baixados para os topos e a litologia de calha | sim: baixa de novo |
 | `cadastro\` | Tabela de Poços da ANP (dados abertos) | sim: baixa de novo |
 | `direcionais\` | trajetórias lidas | sim |
 | `execucoes\` | cada processamento salvo com os parâmetros: `avaliacao_<poço>_<data>`, `lote_<data>` (tabela de vários poços), `secao_<data>`, `bloco_<data>`, `viabilidade\` | sim, mas perde o histórico de resultados |
 | `exportacoes\` | o que você exportou (LAS, CSV, PNG, PDF, ECLIPSE) | é seu |
-| `fontes\anp\producao\` | produção por poço e por zona da ANP (`.csv.gz`) e os planos de desenvolvimento (PD) | sim: baixa de novo. A partir da 1.9, ficam em `Acervo comum\fontes\` |
+| `fontes\anp\producao\` | produção por poço e por zona da ANP (`.csv.gz`) e os planos de desenvolvimento (PD) | sim: baixa de novo. A partir da 2.0, ficam em `Acervo comum\fontes\` |
 | `sig\` | camadas do mapa (ANP, EPE, IBGE), em GeoJSON e shapefile | sim: baixa de novo (a de rodovias tem ~140 MB) |
 
 Sobras de diagnóstico no seu `ambiente_teste` (de 28/10, testes de acesso ao portal REATE):

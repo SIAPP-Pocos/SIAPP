@@ -1,4 +1,4 @@
-// SIAPP — avaliação de formação em vários poços de uma vez (aba Perfis, 1.9).
+// SIAPP — avaliação de formação em vários poços de uma vez (aba Perfis, 2.0).
 // O cálculo é do motor (motor/avaliacao_lote.py); aqui ficam a escolha das formações e dos poços e a tabela.
 "use strict";
 

@@ -80,7 +80,7 @@ no QGIS). `sig\camadas.json` registra a origem, a data, o número de feições e
 O leitor de shapefile é do SIAPP (ponto, multiponto, linha e polígono com buracos; codificação
 do `.cpg` ou do byte de idioma do `.dbf`) — sem GDAL.
 
-## Suas camadas: Google Earth, shapefile e GeoJSON (1.9)
+## Suas camadas: Google Earth, shapefile e GeoJSON (2.0)
 
 **Importar arquivo seu…** (aba Poços › Camadas no mapa, ou Acervo › Atualizar bases › Camadas geográficas) guarda um
 arquivo seu como camada em `sig\minhas\minha_<nome do arquivo>.geojson`, com `fonte: "Minhas"` no `sig\camadas.json`.
@@ -101,7 +101,7 @@ No mapa, cada feição usa a cor do KML (sem cor: linhas laranja, pontos verdes)
 `poco` ou `id` (nessa ordem): nas linhas e polígonos, ao passar o mouse; nos pontos, escrito ao lado, de perto (mesma
 regra dos nomes dos poços, abaixo). A camada é enquadrada ao ser ligada.
 
-## Imagem do mapa e poços para o Google Earth (1.9)
+## Imagem do mapa e poços para o Google Earth (2.0)
 
 **Salvar imagem do mapa** (aba Poços › Imagem do mapa) não tira foto da tela: redesenha num canvas o que está à vista,
 na escala escolhida (1× ou 2× a tela). No 2×, o fundo vem do zoom seguinte do servidor de mapas (OpenStreetMap ou Esri
@@ -117,7 +117,7 @@ sai inteiro em cinza. O PNG vai para `exportacoes\mapas\<título>_<data-hora>.pn
 `Placemark` por poço dentro da tela (até 20 mil): nome, cor do mapa (estilo por cor), e `ExtendedData` com campo,
 situação e a classe da legenda. O próprio leitor de KML do SIAPP lê esse arquivo de volta.
 
-## Nomes dos poços no mapa (1.9)
+## Nomes dos poços no mapa (2.0)
 
 **Nomes dos poços no mapa** (embaixo de Cor dos poços) escreve o nome de cada poço visível ao lado do marcador. Para o
 mapa não travar com o cadastro inteiro (~30 mil poços), os nomes só aparecem a partir do zoom 12 e com até 600 nomes na

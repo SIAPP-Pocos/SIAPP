@@ -157,7 +157,7 @@ class ExternosAPI:
 
     @resposta_segura
     def camadas_importar_minha(self):
-        """1.9: escolhe um arquivo seu (KML/KMZ do Google Earth, shapefile em .zip ou GeoJSON) e guarda como camada."""
+        """2.0: escolhe um arquivo seu (KML/KMZ do Google Earth, shapefile em .zip ou GeoJSON) e guarda como camada."""
         self._exigir_projeto()
         import webview
         escolha = self._janela.create_file_dialog(

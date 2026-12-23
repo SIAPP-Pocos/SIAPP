@@ -142,7 +142,7 @@ def test_processar_arquivo_repassa_a_opcao_da_segunda_passada(tmp_path, tessdata
     pdf = tmp_path / "scan.pdf"
     doc.save(str(pdf))
     vistas = []
-    monkeypatch.setattr(md, "extrair_pagina", lambda page, td, segunda=True, conhecida=None:
+    monkeypatch.setattr(md, "extrair_pagina", lambda page, td, segunda=True, conhecida=None, so_cabecalho=False:
                         vistas.append(segunda) or {"metodo": "ocr", "texto": "", "titulo": "", "palavras": []})
     md.processar_arquivo(str(pdf), tessdata)
     md.processar_arquivo(str(pdf), tessdata, segunda_passada=False)

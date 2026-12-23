@@ -92,7 +92,7 @@ class PocosAPI:
     # --------------------------------------------------------- mapa e ficha
     @resposta_segura
     def mapa_salvar_png(self, dados_url: str, titulo: str = ""):
-        """1.9: grava a imagem do mapa que a janela montou (data:image/png;base64,…) em exportacoes/mapas/."""
+        """2.0: grava a imagem do mapa que a janela montou (data:image/png;base64,…) em exportacoes/mapas/."""
         import base64
         self._exigir_projeto()
         prefixo = "data:image/png;base64,"
@@ -110,7 +110,7 @@ class PocosAPI:
 
     @resposta_segura
     def mapa_exportar_kml(self, pocos: list, titulo: str = ""):
-        """1.9: os poços à vista no mapa num KML para o Google Earth (exportacoes/mapas/)."""
+        """2.0: os poços à vista no mapa num KML para o Google Earth (exportacoes/mapas/)."""
         from motor import camadas as mca
         self._exigir_projeto()
         lista = [p for p in (pocos or [])[:20000] if isinstance(p, dict)]

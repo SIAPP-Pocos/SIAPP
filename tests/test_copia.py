@@ -1,4 +1,4 @@
-"""Cópia de segurança do projeto (1.9): salvar num .zip e restaurar como projeto novo."""
+"""Cópia de segurança do projeto (2.0): salvar num .zip e restaurar como projeto novo."""
 import json
 import os
 import sqlite3

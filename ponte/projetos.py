@@ -103,7 +103,7 @@ class ProjetosAPI:
             self._projeto.registrar("apagou_projeto", nome=nome, pasta=alvo, destino=destino)
         return {"nome": nome, "destino": destino}
 
-    # ------------------------------------------------------------ cópia de segurança (1.9)
+    # ------------------------------------------------------------ cópia de segurança (2.0)
     def _progresso_copia(self, fracao: float, texto: str):
         por_cento = int(fracao * 100)
         if (por_cento, texto) != getattr(self, "_copia_mostrado", None):       # a janela só recebe o que mudou

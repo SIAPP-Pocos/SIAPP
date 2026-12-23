@@ -83,7 +83,7 @@ O nome **não é padronizado** — muda entre poços, até na mesma bacia.
 | Serve para petrofísica? | **Sim** | Sim |
 
 > [!IMPORTANT]
-> **`.tif` no REATE não é imagem.** Na perfilagem, TIF é o **Tape Image Format**: a cópia
+> **`.tif` no REATE quase nunca é imagem.** Na perfilagem, TIF é o **Tape Image Format**: a cópia
 > de uma fita magnética, com um cabeçalho de 12 bytes antes de cada bloco (tipo, posição do
 > bloco anterior, posição do próximo). Dentro vem um **LIS** — o formato de curvas digitais
 > anterior ao DLIS. Conferido em 16/10/2026 lendo o começo dos arquivos no portal:
@@ -99,6 +99,10 @@ O nome **não é padronizado** — muda entre poços, até na mesma bacia.
 > das fitas originais. O `dlisio` lê o LIS com ou sem o envelope (a própria documentação
 > cita `.TIF` como extensão comum de LIS). O SIAPP decide o formato pelos primeiros bytes
 > (`motor/formatos.py`), nunca pela extensão.
+>
+> Há exceções. Nos levantamentos de Potiguar, Sergipe, Alagoas e Tucano Sul (outubro a dezembro de 2026), dos 930
+> `.tif` e `.tiff`, 843 são DLIS ou LIS e **87 são imagens TIFF de verdade**: 60 em pastas de gráfico de perfil
+> (Potiguar) e 27 em pastas de esquema de ferramentas (Sergipe, Alagoas e Potiguar).
 
 > [!WARNING]
 > **Correção de uma conclusão anterior.** Em 10 poços abertos à mão, 5 tinham "só `.tif`" na

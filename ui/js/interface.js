@@ -406,7 +406,7 @@ function abrirAtalhos() {
 // Aparecem antes da ação em que o limite muda o que a pessoa faz. Sempre na primeira vez de cada
 // sessão; "Não mostrar de novo" grava nas preferências.
 const AVISOS_PRIMEIRA_VEZ = {
-  ocr: { botao: "btn-processar", titulo: "Antes de ler documentos escaneados", itens: [
+  ocr: { botao: "btn-processar", quando: () => tipoDoc !== "formulario", titulo: "Antes de ler documentos escaneados", itens: [
     "O OCR serve para achar a página, não para fornecer números: num teste com documento real, 6 de 18 " +
       "profundidades vieram erradas.",
     "Um número só entra no banco quando você o transcreve e confere na imagem da página.",
@@ -427,7 +427,7 @@ function ligarAvisosPrimeiraVez() {
   document.addEventListener("click", (e) => {
     for (const [chave, av] of Object.entries(AVISOS_PRIMEIRA_VEZ)) {
       const alvo = e.target.closest && e.target.closest("#" + av.botao);
-      if (!alvo || alvo.disabled) continue;
+      if (!alvo || alvo.disabled || (av.quando && !av.quando())) continue;
       if (passarAviso === chave) { passarAviso = ""; return; }
       if (avisosNestaSessao.has(chave) || (prefs && prefs.avisos_vistos && prefs.avisos_vistos[chave])) return;
       e.preventDefault();
