@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 1.10.0 — Viabilidade: tela nova, origem dos números e correções
+## 1.10.0 — Viabilidade: tela nova, origem dos números, Leitor de AGP e correções
 
 Os botões das seções antigas mudaram: **Medir as distâncias** e **Calcular a viabilidade** agora são um só.
 Antes: em Acervo › Atualizar bases, baixe as camadas da EPE e da ANP e, de novo, a produção do campo com "todo o histórico".
@@ -200,6 +200,18 @@ Use pelo menos dois campos de bacias diferentes, um em terra e um no mar.
 - [ ] Na aba **Blocos e campos**, **Medir todas**: tabela no meio, áreas coloridas no mapa. Voltar a **Um campo** traz de
       volta o resultado do campo.
 - [ ] Tema escuro e janela estreita: tudo continua legível; o mapa vai para baixo do resultado.
+
+**Leitor de AGP** (num projeto com o levantamento já feito, com poços de duas bacias)
+- [ ] 2 Documentos › **Leitor de AGP**: a lista mostra os poços com AGP. Filtre pelo nome do poço, pelo campo e pela bacia.
+- [ ] Escolha um poço: aparecem a mesa rotativa, a profundidade final e a tabela de topos. À esquerda, **O que este AGP
+      traz** com a quantidade de cada parte.
+- [ ] Clique num topo: à direita aparecem de onde vem, como foi obtido, onde é usado e a linha do arquivo. Clique em **Abrir
+      o texto completo** e confira se o número da linha e o valor batem.
+- [ ] Num poço direcional, veja o selo **Cota: calculado** (ou, no detalhe, a profundidade vertical ao lado da medida).
+- [ ] Em **Testes e amostras**, confira uma salinidade com o texto do arquivo.
+- [ ] Na ficha de um poço (4 Poços), **Ver no Leitor de AGP** abre o mesmo poço aqui.
+- [ ] Com o leitor aberto, volte a **PDFs e imagens**, e também abra um PDF pela ficha do poço: o documento aparece.
+- [ ] Tema escuro e janela estreita: tudo continua legível.
 
 ## 1.9.0 — mapa, banco do projeto, intervalo-alvo, produção, cópia de segurança e avaliação de vários poços
 

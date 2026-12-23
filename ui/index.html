@@ -787,6 +787,19 @@
 
   <main class="grade docs" id="vista-docs" hidden>
     <aside class="lateral" data-titulo="Documentos">
+      <div class="ag-lateral">
+        <section class="etapa">
+          <h2>Poço</h2>
+          <input id="ag-filtro" type="search" autocomplete="off" placeholder="Poço, campo ou bacia" aria-label="Filtrar os poços com AGP">
+          <p class="ajuda" id="ag-resumo"></p>
+          <div class="ag-pocos" id="ag-pocos"></div>
+        </section>
+        <section class="etapa" id="ag-secoes-box" hidden>
+          <h2>O que este AGP traz</h2>
+          <div class="ag-secoes" id="ag-secoes"></div>
+          <div id="ag-fora"></div>
+        </section>
+      </div>
       <section class="etapa">
         <h2>Documentos baixados</h2>
         <p class="ajuda" id="docs-resumo">PDFs e imagens (TIF) na pasta bruto do projeto.</p>
@@ -846,6 +859,14 @@
     </aside>
 
     <section class="principal">
+      <nav class="sub-nav sub-topo ag-modos" aria-label="Documentos ou AGP">
+        <button type="button" class="sub-btn ativa" id="docs-modo-docs">PDFs e imagens</button>
+        <button type="button" class="sub-btn" id="docs-modo-agp">Leitor de AGP</button>
+      </nav>
+      <div class="ag-painel" id="ag-painel">
+        <div class="ag-centro" id="ag-centro"></div>
+        <aside class="ag-detalhe" id="ag-detalhe" aria-label="Origem do valor escolhido" aria-live="polite" hidden></aside>
+      </div>
       <button type="button" class="fechar busca-fechar" id="busca-fechar" aria-label="Fechar a busca" title="Voltar à página (Esc)">×</button>
       <form class="busca" id="form-busca">
         <input id="busca" type="search" autocomplete="off"
@@ -2207,6 +2228,7 @@
   <script src="js/viabilidade.js"></script>
   <script src="js/catalogo.js"></script>
   <script src="js/documentos.js"></script>
+  <script src="js/leitor_agp.js"></script>
   <script src="js/fatos.js"></script>
   <script src="js/visor.js"></script>
   <script src="js/comunidade.js"></script>

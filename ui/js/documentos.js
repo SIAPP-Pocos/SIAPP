@@ -29,6 +29,7 @@ async function carregarDocumentos() {
     $("docs-resumo").textContent = "Abra primeiro o projeto (Início).";
     return;
   }
+  if ($("vista-docs").classList.contains("modo-agp")) listarAgps();
   const r = await chamar(null, "documentos");
   if (!r.ok) return;
   docs = r.documentos;
@@ -412,6 +413,7 @@ async function abrirPagina(rel, pagina, termo) {
     $("pg-edicao-texto").focus();
     return;
   }
+  mostrarModoAgp(false);            // quem pede uma página quer vê-la, mesmo com o Leitor de AGP aberto
   const meu = ++pedidoPagina;
   $("painel-pagina").hidden = false;
   $("vista-docs").classList.add("lendo");

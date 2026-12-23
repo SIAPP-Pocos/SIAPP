@@ -131,6 +131,7 @@ identifica a unidade do leiaute novo, que não tem código.
 - **Ficha do poço** (Mapa): seção *AGP — dados gerais do poço* com cabeçalho, tabela de
   unidades (topo, base, fonte; o mouse mostra qualidade e método), corridas com Rm/Rmf/BHT,
   testes com salinidade e o botão **Abrir o AGP** (abre a cópia local).
+- **Leitor de AGP** (2 Documentos, 1.10.0): ver abaixo.
 - **Avaliação de formação** (Perfis): as unidades com topo e base e as zonas-reservatório
   viram **intervalos candidatos** ("Do AGP: topos interpretados pela operadora"),
   desmarcados por padrão. O painel mostra Rm, Rmf, BHT e gradiente do AGP como
@@ -140,6 +141,22 @@ identifica a unidade do leiaute novo, que não tem código.
   (arenito amarelo, folhelho/argilito verde-acinzentado, carbonato azul, evaporito rosa,
   embasamento marrom, outras cinza).
 - **Exportar CSV** do levantamento: também `<bacia>_topos.csv` com todas as unidades lidas.
+
+## Leitor de AGP (1.10.0)
+
+Tela em 2 Documentos › **Leitor de AGP** (e botão **Ver no Leitor de AGP** na ficha do poço). `motor/leitor_agp.py` monta as
+seções a partir do que o levantamento já gravou no banco; `ui/js/leitor_agp.js` só desenha. Cada linha de tabela leva:
+
+| Campo | O que é |
+|---|---|
+| `origem` | selo de `motor/origem.py`: topo da operadora = Interpretado; medida estimada pelo desvio = Calculado, com aproximação |
+| `extra` | segundo selo, quando só a cota foi refeita pela trajetória |
+| `vem`, `como`, `usado` | tabela do AGP, conta ou critério, e telas do SIAPP que usam o valor |
+| `linhas` | número e texto das linhas do arquivo em que o valor foi achado |
+
+A linha do arquivo é procurada na cópia local (`agp/<bacia>/`) no momento da abertura, pelo valor e pela sigla. Sem a cópia, a
+tela mostra os valores e avisa que não há o texto. Nos testes, o campo `SALINIDADE :` sozinho é o da lama de perfuração e não é
+mostrado como salinidade da água. Conferido em 58 AGPs originais das quatro bacias: toda linha das tabelas achou a sua no arquivo.
 
 ## Limites
 

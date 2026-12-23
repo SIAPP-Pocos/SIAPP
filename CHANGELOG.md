@@ -21,6 +21,10 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Antes de confiar.** A tela avisa quando o campo é raso para CO₂ (menos de 800 m), quando fica no mar (as referências
   de custo são de dutos em terra), quando há área protegida dentro do próprio campo e quando o gás dissolvido calculado
   passa de todo o gás que o campo produziu.
+- **Leitor de AGP.** Em 2 Documentos, aba **Leitor de AGP**, escolha um poço e veja tudo o que o arquivo de dados gerais
+  da ANP traz: topos, testes, testemunhos, pressões, indícios, lama, temperatura, revestimentos, perfis e litologia.
+  Clique num valor para ver de onde ele vem, como foi obtido, onde o SIAPP o usa e a linha do arquivo original. A tela
+  também diz o que está no arquivo e o SIAPP ainda não lê. Na ficha do poço, o botão é **Ver no Leitor de AGP**.
 - **Troque o destino sem calcular de novo.** Clique em qualquer linha de **Todas as infraestruturas medidas**: o resultado
   e o mapa mudam na hora. O mapa mostra a rede inteira do destino escolhido.
 

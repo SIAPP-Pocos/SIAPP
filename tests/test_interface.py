@@ -551,6 +551,21 @@ def test_agp_na_ficha_e_na_avaliacao(janela, monkeypatch, tmp_path):
     assert "1 testemunho(s): 975–993 m" in corpo and "Topo medido (m)" in corpo
     assert "Amostra a cabo a 726 m: filtrado · salinidade 80 (o AGP não diz a unidade)" in corpo
     assert "o SIAPP ainda não lê: falhas" in corpo
+    # Leitor de AGP: abre no poço, mostra a origem do valor e a linha do arquivo
+    p.evaluate("[...document.querySelectorAll('#fi-corpo button')].find((b) => b.textContent === 'Ver no Leitor de AGP').click()")
+    janela.esperar("document.querySelectorAll('#ag-centro tbody tr').length > 0")
+    assert "AGP do 1-AURI-12-RN" in p.text_content("#ag-centro") and not p.is_visible("#form-busca")
+    p.click("#ag-centro .ag-escolher:has-text('Formação Açu')")
+    det = p.text_content("#ag-detalhe")
+    assert "topo a 300 m" in det and "Onde é usado" in det and "312010" in det
+    assert p.text_content("#ag-centro tr.ativa .selo-origem") == "Interpretado"
+    p.click("#ag-secoes .ag-secao:has-text('Testes e amostras')")
+    assert "20.000 ppm" in p.text_content("#ag-centro") and "80 (sem unidade)" in p.text_content("#ag-centro")
+    assert "Falhas" in p.text_content("#ag-fora")
+    p.fill("#ag-filtro", "zzz")
+    janela.esperar("document.getElementById('ag-resumo').textContent.includes('Nenhum poço com AGP bate')")
+    p.click("#docs-modo-docs")
+    assert p.is_visible("#form-busca") and not p.is_visible("#ag-centro")
     # perfil do mesmo poço: as unidades do AGP viram intervalos candidatos na avaliação
     pasta = tmp_path / "ambiente_teste" / "bruto" / "Potiguar" / "1-AURI-12-RN" / "Perfil Convencional"
     pasta.mkdir(parents=True)

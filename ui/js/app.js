@@ -118,6 +118,7 @@ async function iniciar() {
   ligarVisor();
   ligar("tolerante", "onchange", () => termoAtual && $("busca").value.trim() && buscar());
   ligarDocumentos();
+  ligarLeitorAgp();
   // mapa e comunidade
   ligarMapa();
   ligarImagemMapa();

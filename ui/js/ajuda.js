@@ -77,6 +77,8 @@ const COMO_USAR = [
       "Para guardar um número ou nome do poço, abra **Dados do poço** (ao lado do texto), desenhe uma caixa em volta " +
         "do valor, escolha o que é e confira cada dígito na imagem. **Anotação** só guarda o valor; os outros tipos " +
         "dizem em que ferramenta o dado aparece.",
+      "Em **Leitor de AGP**, no alto da página, veja os dados gerais do poço publicados pela ANP. Clique num valor para " +
+        "saber de onde ele vem, onde é usado e em que linha do arquivo está.",
     ],
     dica: "Resumindo: corrigir troca o que o OCR leu errado; ensinar diz ao SIAPP que uma palavra certa existe. Se uma " +
       "correção automática (verde) estiver errada, clique nela e use **Desfazer a correção automática**.",

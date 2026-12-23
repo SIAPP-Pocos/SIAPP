@@ -6,6 +6,7 @@ import os
 
 from motor import acervo_comum as mac
 from motor import agp as magp
+from motor import leitor_agp as mla
 from motor import levantamento as mlv
 from motor import operador as mop
 from motor import reate
@@ -92,6 +93,21 @@ class LevantamentoAPI:
         os.makedirs(pasta, exist_ok=True)
         _abrir_no_sistema(pasta)
         return {}
+
+    @resposta_segura
+    def agp_listar(self, texto: str = ""):
+        """Leitor de AGP: os poços do projeto com AGP lido."""
+        self._exigir_projeto()
+        return mla.listar(self._banco, str(texto or ""))
+
+    @resposta_segura
+    def agp_ler(self, poco: str, caminho: str = ""):
+        """Leitor de AGP: as seções do AGP do poço, com a origem e a linha do arquivo de cada valor."""
+        self._exigir_projeto()
+        r = mla.ler(self._banco, self._projeto.pasta, str(poco or ""), str(caminho or ""))
+        if r is None:
+            raise ErroUsuario(f"O projeto não tem AGP lido do poço {poco}. Leia em 1 Acervo › Levantamento, com Ler os AGPs marcado.")
+        return r
 
     @resposta_segura
     def abrir_agp(self, caminho: str):

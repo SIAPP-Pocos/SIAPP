@@ -173,7 +173,7 @@ class PocosAPI:
         d["acervo"] = mlv.arquivos_do_poco(self._banco, pid)
         d["esquemas"] = self._esquemas(pid)
         d["producao"] = mprod.do_poco(self._banco, pid, (d.get("poco") or {}).get("campo"))
-        d["agp"] = [{"caminho": g["caminho"], "poco_pasta": g["poco_pasta"], "confere": g["confere"],
+        d["agp"] = [{"poco": pid, "caminho": g["caminho"], "poco_pasta": g["poco_pasta"], "confere": g["confere"],
                      "arquivo_local": g["arquivo_local"], "lido_em": g["lido_em"], **g["dados"]}
                     for g in magp.do_poco(self._banco, pid)]
         d["dados_poco"] = self._dados_poco_ficha(pid)
