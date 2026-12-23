@@ -176,7 +176,9 @@ def _linhas(c, f: dict, pid: str) -> list[dict]:
                                    (pid, a[0], LIMITE))]
     if t == "agp_unid":
         return [{"topo": r["topo"], "base": r["base"], "nome": r["nome"] or r["sigla"] or "", "valor": "",
-                 "detalhe": " · ".join(x for x in (r["fonte"], r["metodo"]) if x), "fonte": r["caminho"]}
+                 "detalhe": " · ".join(x for x in (r["fonte"], r["metodo"], {
+                     "vertical": "profundidade vertical", "aproximada": "profundidade aproximada"}.get(r["referencia"])) if x),
+                 "fonte": r["caminho"]}
                 for r in c.execute("""SELECT * FROM agp_unidades WHERE poco_id = ? AND topo IS NOT NULL AND tip = 'L'
                                       ORDER BY topo LIMIT ?""", (pid, LIMITE))]
     if t == "agp_json":
