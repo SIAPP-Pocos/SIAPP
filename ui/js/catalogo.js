@@ -60,6 +60,7 @@ async function conferirBases() {
   if (r.cadastro) partes.push(`cadastro (${numero(r.cadastro.pocos, 0)} poços)`);
   const n = (r.producao || []).length;
   if (n) partes.push(`produção de ${n <= 3 ? r.producao.join(", ") : n + " campos"}`);
+  if (r.todos_os_campos) partes.push("produção de todos os campos (Viabilidade › Comparar campos)");
   if (!partes.length) return;
   status(`Bases atualizadas com os dados da ANP copiados em ${r.copia_de}: ${partes.join(" e ")}.`, "ok");
   if (r.cadastro && mapa) cadastroMudouSozinho();

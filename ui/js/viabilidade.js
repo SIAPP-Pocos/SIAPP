@@ -5,7 +5,7 @@
 
 // opcoes: listas do motor; preenchido: campo cujos valores guardados estão na tela; usados: os valores do último cálculo
 const vbEco = { opcoes: null, preenchido: null, preenchendo: null, rel: null, av: null, erro: "", memoria: null, usados: null,
-  metodo: "simples", modo: "campo" };
+  metodo: "simples", modo: "campo", apiSuposto: null };
 const METODOS_VB = { simples: "Volume produzido", poroso: "Espaço poroso", molecula: "Massa do fluido" };
 
 async function carregarViabilidade() {
@@ -33,24 +33,33 @@ function ligarViabilidade() {
   $("vb-etapa").addEventListener("input", marcarMudancaVb);
   $("vb-etapa").addEventListener("change", marcarMudancaVb);
   for (const b of document.querySelectorAll("[data-vb-modo]")) b.onclick = () => mostrarModoVb(b.dataset.vbModo);
+  ligarComparacao();
 }
 
-// "Um campo" ou "Blocos e campos": troca o formulário, o resultado e o que está no mapa.
+// "Um campo", "Comparar campos" ou "Blocos e campos": troca o formulário, o resultado e o que está no mapa.
 function mostrarModoVb(modo) {
   vbEco.modo = modo;
   for (const b of document.querySelectorAll("[data-vb-modo]")) {
     b.classList.toggle("ativa", b.dataset.vbModo === modo);
     b.setAttribute("aria-pressed", String(b.dataset.vbModo === modo));
   }
-  const areas = modo === "areas";
-  $("vb-etapa").hidden = areas;
-  $("ba-etapa").hidden = !areas;
-  $("ba-painel").hidden = !areas;
-  $("vb-saida").hidden = areas || !vbEco.rel;
-  $("vb-vazio").hidden = areas || Boolean(vbEco.rel);
+  const campo = modo === "campo";
+  for (const [m, pre] of [["campo", "vb"], ["comparar", "cp"], ["areas", "ba"]]) {
+    $(`${pre}-etapa`).hidden = m !== modo;
+    if (m !== "campo") $(`${pre}-painel`).hidden = m !== modo;
+  }
+  $("vb-saida").hidden = !campo || !vbEco.rel;
+  $("vb-vazio").hidden = !campo || Boolean(vbEco.rel);
+  $("vb-painel").scrollTop = 0;
+  if (modo === "comparar") carregarComparacao();
   if (!mapaVb) return;
-  if (ba.camada) { if (areas) ba.camada.addTo(mapaVb); else mapaVb.removeLayer(ba.camada); }
-  for (const c of [sig.vb, sig.vbAlvo]) if (c) { if (areas) mapaVb.removeLayer(c); else c.addTo(mapaVb); }
+  const mostrar = (c, sim) => { if (c) { if (sim) c.addTo(mapaVb); else mapaVb.removeLayer(c); } };
+  mostrar(ba.camada, modo === "areas");
+  mostrar(cp.camada, modo === "comparar");
+  mostrar(sig.vb, campo);
+  mostrar(sig.vbAlvo, false);
+  if (campo && vbEco.rel) desenharAlvoNoMapa(medidasVb().find((x) => x.id === $("vb-alvo").value));
+  if (modo === "comparar" && cp.resultado) { desenharAlvoNoMapa({ id: cp.resultado.alvo }); desenharComparacao(true); }
 }
 
 // ---------------------------------------------------------------- calcular
@@ -72,6 +81,8 @@ async function avaliarViabilidade() {
   if (!campo) { status("Escolha o campo.", "erro"); return; }
   await preencherCampoVb();
   const p = lerParametrosVb();
+  // grau API suposto na comparação: entra na conta, mas não fica guardado como dado do campo
+  if (vbEco.apiSuposto && vbEco.apiSuposto.campo === campo && numeroBr(p.api) === vbEco.apiSuposto.valor) p.nao_guardar = ["api"];
   status(`Medindo as distâncias de ${campo}…`, "trab");
   const d = await chamar($("vb-avaliar"), "viabilidade_relatorio", campo, p);
   if (!d.ok) return;
@@ -390,7 +401,7 @@ async function desenharViabilidadeNoMapa(rel, alvo) {
 // A camada até onde se mede, para ver a rede toda; o que é só plano aparece tracejado e claro.
 async function desenharAlvoNoMapa(alvo) {
   const id = alvo ? alvo.id : null;
-  if (sig.vbAlvoId === id && sig.vbAlvo) return;
+  if (sig.vbAlvoId === id && sig.vbAlvo) { sig.vbAlvo.addTo(mapaVb); return; }
   if (sig.vbAlvo) mapaVb.removeLayer(sig.vbAlvo);
   sig.vbAlvo = null;
   sig.vbAlvoId = id;
@@ -406,7 +417,7 @@ async function desenharAlvoNoMapa(alvo) {
     pointToLayer: (f, ll) => L.circleMarker(ll, { radius: e.raio || 4 }),
     onEachFeature: (f, l) => l.bindPopup(popupSig(f.properties, r.camada.nome)),
   });
-  if (vbEco.modo === "campo") sig.vbAlvo.addTo(mapaVb);
+  if (vbEco.modo !== "areas") sig.vbAlvo.addTo(mapaVb);
 }
 
 // Restrições ambientais (0.52): UCs federais e terras indígenas cruzadas pela linha reta até cada infraestrutura.

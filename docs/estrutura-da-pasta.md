@@ -105,7 +105,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `avaliacao.py`, `avaliacao_lote.py`, `biblioteca.py` | avaliação de formação (argilosidade, porosidade, saturação, net pay), em um poço ou em vários, e biblioteca de interpretações |
 | `secao.py`, `secao_classica.py` | seção estratigráfica (estilo moderno e clássico) |
 | `bloco*.py`, `interpolacao.py`, `guia_interpolacao.py`, `utm.py` | Modelo 3D: superfícies, bloco fechado, mapas, volumetria, validação, exportação (ECLIPSE, glb) |
-| `copia_anp.py`, `producao.py`, `camadas.py`, `viabilidade.py`, `economia.py`, `indices.py` | produção da ANP, camadas do mapa, viabilidade técnica e econômica, correção pela inflação |
+| `copia_anp.py`, `producao.py`, `camadas.py`, `viabilidade.py`, `economia.py`, `comparacao.py`, `indices.py` | produção da ANP, camadas do mapa, viabilidade técnica e econômica, comparação entre campos, correção pela inflação |
 | `comunidade.py`, `painel.py` | contribuições e base comunitária (repositório Comunidade) |
 | `consolidado.py`, `arquivos_baixados.py` | tudo o que foi lido e tudo o que foi baixado, com a procedência |
 | `consulta_banco.py` | Acervo › Banco do projeto: indicadores, tabelas, busca e CSV (só leitura) |

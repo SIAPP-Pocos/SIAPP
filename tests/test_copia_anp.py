@@ -243,6 +243,12 @@ def test_conferir_ao_abrir_traz_cadastro_e_producao(api, com_copia, monkeypatch,
     avisos = [e for e in api._janela.eventos if e.startswith("basesAtualizando")]
     assert len(avisos) >= 2 and avisos[-1] == 'basesAtualizando({"texto": ""})'
     assert api.bases_situacao()["producao"]["conferido_em"]
+    assert "todos_os_campos" not in r                                            # só para quem usa Comparar campos
+    assert api.comparacao_baixar_producao()["producao"]["campos"]
+    publicar_copia(s, {**POCO, 2026: PT_NOVO.replace("186,18", "195,00")}, ZONAS, cadastro=csv_exemplo(),
+                   gerado_em="2099-02-01T00:00:00Z")
+    mcp.CopiaANP(str(tmp_path / "Acervo comum")).conferir_de_novo()
+    assert api.bases_conferir()["todos_os_campos"] == 1
 
 
 def test_conferir_desligado_sem_internet_ou_ocupado(api, com_copia, monkeypatch, tmp_path):

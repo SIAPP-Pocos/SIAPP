@@ -60,6 +60,8 @@
     camadas.py      camadas geográficas: EPE (ArcGIS REST), ANP (zip), IBGE BC250 (Range) → sig/*.geojson
     viabilidade.py  campo × infraestrutura: polígono do campo, distância à feição mais próxima de cada camada, depleção;
                     todas as áreas de uma camada (blocos exploratórios, campos) contra uma infraestrutura, com poda por limites
+    comparacao.py   comparar campos: produção do país somada por campo e mês (banco no Acervo comum) e a conta da
+                    viabilidade repetida campo a campo
     fluidos.py      grau API e densidade do gás dos documentos dos poços do campo: dados transcritos (propriedade_fluido),
                     leitura automática no índice de texto, páginas que citam sem número
     leitor_agp.py   Leitor de AGP: seções do AGP com a origem e a linha do arquivo de cada valor; tela em ui/js/leitor_agp.js
@@ -205,7 +207,8 @@ ambiente_teste/
 ├── cadastro/tabela-pocos.csv          última Tabela de Poços baixada da ANP
 ├── exportacoes/<poço>/                LAS e CSV exportados
 ├── fontes/anp/comunidade/             cópia mensal da ANP baixada da Comunidade (no Acervo comum)
-├── fontes/anp/producao/               cópia compactada dos CSVs nacionais de produção da ANP
+├── fontes/anp/producao/               cópia compactada dos CSVs nacionais de produção da ANP; no Acervo comum, também
+│                                      producao_campos.sqlite (produção de todos os campos, para a comparação)
 ├── sig/                               camadas geográficas (GeoJSON + shapefile original) e camadas.json
 ├── contribuicoes/                     pacotes exportados por este computador
 └── comunidade/siapp-dados.sqlite      última base comunitária baixada

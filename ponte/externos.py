@@ -8,6 +8,7 @@ import os
 from datetime import date, datetime
 
 from motor import camadas as mca
+from motor import comparacao as mcf
 from motor import documentos as mdoc
 from motor import economia as mec
 from motor import fluidos as mfl
@@ -312,8 +313,10 @@ class ExternosAPI:
             raise ErroUsuario("Escolha o campo.")
         rel = self._relatorio_vb(campo, self._quer_planejadas(parametros))
         sugeridos = self._resumo_fluidos(campo)["escolha"]
+        fonte = mcf.fonte_producao(self._banco, mcf.totais(base.pasta_acervo_comum()), campo)
+        contexto = {**rel, "profundidade_m": mec.profundidade_campo(self._banco, campo)}
         try:
-            av = mec.avaliar(self._banco, campo, rel["distancias"], parametros or {}, sugeridos, rel)
+            av = mec.avaliar(fonte, campo, rel["distancias"], parametros or {}, sugeridos, contexto)
         except mec.ErroEconomia as e:
             raise ErroUsuario(str(e)) from e
         inf = (parametros or {}).get("inflacao") or {}
@@ -324,7 +327,8 @@ class ExternosAPI:
     def viabilidade_economia(self, campo: str, parametros: dict | None = None):
         """Custo do duto ÷ capacidade de injeção, nos três métodos; guarda os parâmetros do campo."""
         av = self._avaliar(campo, parametros)
-        guardar = {k: v for k, v in (parametros or {}).items() if k in mec.PADROES and v not in (None, "")}
+        fora = (parametros or {}).get("nao_guardar") or []
+        guardar = {k: v for k, v in (parametros or {}).items() if k in mec.PADROES and v not in (None, "") and k not in fora}
         for k in ("constantes", "equacoes"):
             if av["parametros"][k]:
                 guardar[k] = av["parametros"][k]
@@ -470,6 +474,100 @@ class ExternosAPI:
                             "sim" if l.get("toca") else "não", fmt(l.get("comprimento_km")), fmt(l.get("custo_r")),
                             fmt(pa[0]), fmt(pa[1]), fmt(pf[0]), fmt(pf[1]),
                             "; ".join(f"{k}={v}" for k, v in (l.get("feicao") or {}).items())])
+        return {"arquivo": os.path.relpath(saida, self._projeto.pasta).replace(os.sep, "/")}
+
+    # ------------------------------------------------------------ comparar todos os campos (2.0)
+    @resposta_segura
+    def comparacao_situacao(self):
+        """O que a comparação precisa e já está no computador: produção de todos os campos e camadas."""
+        self._exigir_projeto()
+        idx = mca.indice(self._projeto.pasta)["camadas"]
+        return {"producao": mcf.situacao(base.pasta_acervo_comum()), "tem_campos": mcf.AREAS in idx,
+                "alvos": [{"id": a[0], "rotulo": a[1], "baixada": a[0] in idx} for a in mvi.ALVOS]}
+
+    @resposta_segura
+    def comparacao_baixar_producao(self):
+        """Produção de todos os campos do país (arquivos da ANP), somada por campo e mês no acervo comum."""
+        self._exigir_projeto()
+        self._cancela_externos = False
+        pasta = base.pasta_acervo_comum()
+        try:
+            with self._bases_a_pedido():
+                feito = mcf.baixar_producao(self._projeto.pasta, pasta, progresso=self._status,
+                                            cancelar=self._cancelar_externos)
+        except mpr.Cancelado:
+            raise ErroUsuario("Download cancelado. O que já veio ficou guardado: na próxima vez, continua dali.") from None
+        except mpr.ErroProducao as e:
+            raise ErroUsuario(str(e)) from e
+        self._projeto.registrar("baixou_producao_todos", **feito)
+        return {"feito": feito, "producao": mcf.situacao(pasta)}
+
+    @resposta_segura
+    def comparacao_campos(self, alvo: str, parametros: dict | None = None):
+        """Todos os campos da ANP até a infraestrutura escolhida; fica gravado em execucoes/viabilidade/."""
+        self._exigir_projeto()
+        self._cancela_externos = False
+        parametros = self._com_inflacao(parametros)
+        # as distâncias só mudam com as camadas, o destino ou o tipo de infraestrutura
+        caminho = os.path.join(self._projeto.pasta, mca.PASTA_SIG, "camadas.json")
+        chave = (caminho, os.path.getmtime(caminho) if os.path.exists(caminho) else 0, str(alvo), self._quer_planejadas(parametros))
+        guardadas = getattr(self, "_cache_comparacao", None)
+        medidas = guardadas[1] if guardadas and guardadas[0] == chave else None
+        try:
+            r = mcf.comparar(self._banco, self._projeto.pasta, base.pasta_acervo_comum(), str(alvo), parametros,
+                             sugeridos=lambda campo: self._resumo_fluidos(campo)["escolha"], progresso=self._status,
+                             cancelar=self._cancelar_externos, medidas=medidas)
+        except mpr.Cancelado:
+            raise ErroUsuario("Comparação cancelada.") from None
+        except (mvi.ErroViabilidade, mec.ErroEconomia) as e:
+            raise ErroUsuario(str(e)) from e
+        self._cache_comparacao = (chave, r.pop("medidas"))
+        r["quando"] = datetime.now().isoformat(timespec="seconds")
+        nome = f"{r['quando'].replace(':', '').replace('-', '').replace('T', '-')}_comparacao_{r['alvo']}.json"
+        pasta = os.path.join(self._projeto.pasta, "execucoes", "viabilidade")
+        os.makedirs(pasta, exist_ok=True)
+        with open(os.path.join(pasta, nome), "w", encoding="utf-8") as f:
+            json.dump(r, f, ensure_ascii=False, indent=1, default=float)
+        r["arquivo"] = f"execucoes/viabilidade/{nome}"
+        self._ultima_comparacao = r
+        self._projeto.registrar("comparou_campos", alvo=r["alvo"], n=len(r["linhas"]), memoria=r["arquivo"])
+        return {"resultado": r}
+
+    @resposta_segura
+    def comparacao_csv(self, metodo: str = "simples", campos: list | None = None):
+        """A comparação em CSV; `campos`: só os que estão no filtro da tela (índices), ou todos."""
+        self._exigir_projeto()
+        r = getattr(self, "_ultima_comparacao", None)
+        if not r:
+            raise ErroUsuario("Compare os campos primeiro.")
+        if metodo not in mec.SIMBOLO_CAPACIDADE:
+            raise ErroUsuario("Jeito de medir a capacidade desconhecido.")
+        if campos is not None:
+            quais = {int(i) for i in campos}
+            r = {**r, "linhas": [x for x in r["linhas"] if x["indice"] in quais]}
+        pasta = os.path.join(self._projeto.pasta, PASTA_EXPORTACAO)
+        os.makedirs(pasta, exist_ok=True)
+        saida = os.path.join(pasta, f"comparacao_{r['alvo']}_{metodo}.csv")
+        fmt = lambda v: "" if v is None else str(v).replace(".", ",") if isinstance(v, float) else v  # noqa: E731
+        with open(saida, "w", newline="", encoding="utf-8-sig") as f:
+            w = csv.writer(f, delimiter=";")
+            w.writerow(["# campos", r.get("fonte_areas") or ""])
+            w.writerow(["# até", r["rotulo_alvo"], r.get("fonte_alvo") or ""])
+            pr = r["producao"]
+            w.writerow(["# produção de todos os campos", f"ANP, {pr['de']} a {pr['ate']}, baixada em {pr['baixado_em']}"
+                        if pr.get("campos") else "não baixada: só os campos com produção no projeto têm indicador"])
+            w.writerow(["# faixa do indicador", "; ".join(r["faixa_premissas"])])
+            if r.get("api_para_todos"):
+                w.writerow(["# grau API suposto por você para os campos sem o valor", fmt(r["api_para_todos"])])
+            for k in ("custo_km", "comprimento", "custo_duto", metodo):
+                if r["formulas"].get(k):
+                    w.writerow(["# fórmula", r["formulas"][k]])
+            for e in r["memoria"]["entradas"]:
+                w.writerow(["# entrada", e["simbolo"], fmt(e["valor"]), e["unidade"], e["fonte"],
+                            mor.rotulo(e.get("origem"), e.get("com_aproximacao", False))])
+            w.writerow(mcf.COLUNAS_CSV)
+            for linha in mcf.linhas_csv(r, metodo):
+                w.writerow([fmt(v) for v in linha])
         return {"arquivo": os.path.relpath(saida, self._projeto.pasta).replace(os.sep, "/")}
 
     # ------------------------------------------------------------ API e densidade do gás nos documentos

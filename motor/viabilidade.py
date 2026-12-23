@@ -494,7 +494,7 @@ def _menor(px, py, ax, ay, bx, by, bloco=200000):
     return melhor
 
 
-def distancia_area(aneis: list[np.ndarray], alvo: dict, margem0: float = 0.5):
+def distancia_area(aneis: list[np.ndarray], alvo: dict, margem0: float = 0.1):
     """Menor distância entre os polígonos (anéis externos, lon/lat fechados) e a camada-alvo.
     Devolve (km, (lat, lon) na área, (lat, lon) na feição, índice da feição, toca) ou None."""
     todos = np.vstack(aneis)
@@ -533,6 +533,15 @@ def _distancia_area_candidatos(aneis, plano, alvo, js, ks):
     if len(sa):
         ax, ay = plano.xy(sa[:, 1], sa[:, 0])
         bx, by = plano.xy(sb[:, 1], sb[:, 0])
+        # primeira poda, pelas caixas: o mais próximo está a no máximo `teto` (um vértice da área até um extremo), então
+        # sai todo segmento cuja caixa fica mais longe que isso da caixa da área
+        tx, ty = plano.xy(np.concatenate([a[:, 1] for a in aneis]), np.concatenate([a[:, 0] for a in aneis]))
+        teto = float(np.hypot(ax - tx[0], ay - ty[0]).min())
+        fx = np.maximum(0, np.maximum(np.minimum(ax, bx) - tx.max(), tx.min() - np.maximum(ax, bx)))
+        fy = np.maximum(0, np.maximum(np.minimum(ay, by) - ty.max(), ty.min() - np.maximum(ay, by)))
+        perto = np.hypot(fx, fy) <= teto + 1e-9
+        js, ax, ay, bx, by = js[perto], ax[perto], ay[perto], bx[perto], by[perto]
+        sa = sa[perto]
     if len(pt):
         qx_, qy_ = plano.xy(pt[:, 1], pt[:, 0])
     melhor = None                                    # (d, (x,y) área, (x,y) feição, índice da feição)
@@ -636,6 +645,7 @@ def distancias_areas(pasta_projeto: str, ident_areas: str, ident_alvo: str, prog
         km, pa, pf_, fi, toca = r
         pt = (gt["features"][fi].get("properties") or {})
         linhas.append({**base, "distancia_km": round(0.0 if toca else km, 3), "toca": toca,
+                       "situacao": situacao_feicao(ident_alvo, pt),
                        "ponto_area": [round(pa[0], 6), round(pa[1], 6)], "ponto_feicao": [round(pf_[0], 6), round(pf_[1], 6)],
                        "feicao": {k: pt.get(k) for k in alvo_info[2] if pt.get(k) not in (None, "", " ")}})
     return {"incluir_planejadas": incluir_planejadas, "fora_da_conta": fora,

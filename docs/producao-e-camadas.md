@@ -39,6 +39,9 @@ baixado direto da ANP, ou importado de um arquivo, depois da data da cópia não
 não tem a origem anotada e é trazido de novo uma vez. Um clique em baixar passa na frente. O arquivo que falhar continua
 pendente. Preferência: `bases_automaticas`.
 
+A produção de **todos** os campos, usada em Viabilidade › Comparar campos, vem dos mesmos arquivos e está descrita em
+`docs/viabilidade.md`. A atualização automática também a mantém em dia, para quem já a baixou.
+
 ### Direto da ANP (reserva)
 
 - o SIAPP lê a página de dados abertos e pega os arquivos que cobrem o período pedido (não

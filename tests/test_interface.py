@@ -1254,6 +1254,58 @@ def test_campo_um_clique_producao_e_camadas(janela, tmp_path, monkeypatch):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_comparar_todos_os_campos(janela, monkeypatch):
+    import requests
+    from externos_util import SessaoFalsa, camadas_para_comparar
+    falsa = SessaoFalsa()
+    monkeypatch.setattr(requests, "Session", lambda: falsa)
+    p = janela.page
+    abrir_projeto(janela)
+    ir(p, "viab")
+    p.click("[data-vb-modo='comparar']")
+    janela.esperar("document.getElementById('cp-resultado').textContent.includes('Camadas geográficas')", 30)
+    camadas_para_comparar(janela.api._projeto.pasta)
+    p.click("[data-vb-modo='campo']")
+    p.click("[data-vb-modo='comparar']")
+    janela.esperar("document.getElementById('cp-producao-texto').textContent.includes('Ainda não baixada')", 30)
+    p.click("#cp-baixar")
+    janela.esperar("document.getElementById('cp-producao-texto').textContent.includes('06/2026')", 60)
+    p.select_option("#cp-alvo", "epe_gasodutos_transporte")
+    p.select_option("#cp-fluido", "h2")
+    p.click("#cp-comparar")
+    janela.esperar("document.querySelectorAll('#cp-tabela tbody tr').length === 4", 60)
+    nomes = lambda: p.locator("#cp-tabela tbody th button").all_text_contents()     # noqa: E731
+    assert set(nomes()[:2]) == {"CAMPO TESTE", "CAMPO MAR"}                       # quem não tem indicador vai para o fim
+    t = p.text_content("#cp-tabela")
+    assert "já cruza" in t and "sem produção" in t and "no mar" in t
+    assert "2 de 4 campos com indicador" in p.text_content("#cp-resumo")
+    orig = p.text_content("#cp-origem")
+    assert "Aproximado" in orig and "Produção mensal por poço da ANP" in orig
+    p.click("[data-cp-ordem='campo']")
+    assert nomes() == sorted(nomes(), key=str.lower)
+    # sem grau API não há espaço poroso; o valor suposto resolve e aparece como suposto
+    p.click("[data-cp-metodo='poroso']")
+    assert "0 de 4 campos com indicador" in p.text_content("#cp-resumo")
+    # filtros
+    p.select_option("#cp-bacia", "Potiguar")
+    assert set(nomes()) == {"CAMPO TESTE", "SEM NADA"}
+    p.fill("#cp-busca", "teste")
+    assert nomes() == ["CAMPO TESTE"]
+    p.click("[data-cp-metodo='simples']")
+    p.click("#cp-csv")
+    janela.esperar("document.getElementById('status').textContent.includes('comparacao_epe_gasodutos_transporte_simples.csv')", 30)
+    p.fill("#cp-diametro", "10")
+    assert p.is_visible("#cp-desatualizado")
+    p.fill("#cp-diametro", "8")
+    # o campo abre com a mesma conta
+    distancia = p.locator("#cp-tabela .vb-km").first.text_content()
+    p.click("#cp-tabela tbody th button")
+    janela.esperar("document.getElementById('vb-eco-resultado').textContent.includes('Custo do duto')", 30)
+    assert p.input_value("#vb-campo") == "CAMPO TESTE" and p.input_value("#vb-fluido") == "h2"
+    assert distancia.split()[0] in p.text_content("#vb-eco-resultado") and p.is_hidden("#cp-painel")
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_camadas_no_mapa_e_distancias_do_campo(janela, tmp_path, monkeypatch):
     import requests
     from externos_util import SessaoFalsa

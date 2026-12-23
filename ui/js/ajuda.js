@@ -158,6 +158,8 @@ const COMO_USAR = [
         "O resultado aparece ao lado do mapa: distância, custo do duto, quanto o campo comporta e a faixa em que o número pode variar.",
       "Leia **Antes de confiar** e abra os itens de **De onde vem cada número**: cada valor diz se foi medido, calculado, " +
         "aproximado ou informado por você. O resto se muda em **Ajustes avançados**.",
+      "Em **Comparar campos**, veja todos os campos do país numa tabela, do menor custo por unidade de espaço para o maior. " +
+        "Baixe uma vez a produção de todos os campos, filtre por bacia e clique num campo para abrir a conta completa.",
       "Em **Blocos e campos**, **Medir todas** mede todas as áreas de uma vez.",
     ],
     dica: "Antes, baixe as camadas em **1. Acervo** › **Atualizar bases** › **Camadas geográficas**.",

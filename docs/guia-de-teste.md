@@ -199,6 +199,21 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Campo com meses parados: os meses aparecem listados. Confira um deles na produção da ANP.
 - [ ] **Restrições ambientais no traçado**: diz também o que há dentro do próprio campo.
 
+**Viabilidade: comparar campos**
+- [ ] Na aba **Comparar campos**, clique em **Baixar a produção de todos os campos** (cerca de 75 MB, um ou dois minutos).
+      Cancele no meio e baixe de novo: continua de onde parou.
+- [ ] Escolha fluido, destino e diâmetro e clique em **Comparar os campos**. A tabela traz os campos de todas as bacias, em
+      terra e no mar, e o mapa mostra um ponto colorido para cada um.
+- [ ] Filtre por bacia, por terra ou mar e por nome: a tabela, as posições e as cores do mapa acompanham. Clique nos títulos
+      das colunas para ordenar.
+- [ ] Clique num campo: ele abre em **Um campo** com a mesma distância, o mesmo custo e o mesmo indicador da tabela. Repita
+      com um campo de outra bacia.
+- [ ] **Espaço poroso** e **Massa do fluido**: digite um **Grau API suposto**, compare de novo e veja que mais campos ganham
+      número, com "API suposto" na coluna Atenção.
+- [ ] Abra **Quem ficou sem indicador e o que não entrou na conta** e os itens de **De onde vem cada coluna**: dá para entender
+      sem conhecer a conta?
+- [ ] **CSV dos campos no filtro**: abre no Excel só com os campos do filtro.
+
 **Viabilidade: blocos e campos**
 - [ ] Na aba **Blocos e campos**, **Medir todas**: tabela no meio, áreas coloridas no mapa. Voltar a **Um campo** traz de
       volta o resultado do campo.
