@@ -37,7 +37,7 @@ def baixar(b, pasta, comum, s, **k):
 
 
 def do_csv(pedidos):
-    return [p for p in pedidos if p.startswith("https://www.gov.br") and p.split(" ")[0].endswith((".csv", ".zip"))
+    return [p for p in pedidos if p.startswith(mpr.BASE_ANP) and p.split(" ")[0].endswith((".csv", ".zip"))
             and "extracao-" not in p]
 
 
@@ -66,7 +66,7 @@ def test_sem_a_copia_vale_a_anp_e_vice_versa(tmp_path, sessao):
     normal = sessao._get
 
     def sem_anp(url, *a, **k):
-        if "gov.br" in url:
+        if url.startswith(mpr.BASE_ANP):
             raise requests.exceptions.ConnectionError("fora do ar")
         return normal(url, *a, **k)
     sessao._get = sem_anp
