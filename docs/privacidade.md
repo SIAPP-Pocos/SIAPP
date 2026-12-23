@@ -1,7 +1,7 @@
 # Política de privacidade do SIAPP
 
 Vale para o SIAPP instalado pelo instalador do GitHub, pela Microsoft Store ou rodado pelo código. Última revisão:
-2 de dezembro de 2026.
+23 de dezembro de 2026.
 
 ## Em resumo
 
@@ -21,6 +21,7 @@ mandaria (o endereço de internet do seu computador e o pedido em si):
 | Camadas de mapa e dados de referência (como os índices de inflação e o câmbio) | Serviços públicos do governo (IBGE, INDE, EPE, Banco Central) | Quando você importa, atualiza ou pede a correção de custos |
 | Modelo de leitura de texto (OCR) | GitHub (projeto Tesseract) | Na primeira leitura de um documento |
 | Saber se há versão nova | GitHub (repositório do SIAPP) | Uma vez por dia, ao abrir, se você deixar ligado em Configurações. A versão da Microsoft Store não faz isto: a loja cuida das atualizações |
+| Cadastro de poços e produção da ANP | GitHub (cópia mensal no repositório Comunidade) ou o site da ANP | Uma vez por dia, ao abrir, para trazer o que mudou (desliga em Configurações › Ao iniciar), ou quando você pede |
 | Base comunitária | GitHub (repositório Comunidade) | Uma vez por dia, ao abrir (desliga em Comunidade › Procurar sozinho), ou quando você pede |
 
 ## Quando você contribui com a comunidade

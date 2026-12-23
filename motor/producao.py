@@ -18,6 +18,10 @@ nacional por poço já vai até o trimestre mais recente.
 
 Unidades gravadas: óleo, condensado e água em m³; gás em mil m³ ("Mm³" da ANP); vapor em t.
 Este módulo só **traz e guarda** os dados; contas sobre eles (depleção etc.) ficam para depois.
+
+Desde a 2.0, os arquivos de produção vêm primeiro da cópia mensal do SIAPP Comunidade (`copia_anp.py`), com um arquivo
+por ano; o ano que ela não tiver vem do site da ANP. `pendencias` diz o que mudou na cópia para os campos que o projeto
+já tem, e `atualizar_campos` traz só isso.
 """
 
 from __future__ import annotations
@@ -34,12 +38,16 @@ import time
 import unicodedata
 import zipfile
 import zlib
+from collections.abc import Iterable
 from datetime import date
 from email.utils import formatdate, parsedate_to_datetime
+from functools import lru_cache
 from html.parser import HTMLParser
 from urllib.parse import urljoin
 
+from . import copia_anp as mcp
 from .banco import Banco, agora
+from .copia_anp import Cancelado
 from .projeto import ler_json, salvar_json
 
 BASE_ANP = "https://www.gov.br/anp/pt-br/"
@@ -86,16 +94,13 @@ class ErroProducao(ValueError):
     """Falha ao obter ou ler os dados de produção, com mensagem para o usuário."""
 
 
-class Cancelado(Exception):
-    pass
-
-
 # ====================================================================== textos
 def sem_acento(texto: str) -> str:
     t = unicodedata.normalize("NFKD", texto or "")
     return "".join(c for c in t if not unicodedata.combining(c))
 
 
+@lru_cache(maxsize=8192)
 def chave_campo(nome: str) -> str:
     """GUAMARÉ, Guamaré, guamare → GUAMARE (para casar o campo entre as fontes)."""
     return re.sub(r"[^A-Z0-9]+", " ", sem_acento(nome).upper()).strip()
@@ -198,7 +203,8 @@ def arquivos_producao(html: str) -> list[dict]:
 
 
 def escolher(arquivos: list[dict], tipo: str, ambiente: str, ano_ini: int, ano_fim: int) -> list[dict]:
-    sel = [a for a in arquivos if a["tipo"] == tipo and (tipo == "zona" or a["ambiente"] == ambiente)
+    """`ambiente` vazio: terra e mar (quando a ficha do campo não veio)."""
+    sel = [a for a in arquivos if a["tipo"] == tipo and (tipo == "zona" or not ambiente or a["ambiente"] == ambiente)
            and a["ano_fim"] >= ano_ini and a["ano_ini"] <= ano_fim]
     return sorted(sel, key=lambda a: (a["ano_ini"], a.get("mes", 0), a["url"]))
 
@@ -243,13 +249,20 @@ def _periodo(texto: str) -> tuple[int, int] | None:
     return (int(m.group(2)), mes) if m and 1 <= mes <= 12 else None
 
 
+def _alvos(campo: str | Iterable[str] | None) -> set[str] | None:
+    """As chaves dos campos pedidos (um nome, vários, ou None = todos)."""
+    if not campo:
+        return None
+    return {chave_campo(c) for c in ([campo] if isinstance(campo, str) else campo)}
+
+
 def _conferir_linhas(ruins: int, total: int) -> None:
     if ruins > total * LINHAS_RUINS_ACEITAS:
         raise ErroProducao(f"A ANP mudou o formato deste arquivo: {ruins} de {total} linhas não puderam ser lidas.")
 
 
-def ler_producao_poco(dados: bytes, campo: str | None = None) -> list[dict]:
-    """Linhas da produção por poço (todas, ou só de um campo), com volumes do mês."""
+def ler_producao_poco(dados: bytes, campo: str | Iterable[str] | None = None) -> list[dict]:
+    """Linhas da produção por poço (todas, ou só de um ou mais campos), com volumes do mês."""
     leitor = _linhas_csv(decodificar(dados))
     cab = None
     for linha in leitor:
@@ -258,7 +271,7 @@ def ler_producao_poco(dados: bytes, campo: str | None = None) -> list[dict]:
             break
     if cab is None:
         raise ErroProducao("Arquivo de produção por poço sem o cabeçalho esperado (Ano, Mês/Ano, …).")
-    alvo = chave_campo(campo) if campo else None
+    alvo = _alvos(campo)
     if "campo" not in cab or "mes_ano" not in cab:
         raise ErroProducao("Arquivo de produção por poço sem as colunas do campo e do mês.")
     i_campo, i_data = cab.index("campo"), cab.index("mes_ano")
@@ -272,7 +285,7 @@ def ler_producao_poco(dados: bytes, campo: str | None = None) -> list[dict]:
         if not quando:
             ruins += 1
             continue
-        if alvo and chave_campo(linha[i_campo]) != alvo:
+        if alvo is not None and chave_campo(linha[i_campo]) not in alvo:
             continue
         r = {k: v for k, v in zip(cab, linha) if k}
         reg = {"periodo": f"{quando[0]}-{quando[1]:02d}", "campo": r.get("campo", "").strip(),
@@ -286,7 +299,7 @@ def ler_producao_poco(dados: bytes, campo: str | None = None) -> list[dict]:
     return out
 
 
-def ler_producao_zona(dados: bytes, campo: str | None = None) -> list[dict]:
+def ler_producao_zona(dados: bytes, campo: str | Iterable[str] | None = None) -> list[dict]:
     """Produção por zona: vazão média do mês × dias do mês = volume do mês. `dados`: um CSV, ou o ZIP de um ano."""
     if dados[:4] == b"PK\x03\x04":
         out = []
@@ -308,7 +321,7 @@ def ler_producao_zona(dados: bytes, campo: str | None = None) -> list[dict]:
             break
     if cab is None:
         raise ErroProducao("Arquivo de produção por zona sem o cabeçalho esperado (Zona, Nome poço ANP, …).")
-    alvo = chave_campo(campo) if campo else None
+    alvo = _alvos(campo)
     if "campo" not in cab or "data" not in cab:
         raise ErroProducao("Arquivo de produção por zona sem as colunas do campo e do mês.")
     i_campo, i_data = cab.index("campo"), cab.index("data")
@@ -322,7 +335,7 @@ def ler_producao_zona(dados: bytes, campo: str | None = None) -> list[dict]:
         if not quando:
             ruins += 1
             continue
-        if alvo and chave_campo(linha[i_campo]) != alvo:
+        if alvo is not None and chave_campo(linha[i_campo]) not in alvo:
             continue
         r = {k: v for k, v in zip(cab, linha) if k}
         ano, mes = quando
@@ -472,11 +485,14 @@ def ler_pd(dados: bytes) -> dict:
 
 
 # ====================================================================== banco do projeto
-def guardar_poco(banco: Banco, campo: str, linhas: list[dict], arquivo: str) -> int:
+def guardar_poco(banco: Banco, campo: str, linhas: list[dict], arquivo: str, meses: list[str] | None = None) -> int:
+    """Grava as linhas do campo. Com `meses` (o arquivo tem o país inteiro nesses meses), as linhas antigas deles saem
+    antes: some o que a ANP tirou ou corrigiu."""
     from .pocos import canonico
     chave = chave_campo(campo)
     cols = ["campo", "poco_anp", "poco_id", "periodo", "instalacao", *VOLUMES_POCO, "arquivo"]
     with banco.conexao() as c:
+        c.executemany("DELETE FROM producao_poco WHERE campo = ? AND periodo = ?", [(chave, m) for m in meses or []])
         c.executemany(
             f"INSERT OR REPLACE INTO producao_poco ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
             [(chave, r["poco"], canonico(r["poco"]) or r["poco"], r["periodo"], r["instalacao"],
@@ -484,11 +500,12 @@ def guardar_poco(banco: Banco, campo: str, linhas: list[dict], arquivo: str) -> 
     return len(linhas)
 
 
-def guardar_zona(banco: Banco, campo: str, linhas: list[dict], arquivo: str) -> int:
+def guardar_zona(banco: Banco, campo: str, linhas: list[dict], arquivo: str, meses: list[str] | None = None) -> int:
     from .pocos import canonico
     chave = chave_campo(campo)
     cols = ["campo", "zona", "poco_anp", "poco_id", "periodo", *VOLUMES_ZONA, "arquivo"]
     with banco.conexao() as c:
+        c.executemany("DELETE FROM producao_zona WHERE campo = ? AND periodo = ?", [(chave, m) for m in meses or []])
         c.executemany(
             f"INSERT OR REPLACE INTO producao_zona ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
             [(chave, r["zona"], r["poco"], canonico(r["poco"]) or r["poco"], r["periodo"],
@@ -770,29 +787,97 @@ def _juntar_anos(antes: list | None, novo: list[int]) -> list[int]:
     return max(antes, novo, key=lambda p: p[1] - p[0])
 
 
+def _marcar_origem(ficha: dict, tipo: str, anos: Iterable[int], sha256: str | None = None) -> dict:
+    """De onde veio cada ano do campo: `copia` (o arquivo da cópia da Comunidade) ou `anp_em` (quando veio direto da
+    ANP). É por aí que `pendencias` sabe o que mudou. Devolve as duas partes para `guardar_campo`."""
+    partes = {k: {t: dict((ficha.get(k) or {}).get(t) or {}) for t in mcp.TIPOS} for k in ("copia", "anp_em")}
+    for ano in anos:
+        partes["copia"][tipo].pop(str(ano), None)
+        partes["anp_em"][tipo].pop(str(ano), None)
+        if sha256:
+            partes["copia"][tipo][str(ano)] = sha256[:16]
+        else:
+            partes["anp_em"][tipo][str(ano)] = agora()
+    return partes
+
+
+def _anotar_origem(banco: Banco, campo: str, tipo: str, anos: Iterable[int], sha256: str | None = None) -> None:
+    guardar_campo(banco, campo, **_marcar_origem(campo_guardado(banco, campo) or {}, tipo, anos, sha256))
+
+
+def _campo_conhecido(banco: Banco, campo: str) -> bool:
+    """O campo já está guardado ou aparece no cadastro de poços (para conferir o nome quando a ANP não responde)."""
+    if campo_guardado(banco, campo):
+        return True
+    with banco.leitura() as c:
+        return chave_campo(campo) in {chave_campo(r[0]) for r in c.execute(
+            "SELECT DISTINCT campo FROM pocos WHERE campo IS NOT NULL")}
+
+
+LEITORES = {"poco": (ler_producao_poco, guardar_poco), "zona": (ler_producao_zona, guardar_zona)}
+
+
+def _baixar_da_copia(banco: Banco, campo: str, copia: mcp.CopiaANP, tipo: str, anos: set[int], feito: dict, prog) -> set[int]:
+    """Traz os anos do campo que a cópia da Comunidade tem. Devolve os que ficaram para a ANP."""
+    itens = {i["ano"]: i for i in copia.arquivos(tipo) if i["ano"] in anos}
+    ultimo = max((i["ano"] for i in copia.arquivos(tipo)), default=0)
+    if copia.parada():                                   # o robô parou: o que é recente vem da ANP
+        itens = {a: i for a, i in itens.items() if a < date.today().year - 1}
+        restam = anos - set(itens)
+    else:                                                # ano mais novo que a cópia: a ANP também ainda não publicou
+        restam = {a for a in anos - set(itens) if a <= ultimo}
+    ler, guardar = LEITORES[tipo]
+    for k, (ano, item) in enumerate(sorted(itens.items()), 1):
+        rot = f"Produção {'por zona' if tipo == 'zona' else 'por poço'}, {ano} (arquivo {k} de {len(itens)})"
+        prog(rot)
+        try:
+            linhas = ler(copia.bytes(item, rot), campo)
+        except (mcp.ErroCopia, ErroProducao):
+            restam.add(ano)
+            continue
+        feito["linhas_" + tipo] += guardar(banco, campo, linhas, item["arquivo"], item["meses"])
+        _anotar_origem(banco, campo, tipo, [ano], item["sha256"])
+        feito["arquivos"] += 1
+        feito["da_copia"] += 1
+    return restam
+
+
 def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None = None, ano_fim: int | None = None,
            zona: bool = True, pd: bool = True, progresso=None, cancelar=None, sessao=None,
            pasta_comum: str | None = None) -> dict:
     """Traz tudo do campo para o banco do projeto: ficha e polígono, PD, produção por poço no
     período e por zona. Volta o que foi feito (arquivos, linhas, avisos). `pasta_comum`: o acervo comum do
-    computador, onde fica a cópia dos arquivos nacionais."""
+    computador, onde fica a cópia dos arquivos nacionais. A produção vem da cópia mensal da Comunidade; o que ela não
+    tiver, da ANP. A ficha, o polígono e o PD vêm sempre da ANP."""
     prog = progresso or (lambda t: None)
     bx = Baixador(pasta_projeto, sessao=sessao, progresso=prog, cancelar=cancelar, pasta_comum=pasta_comum)
+    copia = mcp.CopiaANP(pasta_comum or pasta_projeto, sessao=sessao, progresso=prog, cancelar=cancelar)
     avisos: list[str] = []
-    feito = {"campo": campo, "arquivos": 0, "linhas_poco": 0, "linhas_zona": 0, "avisos": avisos}
+    feito = {"campo": campo, "arquivos": 0, "da_copia": 0, "linhas_poco": 0, "linhas_zona": 0, "avisos": avisos}
+    prog("Procurando a cópia mais nova dos dados da ANP…")
+    try:
+        feito["copia_de"] = mcp.data_da_copia(copia.indice())
+    except mcp.ErroCopia:
+        copia = None
     # ficha do campo (ambiente, início da produção) e polígono
     prog("Ficha dos campos da ANP…")
-    fichas = {f["chave"]: f for f in ler_campos(bx.bytes(URL_CAMPOS, guardar=False))}
-    ficha = fichas.get(chave_campo(campo))
-    if not ficha:
-        raise ErroProducao(f"O campo {campo} não está na lista de campos da ANP (extracao-campo.csv).")
+    ficha, poligono = None, []
     try:
+        fichas = {f["chave"]: f for f in ler_campos(bx.bytes(URL_CAMPOS, guardar=False))}
+        ficha = fichas.get(chave_campo(campo))
+        if not ficha and fichas:
+            raise LookupError
         poligono = ler_vertices(bx.bytes(URL_VERTICES, guardar=False), campo)
+    except LookupError:
+        raise ErroProducao(f"O campo {campo} não está na lista de campos da ANP (extracao-campo.csv).") from None
     except ErroProducao as e:
-        poligono = []
-        avisos.append(f"Polígono do campo: {e}")
-    guardar_campo(banco, campo, ficha=ficha, poligono=poligono or None, nome=ficha["nome"])
-    ambiente = "mar" if (ficha.get("ambiente") or "").lower().startswith("mar") else "terra"
+        if not ficha and (copia is None or not _campo_conhecido(banco, campo)):     # nem a cópia nem a ANP
+            raise
+        avisos.append(f"{'Polígono' if ficha else 'Ficha e polígono'} do campo: {e}")
+    antes = campo_guardado(banco, campo) or {}
+    guardar_campo(banco, campo, ficha=ficha, poligono=poligono or None, nome=ficha["nome"] if ficha else antes.get("nome"))
+    ficha = ficha or antes.get("ficha") or {}
+    ambiente = "" if not ficha.get("ambiente") else "mar" if ficha["ambiente"].lower().startswith("mar") else "terra"
     m = re.search(r"(19|20)\d{2}", ficha.get("inicio_producao") or "")
     inicio = int(m.group(0)) if m else 1941
     hoje = date.today().year
@@ -813,45 +898,152 @@ def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None 
                 avisos.append("Sem sumário do Plano de Desenvolvimento publicado para este campo.")
         except ErroProducao as e:
             avisos.append(f"Sumário do PD: {e}")
-    # produção por poço e por zona
+    # produção por poço e por zona: primeiro a cópia da Comunidade
+    restam = {"poco": set(range(ano_ini, ano_fim + 1)),
+              "zona": set(range(max(ano_ini, ZONA_DESDE), ano_fim + 1)) if zona else set()}
+    pedidos = {t: bool(a) for t, a in restam.items()}
+    if copia is not None:
+        for tipo in mcp.TIPOS:
+            if restam[tipo]:
+                restam[tipo] = _baixar_da_copia(banco, campo, copia, tipo, restam[tipo], feito, prog)
+    faltaram: list[str] = []
+    poco_falhou = False
+    if any(restam.values()):
+        poco_falhou = _baixar_da_anp(banco, campo, bx, ambiente, restam, feito, faltaram, prog)
+    feito["mb_baixados"] = round((bx.baixados_bytes + (copia.baixados_bytes if copia else 0)) / 1e6, 1)
+    feito["faltaram"] = faltaram
+    # com arquivo faltando, a data da última vez que veio tudo não muda (o menu Atualizar bases pede de novo)
+    if not poco_falhou and pedidos["poco"] and feito["arquivos"]:
+        lidos = (campo_guardado(banco, campo) or {}).get("anos_lidos")
+        guardar_campo(banco, campo, anos_lidos=_juntar_anos(lidos, [ano_ini, ano_fim]))
+    guardar_campo(banco, campo, periodo_pedido=[ano_ini, ano_fim], faltaram=faltaram, zona_pedida=pedidos["zona"] or None,
+                  baixado_em=None if faltaram else agora())
+    return feito
+
+
+def _baixar_da_anp(banco: Banco, campo: str, bx: Baixador, ambiente: str, restam: dict[str, set[int]], feito: dict,
+                   faltaram: list[str], prog) -> bool:
+    """Os anos de `restam` pelo site da ANP. Devolve se algum arquivo por poço falhou."""
+    avisos = feito["avisos"]
     prog("Lista de arquivos de produção da ANP…")
-    arquivos = arquivos_producao(bx.texto(PAGINA_PRODUCAO))
-    if not arquivos:
-        raise ErroProducao("A página de dados abertos da ANP mudou: não achei os arquivos de produção.")
-    fila = [("poco", a) for a in escolher(arquivos, "poco", ambiente, ano_ini, ano_fim)]
-    if zona:
-        fila += [("zona", a) for a in escolher(arquivos, "zona", "", max(ano_ini, ZONA_DESDE), ano_fim)]
-    faltaram, poco_falhou = [], False
+    try:
+        arquivos = arquivos_producao(bx.texto(PAGINA_PRODUCAO))
+        if not arquivos:
+            raise ErroProducao("A página de dados abertos da ANP mudou: não achei os arquivos de produção.")
+    except ErroProducao as e:
+        if not feito["arquivos"]:
+            raise
+        for tipo, anos in restam.items():
+            faltaram += [f"{'por zona' if tipo == 'zona' else 'por poço'} {a}" for a in sorted(anos)]
+        avisos.append(f"Faltou a produção de {', '.join(faltaram)}: {e}")
+        return bool(restam["poco"])
+    fila = [(t, a) for t, anos in restam.items() if anos
+            for a in escolher(arquivos, t, ambiente, min(anos), max(anos))
+            if anos & set(range(a["ano_ini"], a["ano_fim"] + 1))]
+    vieram = {t: set() for t in restam}
+    falharam = {t: set() for t in restam}
     for k, (tipo, a) in enumerate(fila, 1):
         rot = f"Produção {'por zona' if tipo == 'zona' else 'por poço'} — arquivo {k} de {len(fila)} ({a['rotulo'] or a['ano_ini']})"
         prog(rot)
-        try:
-            dados = bx.bytes(a["url"], rotulo=rot)
-        except ErroProducao as e:
-            avisos.append(f"{a['url'].rsplit('/', 1)[-1]}: {e}")
-            faltaram.append(a["url"].rsplit("/", 1)[-1])
-            poco_falhou = poco_falhou or tipo == "poco"
-            continue
         nome = a["url"].rsplit("/", 1)[-1]
+        anos = restam[tipo] & set(range(a["ano_ini"], a["ano_fim"] + 1))
+        ler, guardar = LEITORES[tipo]
         try:
-            linhas = ler_producao_poco(dados, campo) if tipo == "poco" else ler_producao_zona(dados, campo)
+            linhas = ler(bx.bytes(a["url"], rotulo=rot), campo)
         except ErroProducao as e:
             avisos.append(f"{nome}: {e}")
             faltaram.append(nome)
-            poco_falhou = poco_falhou or tipo == "poco"
+            falharam[tipo] |= anos
             continue
-        if tipo == "poco":
-            linhas = [r for r in linhas if ano_ini <= int(r["periodo"][:4]) <= ano_fim]
-            feito["linhas_poco"] += guardar_poco(banco, campo, linhas, nome)
-        else:
-            feito["linhas_zona"] += guardar_zona(banco, campo, linhas, nome)
+        linhas = [r for r in linhas if int(r["periodo"][:4]) in anos]
+        feito["linhas_" + tipo] += guardar(banco, campo, linhas, nome)
         feito["arquivos"] += 1
-    feito["mb_baixados"] = round(bx.baixados_bytes / 1e6, 1)
-    feito["faltaram"] = faltaram
-    # com arquivo faltando, a data da última vez que veio tudo não muda (o menu Atualizar bases pede de novo)
-    if not poco_falhou and any(t == "poco" for t, _ in fila):
-        antes = (campo_guardado(banco, campo) or {}).get("anos_lidos")
-        guardar_campo(banco, campo, anos_lidos=_juntar_anos(antes, [ano_ini, ano_fim]))
-    guardar_campo(banco, campo, periodo_pedido=[ano_ini, ano_fim], faltaram=faltaram,
-                  baixado_em=None if faltaram else agora())
-    return feito
+        vieram[tipo] |= anos
+    for tipo in restam:
+        _anotar_origem(banco, campo, tipo, vieram[tipo] - falharam[tipo])
+    return bool(falharam["poco"])
+
+
+# ====================================================================== o que mudou na cópia (atualização automática)
+def _trechos(anos: set[int]) -> list[list[int]]:
+    """{1990, 1991, 2024} → [[1990, 1991], [2024, 2024]]."""
+    out: list[list[int]] = []
+    for a in sorted(anos):
+        if out and a == out[-1][1] + 1:
+            out[-1][1] = a
+        else:
+            out.append([a, a])
+    return out
+
+
+def pendencias(banco: Banco, indice: dict) -> dict[str, dict]:
+    """Campos do projeto com algum ano mudado na cópia da Comunidade: {chave: {"nome", "poco": [anos], "zona": [anos],
+    "trechos": [[de, até], …]}}. Só os campos e os anos que o projeto já tem; quem baixou até o ano corrente ganha também os
+    anos novos. O ano baixado direto da ANP depois da cópia não volta para trás."""
+    gerado = mcp.quando(indice["gerado_em"])
+    tem: dict[str, dict[str, set[int]]] = {}
+    with banco.leitura() as c:
+        fichas = {r["chave"]: (r["nome"], json.loads(r["dados"] or "{}"), r["atualizado_em"] or "")
+                  for r in c.execute("SELECT chave, nome, dados, atualizado_em FROM campos_anp")}
+        for t in mcp.TIPOS:
+            for r in c.execute(f"SELECT DISTINCT campo, substr(periodo, 1, 4) FROM producao_{t}"):
+                tem.setdefault(r[0], {}).setdefault(t, set()).add(int(r[1]))
+    out = {}
+    for chave, (nome, d, atualizado) in fichas.items():
+        do_poco = tem.get(chave, {}).get("poco", set())
+        anos = set(do_poco)
+        for p in (d.get("periodo_pedido"), d.get("anos_lidos")):
+            anos |= set(range(p[0], p[1] + 1)) if p else set()
+        if not anos:                                     # só a ficha ou o PD: a produção nunca foi pedida
+            continue
+        ate = max(anos)
+        baixado = int((d.get("baixado_em") or atualizado or "0")[:4])
+        if ate >= (baixado if d.get("periodo_pedido") else baixado - 1):      # ia até o ano corrente: segue até hoje
+            anos |= set(range(ate, max(indice["poco"], default=ate) + 1))
+        reg = {"nome": nome or chave, "trechos": _trechos(anos)}
+        for t in mcp.TIPOS:
+            if t == "zona" and not (d.get("zona_pedida") or tem.get(chave, {}).get("zona")):
+                reg[t] = []
+                continue
+            copia, anp = (d.get("copia") or {}).get(t) or {}, (d.get("anp_em") or {}).get(t) or {}
+            reg[t] = [a for a, item in sorted(indice[t].items())
+                      if a in anos and copia.get(str(a)) != item["sha256"][:16]
+                      and not mcp.quando(anp.get(str(a))) > gerado]
+        if reg["poco"] or reg["zona"]:
+            out[chave] = reg
+    return out
+
+
+def atualizar_campos(banco: Banco, copia: mcp.CopiaANP, pend: dict[str, dict], progresso=None) -> dict:
+    """Traz da cópia o que `pendencias` apontou; cada arquivo é lido uma vez para todos os campos. O arquivo que falhar
+    continua pendente para a próxima vez. Devolve {"campos": [nomes completos], "falhas": [mensagens]}."""
+    prog = progresso or (lambda t: None)
+    fila = sorted({(t, a) for reg in pend.values() for t in mcp.TIPOS for a in reg[t]}, key=lambda x: (x[0], -x[1]))
+    falhas, com_falha = [], set()
+    for k, (tipo, ano) in enumerate(fila, 1):
+        chaves = [c for c, reg in pend.items() if ano in reg[tipo]]
+        item = copia.indice()[tipo][ano]
+        prog(f"Produção da ANP: arquivo {k} de {len(fila)}")
+        ler, guardar = LEITORES[tipo]
+        try:
+            linhas = ler(copia.bytes(item), chaves)
+        except (mcp.ErroCopia, ErroProducao) as e:
+            falhas.append(f"{item['arquivo']}: {e}")
+            com_falha.update(chaves)
+            continue
+        por_campo: dict[str, list[dict]] = {}
+        for r in linhas:
+            por_campo.setdefault(chave_campo(r["campo"]), []).append(r)
+        for chave in chaves:
+            guardar(banco, chave, por_campo.get(chave, []), item["arquivo"], item["meses"])
+            _anotar_origem(banco, chave, tipo, [ano], item["sha256"])
+    feitos = []
+    for chave, reg in pend.items():
+        if chave in com_falha:
+            continue
+        lidos = (campo_guardado(banco, chave) or {}).get("anos_lidos")
+        for trecho in reg["trechos"]:
+            lidos = _juntar_anos(lidos, trecho)
+        guardar_campo(banco, chave, periodo_pedido=reg["trechos"][-1], anos_lidos=lidos, faltaram=[], baixado_em=agora())
+        feitos.append(reg["nome"])
+    return {"campos": feitos, "falhas": falhas}

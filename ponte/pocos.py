@@ -9,11 +9,13 @@ import webview
 
 from motor import producao as mprod
 from motor import agp as magp
+from motor import copia_anp as mcp
 from motor import dados_poco as mdp
 from motor import pressoes as mpr
 from motor import levantamento as mlv
 from motor import pocos as mpo
 from motor import projeto as mp
+from motor import registro
 
 from .base import ErroUsuario, resposta_segura
 from .comunidade import _abrir_no_sistema
@@ -59,9 +61,21 @@ class PocosAPI:
 
     @resposta_segura
     def atualizar_cadastro_anp(self):
-        """Baixa a Tabela de Poços dos dados abertos da ANP (~12 MB) e importa."""
+        """Baixa a Tabela de Poços da ANP e importa: da cópia mensal da Comunidade (~2 MB) ou, se ela não responder, dos
+        dados abertos da ANP (~12 MB)."""
         self._exigir_projeto()
-        self._status("Baixando a Tabela de Poços da ANP (~12 MB)…")
+        with self._bases_a_pedido():
+            self._status("Baixando a Tabela de Poços da ANP…")
+            try:
+                copia = self._copia_anp(progresso=self._status)
+                if not copia.parada():
+                    return self._baixar_cadastro(copia)
+            except (mcp.ErroCopia, mpo.ErroCadastro) as e:
+                registro.log.info("cadastro: a cópia da Comunidade não serviu, vai pela ANP: %s", e)
+            return self._cadastro_da_anp()
+
+    def _cadastro_da_anp(self) -> dict:
+        self._status("Baixando a Tabela de Poços do site da ANP (~12 MB)…")
         dados = mpo.baixar_cadastro()
         destino = os.path.join(self._projeto.pasta_de("cadastro"), "tabela-pocos.csv")
         with open(destino, "wb") as f:
@@ -80,10 +94,9 @@ class PocosAPI:
         with open(caminho, "rb") as f:
             return self._importar_cadastro(f.read(), "anp:arquivo:" + os.path.basename(caminho))
 
-    def _importar_cadastro(self, dados: bytes, fonte: str) -> dict:
-        self._status("Lendo o cadastro…")
+    def _importar_cadastro(self, dados: bytes, fonte: str, copia: str | None = None) -> dict:
         linhas = mpo.ler_cadastro(dados)
-        r = mpo.importar_cadastro(self._banco, linhas, fonte)
+        r = mpo.importar_cadastro(self._banco, linhas, fonte, copia)
         self._migrar_pocos()
         self._projeto.registrar("importou_cadastro_anp", fonte=fonte, **r)
         self._publicar_publico("cadastro")

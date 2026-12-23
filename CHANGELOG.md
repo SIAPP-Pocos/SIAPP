@@ -19,6 +19,14 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Antes de confiar.** A tela avisa quando o campo é raso para CO₂ (menos de 800 m), quando fica no mar (as referências
   de custo são de dutos em terra), quando há área protegida dentro do próprio campo e quando o gás dissolvido calculado
   passa de todo o gás que o campo produziu.
+- **Cadastro e produção da ANP se atualizam sozinhos.** Ao abrir um projeto, no máximo uma vez por dia, o SIAPP confere se
+  os dados da ANP mudaram e traz só o que mudou: o cadastro de poços e a produção dos campos que você já baixou. Uma
+  mensagem diz o que foi atualizado, e o menu Atualizar bases mostra **em dia** e a data da conferência. Nenhum campo novo é
+  baixado sem você pedir. Para desligar: Configurações › Ao iniciar.
+- **Downloads menores.** O cadastro e a produção agora vêm da cópia mensal que o SIAPP Comunidade faz dos dados da ANP: os
+  últimos 5 anos de um campo caem de cerca de 60 MB para 20 MB, e todo o histórico, de 550 MB para 100 MB. Os valores são
+  os da ANP. Se a cópia não responder, o SIAPP baixa do site da ANP, como antes; e, se o site da ANP estiver fora do ar, a
+  produção continua chegando pela cópia.
 - **Leitor de AGP.** Em 2 Documentos, aba **Leitor de AGP**, escolha um poço e veja tudo o que o arquivo de dados gerais
   da ANP traz: topos, testes, testemunhos, pressões, indícios, lama, temperatura, revestimentos, perfis e litologia.
   Clique num valor para ver de onde ele vem, como foi obtido, onde o SIAPP o usa e a linha do arquivo original. A tela
@@ -104,8 +112,8 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   Se faltarem meses num campo seu, baixe a produção dele de novo com o período maior.
 - **Produção da ANP completa.** Faltavam meses, sem aviso, em arquivos que a ANP publicou em outro formato: em terra, o
   4º trimestre de 2025 e parte do 1º de 2018; no mar, parte de 2019, 2020 e 2021; e a produção por zona de 2014 a 2025.
-  Agora tudo entra. **Baixe de novo a produção dos seus campos** em Atualizar bases › Produção da ANP. Se a ANP mudar o
-  formato outra vez, o SIAPP avisa que o arquivo não pôde ser lido.
+  Agora tudo entra, e **os campos que você já tem são completados sozinhos** na primeira vez que abrir o projeto com
+  internet (num campo com todo o histórico, são até 100 MB, uma vez só).
 - **Atualizar a produção traz as correções da ANP.** O SIAPP agora confere se um arquivo já baixado mudou na ANP, mesmo
   quando o nome é o mesmo.
 - **Os arquivos de produção são baixados uma vez só** e servem para todos os projetos do computador.

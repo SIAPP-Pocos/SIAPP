@@ -52,7 +52,7 @@ def _eh_local(url: str) -> bool:
 PREFERENCIAS_DA_TELA = frozenset({
     "paleta", "tema", "fonte", "abrir_ao_iniciar", "lembrar_arranjo", "recolhidas", "layout", "bloco", "atalhos",
     "avisos_vistos", "atualizar_ao_abrir", "avisar_versao_nova", "versoes_de_teste", "larguras", "ficha_cheia",
-    "nomes_pocos",
+    "nomes_pocos", "bases_automaticas",
 })
 
 class JanelasAPI:

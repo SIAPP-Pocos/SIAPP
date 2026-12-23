@@ -58,9 +58,10 @@ class ExternosAPI:
                     raise ErroUsuario("Período inválido.") from e
         self._cancela_externos = False
         try:
-            feito = mpr.baixar(self._banco, self._projeto.pasta, campo, ano_ini=ano_ini, ano_fim=ano_fim,
-                               zona=bool(zona), progresso=self._status, cancelar=self._cancelar_externos,
-                               pasta_comum=base.pasta_acervo_comum())
+            with self._bases_a_pedido():
+                feito = mpr.baixar(self._banco, self._projeto.pasta, campo, ano_ini=ano_ini, ano_fim=ano_fim,
+                                   zona=bool(zona), progresso=self._status, cancelar=self._cancelar_externos,
+                                   pasta_comum=base.pasta_acervo_comum())
         except mpr.Cancelado:
             raise ErroUsuario("Download da produção cancelado (o que já veio ficou guardado).") from None
         except mpr.ErroProducao as e:
@@ -114,7 +115,8 @@ class ExternosAPI:
     def bases_situacao(self):
         """Menu "Atualizar bases" (1.8): quando cada base foi baixada e se já é hora de atualizar."""
         self._exigir_projeto()
-        return mpc.situacao(self._banco, self._projeto.pasta)
+        return {**mpc.situacao(self._banco, self._projeto.pasta, copia=self._copia_anp().guardado()),
+                "automatica": bool(self._preferencias().ler().get("bases_automaticas"))}
 
     # ------------------------------------------------------------ camadas geográficas
     @resposta_segura

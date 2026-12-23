@@ -122,11 +122,18 @@ function desenharResumoProducao(r) {
   }
 }
 
+// De onde vieram os arquivos: a cópia mensal da Comunidade, o site da ANP ou os dois. Os dados são sempre os da ANP.
+function origemProducao(f) {
+  if (!f.da_copia) return " do site da ANP";
+  const copia = ` da cópia de ${f.copia_de} dos dados da ANP`;
+  return f.da_copia === f.arquivos ? copia : `${copia} e do site da ANP`;
+}
+
 async function baixarProducao() {
   const campo = $("pr-campo").value.trim();
   if (!campo) { status("Escolha o campo.", "erro"); return; }
   $("pr-cancelar").hidden = false;
-  status(`Baixando a produção de ${campo} da ANP…`, "trab");
+  status(`Baixando a produção de ${campo}…`, "trab");
   const r = await chamar($("pr-baixar"), "producao_baixar", campo, $("pr-periodo").value, $("pr-zona").checked);
   $("pr-cancelar").hidden = true;
   if (!r.ok) return;
@@ -134,7 +141,7 @@ async function baixarProducao() {
   const f = r.feito;
   const avisos = f.avisos.length ? ` Avisos: ${f.avisos.join(" ")}` : "";
   status(`Produção de ${campo}: ${numero(f.linhas_poco, 0)} linhas por poço, ${numero(f.linhas_zona, 0)} por zona, ` +
-         `de ${f.arquivos} arquivo(s) da ANP (${numero(f.mb_baixados, 0)} MB baixados agora).${avisos}`, "ok");
+         `de ${f.arquivos} arquivo(s)${origemProducao(f)} (${numero(f.mb_baixados, 0)} MB baixados agora).${avisos}`, "ok");
   carregarProducao();
 }
 
