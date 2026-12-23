@@ -63,6 +63,7 @@ class CatalogoAPI:
             registro.log.exception("acervo comum: não deu para usar o levantamento de %s", bacia)
             return None
         if usado:
+            self._reler_agps()          # o outro projeto pode ter lido com uma versão anterior
             self._projeto.registrar("usou_acervo_comum", bacia=bacia, projeto=usado["projeto"], quando=usado["quando"])
         elif not mac.origem(self._banco, bacia):
             # levantada antes da 1.8 (ou antes de o acervo comum existir): passa a valer para os outros projetos

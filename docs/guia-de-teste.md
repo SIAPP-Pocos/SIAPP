@@ -288,6 +288,20 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] **Exportar CSV** e abra no Excel: uma linha por poço, com vírgula decimal.
 - [ ] Feche e abra de novo: a tabela está em **Tabelas anteriores**.
 
+### AGP: topos, testes e testemunhos
+
+- [ ] Abrir um projeto com AGPs já lidos: a tela "Abrindo o projeto" mostra "Relendo os AGPs com o leitor novo", e na
+      segunda abertura isso não aparece mais.
+- [ ] **1-CF-2-BA**, ficha: o topo da Sergi é 2.962 m; com o mouse parado nele, aparece a vertical no AGP, 2.954,2 m.
+- [ ] 3 Perfis, 1-CF-2-BA: a linha da Sergi está em 2.962 m e bate com a mudança no GR.
+- [ ] **6-FMT-2-BA**, ficha: o Embasamento continua em 4.326 m, e a cota é −4.032,5 m, "calculada pela trajetória do poço"
+      (precisa da trajetória lida no levantamento).
+- [ ] **1-FSR-1-BA**, ficha: os testes mostram o fluido recuperado e a salinidade (38.000 mg/L no TFC 01A). Em 3 Perfis, a
+      nota perto do Rw mostra as mesmas salinidades.
+- [ ] **1-CF-1-BA**, ficha: aparecem 4 testemunhos com as profundidades.
+- [ ] Um AGP com seção que o SIAPP não lê mostra "Este AGP também traz, e o SIAPP ainda não lê: …".
+- [ ] 5 Correlação com um poço direcional (por exemplo, 1-CON-1-BA): o topo não aparece deslocado do GR.
+
 ## 1.8.0 — projetos, levantamento, aba Poços, Correlação, ficha e Modelo 3D
 
 **Apagar projeto** (Início)

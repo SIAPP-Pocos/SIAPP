@@ -116,7 +116,9 @@ def _agp(banco, pid, nomes, siglas):
         saida.append({"fonte": "agp", "chave": chave,
                       "unidade": n, "nome": n["nome"], "nivel": n["nivel"], "topo": n["topo"], "base": n["base"],
                       "cota_topo": n["cota_topo"], "ref": u["caminho"],
-                      "detalhe": " · ".join(x for x in (n.get("fonte"), magp.QUALIDADES.get(n.get("ql") or "", "")) if x)})
+                      "detalhe": " · ".join(x for x in (n.get("fonte"), magp.QUALIDADES.get(n.get("ql") or "", ""),
+                                                        {"aproximada": "profundidade aproximada",
+                                                         "vertical": "profundidade vertical"}.get(u["referencia"] or "")) if x)})
     return saida, outras, g
 
 

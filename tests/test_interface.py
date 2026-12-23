@@ -523,6 +523,11 @@ def test_agp_na_ficha_e_na_avaliacao(janela, monkeypatch, tmp_path):
     from motor import reate
     with open(os.path.join(os.path.dirname(__file__), "dados", "agp_sintetico.txt"), "rb") as f:
         agp = f.read().replace(b"7TST 0001  RN", b"1AURI0012  RN")
+    # testemunho, amostra a cabo sem unidade de salinidade e uma seção que o SIAPP não lê
+    agp += (b"\n TESTEMUNHOS -\n  CONVENCIONAL (BROCA DIAMANTE )   001       975.0 ( -925.0)    993.0 ( -943.0)      5.94    1\n"
+            b" PERFIS: DADOS DE TESTES (AMOSTRAGEM E ANALISE)\n TIPO DE PERFIL:   RFT\n"
+            b" PROF. DO TESTE:          726.0       FLUIDO RECUPERADO:     FILTRADO     TEMPO:\n SALINIDADE FASE AQUOSA:       80\n"
+            b" FALHAS -\n")
     falso = ClienteFalso({
         "/POCO/Categoria-1/1-AURI-12-RN/Perfil Convencional/1AURI.dlis": SUL_DLIS,
         "/POCO/Categoria-1/1-AURI-12-RN/AGP/1AURI0012RN_agp.txt": agp,
@@ -543,6 +548,9 @@ def test_agp_na_ficha_e_na_avaliacao(janela, monkeypatch, tmp_path):
     janela.esperar("document.getElementById('fi-corpo').textContent.includes('AGP — dados gerais')")
     corpo = p.text_content("#fi-corpo")
     assert "Formação Açu" in corpo and "Rmf 0,162 a 74,8 °F" in corpo and "salinidade 20.000 ppm" in corpo
+    assert "1 testemunho(s): 975–993 m" in corpo and "Topo medido (m)" in corpo
+    assert "Amostra a cabo a 726 m: filtrado · salinidade 80 (o AGP não diz a unidade)" in corpo
+    assert "o SIAPP ainda não lê: falhas" in corpo
     # perfil do mesmo poço: as unidades do AGP viram intervalos candidatos na avaliação
     pasta = tmp_path / "ambiente_teste" / "bruto" / "Potiguar" / "1-AURI-12-RN" / "Perfil Convencional"
     pasta.mkdir(parents=True)
@@ -553,7 +561,7 @@ def test_agp_na_ficha_e_na_avaliacao(janela, monkeypatch, tmp_path):
     p.click("#lista-perfis button")
     janela.esperar("document.querySelectorAll('.av-int').length >= 3", 30)
     assert "Formação Açu · 300–700 m" in p.text_content("#av-intervalos")
-    assert "Rmf 0,162" in p.text_content("#av-lama")
+    assert "Rmf 0,162" in p.text_content("#av-lama") and "20.000 ppm de NaCl em TFS 03" in p.text_content("#av-lama")
     # litologia das amostras de calha vira uma trilha estreita no gráfico
     janela.esperar("document.querySelectorAll('.pf-trilha-lito canvas').length == 1")
     assert "Litol. (AGP)" in p.text_content(".pf-trilha-lito")
