@@ -117,7 +117,7 @@
         </section>
       </div>
     </section>
-    <button class="mascote-canto" id="mascote-ajuda" type="button" aria-label="Ajuda: como usar o SIAPP" title="Ajuda: como usar o SIAPP">
+    <button class="mascote-canto" id="mascote-ajuda" type="button" aria-label="Tito: ajuda, como usar o SIAPP" title="Tito: como usar o SIAPP">
       <span class="mascote-balao">Dúvidas? Clique em mim.</span>
       <img src="img/mascote/acenando.png" alt="" width="99" height="120">
     </button>
@@ -2129,8 +2129,33 @@
       <span class="dl-num" id="ocr-num"></span>
       <button class="dl-cancelar" id="ocr-cancelar">Cancelar</button>
     </div>
+    <button class="tito" id="tito" type="button" title="Tito: dicas desta aba" aria-label="Tito: dicas desta aba" hidden>
+      <img src="img/mascote/espiando.png" alt="" height="34">
+      <span class="tito-ponto" id="tito-ponto" hidden></span>
+    </button>
     <button class="hist" id="btn-historico" title="Mensagens desta sessão">Histórico</button>
   </footer>
+
+  <section class="tito-fala" id="tito-fala" hidden aria-label="Dica do Tito">
+    <img class="tito-pose" id="tito-pose" src="img/mascote/acenando.png" alt="">
+    <div class="tito-balao">
+      <div class="tito-cab">
+        <span class="tito-tipo" id="tito-tipo"></span>
+        <span class="tito-contador" id="tito-contador" hidden>
+          <button type="button" id="tito-ant" aria-label="Dica anterior">‹</button>
+          <span id="tito-n"></span>
+          <button type="button" id="tito-prox" aria-label="Próxima dica">›</button>
+        </span>
+      </div>
+      <p class="tito-texto" id="tito-texto" aria-live="polite"></p>
+      <div class="linha">
+        <button type="button" class="btn pequeno" id="tito-entendi">Entendi</button>
+        <button type="button" class="btn secundario pequeno" id="tito-mostrar">Mostrar onde</button>
+        <button type="button" class="btn secundario pequeno" id="tito-passos" hidden>Ver o passo a passo</button>
+      </div>
+      <button type="button" class="link tito-modo" id="tito-modo">Só falar quando eu clicar</button>
+    </div>
+  </section>
 
   <div class="visor" id="visor" hidden role="dialog" aria-modal="true" aria-label="Visor de página">
     <div class="v-barra">
@@ -2168,6 +2193,14 @@
           <label>Modo <select id="cfg-tema"><option value="claro">claro</option><option value="escuro">escuro</option></select></label>
           <label>Tamanho do texto <select id="cfg-fonte"><option value="P">pequeno</option><option value="M">médio</option><option value="G">grande</option></select></label>
         </div>
+        <h3>Dicas do Tito</h3>
+        <div class="cfg-grade">
+          <label>O guaxinim do rodapé <select id="cfg-tito">
+            <option value="primeira">Falar na primeira vez em cada aba</option>
+            <option value="clique">Só quando eu clicar nele</option>
+            <option value="esconder">Esconder o Tito nas abas</option></select></label>
+        </div>
+        <p class="ajuda">Vale para todas as abas e janelas. O Tito do Início continua abrindo a ajuda.</p>
         <h3>Ao iniciar</h3>
         <label class="opcao"><input type="checkbox" id="cfg-abrir"> <span>Abrir o projeto sozinho (sem o botão “Abrir o projeto”)</span></label>
         <label class="opcao" id="cfg-versao-nova-linha"><input type="checkbox" id="cfg-versao-nova"> <span>Avisar quando sair versão nova do SIAPP (procura no GitHub uma vez por dia, ao abrir)</span></label>
@@ -2317,6 +2350,7 @@
   <script src="js/perfis.js"></script>
   <script src="js/avaliacao.js"></script>
   <script src="js/avaliacao_lote.js"></script>
+  <script src="js/tito.js"></script>
   <script src="js/janelas.js"></script>
   <script src="js/app.js"></script>
 </body>

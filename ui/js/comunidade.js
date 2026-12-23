@@ -30,6 +30,8 @@ async function carregarComunidade() {
   return carregarContribuir();
 }
 
+let comunidadeLocal = null;    // quantas correções, palavras… a pessoa já fez
+
 async function carregarContribuir() {
   const r = await chamar(null, "comunidade");
   if (!r.ok) return;
@@ -37,7 +39,7 @@ async function carregarContribuir() {
   $("autor-nome").value = a.nome || "";
   $("autor-inst").value = a.instituicao || "";
   $("autor-orcid").value = a.orcid || "";
-  const l = r.local;
+  const l = comunidadeLocal = r.local;
   $("com-local").textContent =
     `Neste computador: ${l.correcoes} correção(ões), ${l.palavras} palavra(s), ` +
     `${l.manter_original} “OCR estava certo”, ${l.fatos} dado(s) transcrito(s), ` +

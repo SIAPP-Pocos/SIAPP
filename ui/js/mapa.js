@@ -753,6 +753,7 @@ function barraAcoesFicha(r, id) {
   const bd = el("button", "btn secundario pequeno", "Destacar no mapa");
   bd.onclick = () => destacarPocos([id], $("dq-cor").value);
   const bc = el("button", "btn secundario pequeno", "Dados consolidados");
+  bc.id = "fi-consolidado";
   bc.title = "Todos os dados deste poço, por tipo, com a fonte de cada um (Acervo › Dados consolidados)";
   bc.onclick = () => verConsolidadoDoPoco(id);
   barra.append(bd, bc);

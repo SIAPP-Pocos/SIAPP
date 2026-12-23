@@ -82,6 +82,7 @@ async function iniciar() {
   prepararDoacao();
   ligarLarguraLateral();
   ligarInicio();
+  ligarTito();
 
   // projeto
   ligar("ini-pasta", "onclick", escolherPasta);

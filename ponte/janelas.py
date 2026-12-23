@@ -52,7 +52,7 @@ def _eh_local(url: str) -> bool:
 PREFERENCIAS_DA_TELA = frozenset({
     "paleta", "tema", "fonte", "abrir_ao_iniciar", "lembrar_arranjo", "recolhidas", "layout", "bloco", "atalhos",
     "avisos_vistos", "atualizar_ao_abrir", "avisar_versao_nova", "versoes_de_teste", "larguras", "ficha_cheia",
-    "nomes_pocos", "bases_automaticas",
+    "nomes_pocos", "bases_automaticas", "tito",
 })
 
 class JanelasAPI:
@@ -87,8 +87,8 @@ class JanelasAPI:
         if fora:
             raise ErroUsuario(f"Preferência que não se muda por aqui: {', '.join(map(str, fora))[:120]}.")
         p = self._preferencias().atualizar(mudancas)
-        if any(k in mudancas for k in ("paleta", "tema", "fonte")):
-            self._js("preferenciasMudaram", p)     # todas as janelas mudam de cor juntas
+        if any(k in mudancas for k in ("paleta", "tema", "fonte")) or "modo" in (mudancas.get("tito") or {}):
+            self._js("preferenciasMudaram", p)     # todas as janelas mudam juntas: cores e as dicas do Tito
         return {"preferencias": p}
 
     # ------------------------------------------------------------ janelas

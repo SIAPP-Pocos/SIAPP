@@ -9,7 +9,7 @@
 const COMO_USAR = [
   {
     id: "inicio", titulo: "Primeiros passos", pose: "acenando",
-    fala: "Oi! Eu mostro o caminho. Escolha um assunto ao lado.",
+    fala: "Oi! Eu sou o Tito e mostro o caminho. Escolha um assunto ao lado.",
     intro: "O SIAPP busca os dados públicos de poços da ANP (portal REATE) e organiza tudo numa pasta de projeto, no " +
       "seu computador. O caminho mais comum é este:",
     passos: [

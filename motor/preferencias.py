@@ -50,9 +50,12 @@ PADRAO = {
     "versoes_de_teste": False,   # 1.5.0: também as versões de teste (pre-release no GitHub), para quem testa antes
     "larguras": {},            # {vista: px} largura da barra lateral escolhida arrastando a borda
     "ficha_cheia": False,      # a ficha do poço na largura toda, no lugar do mapa (0.60)
+    "tito": {"modo": "primeira", "abas": {}, "dicas": {}},   # 2.0: dicas do Tito: quando fala, abas em que já falou, já vistas
     "nomes_pocos": False,      # 2.0: o nome de cada poço escrito no mapa (de perto)
 }
 
+MODOS_TITO = ("primeira", "clique", "esconder")
+VISTAS_TITO = ("projeto", "dados", "docs", "perfis", "mapa", "secao", "bloco", "viab", "comunidade")
 FORMAS_MARCADOR = ("esfera", "cubo", "losango", "cone", "cilindro", "nenhum")
 POR_CIMA = ("fechado", "sempre", "nunca")
 
@@ -192,6 +195,15 @@ def normalizar(d) -> dict:
     if isinstance(d.get("avisos_vistos"), dict):
         p["avisos_vistos"] = {k: True for k, v in list(d["avisos_vistos"].items())[:80]
                               if isinstance(k, str) and ACAO_VALIDA.match(k) and v is True}
+    t = d.get("tito")
+    if isinstance(t, dict):
+        if t.get("modo") in MODOS_TITO:
+            p["tito"]["modo"] = t["modo"]
+        if isinstance(t.get("abas"), dict):
+            p["tito"]["abas"] = {k: True for k, v in t["abas"].items() if k in VISTAS_TITO and v is True}
+        if isinstance(t.get("dicas"), dict):
+            p["tito"]["dicas"] = {k: True for k, v in list(t["dicas"].items())[:80]
+                                  if isinstance(k, str) and ACAO_VALIDA.match(k) and v is True}
     return p
 
 
@@ -206,6 +218,10 @@ def mesclar(atual: dict, mudancas) -> dict:
             novo[k] = {**novo[k], **v}
             if k in ("atalhos", "avisos_vistos", "larguras"):          # None tira a chave (volta ao padrão)
                 novo[k] = {a: x for a, x in novo[k].items() if x is not None}
+        elif k == "tito" and isinstance(v, dict) and isinstance(novo.get(k), dict):
+            t = novo[k]                     # cada janela manda só o que viu: soma ao que as outras já viram
+            novo[k] = {"modo": v.get("modo", t["modo"]),
+                       **{c: {**t[c], **(v[c] if isinstance(v.get(c), dict) else {})} for c in ("abas", "dicas")}}
         else:
             novo[k] = v
     return normalizar(novo)

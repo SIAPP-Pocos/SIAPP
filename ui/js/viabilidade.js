@@ -14,6 +14,7 @@ async function carregarViabilidade() {
   if (!projetoAberto) return;
   if (!$("pr-lista-campos").options.length) carregarProducao();   // lista de campos do "Campo"
   carregarAreas();
+  if (!ext.camadas.length) carregarCamadas();                      // para o Tito avisar se ainda falta baixá-las
   if (!vbEco.preenchido) await preencherCampoVb();
 }
 
@@ -252,6 +253,7 @@ function desenharAvisosVb(box, d) {
   const lista = av.avisos.filter((a) => !soPoroso.has(a) && !a.startsWith("\"No campo\""));
   if (d && SITUACOES_VB[d.situacao]) lista.unshift(`${d.rotulo}: a mais próxima está ${SITUACOES_VB[d.situacao]}.`);
   const sec = el("section", "vb-bloco");
+  sec.id = "vb-antes-de-confiar";
   sec.appendChild(el("h3", "", "Antes de confiar"));
   if (lista.length) {
     const ul = el("ul", "vb-avisos");

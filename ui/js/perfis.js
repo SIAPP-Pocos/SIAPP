@@ -42,6 +42,7 @@ async function carregarPerfis() {
     b.onclick = () => abrirPerfil(p);
     const li = el("li");
     li.dataset.chave = chaveBuscaPoco(`${p.poco || ""} ${p.nome}`);
+    li.dataset.poco = p.poco || "";
     li.appendChild(b);
     ul.appendChild(li);
   }

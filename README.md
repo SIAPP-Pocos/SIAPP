@@ -69,8 +69,9 @@ chegam sozinhas ([como vai funcionar](docs/loja.md)).
 4. **4 Poços**: veja os poços no mapa e abra a ficha de cada um.
 5. **5 Correlação** e **6 Modelo 3D**: monte a seção e o bloco com os topos de formação.
 
-Nada vem marcado para download: você escolhe o que baixar. Na dúvida, clique no **mascote** no canto do Início: ele
-abre o passo a passo de cada etapa (também em **Ajuda › Como usar o SIAPP**).
+Nada vem marcado para download: você escolhe o que baixar. Na dúvida, clique no **Tito**, o
+guaxinim no canto do Início: ele abre o passo a passo de cada etapa (também em **Ajuda › Como usar o SIAPP**). Nas outras
+abas, ele fica no rodapé e dá dicas curtas do próximo passo.
 
 ## Dados e procedência
 
