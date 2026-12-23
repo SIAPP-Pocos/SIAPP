@@ -163,8 +163,9 @@ def ler_cadastro(conteudo: bytes) -> list[dict]:
     return saida
 
 
-def importar_cadastro(banco: Banco, linhas: list[dict], fonte: str) -> dict:
-    """Substitui o cadastro (tabela pocos) e os apelidos vindos da ANP."""
+def importar_cadastro(banco: Banco, linhas: list[dict], fonte: str, copia: str | None = None) -> dict:
+    """Substitui o cadastro (tabela pocos) e os apelidos vindos da ANP. `copia`: o SHA-256 do arquivo, quando ele veio da
+    cópia mensal da Comunidade (para saber depois se ela mudou)."""
     quando = agora()
     with banco.conexao() as c:
         c.execute("DELETE FROM pocos WHERE fonte LIKE 'anp%'")
@@ -181,7 +182,7 @@ def importar_cadastro(banco: Banco, linhas: list[dict], fonte: str) -> dict:
                     apelidos.append((k, p["id"]))
         c.executemany("INSERT OR IGNORE INTO apelidos VALUES (?, ?, 'anp', '')", apelidos)
         banco.definir_meta("cadastro_anp", json.dumps({"fonte": fonte, "importado_em": quando,
-                                                       "pocos": len(linhas)}), c)
+                                                       "pocos": len(linhas), **({"copia": copia} if copia else {})}), c)
     com_coord = sum(1 for p in linhas if p["lat"] is not None and p["lon"] is not None)
     return {"pocos": len(linhas), "com_coordenadas": com_coord, "apelidos": len(apelidos)}
 

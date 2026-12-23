@@ -26,6 +26,8 @@ from datetime import datetime
 
 from . import acervo_comum as mac
 from . import camadas as mca
+from . import copia_anp as mcp
+from . import producao as mpr
 from .banco import Banco
 
 PASTA_SIG = "sig"
@@ -152,7 +154,12 @@ def _juntar_campo(de: Banco, para: Banco, chave: str) -> None:
                       f"(SELECT periodo FROM main.{t} WHERE campo = ?)", (chave, chave))
         # a ficha do campo: vale a mais nova, completada com o que só a outra tem (o sumário do PD, por exemplo)
         velha, nova = (reg["main"], reg["outro"]) if novo else (reg["outro"], reg["main"])
-        dados = {**(_dados(velha["dados"]) if velha else {}), **_dados(nova["dados"])}
+        antes, depois = _dados(velha["dados"]) if velha else {}, _dados(nova["dados"])
+        dados = {**antes, **depois}
+        for k in ("copia", "anp_em"):                    # de onde veio cada ano: junta ano a ano, como os meses
+            partes = [d[k] for d in (antes, depois) if isinstance(d.get(k), dict)]
+            if partes:
+                dados[k] = {t: {a: v for p in partes for a, v in (p.get(t) or {}).items()} for t in ("poco", "zona")}
         c.execute("INSERT OR REPLACE INTO main.campos_anp (chave, nome, dados, atualizado_em) VALUES (?, ?, ?, ?)",
                   (chave, nova["nome"], json.dumps(dados, ensure_ascii=False), nova["atualizado_em"]))
 
@@ -166,11 +173,10 @@ def _a_juntar(de: Banco, para: Banco) -> list[str]:
 
 def publicar_producao(projeto: Banco, pasta: str, campo: str | None = None) -> list[str]:
     """Projeto → acervo comum: os campos (ou só `campo`) em que o projeto tem algo que o comum não tem."""
-    from .producao import chave_campo
     if not _campos(projeto):
         return []
     comum = mac.abrir(pasta)
-    feitos = [k for k in _a_juntar(projeto, comum) if not campo or k == chave_campo(campo)]
+    feitos = [k for k in _a_juntar(projeto, comum) if not campo or k == mpr.chave_campo(campo)]
     for k in feitos:
         _juntar_campo(projeto, comum, k)
     return feitos
@@ -291,9 +297,20 @@ def _estado(iso: str, obrigatoria: bool, hoje=None) -> str:
     return "velha" if dias > DIAS_PARA_ATUALIZAR else "ok"
 
 
-def situacao(projeto: Banco, pasta_projeto: str, hoje: datetime | None = None) -> dict:
+def cadastro_pendente(projeto: Banco, indice: dict) -> bool:
+    """A cópia da Comunidade tem um cadastro diferente do que o projeto usa? O que você baixou da ANP ou importou de um
+    arquivo depois da cópia continua valendo."""
+    meta = _meta(projeto, "cadastro_anp") or {}
+    if meta.get("copia") == indice["cadastro"]["sha256"]:
+        return False
+    return mcp.quando(meta.get("importado_em")) < mcp.quando(indice["gerado_em"])
+
+
+def situacao(projeto: Banco, pasta_projeto: str, hoje: datetime | None = None, copia: tuple | None = None) -> dict:
     """Quando cada base pública do projeto foi baixada e se já é hora de atualizar. O cadastro é a única
-    obrigatória (o mapa depende dele); produção e camadas só contam depois de baixadas uma vez."""
+    obrigatória (o mapa depende dele); produção e camadas só contam depois de baixadas uma vez. `copia`: o último índice
+    da cópia da Comunidade e quando foi conferido (`CopiaANP.guardado`); a base igual à cópia conferida está em dia,
+    mesmo que tenha sido baixada há meses."""
     cad = _quando_cadastro(projeto)
     campos = _campos(projeto)
     datas_prod, incompletos = [], []
@@ -314,5 +331,13 @@ def situacao(projeto: Banco, pasta_projeto: str, hoje: datetime | None = None) -
                      "estado": "velha" if incompletos else _estado(prod, False, hoje)},
         "camadas": {"em": cam, "n": len(idx), "estado": _estado(cam, False, hoje)},
     }
+    indice, conferido = copia or (None, 0)
+    conferido_em = datetime.fromtimestamp(conferido).astimezone().isoformat(timespec="seconds") if conferido else ""
+    if indice and _estado(conferido_em, False, hoje) == "ok" and _estado(indice["gerado_em"], False, hoje) == "ok":
+        em_dia = {"cadastro": bool(cad) and not cadastro_pendente(projeto, indice),
+                  "producao": bool(datas_prod) and not incompletos and not mpr.pendencias(projeto, indice)}
+        for k, ok in em_dia.items():
+            if ok:
+                itens[k].update(estado="ok", conferido_em=conferido_em)
     return {**itens, "dias": DIAS_PARA_ATUALIZAR,
             "atencao": any(i["estado"] in ("nunca", "velha") for i in itens.values())}

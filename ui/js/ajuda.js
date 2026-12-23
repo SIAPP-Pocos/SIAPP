@@ -109,7 +109,7 @@ const COMO_USAR = [
     intro: "A aba **4. Poços** mostra os poços no mapa, com cores pelo que há no acervo.",
     passos: [
       "O mapa usa o cadastro de poços da ANP. Baixe uma vez em **1. Acervo** › **Atualizar bases** › **Cadastro da ANP**, no " +
-        "botão **Baixar da ANP**.",
+        "botão **Baixar o cadastro**. Depois disso, ele se atualiza sozinho quando a ANP muda a tabela.",
       "Use os **Filtros** para ver só os poços que interessam.",
       "Clique num poço para abrir a ficha: cadastro, pastas no REATE, arquivos baixados, curvas, AGP e esquemas de " +
         "ferramentas.",
