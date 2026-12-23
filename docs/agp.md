@@ -18,11 +18,13 @@ ficha do poço, na avaliação de formação e no gráfico de perfis.
 | Unidades | uma tabela "UNID.VERTICALIZADAS", tipo na 1ª coluna, código de 6 dígitos | tabelas separadas: litoestratigráficas, cronoestratigráficas, **sequências**, discordâncias, marcos; sem código |
 | Lama | "PERFIS: REGISTRO DE CABECALHO DE PERFIS" | "PERFILAGEM DADOS GERAIS" + "GRUPO DE PERFIS COMBINADOS" (BHT por grupo; o SIAPP guarda o maior) |
 | Litologia | "LITOLOGIA" (calha, código de rocha) | "LITOLOGIA INTERPRETADA" (rocha, cor, tonalidade, granulometria) |
-| Testes | "TESTES DE FORMACAO" com salinidade nas observações | pré-testes e amostragem a cabo (ainda não lidos) |
+| Testes | "TESTES DE FORMACAO"; teste a cabo em "PERFIS: DADOS DE PRE-TESTES" e "DADOS DE TESTES" (sem unidade de pressão nem de salinidade) | "TESTE DE FORMACAO - …" em várias tabelas; pré-testes em psi e amostragem com unidade |
+| Testemunhos | "TESTEMUNHOS" | tabela com a coluna "TIPO TESTEMUNHO" |
 
 Na Categoria 1 da Potiguar, 72 de 438 AGPs (16%) estão no leiaute novo. O SIAPP 0.14.0 só
 lia o antigo; a 0.14.1 lê os dois. Quando o leitor melhora, o levantamento relê os AGPs
-**da cópia local** (sem baixar de novo) — basta levantar as mesmas categorias outra vez.
+**da cópia local** (sem baixar de novo). Desde a 1.9.0, isso acontece sozinho ao abrir o projeto
+(`agp.reler_pendentes`) e ao usar o que outro projeto levantou.
 
 ## Onde existe
 
@@ -67,8 +69,42 @@ O AGP cobre bem os pioneiros e as extensões e pouco os poços de desenvolviment
 | PERFIS: AQUISICAO/PROCESSAMENTO | perfis corridos (IEL, CDL, …) e intervalo |
 | TEMPERATURA EXTRAPOLADA | temperatura, profundidade, gradiente |
 | ZONAS RESERVATORIO | código, topo, base, fonte |
-| TESTES DE FORMACAO | intervalo, resultado, observações; salinidade quando escrita como `SAL= 20.000 PPM` |
+| UNIDADES MEDIDAS | topo e base em profundidade medida (ver "Medida, vertical e cota") |
+| TESTES DE FORMACAO | intervalo, resultado, observações, fluido recuperado, pressão estática extrapolada, Rw a 75 °F, salinidade (campo próprio, em mg/L, ou `SAL= 20.000 PPM` nas observações) |
+| TESTEMUNHOS | número, tipo, topo, base, metros recuperados |
+| Teste a cabo | pré-testes (profundidade, pressões estática e hidrostática, qualidade) e amostras (fluido, salinidade) |
 | LITOLOGIA | camadas (topo, base, rocha, descrição) |
+
+Seções que existem no arquivo e o SIAPP conhece mas não lê (tamponamento, falhas, perdas de circulação, referência
+sísmica, amostras laterais, objetivos e resultados…) ficam em `nao_lidas`; títulos nunca vistos, em `desconhecidas`. A
+ficha do poço mostra as duas listas.
+
+### Medida, vertical e cota (1.9.0)
+
+O perfil está em profundidade **medida** (ao longo do poço). O AGP antigo tem dois casos, conferidos em 23/12/2026 nas
+bacias Potiguar, Alagoas, Sergipe e Tucano Sul, comparando os topos com os contatos da litologia e com a trajetória:
+
+| AGP antigo | O que "UNID.VERTICALIZADAS" traz | O que o SIAPP faz |
+|---|---|---|
+| **com** a tabela "UNIDADES MEDIDAS" (96 de 2.478) | profundidade vertical; cota certa | topo e base da tabela medida; a vertical fica em `topo_vertical` / `base_vertical` |
+| **sem** ela | profundidade já medida, apesar do título; a cota é "mesa − medida", errada em poço inclinado | mantém topo e base; a cota sai da trajetória (`cota_origem = "trajetoria"`), se o poço tiver uma e a diferença passar de 1 m |
+
+Unidade que só está na tabela vertical (comum nas cronoestratigráficas): se outra unidade tem a mesma profundidade
+vertical, vale a medida dela; senão, a trajetória do poço; sem trajetória, a interpolação entre as vizinhas que estão nas
+duas tabelas (`referencia = "aproximada"`); fora desse intervalo, fica `"vertical"`, com aviso na ficha. A litologia
+também se diz "verticalizada", mas é medida (a última base é a profundidade final). O leiaute novo escreve "Profundidades
+MEDIDAS" e traz a cota própria: nada é recalculado.
+
+A correção pela trajetória é feita na consulta (`agp.unidades_do_poco`, `agp.do_poco`), não gravada: baixar a trajetória
+depois do AGP já basta. Quem consulta a tabela `agp_unidades` direto vê o que está no arquivo.
+
+### Salinidade
+
+O campo do AGP é em "mg/L de NaCl × 1000". Parte dos arquivos novos traz o valor já em mg/L (18150, 13200): o que
+passaria da saturação do sal com o × 1000 (360 g/L) é lido como mg/L, e o que nem assim cabe não é usado. O número
+original fica em `salinidade_arquivo`. No teste a cabo do leiaute antigo não há unidade escrita, e o SIAPP mostra o número
+sem converter. No leiaute novo, a análise do laboratório vale mais que a do campo. A amostra pode ter filtrado da lama:
+não é a salinidade da formação.
 
 ### Dicionário de códigos (do próprio AGP)
 
@@ -116,4 +152,6 @@ identifica a unidade do leiaute novo, que não tem código.
   0.14.0 linha a linha; o novo, nos 72 da Categoria 1 da Potiguar (todas as 1.114 linhas de
   unidade lidas). Um leiaute novo pode deixar uma seção vazia — a cópia
   local fica sempre disponível para conferir.
-- A salinidade do teste só é lida no padrão `SAL= … PPM`.
+- A leitura das seções da 1.9.0 (testemunhos, testes, teste a cabo, unidades medidas) foi conferida em 58 AGPs originais
+  das quatro bacias (48 antigos e 10 novos).
+- Avaliações e intervalos já gravados com o topo antigo não mudam sozinhos: refaça os de poços direcionais.

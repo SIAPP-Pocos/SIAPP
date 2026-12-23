@@ -191,6 +191,19 @@ class PerfisAPI:
                                   "prof_base": z["base"], "origem": "AGP"})
         return saida
 
+    def _agua_dos_testes(self, poco: str) -> list[dict]:
+        """Salinidade da água nos testes do AGP (de formação e a cabo), referência para o Rw."""
+        saida = []
+        for g in magp.do_poco(self._banco, poco)[:1]:
+            for t in g["dados"].get("testes") or []:
+                saida.append({"nome": t.get("numero") or "", "topo": t.get("topo"), "base": t.get("base"),
+                              "mg_l": t.get("salinidade_mg_l"), "ppm": t.get("salinidade_ppm"),
+                              "fluidos": t.get("fluidos") or []})
+            for t in g["dados"].get("amostras_cabo") or []:
+                saida.append({"nome": "a cabo", "topo": t["prof"], "base": None, "mg_l": t.get("salinidade_mg_l"),
+                              "ppm": None, "fluidos": t.get("fluidos") or []})
+        return [s for s in saida if s["mg_l"] or s["ppm"]]
+
     def _formularios_perfil(self, poco: str) -> dict:
         """Do RFP/RFCP para a vista de perfis: topos constatados e intervalos canhoneados."""
         topos = [{"nome": t["nome"] or f"topo {t['extra'].get('ordem', '')}".strip(), "com_nome": bool(t["nome"]),
@@ -302,6 +315,7 @@ class PerfisAPI:
                     {"fase": f["nome"], "ate": f["prof_base"], "fluido": f["texto"], "peso_lb_gal": f["valor"]}
                     for f in mdp.itens_do_poco(self._banco, poco, "fase") if f["valor"] or f["texto"]],
                 "lama_agp": [c for g in magp.do_poco(self._banco, poco)[:1] for c in g["dados"].get("corridas", [])],
+                "testes_agp": self._agua_dos_testes(poco),
                 "temperaturas_agp": [t for g in magp.do_poco(self._banco, poco)[:1]
                                      for t in g["dados"].get("temperaturas", [])],
                 "ultima": historico[0] if historico else None,

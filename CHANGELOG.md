@@ -55,6 +55,16 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   Comunidade, eles vão escritos na observação do intervalo.
 
 ### Corrigido
+- **Topos do AGP em poço direcional.** Em parte dos AGPs antigos, o topo usado era a profundidade vertical, e a linha saía
+  acima do lugar certo no perfil: poucos metros na maioria dos poços, mais de cem nos muito inclinados. Agora o SIAPP usa
+  a profundidade medida, a mesma do perfil. Em outros AGPs, o topo estava certo e a **cota** não; ela passa a ser
+  calculada pela trajetória do poço, quando há, e a Correlação e o Modelo 3D mudam junto. Na ficha do poço, pare o mouse
+  no topo para ver de onde ele veio. **Se você já fez avaliação, seção ou modelo com poço direcional, vale refazer.**
+- **Mais dados do AGP na ficha do poço**: testemunhos, pressões e amostras do teste a cabo e, em cada teste de formação,
+  o fluido recuperado, a pressão estática e a salinidade da água. A salinidade aparece também na avaliação de formação,
+  como referência para o Rw. A ficha diz ainda o que o arquivo traz e o SIAPP não lê.
+- Ao abrir um projeto pela primeira vez nesta versão, o SIAPP relê os AGPs já guardados nele, sem baixar de novo. Num
+  projeto com milhares de poços, isso pode levar um ou dois minutos.
 - **Avaliação de formação com intervalos sobrepostos**: quando você marcava um grupo e uma formação dentro dele, a formação
   saía com menos metros do que tem. Agora cada intervalo conta todas as suas leituras.
 - **Produção da ANP: um projeto não apaga mais os meses do outro.** Na 1.8, se dois projetos tinham o mesmo campo e um

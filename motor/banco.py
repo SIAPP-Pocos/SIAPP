@@ -271,6 +271,12 @@ MIGRACOES: list[str] = [
     """
     ALTER TABLE fatos ADD COLUMN detalhes TEXT;
     """,
+    # 14 — AGP: topo e base em profundidade medida; a vertical, quando o arquivo a traz, fica à parte
+    """
+    ALTER TABLE agp_unidades ADD COLUMN topo_vertical REAL;
+    ALTER TABLE agp_unidades ADD COLUMN base_vertical REAL;
+    ALTER TABLE agp_unidades ADD COLUMN referencia TEXT;
+    """,
 ]
 
 

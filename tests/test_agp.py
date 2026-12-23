@@ -187,3 +187,188 @@ def test_leiaute_novo_no_banco(tmp_path, est):
     agp.gravar(b, bacia="Potiguar", caminho="/P/1-XYZ-2-RN/AGP/x_dados.txt", poco_caminho="/P/1-XYZ-2-RN/",
                poco_pasta="1-XYZ-2-RN", tamanho=9001, texto=_ler_arquivo(NOVO), estratigrafia=est)
     assert agp.do_poco(b, "1-TST-2-RN")[0]["confere"] == 1
+
+
+# ------------------------------------------------ profundidade medida e cota (poço direcional)
+_V = " L   B  F {n:<7}{c} {t:>8}(  {ct:>6.1f})              {b}                A        A.G.P.  ANTIGO               01/01/1900"
+_UNIDS = [("ACU", "312010", 5.0, 400.0), ("ALAGAM", "318742", 400.0, 900.0), ("PENDEN", "416548", 900.0, None)]
+
+
+def _agp_direcional(medidas="", unids=_UNIDS, extra=""):
+    """AGP antigo sintético do 7-XX-2D-RN (mesa a 50 m)."""
+    linhas = [_V.format(n=n, c=c, t=t, ct=50 - t, b=f"{b:>7} ({50 - b:>6.0f}.)" if b else " " * 17) for n, c, t, b in unids]
+    return ("                 AGP: Dados Gerais de Poços\n POÇO           :   7XX 0002D RN\n"
+            " BACIA          :   POTIGUAR\n MESA ROTATIVA  :     50.0                                  P.F.SONDADOR   :   1200.0\n"
+            "\n UNID.VERTICALIZADAS -\n -------------------\n" + "\n".join(linhas) + "\n" + medidas + extra)
+
+
+_MEDIDAS = """ UNIDADES MEDIDAS    -                                      /7XX 0002D RN
+ -------------------
+ TIP QL MET N O M E  CODIGO   TOPO    DESC. TOPO    BASE    DESC. BASE     E/W     N/S    FONTE DE INTERPRETACAO        DATA
+ L   B   E  F ACU    312010      5.0  DISCORDANCIA    420.0                               A.G.P.  ANTIGO                01/01/1900
+ L   B   A  F ALAGAM 318742    420.0  FALH.INTERNA   1000.0                - 102  -   7   A.G.P.  ANTIGO                01/01/1900
+ L   B   A  F PENDEN 416548   1000.0                                       - 145  +   7   A.G.P.  ANTIGO                01/01/1900
+"""
+
+
+def test_topo_medido_vem_da_tabela_unidades_medidas():
+    us = {u["sigla"]: u for u in agp.ler(_agp_direcional(_MEDIDAS))["unidades"]}
+    assert (us["ALAGAM"]["topo"], us["ALAGAM"]["base"]) == (420.0, 1000.0)
+    assert (us["ALAGAM"]["topo_vertical"], us["ALAGAM"]["base_vertical"]) == (400.0, 900.0)
+    assert us["ALAGAM"]["cota_topo"] == -350.0 and us["ALAGAM"]["referencia"] == "medida"    # a cota do arquivo está certa
+    assert (us["PENDEN"]["topo"], us["PENDEN"]["base"]) == (1000.0, None)                     # afastamento não é base
+
+
+def test_unidade_fora_da_tabela_medida():
+    unids = [*_UNIDS, ("APODI", "310000", 650.0, None), ("TIBAU", "044000", 400.0, 900.0), ("FUNDO", "999999", 1100.0, None)]
+    us = {u["sigla"]: u for u in agp.ler(_agp_direcional(_MEDIDAS, unids))["unidades"]}
+    assert (us["TIBAU"]["topo"], us["TIBAU"]["base"], us["TIBAU"]["referencia"]) == (420.0, 1000.0, "medida")
+    assert (us["APODI"]["topo"], us["APODI"]["referencia"]) == (710.0, "aproximada")      # no meio de 420 e 1.000
+    assert (us["FUNDO"]["topo"], us["FUNDO"]["referencia"]) == (1100.0, "vertical")       # abaixo de tudo: sem como saber
+
+
+def _banco_direcional(tmp_path, monkeypatch, texto):
+    b = Banco(str(tmp_path / "p.sqlite"))
+    agp.gravar(b, bacia="Potiguar", caminho="/P/7-XX-2D-RN/AGP/a_agp.txt", poco_caminho="/P/7-XX-2D-RN/",
+               poco_pasta="7-XX-2D-RN", tamanho=len(texto), texto=texto)
+    # vertical até 400 m; depois, 100 m medidos descem 80 m
+    traj = {"md": [0.0, 400.0, 1400.0], "tvd": [0.0, 400.0, 1200.0], "norte": [0.0, 0.0, 600.0], "leste": [0.0, 0.0, 0.0]}
+    monkeypatch.setattr(agp.mdi, "do_poco", lambda banco, pid: traj)
+    return b
+
+
+def test_sem_a_tabela_medida_o_topo_fica_e_a_cota_vem_da_trajetoria(tmp_path, monkeypatch):
+    b = _banco_direcional(tmp_path, monkeypatch, _agp_direcional())
+    for us in (agp.unidades_do_poco(b, "7-XX-2D-RN"), agp.do_poco(b, "7-XX-2D-RN")[0]["dados"]["unidades"]):
+        us = {u["sigla"]: u for u in us}
+        assert (us["PENDEN"]["topo"], us["PENDEN"]["cota_topo"]) == (900.0, -750.0)      # 50 − 800
+        assert us["PENDEN"]["cota_origem"] == "trajetoria"
+        assert us["ACU"]["cota_topo"] == 45.0 and "cota_origem" not in us["ACU"]        # trecho vertical: a do arquivo
+    # AGP lido por um leitor antigo: não se sabe qual dos dois casos é, então nada muda até reler
+    with b.conexao() as c:
+        c.execute("UPDATE agp SET leitor = 2")
+    assert {u["sigla"]: u["cota_topo"] for u in agp.unidades_do_poco(b, "7-XX-2D-RN")}["PENDEN"] == -850.0
+
+
+def test_so_vertical_usa_a_trajetoria(tmp_path, monkeypatch):
+    unids = [*_UNIDS, ("FUNDO", "999999", 1100.0, None)]
+    b = _banco_direcional(tmp_path, monkeypatch, _agp_direcional(_MEDIDAS, unids))
+    us = {u["sigla"]: u for u in agp.unidades_do_poco(b, "7-XX-2D-RN")}
+    assert (us["FUNDO"]["topo"], us["FUNDO"]["cota_topo"], us["FUNDO"]["referencia"]) == (1275.0, -1050.0, "trajetoria")
+    assert us["ALAGAM"]["topo"] == 420.0                     # a tabela do AGP vale mais que a trajetória
+
+
+def test_reler_pendentes_usa_a_copia_do_projeto(tmp_path, monkeypatch):
+    b = _banco_direcional(tmp_path, monkeypatch, _agp_direcional(_MEDIDAS))
+    dados = _agp_direcional(_MEDIDAS).encode("cp1252")
+    (tmp_path / "agp" / "Potiguar").mkdir(parents=True)
+    (tmp_path / "agp" / "Potiguar" / "a_agp.txt").write_bytes(dados)
+    with b.conexao() as c:
+        c.execute("UPDATE agp SET leitor = 2, arquivo_local = 'agp/Potiguar/a_agp.txt', tamanho = ?", (len(dados),))
+        c.execute("UPDATE agp_unidades SET topo = 1, referencia = NULL")
+    assert agp.reler_pendentes(b, str(tmp_path)) == 1 and agp.reler_pendentes(b, str(tmp_path)) == 0
+    assert [u["topo"] for u in agp.unidades_do_poco(b, "7-XX-2D-RN")] == [5.0, 420.0, 1000.0]
+    # sem a cópia, ou com um caminho para fora da pasta: não mexe
+    with b.conexao() as c:
+        c.execute("UPDATE agp SET leitor = 2, arquivo_local = 'agp/../p.sqlite'")
+    assert agp.reler_pendentes(b, str(tmp_path)) == 0
+
+
+# ------------------------------------------------ testes, testemunhos e teste a cabo
+_SECOES_ANTIGO = """---------------
+ TESTEMUNHOS -
+---------------
+     TIPO DO TESTEMUNHO           NUMERO       TOPO / COTA        BASE / COTA     RECUPERADO  FLAG.EXISTENCIA      LITOTECA
+  CONVENCIONAL (BROCA DIAMANTE )   001       975.0 ( -925.0)    993.0 ( -943.0)      5.94           1             E&P-SE/AL
+  CONVENCIONAL (BROCA ROLAMENTO)   002       993.0 ( -943.0)   1011.0 ( -961.0)                     1             E&P-SE/AL
+------------------------------------------------
+ PERFIS: DADOS DE PRE-TESTES (TOMADAS DE PRESSAO)
+------------------------------------------------
+ TIPO DE PERFIL:              RFT     NUMERO DA CORRIDA:           02     NUMERO DO PRE-TESTE:         02
+ PROFUNDIDADE MEDIDA:     726.0   (  -676.0)
+ PRESSAO HIDROSTATICA:     1310.0     PRESSAO ESTATICA:          1102.0     QUAL. DA ESTATICA:  ESTABILIZADA
+-----------------------------------------------
+ PERFIS: DADOS DE TESTES (AMOSTRAGEM E ANALISE)
+-----------------------------------------------
+ TIPO DE PERFIL:              RFT     NUMERO DA CORRIDA:           02
+ PROF. DO TESTE:          726.0       FLUIDO RECUPERADO:     FILTRADO     TEMPO AMOSTRAGEM:
+ SALINIDADE FASE AQUOSA:       80     PH:
+----------------------
+ SECAO NUNCA VISTA -
+----------------------
+ TESTES DE FORMACAO -
+ -------------------
+ NUMERO - TFC 01
+ -----------------------
+ DATA : 22/03/1992         TIPO : CONVENCIONAL                      CIA : PETROBRAS
+ TOPO : 1184.1 M           BASE : 1197.1M                           PROF. POCO TESTE :  1200.0 M
+ TEMP. MAX. TESTE :        FONTE DA TEMP. MAX. : DADO NAO REVISTO
+ RESULTADO : CONCLUSIVO (QUALITATIVO OU QUANTITATIVO)
+ FLUIDO RECUPERADO :     AGUA SALGADA CORTADA POR GAS              VOLUME :  0.73M3       MODO DE RECUPERACAO : DADO NAO REVISTO
+ CONCENTRACAO SALINIDADE DA AMOSTRA :   38 MG/L DE NA CL * 1000    RW A 75 F :  0.171
+ PRESSAO ESTATICA EXTRAPOLADA :  210.8 KGF/CM2
+"""
+
+
+def test_testemunhos_teste_a_cabo_e_salinidade_do_leiaute_antigo():
+    d = agp.ler(_agp_direcional(extra=_SECOES_ANTIGO))
+    assert d["testemunhos"][0] == {"numero": "001", "tipo": "CONVENCIONAL (BROCA DIAMANTE)", "topo": 975.0, "base": 993.0,
+                                   "recuperado_m": 5.94}
+    assert [t["recuperado_m"] for t in d["testemunhos"]] == [5.94, None] and d["indicios"] == []
+    p, = d["pressoes_cabo"]
+    # o arquivo não diz a unidade da pressão nem a da salinidade: o SIAPP também não
+    assert (p["prof"], p["estatica"], p["hidrostatica"], p["unidade"]) == (726.0, 1102.0, 1310.0, "")
+    a, = d["amostras_cabo"]
+    assert (a["fluidos"], a["salinidade_mg_l"], a["salinidade_arquivo"]) == (["FILTRADO"], None, 80.0)
+    t, = d["testes"]
+    assert (t["salinidade_mg_l"], t["rw_75f"], t["temp_max"]) == (38000.0, 0.171, "")
+    assert t["fluidos"] == ["AGUA SALGADA CORTADA POR GAS"]
+    assert (t["pressao_estatica"], t["pressao_unidade"]) == (210.8, "kgf/cm2")
+    assert d["desconhecidas"] == ["SECAO NUNCA VISTA"]
+
+
+@pytest.mark.parametrize("bruto,mg_l", [(38, 38000.0), (149.029, 149029.0), (18150, 18150.0), (900000, None), (0, None), (None, None)])
+def test_salinidade_em_mg_l(bruto, mg_l):
+    assert agp.salinidade_mg_l(bruto) == mg_l
+
+
+_SECOES_NOVO = """ __________________________________________
+ DADOS DE PRE-TESTES (REGISTROS DE PRESSAO)
+ __________________________________________
+  TIPO DE PERFIL      : MDT      NUMERO DA PERFILAGEM  : 02     NUM. PRE-TESTE : 001
+  PROF. MEDIDA        : 1125.50 (-1079.50)
+  PRESSAO HIDROST     : 1815.0 psi    PRESSAO ESTATICA : 1657.6 psi    QUALIDADE ESTATICA : ESTABILIZADA
+ _________________________________
+ TESTE DE FORMACAO - Dados Gerais
+ _________________________________
+  NUMERO DO TESTE     : 01
+  TIPO DO TESTE       : CONVENCIONAL
+  TOPO DO TESTE       : 1285.00(-1239.00)
+  BASE DO TESTE       : 1295.00(-1249.00)
+  RESULTADO TESTE     : CONCLUSIVO
+ ________________________________________
+ TESTE DE FORMACAO - Amostra do Teste
+ ________________________________________
+  CONCENTRACAO DA SALINIDADE :12.600 (Campo) 14.900 (Laboratorio)   Unidade :mg/l naclx1000
+ _________________________________
+ TESTEMUNHAGEM
+ _________________________________
+N.SIDE   NUM.   TOPO     COTA       BASE     COTA       RECUPERADO DATA AMOSTRAGEMDIAMETRO   TIPO TESTEMUNHO        DESCRICAO
+   00      01   1185.00 (-1139.00)  1193.20 (-1147.20)  7.71       24/02/2008      4         CONVENCIONAL (BROCA DIAMANTE)   ARN CNZ
+  CTN AVM,FNO,SNG
+ _______________________
+ DADOS DE TAMPONAMENTO
+ _______________________
+"""
+
+
+def test_testes_e_testemunhos_do_leiaute_novo(est):
+    d = agp.ler(_ler_arquivo(NOVO).rstrip("\n") + "\n" + _SECOES_NOVO, est)
+    t, = d["testes"]
+    assert (t["numero"], t["topo"], t["base"], t["salinidade_mg_l"]) == ("01", 1285.0, 1295.0, 14900.0)    # laboratório
+    p, = d["pressoes_cabo"]
+    assert (p["prof"], p["estatica"], p["unidade"], p["qualidade"]) == (1125.5, 1657.6, "psi", "ESTABILIZADA")
+    c, = d["testemunhos"]
+    assert (c["topo"], c["base"], c["recuperado_m"], c["tipo"]) == (1185.0, 1193.2, 7.71, "CONVENCIONAL (BROCA DIAMANTE)")
+    assert d["nao_lidas"] == ["tamponamento"] and "CTN AVM,FNO,SNG" not in d["desconhecidas"]
+    assert len(d["litologia"]) == 3                       # o resto do arquivo continua lido

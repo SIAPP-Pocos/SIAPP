@@ -18,6 +18,7 @@ rodar de novo continua de onde parou: arquivo já lido, com o mesmo tamanho, nã
 from __future__ import annotations
 
 import csv
+import itertools
 import json
 import logging
 import os
@@ -665,17 +666,22 @@ def exportar_csv(banco: Banco, bacia: str, pasta: str, coordenadas: bool = True)
             """SELECT u.*, g.poco_agp, g.confere FROM agp_unidades u JOIN agp g
                  ON g.bacia = u.bacia AND g.caminho = u.caminho
                WHERE u.bacia = ? ORDER BY u.poco_id, u.topo, u.ordem""", (bacia,))]
+    # topo e base em profundidade medida e a cota pela trajetória, como no resto do SIAPP
+    topos = [u for pid, us in itertools.groupby(topos, key=lambda u: u["poco_id"])
+             for u in magp.corrigir_unidades(banco, pid, list(us))]
     if topos:
         cam = os.path.join(pasta, nome_base + "_topos.csv")
         with open(cam, "w", encoding="utf-8-sig", newline="") as f:
             w = csv.writer(f, delimiter=";")
             w.writerow(["poco", "tipo", "nivel", "sigla", "codigo", "nome", "topo_m", "cota_topo_m",
                         "desc_topo", "base_m", "cota_base_m", "desc_base", "fonte_interpretacao", "data",
-                        "agp_do_proprio_poco", "arquivo_agp"])
+                        "agp_do_proprio_poco", "arquivo_agp", "topo_vertical_m", "origem_da_profundidade", "origem_da_cota"])
             for u in topos:
                 w.writerow([u["poco_id"], u["tip"], u["nivel"], u["sigla"], u["codigo"], u["nome"],
                             num(u["topo"], 2), num(u["cota_topo"], 2), u["desc_topo"], num(u["base"], 2),
                             num(u["cota_base"], 2), u["desc_base"], u["fonte"], u["data"],
-                            "sim" if u["confere"] else "não", u["caminho"]])
+                            "sim" if u["confere"] else "não", u["caminho"], num(u["topo_vertical"], 2),
+                            magp.ORIGEM_PROFUNDIDADE.get(u["referencia"] or "", "AGP"),
+                            "trajetória do poço" if u.get("cota_origem") else "AGP"])
         saidas.append(cam)
     return saidas

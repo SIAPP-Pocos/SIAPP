@@ -165,7 +165,8 @@ function desenharLamaAv() {
   const tf = (av.info && av.info.temperaturas_formularios) || [];
   const ff = (av.info && av.info.fluido_formularios) || [];
   const sl = (av.info && av.info.salinidade_lama) || [];
-  if (!cs.length && !ts.length && !tf.length && !ff.length && !sl.length) { p.hidden = true; return; }
+  const ag = (av.info && av.info.testes_agp) || [];
+  if (!ag.length && !cs.length && !ts.length && !tf.length && !ff.length && !sl.length) { p.hidden = true; return; }
   const partes = cs.map((c) => [`corrida ${c.corrida || "?"}`,
     c.rm != null ? `Rm ${numero(c.rm, 3)} a ${numero(c.t_rm, 1)} °F` : "",
     c.rmf != null ? `Rmf ${numero(c.rmf, 3)} a ${numero(c.t_rmf, 1)} °F` : "",
@@ -187,6 +188,12 @@ function desenharLamaAv() {
     textos.push(`Salinidade da lama (PAG): ${o.map((s) => `${numero(s.ppm, 0)} ppm a ${numero(s.prof, 0)} m`).join(" · ")}` +
       (ult.rw75 != null ? ` — uma solução de NaCl com ${numero(ult.ppm, 0)} ppm tem ${numero(ult.rw75, 3)} Ω·m a 75 °F` +
         " (em lama base óleo, é a salinidade da fase aquosa; não há Rmf)." : "."));
+  }
+  if (ag.length) {
+    textos.push("Água recuperada nos testes (AGP): " + ag.map((t) =>
+      `${numero(t.mg_l || t.ppm, 0)} ${t.mg_l ? "mg/L" : "ppm"} de NaCl em ${t.nome} (${numero(t.topo, 1)}` +
+      `${t.base != null ? `–${numero(t.base, 1)}` : ""} m${t.fluidos.length ? `; ${t.fluidos.join(", ").toLowerCase()}` : ""})`).join(" · ") +
+      ". A amostra pode estar misturada com o fluido de perfuração.");
   }
   p.textContent = textos.join(" ") + " Referência para escolher o Rw — o SIAPP não converte.";
   p.hidden = false;

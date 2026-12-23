@@ -12,6 +12,7 @@ import sqlite3
 
 import webview
 
+from motor import agp as magp
 from motor import arquivos_baixados as ma
 from motor import banco as mb
 from motor import dados_poco as mdp
@@ -111,6 +112,8 @@ class API(BaseAPI, LoteAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, Vo
                 registro.log.info("dados do poço: %d documento(s) lido(s) na abertura", len(lidos))
         except Exception:  # noqa: BLE001
             registro.log.exception("leitura dos dados do poço na abertura falhou")
+        self._reler_agps(lambda k, n: self._progresso_abertura(
+            3, passos, f"Relendo os AGPs com o leitor novo ({k} de {n}); só desta vez"))
         self._progresso_abertura(4, passos, "Conferindo o catálogo do REATE")
         self._migrar_pocos()
         self._reclassificar_acervo()
@@ -125,6 +128,16 @@ class API(BaseAPI, LoteAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, Vo
         cfg = self._projeto.config
         return {"pasta": self._projeto.pasta, "bacia_anterior": cfg.get("bacia"),
                 "criado": cfg.get("criado"), "autor": cfg.get("autor") or {}, "do_acervo_comum": comum}
+
+    def _reler_agps(self, progresso=None) -> None:
+        """AGPs lidos por uma versão anterior do leitor: relê da cópia do projeto. Uma falha não impede de abrir."""
+        try:
+            n = magp.reler_pendentes(self._banco, self._projeto.pasta,
+                                     magp.ler_estratigrafia(os.path.join(base.PASTA_RECURSOS, "estratigrafia.json")), progresso)
+            if n:
+                registro.log.info("AGP: %d arquivo(s) relido(s) da cópia do projeto", n)
+        except Exception:  # noqa: BLE001
+            registro.log.exception("releitura dos AGPs falhou")
 
     def _sincronizar_publicos(self) -> dict | None:
         """1.8: Cadastro, Produção e Camadas: usa o que outro projeto do computador baixou depois e guarda no acervo
