@@ -349,6 +349,7 @@ function desenharTabelaSecao(pocos) {
     cab.appendChild(el("th", "", h));
   }
   t.appendChild(cab);
+  marcarOrigens(t, "secao", { memorial: () => ({ tipo: "secao", argumentos: { id: sec.ultima } }) });
   for (const p of pocos) {
     p.unidades.forEach((u, k) => {
       const tr = el("tr");
@@ -477,6 +478,7 @@ function ligarSecao() {
   ligar("sec-corredor", "onclick", buscarCorredorSecao);
   ligar("sec-no-mapa", "onclick", () => irPara("mapa", "iniciarLinhaMapa"));
   ligar("sec-montar", "onclick", montarSecao);
+  ligar("sec-memorial", "onclick", () => abrirMemorial("secao", { id: sec.ultima }, $("sec-memorial")));
   ligar("sec-sugerir", "onclick", sugerirCortesSecao);
   ligar("sec-direcao", "onchange", () => { $("sec-angulo-box").hidden = $("sec-direcao").value !== "outra"; });
   ligar("sec-alvo", "onchange", () => {

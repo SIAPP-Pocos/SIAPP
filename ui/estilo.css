@@ -923,6 +923,44 @@ input.sugestao { background: #fff6d6; border-color: #e0b84a; }
 .lista-origem dd { margin: 0; overflow-wrap: anywhere; }
 .lista-origem code { display: block; font: 12px var(--mono); background: var(--painel2); margin: 0 0 4px 18px; padding: 3px 7px; overflow-wrap: anywhere; }
 .legenda-origem li { margin: 6px 0; font-size: 13px; }
+/* tooltip de origem e memorial de cálculo (ui/js/origem.js, todas as telas) */
+.tem-origem:not(button):not(td) { cursor: help; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.tem-origem:not(button):hover { text-decoration-color: var(--destaque); }
+.tem-origem:focus-visible { outline: 2px solid var(--destaque); outline-offset: 1px; border-radius: 3px; }
+td.origem-aberta { background: var(--destaque-claro); }
+.dica-origem { position: fixed; z-index: 1700; width: 340px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto;
+  padding: 11px 14px 12px; background: var(--painel); color: var(--tinta); border: 1px solid var(--linha); border-top: 3px solid var(--destaque);
+  border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .22); font: 400 12.5px/1.45 var(--sans); text-align: left; white-space: normal;
+  animation: origem-surge .12s ease-out; }
+.dica-origem[hidden] { display: none; }
+@keyframes origem-surge { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .dica-origem { animation: none; } }
+.do-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; font-size: 13px; }
+.do-valor { font: 600 19px/1.3 var(--serif); margin-top: 3px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dica-origem dl { margin: 6px 0 0; }
+.dica-origem dt { color: var(--suave); font-size: 11.5px; margin-top: 5px; }
+.dica-origem dd { margin: 0; }
+.dica-origem code, .mm-passo code { display: block; font: 12px/1.45 var(--mono); background: var(--painel2); border-radius: 4px; margin-top: 5px; padding: 3px 7px;
+  overflow-wrap: anywhere; }
+.do-nota { margin: 7px 0 0; padding-top: 6px; border-top: 1px dotted var(--linha); color: var(--suave); white-space: pre-line; }
+.dica-origem .link { margin-top: 8px; padding: 0; }
+#memorial { z-index: 1600; }
+.mm-cab, .mm-pe { display: flex; align-items: center; gap: 10px; padding: 12px 20px; }
+.mm-cab { border-bottom: 1px solid var(--linha); }
+.mm-cab strong { display: block; font: 600 17px var(--serif); }
+.mm-pe { border-top: 1px solid var(--linha); }
+.mm-pe .ajuda { flex: 1; margin: 0; overflow-wrap: anywhere; }
+.mm-corpo { overflow: auto; padding: 10px 20px 16px; }
+.mm-secao { border-bottom: 1px solid var(--linha); padding: 8px 0; }
+.mm-secao > summary { cursor: pointer; font: 600 14.5px var(--serif); padding: 2px 0; }
+.mm-secao td { overflow-wrap: break-word; }
+.mm-passo { margin: 10px 0 12px; }
+.mm-passo-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.mm-passo-cab b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.mm-passo .ajuda { margin: 4px 0 0; }
+table + .mm-abrir { margin-top: 8px; }
+.mm-notas { margin: 10px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--suave); }
 .vb-form { grid-template-columns: 1fr 1fr; }
 .vb-form label:has(select) { grid-column: 1 / -1; }
 .vb-form input.curto { width: 100%; }

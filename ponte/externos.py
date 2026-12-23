@@ -13,6 +13,7 @@ from motor import economia as mec
 from motor import fluidos as mfl
 from motor import indices as mix
 from motor import origem as mor
+from motor import procedencia as mpd
 from motor import producao as mpr
 from motor import publico_comum as mpc
 from motor import viabilidade as mvi
@@ -236,8 +237,8 @@ class ExternosAPI:
 
     @resposta_segura
     def origem_categorias(self):
-        """As categorias de procedência dos valores (os selos), comuns a todas as telas."""
-        return mor.para_tela()
+        """As categorias de procedência dos valores (os selos) e o que está por trás de cada número (os tooltips)."""
+        return {**mor.para_tela(), "fichas": mpd.para_tela()}
 
     @staticmethod
     def _quer_planejadas(parametros: dict | None) -> bool:

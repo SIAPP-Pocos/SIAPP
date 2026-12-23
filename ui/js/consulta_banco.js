@@ -45,7 +45,9 @@ function desenharKpisBanco(itens) {
     }
     const num = el("span", "pn-kpi-num");
     num.appendChild(el("strong", "", valorBanco(i.valor, i.tipo)));
-    c.append(num, el("span", "pn-kpi-nome", i.nome), el("small", "", i.detalhe));
+    const nome = el("span", "pn-kpi-nome", i.nome);
+    comOrigem(nome, "bd.indicador", { titulo: i.nome, foco: !i.tabela });      // dentro de um botão, o Tab fica no botão
+    c.append(num, nome, el("small", "", i.detalhe));
     box.appendChild(c);
   }
 }

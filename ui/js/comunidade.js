@@ -265,7 +265,7 @@ function desenharKpis(r) {
   for (const i of r.indicadores) {
     const c = el("div", "pn-kpi");
     c.dataset.ind = i.chave;
-    c.title = i.explicacao;
+    comOrigem(c, "com.indicador", { titulo: i.nome, vem: i.explicacao });
     const n = el("strong", "", numero(i.n, 0));
     const pct = el("span", "pn-pct", i.pct === null ? "" : `${numero(i.pct, 1)}%`);
     const topo = el("div", "pn-kpi-num");
@@ -296,7 +296,7 @@ function desenharPorBacia(r) {
   cab.append(el("th", "", "Bacia"), el("th", "nr", "Poços"));
   for (const i of r.indicadores) {
     const th = el("th", "nr", CURTOS_PN[i.chave] || i.nome);
-    th.title = `${i.nome}: ${i.explicacao}`;
+    comOrigem(th, "com.indicador", { titulo: i.nome, vem: i.explicacao });
     cab.appendChild(th);
   }
   const thead = el("thead");
@@ -335,7 +335,7 @@ function desenharContribuidores(r) {
   const cab = el("tr");
   const CURTOS = { fatos: "Dados", topos: "Topos", correcoes: "Correções", palavras: "Palavras", paginas: "Páginas", interpretacoes: "Interpret." };
   cab.append(el("th", "", "Autor"), el("th", "nr", "Total"));
-  for (const k of tipos) { const th = el("th", "nr", CURTOS[k] || r.tipos[k]); th.title = r.tipos[k]; cab.appendChild(th); }
+  for (const k of tipos) { const th = el("th", "nr", CURTOS[k] || r.tipos[k]); comOrigem(th, "com.contribuicao", { titulo: r.tipos[k] }); cab.appendChild(th); }
   for (const h of ["Poços", "Origem", "Período"]) cab.appendChild(el("th", h === "Poços" ? "nr" : "", h));
   const thead = el("thead");
   thead.appendChild(cab);
@@ -687,6 +687,7 @@ async function abrirInterpretacaoBib(id) {
     tb.appendChild(tr);
   }
   t.appendChild(tb);
+  marcarOrigens(t, "avaliacao");
   box.appendChild(el("div", "tabela-rolar")).appendChild(t);
 
   box.appendChild(el("h3", "", "Métodos, curvas e parâmetros"));
@@ -698,7 +699,9 @@ async function abrirInterpretacaoBib(id) {
     const tr = el("tr");
     const v = el("td", "", typeof p.valor === "number" ? numero(p.valor, 4) : String(p.valor));
     if (p.auto) { v.appendChild(el("span", "selo", "auto")); v.title = p.auto; }
-    tr.append(el("th", "", p.nome), v);
+    const th = el("th", "", p.nome);
+    if (!/^gr_(ref|est)/.test(p.chave)) comOrigem(th, "av." + p.chave);       // a referência do GR é uma escolha, não um número
+    tr.append(th, v);
     tp.appendChild(tr);
   }
   box.appendChild(tp);
@@ -777,6 +780,7 @@ async function compararInterpretacoes(ids) {
   secao("Parâmetros");
   for (const L of r.parametros) linha(L.nome, L.valores, L.difere);
   t.appendChild(tb);
+  marcarOrigens(t, "comparacao");
   box.appendChild(el("div", "tabela-rolar")).appendChild(t);
   box.scrollIntoView({ behavior: "smooth", block: "start" });
 }

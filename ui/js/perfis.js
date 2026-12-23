@@ -410,6 +410,7 @@ function desenharTrilhas() {
       linha.style.borderBottom = `2px ${e.tracejado ? "dashed" : "solid"} ${e.cor}`;
       linha.title = [`${c.mnemonico} (${c.unidade || "—"})`, (pf.familias[c.familia] || {}).nome,
                      `escala ${numero(e.min, 2)} a ${numero(e.max, 2)}${e.log ? " (log)" : ""}`].filter(Boolean).join(" · ");
+      comOrigem(linha, /^AV_/.test(c.familia || "") ? "curva.calculada" : "curva.medida", { foco: false });
       const esc = el("div", "pf-escala");
       esc.append(el("span", "", numero(e.min, 2)), el("span", "", numero(e.max, 2)));
       linha.append(el("strong", "", `${c.mnemonico} (${c.unidade || "—"})`), esc);
