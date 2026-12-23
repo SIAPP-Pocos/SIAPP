@@ -23,12 +23,16 @@ function svgIcone(caminhos) {
 }
 const numInicio = (v) => numero(v || 0, 0);
 
+let resumoInicio = null;       // a última resposta de inicio_resumo (o Tito usa para saber em que ponto o projeto está)
+
 async function carregarInicio() {
   carregarProjetos();
   $("ini-sec-modulos").hidden = !projetoAberto;
   if (!projetoAberto) return;
   const r = await chamar(null, "inicio_resumo");
-  if (r.ok) desenharModulos(r);
+  if (!r.ok) return;
+  resumoInicio = r;
+  desenharModulos(r);
 }
 
 // ---------------------------------------------------------------- módulos

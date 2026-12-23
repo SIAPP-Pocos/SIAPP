@@ -100,8 +100,8 @@ existe e a validação científica ficam **para o final**.
 
 - [x] Documentos: as setas do teclado (← →) não trocam de página quando o PDF está em tela cheia. (1.2)
 - [x] Início: doação à vista, num espaço pequeno reservado no canto direito, ao lado dos projetos (xícara de café
-      desenhada e a palavra "Doe"). (1.2, junto com o mascote e a ajuda "Como usar o SIAPP")
-- [ ] Mascote: dicas curtas e pré-determinadas dentro de cada aba (hoje ele fica só no Início e abre a ajuda geral).
+      desenhada e a palavra "Doe"). (1.2, junto com o Tito e a ajuda "Como usar o SIAPP")
+- [x] Tito (o guaxinim): dicas curtas e pré-determinadas dentro de cada aba. (2.0)
 - [ ] Achar o arquivo que acabou de baixar (29/11, anotado para depois). Hoje dá para abrir as pastas pelo botão de
       pasta no topo, mas nada indica isso. Ideias do Ruan: (1) quando um download termina, o botão de pasta ganha um
       sinal de novidade, como uma notificação, até a pessoa abrir; (2) a linha de baixo, que diz a última ação ("Baixado

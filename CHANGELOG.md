@@ -42,6 +42,12 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   os dados da ANP mudaram e traz só o que mudou: o cadastro de poços e a produção dos campos que você já baixou. Uma
   mensagem diz o que foi atualizado, e o menu Atualizar bases mostra **em dia** e a data da conferência. Nenhum campo novo é
   baixado sem você pedir. Para desligar: Configurações › Ao iniciar.
+- **Tito, o guaxinim do SIAPP, agora ajuda em todas as abas.** Ele fica no rodapé, ao lado de Histórico, e na primeira vez
+  em cada aba dá uma dica curta: o próximo passo, um atalho ou o que conferir. A dica depende do que você já fez no projeto.
+  - **Mostrar onde** contorna o botão de que ele está falando. **Entendi** fecha a dica; clique nele para vê-la de novo.
+  - Depois da primeira vez, ele só fala quando você clica. Se houver dica nova, aparece um ponto laranja. Ele não interrompe
+    downloads, leituras nem cálculos.
+  - Em Configurações › **Dicas do Tito**, escolha se ele fala sozinho, só quando você clicar, ou se fica escondido.
 - **Downloads menores.** O cadastro e a produção agora vêm da cópia mensal que o SIAPP Comunidade faz dos dados da ANP: os
   últimos 5 anos de um campo caem de cerca de 60 MB para 20 MB, e todo o histórico, de 550 MB para 100 MB. Os valores são
   os da ANP. Se a cópia não responder, o SIAPP baixa do site da ANP, como antes; e, se o site da ANP estiver fora do ar, a

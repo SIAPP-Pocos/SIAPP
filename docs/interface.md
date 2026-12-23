@@ -182,35 +182,54 @@ da pasta (tabela `reate`). A ponte conecta se a bacia não está conectada, lê 
 existir (senão devolve só este poço, `parcial`), e a janela desenha conexão e lista com as mesmas funções do clique
 manual (`desenharConexao`, `desenharListaPocos`, catalogo.js) e abre a gaveta (`explorarPoco`).
 
-## Mascote, "Como usar o SIAPP" e doação à vista (1.2)
+## Tito no Início, "Como usar o SIAPP" e doação à vista (1.2)
 
-- **Mascote**: o guaxinim de capacete, no canto de baixo à direita do Início (`#mascote-ajuda`, fora do fluxo da página;
+- **Tito** (nome desde a 2.0; nos arquivos e ids, "mascote"): o guaxinim de capacete, no canto de baixo à direita do Início (`#mascote-ajuda`, fora do fluxo da página;
   o Início ganha espaço embaixo para nada ficar atrás dele). Em janela estreita (até 1.000 px), fica menor e sem o
-  balão. Só aparece no Início.
-- **Como usar o SIAPP** (`ui/js/ajuda.js`): clicar no mascote ou em Ajuda › Como usar o SIAPP. Dez assuntos, um por
-  etapa do trabalho; cada um com uma pose do mascote, uma fala curta, os passos e, quando cabe, um botão que fecha a
+  balão. Nas outras abas, ele fica no rodapé (seção seguinte).
+- **Como usar o SIAPP** (`ui/js/ajuda.js`): clicar no Tito do Início ou em Ajuda › Como usar o SIAPP. Dez assuntos, um por
+  etapa do trabalho; cada um com uma pose dele, uma fala curta, os passos e, quando cabe, um botão que fecha a
   ajuda e leva à aba (`trocarAba`). Os rótulos de botão aparecem entre `**` no texto e saem em negrito;
   `tests/test_ajuda.py` confere que cada um existe na tela, então renomear um botão sem atualizar a ajuda quebra o teste.
   As abas aparecem com ponto depois do número ("4. Poços"), para não parecer quantidade. "Achar dados no acervo" é
   organizado por objetivo ("Para achar um poço pelo nome", "Para mapear o que existe numa bacia inteira"…), em lista
   sem números; os objetivos vão entre `__` (negrito, mas não são rótulos da tela).
-- **Poses** em `ui/img/mascote/` (acenando, apontando, pensando, joinha, lupa, ops): PNG com fundo transparente, 320 px
-  de altura e 256 cores (menos de 25 KB cada). Desenhadas no Masko a partir do mascote do autor, com o S do SIAPP em
+- **Poses** em `ui/img/mascote/` (acenando, apontando, pensando, joinha, lupa, ops e, desde a 2.0, lendo, anotando, caixa, mapa,
+  testemunho, bloco, calculadora, comemorando, cafe, espiando e os modelos campo e laboratorio): PNG com fundo transparente, 320 px
+  de altura e 256 cores (menos de 27 KB cada). Desenhadas no Masko a partir do mascote do autor, com o S do SIAPP em
   pixel no capacete.
 - **Doe**: a xícara à direita dos projetos (`#ini-doe`) abre a mesma tela de Ajuda › Apoie o projeto
   (`abrirDoacao`). Aparece e some junto com o item do menu: só quando `recursos/doacao.json` tem chave Pix ou link.
 - **Setas no visor**: com a página em tela cheia, ← → (os mesmos atalhos de "Página anterior/Próxima página") trocam a
   página do visor (`paginaVisor`, visor.js), a não ser que a página ampliada passe da largura da tela: aí as setas rolam.
 
+## Tito nas abas: dicas curtas (2.0)
+
+`ui/js/tito.js`. Quieto, ele espia do rodapé (`#tito`, à esquerda de Histórico) e não cobre nada; falando, fica em pé sobre
+o rodapé, com o balão ao lado (`#tito-fala`). No Início não há Tito no rodapé: o do canto dá a dica no próprio lugar.
+
+- **Dicas**: 25, em `DICAS_TITO`, por aba. Cada uma tem `quando` (a situação em que vale), `alvo` (o que **Mostrar onde**
+  contorna; sem alvo à vista, o botão some), `tipo` (Próximo passo, Atalho, Confira) e pose. `volta: true` só vale da
+  segunda visita à aba em diante. `quando` olha o que a tela já carregou e nunca chama o motor. Rótulos de botão vão entre
+  `**`, e `tests/test_tito.py` confere que existem na tela.
+- **Quando fala**: `titoConferir` roda depois de cada pedido ao motor, mensagem, clique ou troca de aba. Ele fala sozinho uma
+  vez por aba (no Início, uma vez por dica). Depois, dica nova só acende o ponto. Se a situação muda e a dica deixa de valer,
+  ele se cala. Não fala sozinho com janela, menu ou visor aberto, com levantamento, leitura, download ou cálculo em
+  andamento, com o perfil em tela cheia, durante o desenho da linha no mapa nem com o cursor num campo de texto.
+- **Sem dica para a situação**, o clique diz isso e oferece o passo a passo da aba (`abrirComoUsar`).
+- **Preferências** (`tito`): `modo` (`primeira`, o padrão; `clique`; `esconder`), `abas` em que já falou e `dicas` já vistas. Cada
+  janela grava só o que mostrou, e o motor soma. Mudar o modo avisa as outras janelas.
+- **Testes de interface**: o arranjo de teste usa `clique`, para o balão não cobrir botões; `tests/test_tito.py` liga a fala.
+
 ## Tela "Apoie o SIAPP" (1.3)
 
 `ui/js/apoio.js`, aberta por Ajuda › Apoie o projeto, pela xícara "Doe" do Início e pelo botão do "Sobre". Tudo o que
 ela mostra vem de `recursos/doacao.json` (lido por `motor/doacao.py`); sem chave Pix nem link, a tela fica escondida.
 
-- **Abertura**: o mascote acenando, a fala (`texto`) e, logo abaixo, "Doar é opcional: o SIAPP é gratuito e continua
+- **Abertura**: o Tito acenando, a fala (`texto`) e, logo abaixo, "Doar é opcional: o SIAPP é gratuito e continua
   igual para todos".
 - **Quem faz o SIAPP** (`sobre`, uma lista de parágrafos) e o link **Fale comigo no LinkedIn** (`linkedin`; só aceita
-  `https://www.linkedin.com/in/...`, e sem ele o link não aparece). Sem foto: o mascote representa o autor. Logo abaixo,
+  `https://www.linkedin.com/in/...`, e sem ele o link não aparece). Sem foto: o Tito representa o autor. Logo abaixo,
   **Trabalhos publicados nos PIBICs** (`publicacoes`: título, evento e link para os anais).
 - **Lado direito, em duas abas** ("Com um Pix" e "Sem dinheiro"), para a tela inteira caber sem rolar numa tela de
   notebook (1366 × 768; o teste confere).

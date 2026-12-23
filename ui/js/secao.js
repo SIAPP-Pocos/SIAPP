@@ -11,6 +11,7 @@ async function carregarSecao() {
   if (!projetoAberto) return;
   const r = await chamar(null, "secao_pocos");
   if (r.ok) {
+    sec.lidos = true;
     sec.disponiveis = new Map(r.pocos.map((p) => [p.id, p]));
     const dl = limpar($("sec-lista-pocos"));
     for (const p of r.pocos) {

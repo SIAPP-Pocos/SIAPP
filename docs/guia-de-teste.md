@@ -152,7 +152,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 
 ## Próxima versão (em preparação) — tela "Apoie o SIAPP"
 
-- [ ] Ajuda › Apoie o projeto (ou a xícara "Doe" do Início): abre com o mascote acenando e a fala dizendo que é opcional.
+- [ ] Ajuda › Apoie o projeto (ou a xícara "Doe" do Início): abre com o Tito acenando e a fala dizendo que é opcional.
 - [ ] "Quem faz o SIAPP": o seu texto, em parágrafos, os trabalhos dos PIBICs (cada título abre os anais) e o link
       "Fale comigo no LinkedIn" (abre no navegador).
 - [ ] Nenhum valor vem escolhido. Clique em "Um lanche": o botão fica marcado e o QR Code e o copia e cola passam a
@@ -218,6 +218,22 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Na aba **Blocos e campos**, **Medir todas**: tabela no meio, áreas coloridas no mapa. Voltar a **Um campo** traz de
       volta o resultado do campo.
 - [ ] Tema escuro e janela estreita: tudo continua legível; o mapa vai para baixo do resultado.
+
+**Dicas do Tito** (o guaxinim, em todas as abas)
+
+- [ ] Abra um projeto: o Tito do Início fala uma dica no lugar do balão "Dúvidas? Clique em mim.". **Entendi** fecha, e o
+      clique nele volta a abrir **Como usar o SIAPP**.
+- [ ] Vá a cada aba: na primeira vez, ele sobe do rodapé e fala da situação daquela aba. Volte a ela: ele fica quieto,
+      ao lado de **Histórico**.
+- [ ] **Mostrar onde** contorna em laranja o botão certo; **Esconder** tira o contorno.
+- [ ] Clique no Tito do rodapé: a dica volta. Com mais de uma, as setas trocam ("1 de 2").
+- [ ] Em Acervo, conecte uma bacia sem levantamento: aparece um ponto laranja no Tito, sem balão. Clique: ele fala do
+      Levantamento.
+- [ ] Baixe um arquivo ou leia um documento e troque de aba: ele não fala enquanto o trabalho anda.
+- [ ] **Só falar quando eu clicar**: nas abas ainda não visitadas, ele fica quieto. Em Configurações › **Dicas do Tito**, as
+      três opções funcionam, também numa aba em janela própria.
+- [ ] As dicas ajudam ou atrapalham? Anote as que você mudaria, com a aba.
+- [ ] Tema escuro, texto grande e janela estreita: o balão cabe na tela e dá para ler.
 
 **De onde vem cada número** (todas as telas, com poços de mais de uma bacia)
 - [ ] 3 Perfis, depois de calcular uma avaliação: pare o mouse no **Net pay** e num valor da tabela. O cartão mostra o
@@ -653,23 +669,23 @@ to create and approve pull requests** (o robô precisa abrir o pull request).
       transcrito pela outra pessoa. Na ficha do poço, "pág. N" vira link e abre a página.
 - [ ] Comunidade › Escolher pacote…: a prévia lista os poços e, em "documento(s) citado(s) que você ainda não tem", os
       arquivos que faltam (nada marcado para baixar).
-- [ ] Ajuda › Apoie o projeto: o mascote, "Doar é opcional…", "Quem faz o SIAPP" com o LinkedIn e o trabalho do
+- [ ] Ajuda › Apoie o projeto: o Tito, "Doar é opcional…", "Quem faz o SIAPP" com o LinkedIn e o trabalho do
       CILAMCE; os valores (Um cafezinho, Um lanche, Uma tarde de código, Outro valor) mudam o QR Code e o copia e cola.
       A aba "Sem dinheiro" mostra as cinco formas de ajudar. Tudo cabe sem rolar numa tela de notebook.
 - [ ] Ajuda › Como usar o SIAPP › Compartilhar: fala da aba Comunidade no topo e do ponto azul.
 
-## 1.2 — mascote, ajuda e doação à vista
+## 1.2 — Tito, ajuda e doação à vista
 
-- [ ] Início: o mascote aparece no canto de baixo, à direita, com o balão "Dúvidas? Clique em mim." (numa janela
-      estreita, só o mascote, menor). Em Acervo ou nas outras abas, ele não aparece.
-- [ ] Clique no mascote: abre **Como usar o SIAPP**, em "Primeiros passos", com o mascote acenando.
-- [ ] Clique em cada assunto da lista à esquerda: muda a pose do mascote, a fala e os passos. O botão do fim (ex.: "Ir a
+- [ ] Início: o Tito, o guaxinim, aparece no canto de baixo, à direita, com o balão "Dúvidas? Clique em mim." (numa janela
+      estreita, só ele, menor). Desde a 2.0, nas outras abas ele fica no rodapé.
+- [ ] Clique no Tito: abre **Como usar o SIAPP**, em "Primeiros passos", com ele acenando.
+- [ ] Clique em cada assunto da lista à esquerda: muda a pose do Tito, a fala e os passos. O botão do fim (ex.: "Ir a
       Documentos") fecha a ajuda e leva à aba.
 - [ ] Ajuda › **Como usar o SIAPP** abre a mesma ajuda.
 - [ ] Siga os passos de um assunto que você conhece bem: os nomes dos botões batem com a tela?
 - [ ] Início: a xícara **Doe** fica à direita dos projetos, na mesma linha. Clique: abre a tela de Pix de Ajuda ›
       Apoie o projeto.
-- [ ] Tema escuro (Configurações › Cores): o mascote, o balão e a xícara continuam legíveis.
+- [ ] Tema escuro (Configurações › Cores): o Tito, o balão e a xícara continuam legíveis.
 - [ ] Documentos › abra um PDF de várias páginas › **Ampliar**: ← e → trocam de página. Aproxime com + até a página
       passar da largura: aí as setas rolam para os lados.
 

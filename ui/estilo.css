@@ -1892,6 +1892,47 @@ p.criterio .ajuda { display: inline; }
   border-right: 1px solid var(--linha); border-bottom: 1px solid var(--linha); transform: rotate(-45deg); }
 @media (prefers-reduced-motion: reduce) { .mascote-canto img { transition: none; } }
 
+/* Tito nas abas (tito.js, 2.0): quieto, espia do rodapé; falando, fica em pé sobre ele, com o balão ao lado */
+:root { --tito-tipo: #9a4307; }
+html[data-tema="escuro"] { --tito-tipo: #f2a65e; }
+.tito { position: relative; align-self: stretch; flex: none; width: 46px; margin: -8px 0; padding: 0; border: 0; background: none;
+  cursor: pointer; display: flex; align-items: flex-end; justify-content: center; border-radius: 6px 6px 0 0; }
+.tito[hidden] { display: none; }
+.tito img { position: absolute; bottom: 0; height: 34px; width: auto; transition: transform .15s; }
+.tito:hover img { transform: translateY(-2px); }
+.tito:focus-visible { outline: 2px solid var(--destaque); outline-offset: -2px; }
+.tito-ponto { position: absolute; top: 4px; right: 2px; width: 11px; height: 11px; border-radius: 50%; background: #d9650f;
+  border: 2px solid var(--painel); }
+.tito-falando .tito, .tito-falando .mascote-canto { visibility: hidden; }
+.tito-fala { position: fixed; right: 16px; bottom: var(--tito-base, 40px); z-index: 880; display: flex; align-items: flex-end;
+  gap: 14px; max-width: calc(100vw - 32px); pointer-events: none; }
+.tito-fala[hidden] { display: none; }
+.tito-pose { height: 124px; width: auto; flex: none; filter: drop-shadow(0 4px 7px rgba(0, 0, 0, .22)); }
+.tito-balao { position: relative; width: 336px; min-width: 0; margin-bottom: 14px; padding: 12px 14px 10px; border-radius: 12px;
+  background: var(--painel); border: 1px solid var(--linha); box-shadow: 0 10px 26px rgba(0, 0, 0, .2); pointer-events: auto;
+  zoom: var(--zoom); }
+.tito-balao::before { content: ""; position: absolute; left: -7px; bottom: 34px; width: 12px; height: 12px; background: var(--painel);
+  border-left: 1px solid var(--linha); border-bottom: 1px solid var(--linha); transform: rotate(45deg); }
+.tito-cab { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
+.tito-tipo { font: 700 12px var(--sans); color: var(--tito-tipo); }
+.tito-contador { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--suave); }
+.tito-contador[hidden] { display: none; }
+.tito-contador button { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--tinta);
+  font: 16px/1 var(--sans); cursor: pointer; }
+.tito-contador button:hover { background: var(--destaque-claro); }
+.tito-texto { margin: 2px 0 10px; font-size: 14px; line-height: 1.45; color: var(--tinta); }
+.tito-modo { margin-top: 8px; font-size: 12px; }
+.tito-alvo { outline: 3px solid #d9650f !important; outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tito-fala { animation: tito-chega .22s ease-out; }
+  @keyframes tito-chega { from { opacity: 0; transform: translateY(14px); } }
+}
+@media (prefers-reduced-motion: reduce) { .tito img { transition: none; } }
+@media (max-width: 700px) {
+  .tito-pose { height: 84px; }
+  .tito-fala { left: 16px; justify-content: flex-end; }
+}
+
 /* Como usar o SIAPP (ajuda.js) */
 .modal.dialogo.como-usar { width: min(940px, 96vw); height: min(640px, 90vh); }
 .como-usar .dlg-corpo { display: flex; padding: 0; overflow: hidden; flex: 1; min-height: 0; }

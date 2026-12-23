@@ -31,6 +31,7 @@ function status(texto, tipo = "", alvo = null) {
   if (typeof anotarStatus === "function") anotarStatus(texto, tipo, alvo);
   if (typeof mostrarAviso === "function") mostrarAviso(texto, tipo, alvo);
   if (alvo && typeof lembrarArquivoNovo === "function") lembrarArquivoNovo(alvo, texto);
+  if (typeof titoConferir === "function") titoConferir();        // um trabalho pode ter começado ou terminado
 }
 
 async function mostrarNaPasta(rel) {
@@ -75,6 +76,7 @@ async function chamar(botao, fn, ...args) {
   } finally {
     marcarOcupado(false);
     if (botao) { botao.disabled = false; botao.classList.remove("ocupado"); }
+    if (typeof titoConferir === "function") titoConferir();      // a situação da aba pode ter mudado
   }
 }
 

@@ -127,7 +127,8 @@ def janela(tmp_path, monkeypatch, navegador, request):
     # os avisos de primeira vez (OCR, avaliação, modelo 3D) já vistos: os testes clicam direto nos botões;
     # test_avisos_de_primeira_vez apaga a marca para conferir o aviso
     pasta.mkdir(parents=True, exist_ok=True)
-    pref = {"avisos_vistos": {"ocr": True, "avaliacao": True, "bloco": True}}
+    pref = {"avisos_vistos": {"ocr": True, "avaliacao": True, "bloco": True},
+            "tito": {"modo": "clique"}}       # o Tito não fala sozinho por cima dos botões; tests/test_tito.py liga
     if os.environ.get("SIAPP_ESCURO"):
         pref.update({"tema": "escuro", "abrir_ao_iniciar": False})
     (pasta / "preferencias.json").write_text(json.dumps(pref), encoding="utf-8")

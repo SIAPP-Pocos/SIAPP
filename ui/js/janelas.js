@@ -84,6 +84,7 @@ function preferenciasMudaram(p) {
   if (typeof aplicarFichaCheia === "function") aplicarFichaCheia();
   if (!$("config").hidden) preencherConfig();
   if (typeof atualizarTeclasVisiveis === "function") atualizarTeclasVisiveis();
+  titoConferir();
 }
 
 // ---------------------------------------------------------------- abas e layout
@@ -183,6 +184,8 @@ function aplicarLayout(recarregar = new Set()) {
   for (const p of document.querySelectorAll("[data-com-painel]")) p.hidden = p.dataset.comPainel !== ui.subCom;
   for (const p of document.querySelectorAll("[data-com-lat]")) p.hidden = p.dataset.comLat !== ui.subCom;
   desenharAcoesTopo();
+  if (tito.vista !== vistaAtual()) titoCalar();                  // a dica era da aba anterior
+  titoConferir();
   const novas = visiveis.filter((a) => !ui.visiveis.has(a) || recarregar.has(a));
   ui.visiveis = new Set(visiveis);
   for (const a of novas) abrirAba(a, recarregar.has(a));
@@ -507,6 +510,7 @@ function preencherConfig() {
   }
   $("cfg-tema").value = prefs.tema;
   $("cfg-fonte").value = prefs.fonte;
+  $("cfg-tito").value = prefs.tito.modo;
   $("cfg-abrir").checked = prefs.abrir_ao_iniciar;
   $("cfg-arranjo").checked = prefs.lembrar_arranjo;
   $("cfg-atualizar").checked = prefs.atualizar_ao_abrir !== false;
