@@ -166,6 +166,7 @@
             <button class="sub-btn menu-item" data-sub="cadastro" role="menuitem"><span class="sub-nome">Cadastro da ANP</span><span class="bases-data" id="bases-cadastro"></span></button>
             <button class="sub-btn menu-item" data-sub="producao" role="menuitem"><span class="sub-nome">Produção da ANP</span><span class="bases-data" id="bases-producao"></span></button>
             <button class="sub-btn menu-item" data-sub="camadas" role="menuitem"><span class="sub-nome">Camadas geográficas</span><span class="bases-data" id="bases-camadas"></span></button>
+            <p class="bases-data bases-andamento" id="bases-andamento" role="status" hidden></p>
           </div>
         </div>
       </nav>
@@ -195,8 +196,10 @@
         <h2>Cadastro da ANP</h2>
         <p class="ajuda" id="cad-info">Tabela de Poços dos dados abertos da ANP: coordenadas, campo,
           operador, profundidade e situação de cada poço.</p>
+        <p class="ajuda">Quando a ANP muda a tabela, o SIAPP traz a versão nova sozinho (dá para desligar em
+          Configurações).</p>
         <div class="linha">
-          <button class="btn" id="btn-cadastro">Baixar da ANP</button>
+          <button class="btn" id="btn-cadastro">Baixar o cadastro</button>
           <button class="btn secundario" id="btn-cadastro-arq" title="Use se o download falhar">Importar CSV…</button>
         </div>
       </section>
@@ -347,20 +350,21 @@
         <h2>Produção do campo (ANP)</h2>
         <p class="ajuda">Dados abertos da ANP (fora do REATE): produção e injeção <strong>mês a mês, por poço</strong>
           (1941 até ~2 meses atrás), <strong>por zona produtora</strong> (2014 em diante), a ficha e o polígono do campo
-          e o <strong>sumário do Plano de Desenvolvimento</strong> (volume in place e produção acumulada). Cada arquivo
-          da ANP tem o país inteiro de um período (2–7 MB): o SIAPP guarda uma cópia compactada e reaproveita nos
-          outros campos.</p>
+          e o <strong>sumário do Plano de Desenvolvimento</strong> (volume in place e produção acumulada). Os arquivos
+          vêm da cópia mensal que o SIAPP Comunidade faz dos dados da ANP ou, se ela não responder, do site da ANP.
+          Cada arquivo tem o país inteiro em um ano: o SIAPP o guarda e reaproveita nos outros campos. Depois de baixado,
+          o campo <strong>se atualiza sozinho</strong> quando os dados mudam (dá para desligar em Configurações).</p>
         <div class="filtros">
           <label>Campo <input type="text" id="pr-campo" list="pr-lista-campos" autocomplete="off" placeholder="ex.: GUAMARÉ"></label>
           <datalist id="pr-lista-campos"></datalist>
           <label>Período
             <select id="pr-periodo">
               <option value="1">último ano</option>
-              <option value="5" selected>últimos 5 anos (~60 MB na primeira vez)</option>
-              <option value="10">últimos 10 anos (~120 MB)</option>
-              <option value="tudo">todo o histórico, desde o início do campo (até ~550 MB)</option>
+              <option value="5" selected>últimos 5 anos (~20 MB na primeira vez)</option>
+              <option value="10">últimos 10 anos (~40 MB)</option>
+              <option value="tudo">todo o histórico, desde o início do campo (até ~100 MB)</option>
             </select></label>
-          <label class="opcao"><input type="checkbox" id="pr-zona" checked> <span>também <strong>por zona produtora</strong> (2014 em diante; ~2 MB por mês)</span></label>
+          <label class="opcao"><input type="checkbox" id="pr-zona" checked> <span>também <strong>por zona produtora</strong> (2014 em diante; ~2 MB por ano)</span></label>
         </div>
         <div class="linha">
           <button class="btn secundario" id="pr-baixar">Baixar a produção</button>
@@ -2123,6 +2127,7 @@
         <p class="ajuda" id="cfg-loja-linha" hidden>Este SIAPP veio da Microsoft Store: as versões novas chegam pela própria loja.</p>
         <label class="opcao" id="cfg-versao-teste-linha"><input type="checkbox" id="cfg-versao-teste"> <span>Receber também as versões de teste (para quem ajuda a testar antes de todo mundo; podem ter erros)</span></label>
         <label class="opcao" id="cfg-atualizar-linha"><input type="checkbox" id="cfg-atualizar"> <span>Ao abrir pelo atalho, trazer a versão nova do GitHub (como um <code>git pull</code>, só quando é seguro)</span></label>
+        <label class="opcao"><input type="checkbox" id="cfg-bases"> <span>Atualizar sozinho o cadastro e a produção da ANP quando os dados mudarem (confere uma vez por dia; só os campos que o projeto já tem)</span></label>
         <label class="opcao"><input type="checkbox" id="cfg-arranjo"> <span>Lembrar o arranjo das janelas: posição, tamanho, monitor, divisão e abas destacadas</span></label>
         <p class="ajuda">Pasta do projeto: <code id="cfg-pasta">—</code> (por enquanto, sempre esta). As preferências ficam em <code>preferencias.json</code>, dentro dela.</p>
       </div>

@@ -30,8 +30,8 @@ Todos os membros usam autenticação em dois fatores no GitHub e no SignPath.
 ## Privacidade (Privacy policy)
 
 O SIAPP não coleta dados de uso, não tem telemetria e não envia informação sobre quem o usa. Ele se conecta à
-internet quando a pessoa pede uma ação que precisa disso, só aos serviços públicos dessa ação, e numa única consulta
-automática (veja a última linha da tabela):
+internet quando a pessoa pede uma ação que precisa disso, só aos serviços públicos dessa ação, e nas consultas
+automáticas da última linha da tabela:
 
 | Serviço | Quando |
 |---|---|
@@ -40,7 +40,7 @@ automática (veja a última linha da tabela):
 | Banco Central (`api.bcb.gov.br`) | Índices de preço e câmbio (Viabilidade) |
 | OpenStreetMap e Esri | Fundo dos mapas |
 | GitHub (`github.com`, `api.github.com`) | Modelos de OCR do Tesseract; base comunitária (botão Atualizar); desde a 1.4, **Enviar para a comunidade**: entrada com a conta do GitHub (por código) e envio do pacote que a pessoa confirmou, como issue no repositório Comunidade. O acesso fica cifrado no computador (proteção de dados do Windows) e sai com "Sair" |
-| GitHub (`api.github.com`), sozinho ao abrir | Desde a 1.3, no máximo uma vez por dia: pergunta qual é a última versão do SIAPP e da base comunitária (nada é enviado além do pedido). Desliga em Configurações e em Comunidade › "Procurar sozinho" |
+| GitHub (`github.com`, `api.github.com`), sozinho ao abrir | Desde a 2.0, no máximo uma vez por dia: confere a cópia mensal do cadastro e da produção da ANP no repositório Comunidade e baixa o que mudou (desliga em Configurações). Desde a 1.3, no máximo uma vez por dia: pergunta qual é a última versão do SIAPP e da base comunitária (nada é enviado além do pedido). Desliga em Configurações e em Comunidade › "Procurar sozinho" |
 
 Na versão da Microsoft Store (1.7), a consulta de versão do SIAPP não acontece: quem atualiza é a loja. A política
 completa, em linguagem simples, está em [docs/privacidade.md](docs/privacidade.md).

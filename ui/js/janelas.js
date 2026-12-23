@@ -511,6 +511,7 @@ function preencherConfig() {
   $("cfg-arranjo").checked = prefs.lembrar_arranjo;
   $("cfg-atualizar").checked = prefs.atualizar_ao_abrir !== false;
   $("cfg-versao-nova").checked = prefs.avisar_versao_nova !== false;
+  $("cfg-bases").checked = prefs.bases_automaticas !== false;
   $("cfg-versao-teste").checked = Boolean(prefs.versoes_de_teste);
   if ($("f-nomes")) $("f-nomes").checked = Boolean(prefs.nomes_pocos);      // 2.0: nomes dos poços no mapa
 }
@@ -671,6 +672,12 @@ function ligarJanelas() {
   ligar("cfg-arranjo", "onchange", () => guardarPreferencias({ lembrar_arranjo: $("cfg-arranjo").checked }));
   ligar("cfg-atualizar", "onchange", () => guardarPreferencias({ atualizar_ao_abrir: $("cfg-atualizar").checked }));
   ligar("cfg-versao-nova", "onchange", () => guardarPreferencias({ avisar_versao_nova: $("cfg-versao-nova").checked }));
+  ligar("cfg-bases", "onchange", async () => {
+    await guardarPreferencias({ bases_automaticas: $("cfg-bases").checked });
+    if (!projetoAberto) return;
+    atualizarMenuBases();
+    if ($("cfg-bases").checked) agendarBases(0);
+  });
   ligar("cfg-versao-teste", "onchange", () => guardarPreferencias({ versoes_de_teste: $("cfg-versao-teste").checked }));
   ligar("dg-copiar", "onclick", copiarDiagnostico);
   ligar("dg-log", "onclick", () => chamar($("dg-log"), "abrir_log"));

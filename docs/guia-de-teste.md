@@ -331,6 +331,18 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
       lado do intervalo, e o resultado do cálculo não muda.
 - [ ] Um intervalo guardado antes desta versão continua aparecendo como antes.
 
+**Bases que se atualizam sozinhas** (1 Acervo › Atualizar bases)
+- [ ] Abra, com internet, um projeto que já tinha produção baixada em versão anterior. Em alguns segundos o menu mostra
+      "Atualizando sozinho…" e, no fim, a barra de baixo diz o que foi atualizado e a data da cópia. Nenhum campo novo aparece.
+- [ ] Depois disso, o menu mostra "em dia (conferido em …)" no cadastro e na produção. Feche e abra: nada é baixado de novo.
+- [ ] Crie um projeto novo: o cadastro da ANP chega sozinho e o mapa mostra os poços.
+- [ ] Com o mapa aproximado numa área, uma atualização do cadastro não tira o mapa do lugar.
+- [ ] Baixe a produção de um campo: a mensagem diz "da cópia de dd/mm/aaaa dos dados da ANP".
+- [ ] Clique em baixar um campo enquanto aparece "Atualizando sozinho…": o seu pedido passa na frente.
+- [ ] Desligue a internet e abra um projeto: ele abre normalmente, sem mensagem de erro.
+- [ ] Em Configurações › Ao iniciar, desmarque "Atualizar sozinho o cadastro e a produção da ANP": ao abrir de novo, nada é
+      conferido. Os botões de baixar continuam funcionando.
+
 **Produção completa** (Atualizar bases › Produção da ANP)
 - [ ] Baixe de novo a produção de um campo em terra, com os últimos 5 anos: outubro, novembro e dezembro de 2025 aparecem,
       e a produção por zona tem meses de antes de 2026. Nenhum aviso de arquivo que não pôde ser lido.
@@ -339,8 +351,8 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] No projeto A, baixe a produção de um campo com **10 anos**. No projeto B, baixe o mesmo campo com o **último ano**.
       Abra o A de novo: o período do campo continua o de 10 anos.
 - [ ] Ainda no B, baixe outro campo da mesma bacia com o último ano: termina rápido (usa os arquivos já baixados).
-- [ ] Desligue a internet no meio de um download da produção: **Atualizar bases** mostra "incompleta" naquele campo.
-      Baixe de novo com a internet ligada: volta a mostrar a data.
+- [ ] Desligue a internet no meio de um download da produção: **Atualizar bases** mostra "incompleta" naquele campo
+      ou o download para com um aviso. Baixe de novo com a internet ligada: volta a mostrar a data.
 
 **Cópia de segurança** (Início)
 - [ ] No Início, passe o mouse no cartão de um projeto e clique em **salvar cópia**. Escolha **Só o meu trabalho** e

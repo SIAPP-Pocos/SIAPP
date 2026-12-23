@@ -26,6 +26,7 @@ from .base import BaseAPI, ErroUsuario, mesma_pasta, resposta_segura
 from .arquivos import ArquivosAPI
 from .atualizacao import AtualizacaoAPI
 from .envio import EnvioAPI
+from .bases import BasesAPI
 from .bloco import BlocoAPI
 from .catalogo import CatalogoAPI
 from .avaliacao_lote import LoteAPI
@@ -53,7 +54,7 @@ TIPO_CONFERIDO = "1"
 class API(BaseAPI, LoteAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, VocabularioAPI, ComunidadeAPI,
           FatosAPI, PerfisAPI, LevantamentoAPI, SecaoAPI, FerramentasAPI,
           BlocoAPI, ExternosAPI, TiposAPI, ArquivosAPI, ProjetosAPI, AtualizacaoAPI, EnvioAPI, ConsultaBancoAPI,
-          MemorialAPI):
+          BasesAPI, MemorialAPI):
     def __init__(self):
         self._janela = None
         self._janelas = {}            # abas destacadas em janela própria: {aba: janela}

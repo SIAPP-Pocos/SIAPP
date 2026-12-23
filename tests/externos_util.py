@@ -255,3 +255,31 @@ class SessaoFalsa:
         if url not in self.arquivos:
             return Resposta(404)
         return Resposta(200, b"", {"content-length": str(len(self.arquivos[url]))})
+
+
+# ------------------------------------------------------------------ cópia mensal da ANP (repositório Comunidade)
+def publicar_copia(sessao: SessaoFalsa, poco: dict[int, str], zona: dict[int, str], cadastro: bytes = b"POCO\n",
+                   gerado_em: str | None = None) -> dict:
+    """Põe na sessão falsa o que o robô da Comunidade publica: indice.json e um .csv.gz por ano. Devolve o índice."""
+    import gzip
+    import hashlib
+    from datetime import datetime, timezone
+
+    from motor import copia_anp as mcp
+
+    def arquivo(prefixo: str, dados: bytes, **mais) -> dict:
+        gz = gzip.compress(dados, mtime=0)
+        sha = hashlib.sha256(gz).hexdigest()
+        nome = f"{prefixo}-{sha[:10]}.csv.gz"
+        sessao.arquivos[mcp.PREFIXO + nome] = gz
+        return {"arquivo": nome, "bytes": len(gz), "sha256": sha, "linhas": 1, **mais}
+    for url in [u for u in sessao.arquivos if u.startswith(mcp.PREFIXO)]:
+        del sessao.arquivos[url]
+    ind = {"formato": 1, "gerado_em": gerado_em or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "cadastro": arquivo("cadastro-pocos", cadastro)}
+    for chave, ler, anos in (("poco", mpr.ler_producao_poco, poco), ("zona", mpr.ler_producao_zona, zona)):
+        ind["producao_" + chave] = {
+            str(a): arquivo(f"producao-{chave}-{a}", t.encode(), meses=sorted({r["periodo"] for r in ler(t.encode())}))
+            for a, t in anos.items()}
+    sessao.arquivos[mcp.PREFIXO + "indice.json"] = json.dumps(ind).encode()
+    return ind

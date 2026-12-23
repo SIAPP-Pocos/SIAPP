@@ -53,6 +53,11 @@ def _sem_github(monkeypatch):
     from motor import comunidade as mc
     monkeypatch.setattr(mc, "consultar_base", lambda *a, **k: None)
     monkeypatch.setattr(mat, "consultar", lambda *a, **k: None)          # e versão nova do SIAPP, também não
+    from motor import copia_anp as mcp
+
+    def sem_copia(*a, **k):
+        raise mcp.ErroCopia("sem internet nos testes")
+    monkeypatch.setattr(mcp.CopiaANP, "_baixar", sem_copia)              # nem a cópia mensal dos dados da ANP
     import tempfile
     from ponte import envio as penvio
     monkeypatch.setattr(penvio, "PASTA_COFRE", tempfile.mkdtemp(prefix="cofre-"))   # a conta do GitHub dos testes

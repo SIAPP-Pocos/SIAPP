@@ -55,6 +55,7 @@
     bloco_glb.py    glTF binário (JSON + buffer) do bloco fechado
     utm.py          SIRGAS 2000 / UTM, séries de Krüger (6ª ordem)
     bloco_figura.py figura estática do bloco (SVG → PDF/PNG pelo PyMuPDF)
+    copia_anp.py    cópia mensal dos dados da ANP no repositório Comunidade (cadastro e produção), com cache comum
     producao.py     produção da ANP por campo (por poço, por zona, PD) → producao_poco, producao_zona, campos_anp
     camadas.py      camadas geográficas: EPE (ArcGIS REST), ANP (zip), IBGE BC250 (Range) → sig/*.geojson
     viabilidade.py  campo × infraestrutura: polígono do campo, distância à feição mais próxima de cada camada, depleção;
@@ -203,6 +204,7 @@ ambiente_teste/
 ├── pocos/<poço>/                      cache das curvas (.npz) e inventário de cada perfil
 ├── cadastro/tabela-pocos.csv          última Tabela de Poços baixada da ANP
 ├── exportacoes/<poço>/                LAS e CSV exportados
+├── fontes/anp/comunidade/             cópia mensal da ANP baixada da Comunidade (no Acervo comum)
 ├── fontes/anp/producao/               cópia compactada dos CSVs nacionais de produção da ANP
 ├── sig/                               camadas geográficas (GeoJSON + shapefile original) e camadas.json
 ├── contribuicoes/                     pacotes exportados por este computador

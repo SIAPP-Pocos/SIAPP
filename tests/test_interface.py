@@ -3968,3 +3968,26 @@ def test_imagem_do_mapa_e_pocos_para_o_google_earth(janela, tmp_path):
     texto = open(os.path.join(api._projeto.pasta, arq), encoding="utf-8").read()
     assert "<name>7-GMR-13-RN</name>" in texto and "<name>1-AURI-12-RN</name>" in texto
     assert not janela.erros_js, janela.erros_js
+
+
+@pytest.mark.interface
+def test_bases_se_atualizam_sozinhas_e_dizem_o_que_mudou(janela, monkeypatch):
+    """2.0: a janela confere a cópia mensal, avisa o que mudou, e Configurações desliga."""
+    p = janela.page
+    p.click("#ini-pasta")
+    janela.esperar("projetoAberto")
+    feito = {"copia_de": "22/12/2026", "cadastro": {"pocos": 30566, "com_coordenadas": 30566, "apelidos": 1},
+             "producao": ["GUAMARÉ", "PEROÁ"]}
+    p.evaluate("(r) => { api.bases_conferir = async () => ({ ok: true, ...r }); return conferirBases(); }", feito)
+    janela.esperar("document.getElementById('status').textContent.includes('produção de GUAMARÉ, PEROÁ')")
+    assert "copiados em 22/12/2026: cadastro (30.566 poços)" in janela.status()
+    p.evaluate("() => basesAtualizando({ texto: 'Cadastro da ANP' })")
+    assert p.text_content("#bases-andamento") == "Atualizando sozinho: Cadastro da ANP…"
+    p.evaluate("() => basesAtualizando({ texto: '' })")
+    assert p.evaluate("() => document.getElementById('bases-andamento').hidden")
+    p.click("#btn-config")
+    assert p.is_checked("#cfg-bases")
+    p.click("#cfg-bases")
+    janela.esperar("prefs.bases_automaticas === false")
+    assert janela.api._preferencias().ler()["bases_automaticas"] is False
+    assert janela.erros_js == []

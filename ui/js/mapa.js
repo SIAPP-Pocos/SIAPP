@@ -121,14 +121,25 @@ async function carregarMapa() {
   if (r.cadastro) await consultarMapa(true);
 }
 
+// 2.0: o cadastro foi atualizado sem a pessoa pedir. O mapa mostra os dados novos sem sair do lugar.
+async function cadastroMudouSozinho() {
+  const primeiro = !$("mapa-vazio").hidden;
+  if (primeiro) { carregarMapa(); return; }
+  const r = await chamar(null, "cadastro_info");
+  if (!r.ok) return;
+  desenharCadastroInfo(r);
+  consultarMapa(false);
+}
+
 function desenharCadastroInfo(r) {
   const c = r.cadastro;
   $("cad-info").textContent = c
     ? `${numero(c.pocos, 0)} poços, importado em ${dataCurta(c.importado_em)}. ` +
+      (c.fonte === "anp:comunidade" ? "Dados da ANP, pela cópia mensal do SIAPP Comunidade. " : "") +
       "A ANP atualiza a tabela todo mês."
-    : "Ainda não importado. Baixe a Tabela de Poços dos dados abertos da ANP (~12 MB).";
+    : "Ainda não importado. Baixe a Tabela de Poços dos dados abertos da ANP.";
   $("mapa-vazio").hidden = Boolean(c);
-  $("btn-cadastro").textContent = c ? "Atualizar da ANP" : "Baixar da ANP";
+  $("btn-cadastro").textContent = c ? "Atualizar agora" : "Baixar o cadastro";
 }
 
 function preencherBacias(bacias) {

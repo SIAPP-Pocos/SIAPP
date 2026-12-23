@@ -39,6 +39,39 @@ function liberarProjeto(r) {
   if (primeiraVez) aplicarLayout(new Set(abasVisiveis()));
   if (r.do_acervo_comum) setTimeout(() => avisarAcervoComum(r.do_acervo_comum), 0);   // depois do aviso de quem abriu
   atualizarMenuBases();
+  agendarBases();
+}
+
+// 2.0: cadastro e produção da ANP chegam sozinhos quando a cópia mensal da Comunidade muda. Confere pouco depois de abrir
+// o projeto e a cada 6 horas com o SIAPP aberto (o motor só vai à internet uma vez por dia).
+let relogioBases = null;
+function agendarBases(ms = 4000) {
+  if (MODO_JANELA) return;                       // só a janela principal confere
+  clearTimeout(relogioBases);
+  relogioBases = setTimeout(async () => { await conferirBases(); agendarBases(6 * 3600 * 1000); }, ms);
+}
+
+async function conferirBases() {
+  let r;
+  try { r = await api.bases_conferir(); } catch (e) { return; }
+  if (!r || !r.ok) return;
+  atualizarMenuBases();
+  const partes = [];
+  if (r.cadastro) partes.push(`cadastro (${numero(r.cadastro.pocos, 0)} poços)`);
+  const n = (r.producao || []).length;
+  if (n) partes.push(`produção de ${n <= 3 ? r.producao.join(", ") : n + " campos"}`);
+  if (!partes.length) return;
+  status(`Bases atualizadas com os dados da ANP copiados em ${r.copia_de}: ${partes.join(" e ")}.`, "ok");
+  if (r.cadastro && mapa) cadastroMudouSozinho();
+  if (n && $("pr-campo").value) mostrarResumoProducao();
+}
+
+// o motor avisa o que está baixando (texto vazio = acabou)
+function basesAtualizando(d) {
+  if ($("bases-andamento")) {
+    $("bases-andamento").hidden = !d.texto;
+    $("bases-andamento").textContent = d.texto ? `Atualizando sozinho: ${d.texto}…` : "";
+  }
 }
 
 // Menu "Atualizar bases" (1.8): a data de cada base e um ponto quando falta baixar o cadastro ou alguma já passou
@@ -48,6 +81,7 @@ async function atualizarMenuBases() {
   const r = await api.bases_situacao();
   if (!r || !r.ok) return;
   const quando = (b) => b.estado === "nunca" ? "nunca baixado" : b.estado === "opcional" ? "nada baixado" :
+    b.conferido_em ? `em dia (conferido em ${dataCurta(b.conferido_em)})` :
     `${b.estado === "velha" ? "atualize: " : ""}de ${dataCurta(b.em)}`;
   const txt = {
     cadastro: quando(r.cadastro),
@@ -66,7 +100,8 @@ async function atualizarMenuBases() {
     ? (r.cadastro.estado === "nunca" ? "Falta baixar o cadastro da ANP (o mapa depende dele). "
       : (r.producao.incompletos || []).length ? "A última atualização da produção não trouxe todos os arquivos. "
                                      : `Uma base tem mais de ${r.dias} dias: vale atualizar. `)
-    : "Bases em dia. ") + "Valem para todos os projetos deste computador.";
+    : "Bases em dia. ") + "Valem para todos os projetos deste computador." +
+    (r.automatica ? " O cadastro e a produção se atualizam sozinhos quando os dados mudam." : "");
 }
 
 // 1.8: o que veio pronto de outro projeto do computador (cadastro, produção, camadas), sem baixar de novo

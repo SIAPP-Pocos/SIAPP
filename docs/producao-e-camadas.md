@@ -16,7 +16,30 @@ Código: `motor/producao.py`, `motor/camadas.py`, `motor/viabilidade.py`, `motor
 | Ficha dos campos e vértices | operador, ambiente, situação, início da produção; **polígono** da área do campo | atual | CSV |
 | Sumário executivo do Plano de Desenvolvimento | **volume in place** e **produção acumulada** numa data (do BAR), poços perfurados/produtores/injetores, área, reservatórios, mecanismo de produção | o PD mais recente | PDF de 1–3 páginas |
 
-Como funciona:
+### De onde os arquivos vêm (2.0)
+
+`motor/copia_anp.py` (`CopiaANP`) lê a cópia mensal publicada pelo repositório Comunidade na etiqueta `dados-anp`: um
+`indice.json` e um `.csv.gz` por ano (terra e mar juntos), com o SHA-256 de cada arquivo. O formato é descrito em
+`docs/dados-anp.md` daquele repositório. Os valores são os da ANP; a fonte a citar é a ANP.
+
+- `indice(horas)` baixa o índice (ou usa o guardado há menos de `horas`); `arquivos("poco" | "zona", de, até)` lista um item
+  por ano; `bytes(item)` devolve o CSV aberto. O arquivo é conferido com o SHA-256 ao baixar e ao ler, e fica em
+  `Acervo comum\fontes\anp\comunidade\`; a versão anterior do mesmo ano é apagada.
+- `producao.baixar` pede primeiro a cópia. O ano que ela não tem ou cujo arquivo não confere vem da ANP. Se a cópia tem mais
+  de 90 dias, o ano corrente e o anterior vêm da ANP. A ficha, o polígono e o sumário do PD vêm sempre da ANP; se ela não
+  responder, viram aviso e a produção segue (desde que o campo exista no cadastro ou já esteja no projeto).
+- Num arquivo da cópia, os meses que ele cobre são **trocados** no campo: some a linha que a ANP tirou.
+- `campos_anp.dados` guarda de onde veio cada ano: `copia` (começo do SHA-256) ou `anp_em` (data do download na ANP).
+
+**Atualização automática** (`ponte/bases.py`, API `bases_conferir`): pouco depois de abrir o projeto e a cada 6 horas com o
+SIAPP aberto; o índice só é baixado uma vez por dia. `publico_comum.cadastro_pendente` e `producao.pendencias` comparam o
+índice com o que o projeto tem, e `producao.atualizar_campos` traz só os anos que mudaram, lendo cada arquivo uma vez para
+todos os campos. Só entram os campos e os anos já baixados; quem baixou até o ano corrente ganha os anos novos. O que foi
+baixado direto da ANP, ou importado de um arquivo, depois da data da cópia não volta para trás. Campo baixado antes da 2.0
+não tem a origem anotada e é trazido de novo uma vez. Um clique em baixar passa na frente. O arquivo que falhar continua
+pendente. Preferência: `bases_automaticas`.
+
+### Direto da ANP (reserva)
 
 - o SIAPP lê a página de dados abertos e pega os arquivos que cobrem o período pedido (não
   há lista fixa de nomes: a ANP muda o padrão — `producao-terra-2015-2sem.csv`,
@@ -39,8 +62,8 @@ Como funciona:
   o poço também é gravado pelo id canônico do SIAPP (`poco_id`), para cruzar com o bloco;
 - **CSV** exporta as duas tabelas para `exportacoes\producao\`.
 
-Período: último ano, 5 anos (padrão, ~60 MB na primeira vez), 10 anos ou todo o histórico
-(desde o início do campo; até ~550 MB numa primeira vez, porque cada arquivo é do país inteiro).
+Período: último ano, 5 anos (padrão, ~20 MB na primeira vez), 10 anos ou todo o histórico
+(desde o início do campo; até ~100 MB numa primeira vez, porque cada arquivo é do país inteiro).
 
 > A consulta nova da ANP (CDP, 2024 em diante) pede captcha: o SIAPP não a usa. A série
 > nacional por poço já cobre até o trimestre mais recente.
@@ -345,3 +368,6 @@ cadastro, que o mapa exige), `opcional` (produção ou camadas nunca baixadas), 
 prazo do SIAPP para lembrar de atualizar, não um prazo de publicação da ANP. A produção também fica `velha` quando a
 última atualização de algum campo não trouxe todos os arquivos (`incompletos`). O menu ganha um ponto quando algum item
 está `nunca` ou `velha`, e relê as datas ao abrir o projeto e depois de cada download ou importação de base.
+
+Desde a 2.0, o cadastro e a produção iguais à cópia da Comunidade ficam `ok`, com `conferido_em`, mesmo que tenham sido
+baixados há mais de 90 dias (se a cópia e a conferência não tiverem passado desse prazo).
