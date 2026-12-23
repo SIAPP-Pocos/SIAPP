@@ -583,41 +583,38 @@
   </main>
 
   <main class="grade viab" id="vista-viab" hidden>
-    <aside class="lateral" data-titulo="Campo e infraestrutura">
+    <aside class="lateral" data-titulo="Viabilidade">
+      <div class="sub-alternar" role="group" aria-label="O que avaliar">
+        <button type="button" data-vb-modo="campo" class="ativa" aria-pressed="true">Um campo</button>
+        <button type="button" data-vb-modo="areas" aria-pressed="false">Blocos e campos</button>
+      </div>
       <section class="etapa" id="vb-etapa">
-        <h2>Campo e infraestrutura</h2>
-        <p class="ajuda">Distância do campo (polígono da ANP) até o gasoduto, o duto de escoamento, a UPGN, o projeto
-          de hidrogênio, a termelétrica (fonte de CO₂) e o porto mais próximos, e quanto do volume in place já foi
-          produzido (sumário do Plano de Desenvolvimento). Usa as camadas e a produção baixadas no Acervo. Depois de medir, a viabilidade econômica: custo do duto ÷ capacidade de injeção.</p>
-        <div class="filtros">
+        <h2>Viabilidade de um campo</h2>
+        <p class="ajuda">Quanto custa o duto até a infraestrutura mais próxima, dividido por quanto o campo comporta.</p>
+        <div class="filtros vb-principais">
           <label>Campo <input type="text" id="vb-campo" list="pr-lista-campos" autocomplete="off" placeholder="ex.: GUAMARÉ"></label>
+          <label>Fluido injetado <select id="vb-fluido" data-vb="fluido"></select></label>
+          <label>Até <select id="vb-alvo"></select></label>
+          <label>Diâmetro do duto (pol) <input type="text" class="curto" inputmode="decimal" id="vb-diametro" data-vb="diametro_pol"></label>
         </div>
-        <div class="linha">
-          <button class="btn secundario" id="vb-medir">Medir as distâncias</button>
-          <button class="btn secundario pequeno" id="vb-csv" hidden>CSV</button>
-        </div>
-        <div class="pr-resumo" id="vb-resultado"></div>
-        <div class="linha">
-          <button class="btn secundario pequeno" id="vb-restricoes" hidden title="Que unidades de conservação e terras indígenas a linha reta até cada infraestrutura atravessa">Restrições ambientais no traçado</button>
-        </div>
-        <div class="pr-resumo" id="vb-restricoes-resultado"></div>
-        <fieldset class="vb-eco" id="vb-eco" hidden>
-          <legend>Viabilidade econômica</legend>
-          <p class="ajuda">Custo do duto até cada infraestrutura medida ÷ quanto o campo comporta. Três jeitos de
-            medir o espaço: <b>simples (PIBIC)</b>, o volume produzido — vale para todo campo com produção;
-            <b>espaço poroso</b>, o volume liberado no reservatório — pede Bo e Bg; <b>pela molécula</b>, esse
-            espaço cheio de CO₂, H₂ ou CH₄ nas condições do reservatório — pede também P e T (ou a profundidade).</p>
-          <div class="filtros vb-form">
-            <label>Fluido injetado <select id="vb-fluido" data-vb="fluido"></select></label>
-            <label>Custo de referência <select id="vb-fonte-custo" data-vb="fonte_custo"></select></label>
-            <label title="Custo de um gasoduto de gás natural por polegada de diâmetro e por km">R$ mil por pol·km
-              <input type="text" class="curto" inputmode="decimal" id="vb-custo" data-vb="custo_mil_pol_km"></label>
-            <label>Diâmetro (pol) <input type="text" class="curto" inputmode="decimal" id="vb-diametro" data-vb="diametro_pol"></label>
-            <label title="Comprimento real do duto ÷ distância em linha reta (1 = a distância, como no PIBIC)">Fator de traçado
-              <input type="text" class="curto" inputmode="decimal" data-vb="fator_tracado"></label>
-            <label title="Usada pelas equações alternativas de custo (afim ou valor por km informado)">Parcela fixa (R$ mil/km)
-              <input type="text" class="curto" inputmode="decimal" data-vb="custo_fixo_km"></label>
-          </div>
+        <p class="ajuda" id="vb-custo-ajuda"></p>
+        <details class="vb-avancado vb-ajustes" id="vb-ajustes">
+          <summary>Ajustes avançados <span id="vb-ajustes-n"></span></summary>
+          <details class="vb-avancado">
+            <summary>Infraestrutura, custo e traçado</summary>
+            <div class="filtros vb-form">
+              <label title="A EPE publica juntos os dutos e as UPGNs que existem e os que são só plano">Medir até <select data-vb="infraestrutura">
+                <option value="existente">só o que existe e está em operação</option>
+                <option value="todas">também o planejado e o fora de operação</option></select></label>
+              <label>Custo de referência <select id="vb-fonte-custo" data-vb="fonte_custo"></select></label>
+              <label title="Custo de um gasoduto de gás natural por polegada de diâmetro e por km">R$ mil por pol·km
+                <input type="text" class="curto" inputmode="decimal" id="vb-custo" data-vb="custo_mil_pol_km"></label>
+              <label title="Comprimento real do duto ÷ distância em linha reta (1 = a distância, como no PIBIC)">Fator de traçado
+                <input type="text" class="curto" inputmode="decimal" data-vb="fator_tracado"></label>
+              <label title="Usada pelas equações alternativas de custo (afim ou valor por km informado)">Parcela fixa (R$ mil/km)
+                <input type="text" class="curto" inputmode="decimal" data-vb="custo_fixo_km"></label>
+            </div>
+          </details>
           <details class="vb-avancado" id="vb-det-diametro">
             <summary>Diâmetro pela vazão e correção pela inflação</summary>
             <p class="ajuda">Em vez de informar o diâmetro, o SIAPP calcula o diâmetro <b>interno mínimo</b> para a vazão
@@ -626,7 +623,7 @@
               partida do SIAPP</b>: use a do seu projeto.</p>
             <div class="filtros vb-form">
               <label>Diâmetro <select id="vb-diametro-modo" data-vb="diametro_modo">
-                <option value="informado">o informado acima</option>
+                <option value="informado">o informado na tela</option>
                 <option value="vazao">calculado pela vazão</option>
                 <option value="vazao_comercial">pela vazão, no tamanho comercial acima</option></select></label>
               <label>Vazão (m³ padrão/dia) <input type="text" class="curto" inputmode="decimal" data-vb="vazao_sm3_d" placeholder="ex.: 2000000"></label>
@@ -645,7 +642,6 @@
               <label title="Só para custo informado por você (referência manual)">Data-base do custo <input type="text" class="curto" data-vb="data_base_custo" placeholder="ex.: jun/2024"></label>
             </div>
           </details>
-          <p class="ajuda" id="vb-custo-ajuda"></p>
           <details class="vb-avancado">
             <summary>Espaço poroso — Bo, Bg, Rs do campo (ou estimados)</summary>
             <p class="ajuda">Vazios, o SIAPP estima nas condições do reservatório: Rs e Bo por Standing (pede o grau API),
@@ -710,48 +706,82 @@
             <details class="vb-simbolos"><summary>Símbolos</summary><table id="vb-simbolos"></table></details>
             <button class="btn secundario pequeno" id="vb-eq-padrao">Voltar tudo ao padrão</button>
           </details>
-          <div class="linha">
-            <button class="btn" id="vb-avaliar">Calcular a viabilidade</button>
-            <button class="btn secundario pequeno" id="vb-eco-csv" hidden>CSV</button>
-          </div>
-          <div class="pr-resumo" id="vb-eco-resultado"></div>
-          <details class="vb-avancado vb-mem-caixa" id="vb-mem-caixa" hidden>
-            <summary>Memória de cálculo — passo a passo</summary>
-            <p class="ajuda" id="vb-mem-arquivo"></p>
-            <button class="btn secundario pequeno" id="vb-mem-abrir">Abrir a memória (HTML)</button>
-            <div class="vb-mem" id="vb-memoria"></div>
-          </details>
-        </fieldset>
+        </details>
+        <div class="linha">
+          <button class="btn" id="vb-avaliar">Calcular a viabilidade</button>
+        </div>
+        <p class="vb-nota" id="vb-desatualizado" hidden>Você mudou valores. Clique em Calcular a viabilidade para atualizar o resultado.</p>
       </section>
-      <section class="etapa" id="ba-etapa">
+      <section class="etapa" id="ba-etapa" hidden>
         <h2>Blocos e campos × infraestrutura</h2>
         <p class="ajuda">Para cada bloco exploratório (ou campo de produção), a distância até a feição mais próxima da
-          camada escolhida e o custo do duto — com os parâmetros de custo da viabilidade acima (ou os padrões). No mapa,
-          as áreas ficam coloridas pela distância. Cada medição fica gravada em <code>execucoes\viabilidade</code>.</p>
+          camada escolhida e o custo do duto, com os valores de custo de “Um campo”. No mapa, as áreas ficam coloridas
+          pela distância. Cada medição fica gravada em <code>execucoes\viabilidade</code>.</p>
         <div class="filtros">
           <label>Áreas <select id="ba-areas"></select></label>
           <label>Até <select id="ba-alvo"></select></label>
         </div>
         <div class="linha">
-          <button class="btn secundario" id="ba-medir">Medir todas</button>
-          <button class="btn secundario pequeno" id="ba-csv" hidden>CSV</button>
+          <button class="btn" id="ba-medir">Medir todas</button>
         </div>
-        <div class="filtros" id="ba-filtro-caixa" hidden>
-          <label>Filtrar (nome, bacia, operador…) <input type="text" id="ba-filtro" placeholder="ex.: Potiguar"></label>
-        </div>
-        <div class="pr-resumo" id="ba-resultado"></div>
       </section>
     </aside>
-    <section class="principal mapa-principal">
-      <div id="mapa-vb" class="mapa-div"></div>
-      <div class="vazio mapa-vazio" id="mapa-vb-vazio">
-        <p class="vazio-titulo">Viabilidade</p>
-        <p class="vazio-curto">Escolha um campo ao lado e meça as distâncias.</p>
-        <details class="saiba-mais"><summary>Saiba mais</summary>
-          <p>Escolha um campo e meça as distâncias (ao lado): o campo, a infraestrutura mais próxima e as linhas
-          até cada uma aparecem aqui. Em “Blocos e campos × infraestrutura”, as áreas ficam coloridas pela distância.</p>
-        </details>
+    <section class="principal vb-principal">
+      <div class="vb-painel" id="vb-painel">
+        <div class="vazio" id="vb-vazio">
+          <p class="vazio-titulo">Viabilidade</p>
+          <p class="vazio-curto">Escolha um campo ao lado e clique em Calcular a viabilidade.</p>
+          <details class="saiba-mais"><summary>Saiba mais</summary>
+            <p>O SIAPP mede a distância do campo até o gasoduto, a UPGN, o projeto de hidrogênio, a termelétrica e o porto
+              mais próximos, estima o custo do duto e divide pelo que o campo comporta. Usa as camadas geográficas e a
+              produção baixadas em Acervo › Atualizar bases. É uma triagem para comparar campos: pressão e injetividade só a
+              simulação responde.</p>
+          </details>
+        </div>
+        <div id="vb-saida" hidden>
+          <div id="vb-cabecalho"></div>
+          <div id="vb-eco-resultado"></div>
+          <section class="vb-bloco" id="vb-origem-caixa">
+            <h3>De onde vem cada número</h3>
+            <p class="ajuda">Clique num item para ver de onde vem, como foi obtido e onde é usado.</p>
+            <div id="vb-origem"></div>
+          </section>
+          <section class="vb-bloco">
+            <h3>Todas as infraestruturas medidas</h3>
+            <div class="pr-resumo" id="vb-resultado"></div>
+          </section>
+          <section class="vb-bloco">
+            <h3>Quanto já foi produzido</h3>
+            <div class="pr-resumo" id="vb-deplecao"></div>
+          </section>
+          <section class="vb-bloco">
+            <h3>Áreas protegidas</h3>
+            <button class="btn secundario pequeno" id="vb-restricoes" title="Que unidades de conservação e terras indígenas a linha reta até cada infraestrutura atravessa">Restrições ambientais no traçado</button>
+            <div class="pr-resumo" id="vb-restricoes-resultado"></div>
+          </section>
+          <section class="vb-bloco">
+            <h3>Guardar e conferir</h3>
+            <div class="linha">
+              <button class="btn secundario pequeno" id="vb-mem-abrir">Abrir a memória (HTML)</button>
+              <button class="btn secundario pequeno" id="vb-eco-csv">CSV da viabilidade</button>
+              <button class="btn secundario pequeno" id="vb-csv">CSV das distâncias</button>
+            </div>
+            <details class="vb-avancado vb-mem-caixa" id="vb-mem-caixa" hidden>
+              <summary>Memória de cálculo — passo a passo</summary>
+              <p class="ajuda" id="vb-mem-arquivo"></p>
+              <div class="vb-mem" id="vb-memoria"></div>
+            </details>
+          </section>
+        </div>
+        <div id="ba-painel" hidden>
+          <div class="vb-filtro" id="ba-filtro-caixa" hidden>
+            <label>Filtrar (nome, bacia, operador…) <input type="text" id="ba-filtro" placeholder="ex.: Potiguar"></label>
+            <button class="btn secundario pequeno" id="ba-csv" hidden>CSV</button>
+          </div>
+          <div class="pr-resumo" id="ba-resultado"><p class="ajuda">Escolha as áreas e a infraestrutura ao lado e clique em Medir todas.</p></div>
+        </div>
       </div>
+      <div class="vb-mapa"><div id="mapa-vb" class="mapa-div"></div></div>
     </section>
   </main>
 
@@ -2172,7 +2202,9 @@
   <script src="js/secao.js"></script>
   <script src="js/bloco.js"></script>
   <script src="js/bloco_zonas.js"></script>
+  <script src="js/origem.js"></script>
   <script src="js/externos.js"></script>
+  <script src="js/viabilidade.js"></script>
   <script src="js/catalogo.js"></script>
   <script src="js/documentos.js"></script>
   <script src="js/fatos.js"></script>

@@ -149,11 +149,11 @@ const COMO_USAR = [
     intro: "Em **Mais** › **Viabilidade**, o SIAPP mede o campo contra a infraestrutura. Ele usa as camadas e a " +
       "produção baixadas no Acervo.",
     passos: [
-      "Em **Campo e infraestrutura**, escreva o campo e clique em **Medir as distâncias**: gasoduto, UPGN, projeto " +
-        "de hidrogênio, fonte de CO₂ e porto mais próximos.",
-      "Depois de medir, a **Viabilidade econômica** calcula o custo do duto ÷ capacidade. Clique em " +
-        "**Calcular a viabilidade** e veja a conta em **Abrir a memória (HTML)**.",
-      "Em **Blocos e campos × infraestrutura**, **Medir todas** mede todas as áreas de uma vez.",
+      "Em **Um campo**, escreva o campo, escolha o fluido e até onde vai o duto, e clique em **Calcular a viabilidade**. " +
+        "O resultado aparece ao lado do mapa: distância, custo do duto, quanto o campo comporta e a faixa em que o número pode variar.",
+      "Leia **Antes de confiar** e abra os itens de **De onde vem cada número**: cada valor diz se foi medido, calculado, " +
+        "aproximado ou informado por você. O resto se muda em **Ajustes avançados**.",
+      "Em **Blocos e campos**, **Medir todas** mede todas as áreas de uma vez.",
     ],
     dica: "Antes, baixe as camadas em **1. Acervo** › **Atualizar bases** › **Camadas geográficas**.",
     ir: ["Ir a Viabilidade", "viab"],

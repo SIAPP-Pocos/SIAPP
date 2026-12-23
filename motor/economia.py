@@ -41,6 +41,7 @@ from statistics import median
 
 import numpy as np
 
+from . import origem as mor
 from . import producao as mpr
 from . import pvt as mpvt
 from .banco import Banco
@@ -102,6 +103,16 @@ for _k, (_r, _tc, _pc, _w, _m, _z) in _FLUIDOS_BASE.items():
     CONSTANTES[f"{_k}_zra"] = _c(_z, "—", f"{_r}: Z de Rackett (translação de Peneloux)", "Reid, Prausnitz e Poling",
                                  (0.1, 0.5), f"Fluido {_r}")
 
+# constantes que são só um valor típico; as demais são convenção, definição ou propriedade física publicada
+CONSTANTES_APROXIMADAS = {"bw", "gg_padrao", "f_co2", "f_h2"}
+# passos que são correlação empírica, não uma conta exata: o resultado é aproximado mesmo com entradas medidas
+EQUACOES_CORRELACAO = {"rs_scf", "bo", "tpc", "ppc", "z_gas"}
+# faixa mostrada junto do indicador: do custo por polegada·km mais baixo ao mais alto entre as referências da EPE, e o
+# duto da linha reta até 30% mais longo (premissa do SIAPP, não é norma)
+TRACADO_MAX_FAIXA = 1.3
+PROF_MIN_CO2_M = 800.0          # IPCC (2005), relatório especial sobre captura e armazenamento de CO₂
+CUSTO_EM_TERRA = "as referências de custo da EPE são de dutos em terra"
+
 FLUIDOS = {"co2": {"rotulo": "CO₂", "armazenado": False},
            "h2": {"rotulo": "H₂", "armazenado": True},
            "ch4": {"rotulo": "CH₄ (gás natural)", "armazenado": True}}
@@ -122,8 +133,11 @@ PADROES = {
     "diametro_modo": "informado", "vazao_sm3_d": None, "p_duto_bar": None, "t_duto_c": None, "vel_max_m_s": 15.0,
     # correção pela inflação (0.52): o fator é calculado fora (indices.py) e chega aqui
     "corrigir_inflacao": "nao", "data_ref": None, "data_base_custo": None, "fator_inflacao": 1.0,
+    # que infraestrutura entra na medição (viabilidade.py): só a que existe, ou também a planejada e a parada
+    "infraestrutura": "existente",
 }
 MODOS_DIAMETRO = ("informado", "vazao", "vazao_comercial")
+INFRAESTRUTURAS = ("existente", "todas")
 INDICES_INFLACAO = ("nao", "ipca", "incc")
 # Tamanhos nominais usuais de tubo de aço (NPS, polegadas). Confira com o fornecedor/projeto.
 DIAMETROS_COMERCIAIS_POL = (2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48)
@@ -383,15 +397,33 @@ class Memoria:
         self.valores: dict = {}
         self.entradas: list[dict] = []
         self.passos: list[dict] = []
+        self.origens: dict = {}             # símbolo → (categoria, símbolos aproximados de que depende)
 
-    def entrada(self, simb: str, valor, fonte: str, grupo: str = "", unidade: str | None = None):
+    def entrada(self, simb: str, valor, fonte: str, grupo: str = "", unidade: str | None = None,
+                origem: str | None = None, depende: list[str] | None = None):
+        """`origem`: a categoria de `motor/origem.py` (None quando o valor falta ou não se aplica). `depende`: para um
+        valor calculado fora das equações, os símbolos que entraram nele."""
         desc, un = SIMBOLOS.get(simb, (simb, ""))
         self.valores[simb] = valor
+        aprox = self.aproximados(depende or [])
+        self.origens[simb] = (origem, aprox)
         self.entradas.append({"simbolo": simb, "descricao": desc, "valor": valor, "unidade": unidade or un,
-                              "fonte": fonte, "grupo": grupo})
+                              "fonte": fonte, "grupo": grupo, "origem": origem, "com_aproximacao": bool(aprox),
+                              "depende": list(depende or [])})
+
+    def aproximados(self, simbolos: list[str], locais: dict | None = None) -> list[str]:
+        """Os símbolos aproximados que estão por trás destes, diretos ou por meio de outra conta."""
+        saida: list[str] = []
+        for s in simbolos:
+            cat, atras = (locais or {}).get(s) or self.origens.get(s) or (None, [])
+            for x in ([s] if cat == mor.APROXIMADO else []) + atras:
+                if x not in saida:
+                    saida.append(x)
+        return saida
 
     def calcular(self, eq: str, metodo: str, local: dict | None = None, guardar: bool = True,
-                 destino: list | None = None) -> float:
+                 destino: list | None = None, origens: dict | None = None) -> float:
+        """`origens`: a procedência dos valores de `local`, no formato de `self.origens`; ganha a do resultado."""
         info = EQUACOES[eq]
         expr = self.equacoes.get(eq) or info["padrao"]
         arvore = compilar(expr, info["titulo"])
@@ -419,16 +451,32 @@ class Memoria:
                  "variaveis": [{"simbolo": n, "valor": valores[n], "descricao": SIMBOLOS.get(n, (n, ""))[0],
                                 "unidade": SIMBOLOS.get(n, ("", ""))[1]} for n in usados],
                  "substituida": substituir(expr, valores), "resultado": v, "unidade": info["unidade"]}
+        aprox = self.aproximados(usados, origens)
+        categoria = mor.APROXIMADO if eq in EQUACOES_CORRELACAO and not alterada else mor.CALCULADO
+        passo.update(origem=categoria, com_aproximacao=bool(aprox), aproximados=aprox)
         (destino if destino is not None else self.passos).append(passo)
         if guardar:
             self.valores[info["resultado"]] = v
+            self.origens[info["resultado"]] = (categoria, aprox)
+        elif origens is not None:
+            origens[info["resultado"]] = (categoria, aprox)
         return v
 
     def nota(self, titulo: str, metodo: str, texto: str, detalhes: list | None = None, resultado=None,
-             unidade: str = ""):
-        """Passo que não é uma fórmula editável (ex.: a equação de estado), com o detalhe intermediário."""
+             unidade: str = "", simbolo: str | None = None, depende: list[str] | None = None):
+        """Passo que não é uma fórmula editável (ex.: a equação de estado), com o detalhe intermediário. Com `simbolo`,
+        o resultado passa a valer nas contas seguintes, com a procedência herdada de `depende`."""
+        aprox = self.aproximados(depende or [])
         self.passos.append({"id": "nota", "metodo": metodo, "titulo": titulo, "explicacao": texto,
-                            "detalhes": detalhes or [], "resultado": resultado, "unidade": unidade, "alterada": False})
+                            "detalhes": detalhes or [], "resultado": resultado, "unidade": unidade, "alterada": False,
+                            "resultado_simbolo": simbolo, "origem": mor.CALCULADO, "com_aproximacao": bool(aprox),
+                            "aproximados": aprox,
+                            "variaveis": [{"simbolo": n, "valor": self.valores.get(n),
+                                           "descricao": SIMBOLOS.get(n, (n, ""))[0],
+                                           "unidade": SIMBOLOS.get(n, ("", ""))[1]} for n in depende or []]})
+        if simbolo:
+            self.valores[simbolo] = resultado
+            self.origens[simbolo] = (mor.CALCULADO, aprox)
 
 
 def _posicao(expr: str, nome: str) -> int:
@@ -463,7 +511,7 @@ def parametros(dados: dict | None) -> dict:
     for k, v in dados.items():
         if k not in PADROES:
             continue
-        if k in ("fonte_custo", "fluido", "estimar_pvt", "diametro_modo", "corrigir_inflacao"):
+        if k in ("fonte_custo", "fluido", "estimar_pvt", "diametro_modo", "corrigir_inflacao", "infraestrutura"):
             p[k] = str(v) if v else PADROES[k]
             continue
         if k in ("data_ref", "data_base_custo"):
@@ -485,6 +533,8 @@ def parametros(dados: dict | None) -> dict:
         raise ErroEconomia(f"Diâmetro: use {', '.join(MODOS_DIAMETRO)}.")
     if p["corrigir_inflacao"] not in INDICES_INFLACAO:
         raise ErroEconomia(f"Correção pela inflação: use {', '.join(INDICES_INFLACAO)}.")
+    if p["infraestrutura"] not in INFRAESTRUTURAS:
+        raise ErroEconomia(f"Infraestrutura: use {', '.join(INFRAESTRUTURAS)}.")
     p["inflacao"] = dados.get("inflacao") if isinstance(dados.get("inflacao"), dict) else None
     fonte = next((f for f in FONTES_CUSTO if f["id"] == p["fonte_custo"]), None)
     if fonte is None and p["fonte_custo"] != "manual":
@@ -537,6 +587,13 @@ def _fonte_const(p: dict, k: str) -> str:
         return f"alterada pelo usuário (padrão {fmt(c['valor'])} — {c['fonte']})"
     return f"padrão — {c['fonte']}"
 
+
+def _origem_const(p: dict, k: str) -> str:
+    if k in p["constantes"]:
+        return mor.INFORMADO
+    return mor.APROXIMADO if k in CONSTANTES_APROXIMADAS else mor.CONSTANTE
+
+
 # ====================================================================== produção acumulada
 def _ano(texto) -> int | None:
     m = re.search(r"(19|20)\d{2}", str(texto or ""))
@@ -565,26 +622,35 @@ def acumulados(banco: Banco, campo: str) -> dict:
                       (chave,)).fetchone()
     serie = dict(s) if s and s["n"] else None
     avisos: list[str] = []
-    if serie:                         # meses sem nenhuma linha no meio da série = arquivo não baixado
-        esperados = (int(serie["ate"][:4]) - int(serie["de"][:4])) * 12 + int(serie["ate"][5:7]) - int(serie["de"][5:7]) + 1
-        serie["meses_faltando"] = esperados - serie["meses"]
-    completa = bool(serie and inicio and int(serie["de"][:4]) <= inicio and serie["meses_faltando"] == 0)
-    out = {"inicio_producao": inicio, "serie": serie, "serie_completa": completa}
-
+    lacunas: list[str] = []
+    if serie:                         # meses sem nenhuma linha no meio da série
+        lacunas = _lacunas(banco, chave, serie["de"], serie["ate"])
+        serie["meses_faltando"] = len(lacunas)
+    # com todos os arquivos daqueles anos lidos, mês sem linha é mês sem registro na ANP, não arquivo que faltou
+    lidos = ficha.get("anos_lidos")
+    sem_registro = bool(lacunas and lidos and lidos[0] <= int(lacunas[0][:4]) and int(lacunas[-1][:4]) <= lidos[1])
     oleo_pd = sum(acu.get(k) or 0 for k in ("oleo_milhoes_m3", "condensado_milhoes_m3")) * 1e6
     if acu.get("gas_total_milhoes_m3") is not None:
         gas_pd = acu["gas_total_milhoes_m3"] * 1e6
     else:
         gas_pd = sum(acu.get(k) or 0 for k in ("gas_associado_milhoes_m3", "gas_nao_associado_milhoes_m3")) * 1e6
     tem_pd = bool(oleo_pd or gas_pd)
+    # os meses sem registro só contam como zero se o acumulado do Plano de Desenvolvimento não desmentir
+    contradiz_pd = sem_registro and tem_pd and _contradiz_pd(banco, chave, acu.get("data") or "", oleo_pd + gas_pd / 1000)
+    completa = bool(serie and inicio and int(serie["de"][:4]) <= inicio and (not lacunas or (sem_registro and not contradiz_pd)))
+    out = {"inicio_producao": inicio, "serie": serie, "serie_completa": completa,
+           "meses_sem_registro": lacunas if completa else []}
 
     if completa:
         out.update(np=serie["np"], gp=serie["gp"], wp=serie["wp"], wi=serie["wi"], gi=serie["gi"],
                    fonte=f"produção mensal da ANP, {_mes(serie['de'])} a {_mes(serie['ate'])} (todo o histórico)",
-                   ate=serie["ate"])
+                   ate=serie["ate"], origem=mor.MEDIDO)
+        if lacunas:
+            avisos.append(f"{_n_meses(len(lacunas))} sem nenhum registro na ANP no meio da série ({_trechos(lacunas)}). "
+                          "O SIAPP conta como sem produção: se o campo produziu nesses meses, a capacidade está subestimada.")
     elif tem_pd:
         data = acu.get("data") or ""
-        out.update(np=oleo_pd, gp=gas_pd, wp=None, wi=None, gi=None, ate=None,
+        out.update(np=oleo_pd, gp=gas_pd, wp=None, wi=None, gi=None, ate=None, origem=mor.MEDIDO,
                    fonte=f"produção acumulada do Plano de Desenvolvimento ({pd.get('fonte') or 'BAR'}"
                          f"{', ' + data if data else ''})")
         if len(data) == 10:
@@ -601,21 +667,72 @@ def acumulados(banco: Banco, campo: str) -> dict:
                 out["ate"] = d["ate"]
                 out["fonte"] += f" + produção mensal até {_mes(d['ate'])}"
         avisos.append("Água produzida e fluidos injetados ficam de fora do espaço poroso: só existem na série "
-                      "mensal, que não cobre todo o histórico do campo (baixe a produção com \"todo o histórico\").")
+                      "mensal, que não cobre todo o histórico do campo. "
+                      + ("A soma dos meses registrados na ANP fica bem abaixo do acumulado do Plano de Desenvolvimento, por "
+                         "isso vale o do Plano." if contradiz_pd else _como_completar(serie, inicio, lacunas)))
     elif serie:
-        out.update(np=serie["np"], gp=serie["gp"], wp=None, wi=None, gi=None, ate=serie["ate"],
+        out.update(np=serie["np"], gp=serie["gp"], wp=None, wi=None, gi=None, ate=serie["ate"], origem=mor.APROXIMADO,
                    fonte=f"produção mensal da ANP, {_mes(serie['de'])} a {_mes(serie['ate'])} — só o período baixado")
         if inicio and int(serie["de"][:4]) <= inicio:
-            motivo = f"faltam {serie['meses_faltando']} meses no meio da série"
+            motivo = f"sem dados de {_n_meses(len(lacunas))} no meio da série: {_trechos(lacunas)}"
         else:
             motivo = (f"a série baixada começa em {_mes(serie['de'])}"
                       + (f", mas o campo produz desde {inicio}" if inicio else " e o início do campo é desconhecido"))
-        avisos.append(f"Produção incompleta ({motivo}): a capacidade fica subestimada. Baixe \"todo o histórico\" "
-                      "ou o sumário do PD.")
+        avisos.append(f"Produção incompleta ({motivo}): a capacidade fica subestimada. "
+                      + _como_completar(serie, inicio, lacunas))
     else:
-        raise ErroEconomia(f"Nada da produção de {campo} guardado: baixe a produção do campo na aba Bloco 3D.")
+        raise ErroEconomia(f"Nada da produção de {campo} guardado: baixe em Acervo › Atualizar bases › "
+                           "Produção da ANP.")
     out["avisos"] = avisos
     return out
+
+
+def _contradiz_pd(banco: Banco, chave: str, data: str, oe_pd: float) -> bool:
+    """A série mensal até a data do Plano de Desenvolvimento soma menos de 90% do acumulado que ele declara (em óleo
+    equivalente)? Então os meses sem registro não eram zero."""
+    if len(data) != 10 or oe_pd <= 0:
+        return False
+    with banco.conexao() as c:
+        r = c.execute(f"SELECT {_SOMAS} FROM producao_poco WHERE campo = ? AND periodo <= ?",
+                      (chave, f"{data[6:10]}-{data[3:5]}")).fetchone()
+    return (r["np"] or 0) + (r["gp"] or 0) / 1000 < 0.9 * oe_pd
+
+
+def _lacunas(banco: Banco, chave: str, de: str, ate: str) -> list[str]:
+    """Meses entre o primeiro e o último da série sem nenhuma linha de produção do campo."""
+    with banco.conexao() as c:
+        tem = {r[0] for r in c.execute("SELECT DISTINCT periodo FROM producao_poco WHERE campo = ?", (chave,))}
+    fora, m = [], de
+    while m < ate:
+        if m not in tem:
+            fora.append(m)
+        m = _mes_seguinte(m)
+    return fora
+
+
+def _trechos(meses: list[str], maximo: int = 4) -> str:
+    """["2010-02", "2010-03", "2012-05"] → "02/2010 a 03/2010, 05/2012"."""
+    grupos: list[list[str]] = []
+    for m in meses:
+        if grupos and _mes_seguinte(grupos[-1][1]) == m:
+            grupos[-1][1] = m
+        else:
+            grupos.append([m, m])
+    textos = [_mes(a) if a == b else f"{_mes(a)} a {_mes(b)}" for a, b in grupos[:maximo]]
+    resto = len(grupos) - maximo
+    return ", ".join(textos) + (f" e mais {resto} trecho(s)" if resto > 0 else "")
+
+
+def _n_meses(n: int) -> str:
+    return "1 mês" if n == 1 else f"{n} meses"
+
+
+def _como_completar(serie: dict | None, inicio: int | None, lacunas: list[str]) -> str:
+    onde = "em Acervo › Atualizar bases › Produção da ANP"
+    if serie and inicio and int(serie["de"][:4]) <= inicio and lacunas:
+        return (f"Baixe de novo a produção com \"todo o histórico\" {onde}: com todos os arquivos lidos, o SIAPP sabe se "
+                "esses meses faltam na ANP ou só no projeto.")
+    return f"Baixe a produção com \"todo o histórico\" {onde}."
 
 
 def _mes(p: str | None) -> str:
@@ -696,52 +813,65 @@ def _informado(p: dict, k: str) -> str:
     return "informado pelo usuário" if p.get(k) != PADROES.get(k) else "padrão do SIAPP"
 
 
+def _origem_param(p: dict, k: str) -> str:
+    return mor.INFORMADO if p.get(k) != PADROES.get(k) else mor.APROXIMADO
+
+
 def _custo_por_km(mem: "Memoria", p: dict):
     """Entradas e passo do custo do duto por km (comum ao campo e às áreas em lote)."""
     fl = p["fluido"]
     ref = next((f for f in FONTES_CUSTO if f["id"] == p["fonte_custo"]), None)
     G = "Custo do duto"
     mem.entrada("custo_pol_km", p["custo_mil_pol_km"],
-                f"{ref['rotulo']}, data-base {ref['data_base']}" if ref else "informado pelo usuário", G)
-    mem.entrada("custo_fixo_km", p["custo_fixo_km"], _informado(p, "custo_fixo_km"), G)
-    D, origem_D = _diametro(mem, p)
+                f"{ref['rotulo']}, data-base {ref['data_base']}" if ref else "informado pelo usuário", G,
+                origem=mor.APROXIMADO if ref else mor.INFORMADO)
+    mem.entrada("custo_fixo_km", p["custo_fixo_km"], _informado(p, "custo_fixo_km"), G,
+                origem=_origem_param(p, "custo_fixo_km"))
+    D, fonte_D, origem_D, atras_D = _diametro(mem, p)
     p["diametro_usado_pol"] = D
-    mem.entrada("D", D, origem_D, G)
-    mem.entrada("f_fluido", constante(p, f"f_{fl}"), f"constante f_{fl}: " + _fonte_const(p, f"f_{fl}"), G)
-    mem.entrada("f_tracado", p["fator_tracado"], _informado(p, "fator_tracado"), G)
+    mem.entrada("D", D, fonte_D, G, origem=origem_D, depende=atras_D)
+    mem.entrada("f_fluido", constante(p, f"f_{fl}"), f"constante f_{fl}: " + _fonte_const(p, f"f_{fl}"), G,
+                origem=_origem_const(p, f"f_{fl}"))
+    mem.entrada("f_tracado", p["fator_tracado"], _informado(p, "fator_tracado"), G,
+                origem=_origem_param(p, "fator_tracado"))
     custo = mem.calcular("custo_km", "custo")
     if p["corrigir_inflacao"] != "nao" and abs(p["fator_inflacao"] - 1.0) > 1e-12:
         inf = p.get("inflacao") or {}
         mem.entrada("f_infl", p["fator_inflacao"],
                     (f"{inf.get('rotulo', p['corrigir_inflacao'].upper())}, de {inf.get('de', '?')} a {inf.get('ate', '?')} "
-                     f"({inf.get('meses', '?')} meses; série baixada em {str(inf.get('baixado_em', '?'))[:10]})"), G)
+                     f"({inf.get('meses', '?')} meses; série baixada em {str(inf.get('baixado_em', '?'))[:10]})"), G,
+                    origem=mor.CALCULADO)
         custo = mem.calcular("custo_km_corrigido", "custo")
     return custo, ref
 
 
-def _diametro(mem: "Memoria", p: dict) -> tuple[float, str]:
-    """Diâmetro usado no custo: o informado ou o calculado pela vazão (com passos na memória de cálculo)."""
+def _diametro(mem: "Memoria", p: dict) -> tuple[float, str, str, list[str]]:
+    """Diâmetro usado no custo (o informado ou o calculado pela vazão, com passos na memória), a fonte, a procedência
+    e os símbolos de que depende."""
     modo = p["diametro_modo"]
     if modo == "informado":
-        return p["diametro_pol"], _informado(p, "diametro_pol")
+        return p["diametro_pol"], _informado(p, "diametro_pol"), _origem_param(p, "diametro_pol"), []
     faltam = [ROTULOS[k] for k in ("vazao_sm3_d", "p_duto_bar", "t_duto_c") if p[k] is None]
     if faltam:
         raise ErroEconomia("Diâmetro pela vazão: informe " + ", ".join(faltam) + ".")
     fl, G = p["fluido"], "Diâmetro pela vazão"
     p_std, t_std = constante(p, "p_padrao"), constante(p, "t_padrao")
     rho_std, rho_op = densidade(fl, p_std, t_std, p), densidade(fl, p["p_duto_bar"], p["t_duto_c"], p)
-    mem.entrada("Qstd", p["vazao_sm3_d"], "informada pelo usuário", G)
+    mem.entrada("Qstd", p["vazao_sm3_d"], "informada pelo usuário", G, origem=mor.INFORMADO)
     mem.entrada("rho_std", rho_std,
-                f"Peng-Robinson com translação de Peneloux a {p_std:g} bar e {t_std:g} °C (condição padrão da ANP)", G)
+                f"Peng-Robinson com translação de Peneloux a {p_std:g} bar e {t_std:g} °C (condição padrão da ANP)", G,
+                origem=mor.CALCULADO)
     mem.entrada("rho_op", rho_op,
-                f"Peng-Robinson com translação de Peneloux a {p['p_duto_bar']:g} bar e {p['t_duto_c']:g} °C (informadas)", G)
+                f"Peng-Robinson com translação de Peneloux a {p['p_duto_bar']:g} bar e {p['t_duto_c']:g} °C (informadas)", G,
+                origem=mor.CALCULADO)
     mem.entrada("v", p["vel_max_m_s"], "informada pelo usuário" if p["vel_max_m_s"] != PADROES["vel_max_m_s"]
-                else "valor de partida do SIAPP, não é norma nem limite de projeto: informe o do seu duto", G)
+                else "valor de partida do SIAPP, não é norma nem limite de projeto: informe o do seu duto", G,
+                origem=_origem_param(p, "vel_max_m_s"))
     mem.calcular("vazao_operacao", "diametro")
     mem.calcular("diametro_vazao", "diametro")
     calc = mem.calcular("diametro_pol", "diametro")
     if modo == "vazao":
-        return calc, f"calculado pela vazão (diâmetro interno mínimo, {calc:.2f} pol)"
+        return calc, f"calculado pela vazão (diâmetro interno mínimo, {calc:.2f} pol)", mor.CALCULADO, ["Dcalc"]
     cm = next((d for d in DIAMETROS_COMERCIAIS_POL if d >= calc), None)
     if cm is None:
         raise ErroEconomia(f"O diâmetro calculado ({calc:.1f} pol) passa do maior tamanho comercial da lista "
@@ -749,7 +879,7 @@ def _diametro(mem: "Memoria", p: dict) -> tuple[float, str]:
     mem.nota("Tamanho comercial", "diametro",
              f"Primeiro tamanho nominal (NPS) da lista usual de tubos de aço igual ou maior que {calc:.2f} pol: {cm} pol. "
              "Tamanho nominal não é diâmetro interno: confira com o fornecedor.", resultado=cm, unidade="pol")
-    return float(cm), f"{cm} pol: tamanho comercial acima do diâmetro calculado ({calc:.2f} pol)"
+    return float(cm), f"{cm} pol: tamanho comercial acima do diâmetro calculado ({calc:.2f} pol)", mor.CALCULADO, ["Dcalc"]
 
 
 def _resumo_custo(p: dict, custo_km: float, ref) -> dict:
@@ -784,11 +914,12 @@ def custos_duto(dados: dict | None, distancias_km: list) -> dict:
 
 
 def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None,
-            sugeridos: dict | None = None) -> dict:
+            sugeridos: dict | None = None, contexto: dict | None = None) -> dict:
     """Custo do duto até cada infraestrutura medida e o indicador (R$ ÷ capacidade) em cada
     método, com a memória de cálculo completa. `sugeridos`: API e densidade do gás achados nos
     documentos dos poços ({"api": {"valor", "fonte", "origem"}, "densidade_gas": {...}}), usados
-    quando o usuário não informa."""
+    quando o usuário não informa. `contexto`: o relatório de `viabilidade.relatorio`, de onde saem os avisos sobre o
+    ambiente (terra ou mar) e as áreas protegidas dentro do campo."""
     from . import __version__
     p = parametros(dados)
     fl = p["fluido"]
@@ -800,14 +931,16 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
     ac = acumulados(banco, campo)
     avisos += ac["avisos"]
     G = "Produção acumulada"
-    mem.entrada("Np", ac["np"] or 0.0, ac["fonte"], G)
-    mem.entrada("Gp", ac["gp"] or 0.0, ac["fonte"], G)
+    mem.entrada("Np", ac["np"] or 0.0, ac["fonte"], G, origem=ac["origem"])
+    mem.entrada("Gp", ac["gp"] or 0.0, ac["fonte"], G, origem=ac["origem"])
     for s, k in (("Wp", "wp"), ("Wi", "wi"), ("Gi", "gi")):
         if ac[k] is None:
-            mem.entrada(s, 0.0, "indisponível (a série mensal não cobre todo o histórico) — usado 0", G)
+            mem.entrada(s, 0.0, "indisponível (a série mensal não cobre todo o histórico) — usado 0", G,
+                        origem=mor.APROXIMADO)
         else:
-            mem.entrada(s, ac[k], ac["fonte"], G)
-    mem.entrada("gas_por_oe", constante(p, "gas_por_oe"), _fonte_const(p, "gas_por_oe"), "Constantes")
+            mem.entrada(s, ac[k], ac["fonte"], G, origem=ac["origem"])
+    mem.entrada("gas_por_oe", constante(p, "gas_por_oe"), _fonte_const(p, "gas_por_oe"), "Constantes",
+                origem=_origem_const(p, "gas_por_oe"))
     metodos: dict = {}
     # ------------------------------------------------ 1. simples
     try:
@@ -829,22 +962,23 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
             prof = profundidade_campo(banco, campo)
             origem = ("mediana da profundidade vertical final dos poços do campo (cadastro)" if prof is not None
                       else "não informada e sem poços do campo com profundidade no cadastro")
-        mem.entrada("prof", prof, origem, G)
+        cat = mor.INFORMADO if p["profundidade_m"] is not None else mor.APROXIMADO if prof is not None else None
+        mem.entrada("prof", prof, origem, G, origem=cat)
         cond.update(profundidade_m=prof, origem_profundidade=origem if prof is not None else None)
     for simb, chave_p, eq, rot, extras in (
             ("P", "pressao_bar", "pressao", "pressao_bar",
-             (("p_atm", constante(p, "p_atm"), _fonte_const(p, "p_atm")),
-              ("grad_p", p["gradiente_p_bar_m"], _informado(p, "gradiente_p_bar_m")))),
+             (("p_atm", constante(p, "p_atm"), _fonte_const(p, "p_atm"), _origem_const(p, "p_atm")),
+              ("grad_p", p["gradiente_p_bar_m"], _informado(p, "gradiente_p_bar_m"), _origem_param(p, "gradiente_p_bar_m")))),
             ("T", "temperatura_c", "temperatura", "temperatura_c",
-             (("t_sup", p["t_superficie_c"], _informado(p, "t_superficie_c")),
-              ("grad_t", p["gradiente_t_c_km"], _informado(p, "gradiente_t_c_km"))))):
+             (("t_sup", p["t_superficie_c"], _informado(p, "t_superficie_c"), _origem_param(p, "t_superficie_c")),
+              ("grad_t", p["gradiente_t_c_km"], _informado(p, "gradiente_t_c_km"), _origem_param(p, "gradiente_t_c_km"))))):
         if p[chave_p] is not None:
-            mem.entrada(simb, p[chave_p], "informada pelo usuário", G)
+            mem.entrada(simb, p[chave_p], "informada pelo usuário", G, origem=mor.INFORMADO)
             cond[rot] = p[chave_p]
             cond["origem_" + ("pressao" if simb == "P" else "temperatura")] = "informada"
             continue
-        for s, v, fonte in extras:
-            mem.entrada(s, v, fonte, G)
+        for s, v, fonte, cat in extras:
+            mem.entrada(s, v, fonte, G, origem=cat)
         try:
             cond[rot] = mem.calcular(eq, "condicoes")
             cond["origem_" + ("pressao" if simb == "P" else "temperatura")] = \
@@ -854,6 +988,7 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
             if "profundidade ou P e T" not in falta_pt:
                 falta_pt.append("profundidade ou P e T")
     # ------------------------------------------------ 2. espaço poroso (Bo, Rs, Bg informados ou estimados)
+    n_avisos = len(avisos)
     G = "Dados do reservatório"
     np_, gp, gi = mem.valores["Np"], mem.valores["Gp"], mem.valores["Gi"]
     estimar = p["estimar_pvt"] == "sim"
@@ -864,21 +999,22 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
     rotulos_falta = ROTULO_FALTA_EST if estimar else ROTULO_FALTA
     sug = sugeridos or {}
     if p["api"] is not None:
-        api_v, api_f = p["api"], "informado pelo usuário"
+        api_v, api_f, api_o = p["api"], "informado pelo usuário", mor.INFORMADO
     elif sug.get("api"):
-        api_v, api_f = sug["api"]["valor"], sug["api"]["fonte"]
+        api_v, api_f, api_o = sug["api"]["valor"], sug["api"]["fonte"], mor.MEDIDO
     else:
-        api_v, api_f = None, "não informado (nem transcrito, nem lido nos documentos dos poços do campo)"
+        api_v, api_f, api_o = None, "não informado (nem transcrito, nem lido nos documentos dos poços do campo)", None
     if p["densidade_gas"] is not None:
-        gg_v, gg_f = p["densidade_gas"], "informada pelo usuário"
+        gg_v, gg_f, gg_o = p["densidade_gas"], "informada pelo usuário", mor.INFORMADO
     elif sug.get("densidade_gas"):
-        gg_v, gg_f = sug["densidade_gas"]["valor"], sug["densidade_gas"]["fonte"]
+        gg_v, gg_f, gg_o = sug["densidade_gas"]["valor"], sug["densidade_gas"]["fonte"], mor.MEDIDO
     else:
         gg_v, gg_f = constante(p, "gg_padrao"), "constante gg_padrao: " + _fonte_const(p, "gg_padrao")
+        gg_o = _origem_const(p, "gg_padrao")
     if estimar and tem_pt and any(precisa.values()):
         GF = "Dados dos fluidos (para as correlações)"
-        mem.entrada("gg", gg_v, gg_f, GF)
-        mem.entrada("API", api_v, api_f, GF)
+        mem.entrada("gg", gg_v, gg_f, GF, origem=gg_o)
+        mem.entrada("API", api_v, api_f, GF, origem=api_o)
         mem.calcular("p_psia", "pvt")
         mem.calcular("t_f", "pvt")
         for g, rot in (("api", "grau API"), ("densidade_gas", "densidade do gás")):
@@ -912,29 +1048,31 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
     # Rs
     rs_pvt, rs_f = do_pvt("rs")
     if p["rs"] is not None:
-        mem.entrada("Rs", p["rs"], "informado pelo usuário", G)
+        mem.entrada("Rs", p["rs"], "informado pelo usuário", G, origem=mor.INFORMADO)
     elif precisa["Rs"] and rs_pvt is not None:
-        mem.entrada("Rs", rs_pvt, rs_f, G)
+        mem.entrada("Rs", rs_pvt, rs_f, G, origem=mor.MEDIDO)
     elif precisa["Rs"] and tem_api:
         mem.calcular("rs_scf", "pvt")
         mem.calcular("rs", "pvt")
         estimados.append("Rs (Standing)")
     else:
-        mem.entrada("Rs", 0.0, "não informado — usado 0: todo o gás produzido conta como gás livre", G)
+        mem.entrada("Rs", 0.0, "não informado — usado 0: todo o gás produzido conta como gás livre", G,
+                    origem=mor.APROXIMADO if np_ > 0 and gp > 0 else None)
         if np_ > 0 and gp > 0:
             avisos.append("Sem Rs: todo o gás produzido conta como gás livre no reservatório (superestima num campo de "
                           "óleo). Informe a razão de solubilidade inicial ou o grau API para estimá-la.")
     # Bo
     bo_pvt, bo_f = do_pvt("bo")
     if p["bo"] is not None:
-        mem.entrada("Bo", p["bo"], "informado pelo usuário", G)
+        mem.entrada("Bo", p["bo"], "informado pelo usuário", G, origem=mor.INFORMADO)
     elif np_ == 0:
         mem.entrada("Bo", 0.0, "sem óleo produzido: não se aplica (0)", G)
     elif bo_pvt is not None:
-        mem.entrada("Bo", bo_pvt, bo_f, G)
+        mem.entrada("Bo", bo_pvt, bo_f, G, origem=mor.MEDIDO)
     elif tem_api:
         if "Rs_scf" not in mem.valores:
-            mem.entrada("Rs_scf", mem.valores["Rs"] / 0.178108, "Rs (m³/m³) ÷ 0,178108", "Dados dos fluidos (para as correlações)")
+            mem.entrada("Rs_scf", mem.valores["Rs"] / 0.178108, "Rs (m³/m³) ÷ 0,178108",
+                        "Dados dos fluidos (para as correlações)", origem=mor.CALCULADO, depende=["Rs"])
         mem.calcular("go", "pvt")
         mem.calcular("bo", "pvt")
         estimados.append("Bo (Standing)")
@@ -943,14 +1081,16 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
     # Bg
     bg_pvt, bg_f = do_pvt("bg")
     if p["bg"] is not None:
-        mem.entrada("Bg", p["bg"], "informado pelo usuário", G)
+        mem.entrada("Bg", p["bg"], "informado pelo usuário", G, origem=mor.INFORMADO)
     elif not precisa["Bg"]:
         mem.entrada("Bg", 0.0, "sem gás produzido nem injetado: não se aplica (0)", G)
     elif bg_pvt is not None:
-        mem.entrada("Bg", bg_pvt, bg_f, G)
+        mem.entrada("Bg", bg_pvt, bg_f, G, origem=mor.MEDIDO)
     elif estimar and tem_pt:
-        mem.entrada("p_padrao", constante(p, "p_padrao"), _fonte_const(p, "p_padrao"), "Constantes")
-        mem.entrada("t_padrao", constante(p, "t_padrao"), _fonte_const(p, "t_padrao"), "Constantes")
+        mem.entrada("p_padrao", constante(p, "p_padrao"), _fonte_const(p, "p_padrao"), "Constantes",
+                    origem=_origem_const(p, "p_padrao"))
+        mem.entrada("t_padrao", constante(p, "t_padrao"), _fonte_const(p, "t_padrao"), "Constantes",
+                    origem=_origem_const(p, "t_padrao"))
         for eq in ("tpc", "ppc", "tpr", "ppr", "z_gas", "bg"):
             mem.calcular(eq, "pvt")
         estimados.append("Bg (Sutton + Papay)")
@@ -966,10 +1106,14 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
                               f"{fmt(v['TF'])} °F.")
         if "Bg (Sutton + Papay)" in estimados and (not 1.2 <= v["Tpr"] <= 3 or v["Ppr"] > 8):
             avisos.append(f"Papay fora da faixa recomendada (Tpr 1,2–3; Ppr até 8): Tpr {fmt(v['Tpr'])}, Ppr {fmt(v['Ppr'])}.")
-    mem.entrada("Bw", constante(p, "bw"), _fonte_const(p, "bw"), "Constantes")
+    mem.entrada("Bw", constante(p, "bw"), _fonte_const(p, "bw"), "Constantes", origem=_origem_const(p, "bw"))
     falta_poroso: list[str] = []
     try:
         mem.calcular("gas_livre", "poroso")
+        if mem.valores["Rs"] and np_ * mem.valores["Rs"] > gp:
+            avisos.append(f"O gás dissolvido no óleo (Np · Rs = {fmt(np_ * mem.valores['Rs'] / 1e6)} milhões de m³) passa de "
+                          f"todo o gás produzido ({fmt(gp / 1e6)} milhões de m³). O Rs está alto demais para este campo, ou "
+                          "parte do gás não foi declarada: o gás livre ficou em zero. Confira o Rs e o grau API.")
         V = mem.calcular("espaco_poroso", "poroso")
         if V <= 0:
             avisos.append("A injeção já repôs todo o volume produzido: não sobra espaço pelo método do espaço poroso.")
@@ -983,12 +1127,13 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
     metodos["poroso"].update(metodo="poroso", rotulo="Espaço poroso liberado (voidage)", unidade="m³ de reservatório",
                              formula=p["equacoes"].get("espaco_poroso") or EQUACOES["espaco_poroso"]["padrao"],
                              estimados=estimados)
+    avisos_poroso = avisos[n_avisos:]         # só importam para quem usa o espaço poroso (ou a massa, que sai dele)
     G = "Fluido"
-    mem.entrada("ef", p["eficiencia"], _informado(p, "eficiencia"), G)
+    mem.entrada("ef", p["eficiencia"], _informado(p, "eficiencia"), G, origem=_origem_param(p, "eficiencia"))
     if FLUIDOS[fl]["armazenado"]:
-        mem.entrada("colchao", p["colchao"], _informado(p, "colchao"), G)
+        mem.entrada("colchao", p["colchao"], _informado(p, "colchao"), G, origem=_origem_param(p, "colchao"))
     else:
-        mem.entrada("colchao", 0.0, "CO₂: armazenamento permanente, sem gás de colchão", G)
+        mem.entrada("colchao", 0.0, "CO₂: armazenamento permanente, sem gás de colchão", G, origem=mor.CONSTANTE)
     mol: dict = {"metodo": "molecula", "rotulo": f"Pela molécula ({FLUIDOS[fl]['rotulo']})", "fluido": fl,
                  "condicoes": cond, "formula": p["equacoes"].get("massa") or EQUACOES["massa"]["padrao"]}
     falta_mol = falta_poroso + falta_pt
@@ -998,25 +1143,24 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
         P, T = mem.valores["P"], mem.valores["T"]
         if p["densidade_kg_m3"] is not None:
             rho = p["densidade_kg_m3"]
-            mem.entrada("rho", rho, "informada pelo usuário", G)
+            mem.entrada("rho", rho, "informada pelo usuário", G, origem=mor.INFORMADO)
             metodo_rho = "informada"
         else:
             for simb, k in (("Tc", "tc"), ("Pc", "pc"), ("w", "w"), ("M", "m"), ("Z_RA", "zra")):
                 mem.entrada(simb, constante(p, f"{fl}_{k}"), f"constante {fl}_{k}: " + _fonte_const(p, f"{fl}_{k}"),
-                            "Constantes do fluido")
+                            "Constantes do fluido", origem=_origem_const(p, f"{fl}_{k}"))
             det: list = []
             rho = densidade(fl, P, T, p, det)
             mem.nota(f"Densidade do {FLUIDOS[fl]['rotulo']} a {fmt(P)} bar e {fmt(T)} °C", "molecula",
                      "Equação de estado de Peng-Robinson (1976) com translação de volume de Peneloux (1982); "
                      "propriedades críticas nas constantes. R = 8,314462618 J/(mol·K).",
-                     [{"grandeza": n, "expressao": e, "valor": v} for n, e, v in det], rho, "kg/m³")
-            mem.valores["rho"] = rho
+                     [{"grandeza": n, "expressao": e, "valor": v} for n, e, v in det], rho, "kg/m³", "rho",
+                     ["P", "T", "Tc", "Pc", "w", "M", "Z_RA"])
             metodo_rho = "Peng-Robinson + Peneloux"
         tp, pp = constante(p, "t_padrao"), constante(p, "p_padrao")
         rho_p = densidade(fl, pp, tp, p)
         mem.nota(f"Densidade na condição padrão ({fmt(pp)} bar, {fmt(tp)} °C)", "molecula",
-                 "Mesma equação de estado na condição padrão da ANP.", [], rho_p, "kg/m³")
-        mem.valores["rho_padrao"] = rho_p
+                 "Mesma equação de estado na condição padrão da ANP.", [], rho_p, "kg/m³", "rho_padrao")
         m = mem.calcular("massa", "molecula")
         mu = mem.calcular("massa_util", "molecula")
         vp = mem.calcular("volume_padrao", "molecula")
@@ -1025,40 +1169,53 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
             mol.update(valor=mu, unidade=f"t de {FLUIDOS[fl]['rotulo']} (gás útil)", colchao=p["colchao"],
                        volume_padrao_util_milhoes_m3=vp / 1e6)
             if fl == "h2":
-                mem.entrada("pci_h2", constante(p, "pci_h2"), _fonte_const(p, "pci_h2"), "Constantes")
+                mem.entrada("pci_h2", constante(p, "pci_h2"), _fonte_const(p, "pci_h2"), "Constantes",
+                            origem=_origem_const(p, "pci_h2"))
                 mol["energia_util_mwh"] = mem.calcular("energia", "molecula")
         else:
             mol.update(valor=mu, unidade="t de CO₂", massa_mt=mu / 1e6, volume_padrao_milhoes_m3=vp / 1e6)
     metodos["molecula"] = mol
     # ------------------------------------------------ por infraestrutura
     linhas = []
+    extremos = _custos_extremos(p)
     for d in distancias:
         if not d.get("baixada") or d.get("distancia_km") is None:
             continue
         passos: list = []
         local = {"dist": d["distancia_km"]}
-        L = mem.calcular("comprimento", "linha", local, guardar=False, destino=passos)
-        custo = mem.calcular("custo_duto", "linha", {**local, "L": L}, guardar=False, destino=passos)
-        ind = {}
+        orig = {"dist": (mor.CALCULADO, [])}
+        no_campo = d.get("toca_o_campo", False)
+        L = mem.calcular("comprimento", "linha", local, guardar=False, destino=passos, origens=orig)
+        custo = mem.calcular("custo_duto", "linha", {**local, "L": L}, guardar=False, destino=passos, origens=orig)
+        ind: dict = {}
+        faixa: dict = {}
         for nome, mt in metodos.items():
             v = mt.get("valor")
-            ind[nome] = (mem.calcular("indicador", nome, {**local, "L": L, "custo": custo, "capacidade": v},
-                                      guardar=False, destino=passos) if v else None)
-        extra = {}
-        if mol.get("energia_util_mwh"):
+            # no campo não há duto a pagar: 0 ÷ capacidade diria "o mais viável de todos", e não é isso que se mediu
+            if not v or no_campo:
+                ind[nome] = None
+                continue
+            orig["capacidade"] = mem.origens.get(SIMBOLO_CAPACIDADE[nome], (mor.CALCULADO, []))
+            ind[nome] = mem.calcular("indicador", nome, {**local, "L": L, "custo": custo, "capacidade": v},
+                                     guardar=False, destino=passos, origens=orig)
+            faixa[nome] = _faixa(mem, extremos, d["distancia_km"], v)
+        extra = {"faixa": faixa}
+        if mol.get("energia_util_mwh") and not no_campo:
+            orig["capacidade"] = mem.origens["E"]
             extra["r_por_mwh"] = mem.calcular("indicador", "molecula_mwh",
                                               {**local, "L": L, "custo": custo, "capacidade": mol["energia_util_mwh"]},
-                                              guardar=False, destino=passos)
+                                              guardar=False, destino=passos, origens=orig)
         feicao = "; ".join(f"{k}={v}" for k, v in (d.get("feicao") or {}).items())
         linhas.append({"id": d["id"], "rotulo": d["rotulo"], "distancia_km": d["distancia_km"],
-                       "toca_o_campo": d.get("toca_o_campo", False), "comprimento_km": L, "custo_r": custo,
+                       "toca_o_campo": no_campo, "situacao": d.get("situacao"), "comprimento_km": L, "custo_r": custo,
                        "indicadores": ind, **extra, "origem_tipica": d["id"] in ORIGENS.get(fl, set()),
                        "fonte_distancia": f"camada {d['rotulo']} ({d.get('fonte') or 'sig'}); feição mais próxima: "
                                           f"{feicao or '—'}; distância geodésica entre os pontos mais próximos",
                        "memoria": passos})
     if any(l["toca_o_campo"] for l in linhas):
-        avisos.append("\"No campo\": a infraestrutura já cruza o polígono — o duto novo é só a ligação interna "
-                      "(custo ≈ 0 neste modelo).")
+        avisos.append("\"No campo\": a infraestrutura já cruza o polígono, então não há duto novo a pagar neste modelo e o "
+                      "indicador não se aplica. Falta saber se ela aceita o fluido e se tem capacidade livre.")
+    avisos += _avisos_do_campo(p, cond, contexto or {})
     alteradas = [{"id": k, "titulo": EQUACOES[k]["titulo"], "equacao": v, "padrao": EQUACOES[k]["padrao"]}
                  for k, v in p["equacoes"].items()]
     if alteradas:
@@ -1067,6 +1224,10 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
     if p["constantes"]:
         avisos.insert(0, f"{len(p['constantes'])} constante(s) alterada(s): "
                          + ", ".join(CONSTANTES[k]["rotulo"] for k in p["constantes"]) + ".")
+    for nome, mt in metodos.items():
+        cat, aprox = mem.origens.get(SIMBOLO_CAPACIDADE[nome], (None, []))
+        mt.update(origem=cat if mt.get("valor") is not None else None, com_aproximacao=bool(aprox), aproximados=aprox,
+                  simbolo=SIMBOLO_CAPACIDADE[nome])
     ficha = mpr.campo_guardado(banco, campo) or {}
     meta = {"campo": campo, "quando": datetime.now().isoformat(timespec="seconds"), "versao_siapp": __version__,
             "fluido": FLUIDOS[fl]["rotulo"], "fonte_producao": ac["fonte"],
@@ -1077,13 +1238,72 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
     return {"campo": campo, "parametros": p,
             "custo": _resumo_custo(p, custo_km, ref),
             "acumulados": {k: v for k, v in ac.items() if k != "avisos"}, "metodos": metodos, "linhas": linhas,
-            "avisos": avisos,
+            "avisos": avisos, "avisos_poroso": avisos_poroso,
             "unidades_indicador": {"simples": "R$/m³ oe", "poroso": "R$/m³ res", "molecula": "R$/t"},
+            "faixa_premissas": extremos["premissas"], "ambiente": (contexto or {}).get("ambiente"),
             "memoria": {"meta": meta, "entradas": mem.entradas, "passos": mem.passos}}
 
 
+SIMBOLO_CAPACIDADE = {"simples": "oe", "poroso": "V", "molecula": "m_util"}
+
+
+def _custos_extremos(p: dict) -> dict:
+    """Custo por km e fator de traçado, do menor ao maior, para a faixa do indicador. Só varia o que é aproximação do
+    SIAPP: custo ou traçado informado por você fica fixo. Com correção pela inflação o custo também fica fixo (cada
+    referência tem a sua data-base)."""
+    def por_km(c: float):
+        m = Memoria(p["equacoes"])
+        return m, _custo_por_km(m, {**p, "custo_mil_pol_km": float(c)})[0]
+    casos, premissas = [por_km(p["custo_mil_pol_km"])], []
+    if p["fonte_custo"] != "manual" and p["corrigir_inflacao"] == "nao":
+        refs = [f["r_mil_pol_km"] for f in FONTES_CUSTO]
+        extremos = [por_km(min(refs)), por_km(max(refs))]
+        if extremos[0][1] != extremos[1][1]:              # iguais: a equação escolhida não usa a referência
+            casos = extremos
+            premissas.append(f"custo de referência de R$ {fmt(min(refs))} a {fmt(max(refs))} mil por pol·km (projetos da EPE)")
+    tracado = [p["fator_tracado"]]
+    if p["fator_tracado"] == PADROES["fator_tracado"]:
+        tracado = [1.0, TRACADO_MAX_FAIXA]
+        premissas.append(f"duto da linha reta até {round((TRACADO_MAX_FAIXA - 1) * 100)}% mais longo")
+    return {"casos": [(m, km, t) for m, km in casos for t in tracado] if premissas else [], "premissas": premissas}
+
+
+def _faixa(mem: "Memoria", extremos: dict, dist: float, capacidade: float) -> list[float] | None:
+    """[menor, maior] indicador nos casos extremos de custo e traçado, com as mesmas equações."""
+    valores = []
+    for m, custo_km, tracado in extremos["casos"]:
+        local = {**mem.valores, **m.valores, "custo_km": custo_km, "dist": dist, "f_tracado": tracado,
+                 "capacidade": capacidade}
+        lixo: list = []
+        for eq in ("comprimento", "custo_duto", "indicador"):
+            local[EQUACOES[eq]["resultado"]] = mem.calcular(eq, "faixa", local, guardar=False, destino=lixo)
+        valores.append(local["ind"])
+    return [min(valores), max(valores)] if valores else None
+
+
+def _avisos_do_campo(p: dict, cond: dict, contexto: dict) -> list[str]:
+    """O que o usuário precisa saber do campo antes de confiar no número."""
+    avisos = []
+    prof, P, T = cond.get("profundidade_m"), cond.get("pressao_bar"), cond.get("temperatura_c")
+    if p["fluido"] == "co2":
+        if prof is not None and prof < PROF_MIN_CO2_M:
+            de_onde = " (mediana do fim dos poços)" if p["profundidade_m"] is None else ""
+            avisos.append(f"Campo raso para CO₂: {fmt(prof)} m{de_onde}. A menos de uns 800 m de profundidade o CO₂ costuma "
+                          "ficar em forma de gás e ocupa muito mais espaço (IPCC, 2005).")
+        elif P is not None and T is not None and P < constante(p, "co2_pc"):
+            avisos.append(f"A {fmt(P)} bar o CO₂ fica em forma de gás ou líquido comum, abaixo da pressão crítica "
+                          f"({fmt(constante(p, 'co2_pc'))} bar): cabe bem menos massa do que num reservatório mais fundo.")
+    if "mar" in (contexto.get("ambiente") or "").split() and p["fonte_custo"] != "manual":
+        avisos.append(f"Campo no mar: {CUSTO_EM_TERRA}. Um duto submarino costuma custar mais. Informe o seu custo em Ajustes "
+                      "avançados, se tiver.")
+    for a in (contexto.get("protegidas") or {}).get("areas", []):
+        parte = f"{round(a['fracao'] * 100)}% do campo" if a["fracao"] >= 0.01 else "menos de 1% do campo"
+        avisos.append(f"Área protegida dentro do campo: {a['nome']} ({a['rotulo']}), cerca de {parte}.")
+    return avisos
+
+
 # ====================================================================== saídas
-COLUNAS_CSV = ["infraestrutura", "distancia_km", "comprimento_km", "custo_milhoes_r", "r_por_m3_oe",
+COLUNAS_CSV = ["infraestrutura", "situacao", "distancia_km", "comprimento_km", "custo_milhoes_r", "r_por_m3_oe",
                "r_por_m3_reservatorio", "r_por_t", "r_por_mwh", "origem_tipica"]
 
 
@@ -1091,7 +1311,7 @@ def linhas_csv(av: dict) -> list[list]:
     out = []
     for l in av["linhas"]:
         i = l["indicadores"]
-        out.append([l["rotulo"], l["distancia_km"], round(l["comprimento_km"], 3), round(l["custo_r"] / 1e6, 3),
+        out.append([l["rotulo"], "no campo" if l["toca_o_campo"] else l.get("situacao") or "", l["distancia_km"], round(l["comprimento_km"], 3), round(l["custo_r"] / 1e6, 3),
                     _r(i.get("simples")), _r(i.get("poroso")), _r(i.get("molecula")), _r(l.get("r_por_mwh")),
                     "sim" if l["origem_tipica"] else ""])
     return out
@@ -1099,9 +1319,10 @@ def linhas_csv(av: dict) -> list[list]:
 
 def linhas_csv_memoria(av: dict) -> list[list]:
     """A memória de cálculo em linhas (para o Excel): entradas e passos."""
-    out = [["# entradas"], ["símbolo", "descrição", "valor", "unidade", "fonte"]]
+    out = [["# entradas"], ["símbolo", "descrição", "valor", "unidade", "tipo do dado", "fonte"]]
     for e in av["memoria"]["entradas"]:
-        out.append([e["simbolo"], e["descricao"], e["valor"], e["unidade"], e["fonte"]])
+        out.append([e["simbolo"], e["descricao"], e["valor"], e["unidade"],
+                    mor.rotulo(e.get("origem"), e.get("com_aproximacao")), e["fonte"]])
     out += [[], ["# passos"], ["método", "passo", "equação", "com os valores", "resultado", "unidade", "alterada"]]
     for s in av["memoria"]["passos"]:
         if s["id"] == "nota":
@@ -1161,14 +1382,17 @@ def memoria_html(av: dict) -> str:
     out.append("</table>")
     # entradas
     out.append("<h2>1. Dados de entrada e de onde vieram</h2>")
+    out.append("<p class='sub'>" + " ".join(f"<b>{e(c['rotulo'])}</b>: {e(c['explicacao'])}"
+                                            for c in mor.CATEGORIAS.values()) + "</p>")
     grupos: dict = {}
     for x in m["entradas"]:
         grupos.setdefault(x["grupo"] or "Outros", []).append(x)
     for g, xs in grupos.items():
-        out.append(f"<h3>{e(g)}</h3><table><tr><th>Símbolo</th><th>O que é</th><th>Valor</th><th>Unidade</th><th>Fonte</th></tr>")
+        out.append(f"<h3>{e(g)}</h3><table><tr><th>Símbolo</th><th>O que é</th><th>Valor</th><th>Unidade</th><th>Tipo do dado</th><th>Fonte</th></tr>")
         for x in xs:
             out.append(f"<tr><td><code>{e(x['simbolo'])}</code></td><td>{e(x['descricao'])}</td>"
-                       f"<td class='n'>{fmt(x['valor'])}</td><td>{e(x['unidade'])}</td><td>{e(x['fonte'])}</td></tr>")
+                       f"<td class='n'>{fmt(x['valor'])}</td><td>{e(x['unidade'])}</td>"
+                       f"<td>{e(mor.rotulo(x.get('origem'), x.get('com_aproximacao')))}</td><td>{e(x['fonte'])}</td></tr>")
         out.append("</table>")
     if me.get("arquivos_producao") or me.get("url_pd"):
         out.append("<p class='sub'>Arquivos da ANP usados: " + e(", ".join(me.get("arquivos_producao") or ["—"]))

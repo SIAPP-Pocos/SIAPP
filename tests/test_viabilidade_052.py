@@ -248,7 +248,7 @@ def test_pela_ponte_restricoes_e_inflacao(api, tmp_path, monkeypatch):
     rel = {"campo": "C", "poligono": [], "fonte_poligono": "t", "deplecao": None,
            "distancias": [{"id": "epe_upgn", "rotulo": "UPGN", "baixada": True, "distancia_km": 22.2, "toca_o_campo": False,
                            "ponto_campo": [-5.0, -36.0], "ponto_feicao": [-5.0, -35.8]}]}
-    monkeypatch.setattr(api, "_relatorio_vb", lambda campo: rel)
+    monkeypatch.setattr(api, "_relatorio_vb", lambda campo, planejadas=False: rel)
     r = api.viabilidade_restricoes("C")
     assert r["ok"] and r["linhas"][0]["cruza"][0]["nome"] == "PARQUE X"
     assert "Escolha o campo" in api.viabilidade_restricoes("")["erro"]
@@ -262,3 +262,59 @@ def test_pela_ponte_restricoes_e_inflacao(api, tmp_path, monkeypatch):
     assert manual["fator_inflacao"] == pytest.approx(1.01) and manual["inflacao"]["de"] == "2024-07"
     with pytest.raises(Exception, match="data-base"):
         api._com_inflacao({"corrigir_inflacao": "ipca", "custo_mil_pol_km": "400"})
+
+
+# ------------------------------------------------------------------ 1.10: situação da infraestrutura e áreas no campo
+def test_so_o_que_existe_entra_na_medida(tmp_path):
+    from test_externos import _f, _sig_falso
+    poli = mvi._fechar([[0.0, 0.0], [0.0, 0.05], [-0.05, 0.05], [-0.05, 0.0]])
+    ponto = lambda lon: {"type": "Point", "coordinates": [lon, -0.025]}  # noqa: E731
+    _sig_falso(tmp_path, {"epe_upgn": [_f(ponto(0.1), Nome="Plano", Situacao="Indicativo"),
+                                       _f(ponto(0.15), Nome="Parada", Situacao="Fora de operação"),
+                                       _f(ponto(0.25), Nome="Existe", Situacao="Em operação")]})
+    d = {x["id"]: x for x in mvi.distancias(str(tmp_path), poli)}["epe_upgn"]
+    assert d["feicao"]["Nome"] == "Existe" and d["fora_da_conta"] == {"planejada": 1, "parada": 1}
+    d = {x["id"]: x for x in mvi.distancias(str(tmp_path), poli, incluir_planejadas=True)}["epe_upgn"]
+    assert d["feicao"]["Nome"] == "Plano" and d["situacao"] == "planejada" and d["fora_da_conta"] == {}
+
+
+def test_area_protegida_dentro_do_campo(tmp_path):
+    pasta = _projeto_com_uc(tmp_path)
+    metade = mvi._fechar([[-5.05, -36.0], [-5.05, -35.9], [-4.95, -35.9], [-4.95, -36.0]])     # a UC cobre a metade leste
+    r = mvi.areas_no_campo(pasta, metade)
+    assert [a["nome"] for a in r["areas"]] == ["PARQUE X"] and r["areas"][0]["fracao"] == pytest.approx(0.5, abs=0.03)
+    longe = mvi._fechar([[-3.0, -36.0], [-3.0, -35.9], [-2.9, -35.9]])
+    assert mvi.areas_no_campo(pasta, longe)["areas"] == []
+
+
+def test_ambiente_do_campo_pela_ficha_ou_pela_camada(tmp_path):
+    from motor import producao as mpr
+    from motor.banco import Banco
+    from test_externos import _f, _sig_falso
+    b = Banco(str(tmp_path / "p.sqlite"))
+    assert mvi.ambiente_campo(b, str(tmp_path), "Campo X") is None
+    quad = {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]}
+    _sig_falso(tmp_path, {"anp_campos_producao": [_f(quad, NOM_CAMPO="CAMPO X", Localizaca="Terra e Mar")]})
+    assert mvi.ambiente_campo(b, str(tmp_path), "Campo X") == "terra e mar"
+    mpr.guardar_campo(b, "Campo X", ficha={"ambiente": "MAR"})
+    assert mvi.ambiente_campo(b, str(tmp_path), "Campo X") == "mar"
+
+
+def test_csv_da_viabilidade_traz_o_diametro_usado(api, monkeypatch):
+    from motor import producao as mpr
+    api.escolher_pasta()
+    mpr.guardar_campo(api._banco, "C", ficha={"inicio_producao": "2010"},
+                      pd={"fonte": "BAR", "acumulada": {"data": "31/12/2021", "oleo_milhoes_m3": 1.0}})
+    rel = {"campo": "C", "poligono": [], "fonte_poligono": "t", "distancias": [
+        {"id": "epe_upgn", "rotulo": "UPGN", "baixada": True, "distancia_km": 10.0, "toca_o_campo": False}]}
+    monkeypatch.setattr(api, "_relatorio_vb", lambda campo, planejadas=False: rel)
+    r = api.viabilidade_economia_csv("C", {"diametro_modo": "vazao_comercial", "vazao_sm3_d": "2000000", "p_duto_bar": "80",
+                                           "t_duto_c": "25", "fluido": "ch4"})
+    assert r["ok"], r
+    with open(os.path.join(api._projeto.pasta, r["arquivo"]), encoding="utf-8-sig") as f:
+        linha = next(l for l in f if l.startswith("# custo do duto"))
+    campos = linha.split(";")
+    usado = campos[campos.index("diâmetro (pol)") + 1]
+    memoria = api._avaliar("C", {"diametro_modo": "vazao_comercial", "vazao_sm3_d": "2000000", "p_duto_bar": "80",
+                                 "t_duto_c": "25", "fluido": "ch4"})
+    assert float(usado.replace(",", ".")) == memoria["custo"]["diametro_pol"] != memoria["parametros"]["diametro_pol"]

@@ -164,6 +164,43 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
+## 1.10.0 — Viabilidade: tela nova, origem dos números e correções
+
+Os botões das seções antigas mudaram: **Medir as distâncias** e **Calcular a viabilidade** agora são um só.
+Antes: em Acervo › Atualizar bases, baixe as camadas da EPE e da ANP e, de novo, a produção do campo com "todo o histórico".
+Use pelo menos dois campos de bacias diferentes, um em terra e um no mar.
+
+**Calcular**
+- [ ] Mais › Viabilidade › **Um campo**: escreva o campo e clique em **Calcular a viabilidade**. Leva poucos segundos.
+- [ ] O resultado aparece no meio e o mapa à direita, com o campo em amarelo e uma linha grossa até o destino.
+- [ ] Troque **Até**: resultado e mapa mudam sem calcular de novo. O mesmo ao clicar num nome de **Todas as infraestruturas
+      medidas**.
+- [ ] Mude o diâmetro: aparece o aviso de que o resultado ficou para trás. Calcule de novo e ele some.
+- [ ] Escolha **Espaço poroso** e **Massa do fluido**: ou aparece o número, ou o que falta preencher.
+- [ ] Um campo cruzado pelo gasoduto: em vez de zero, a tela diz que não há duto novo a pagar.
+- [ ] Feche e abra o SIAPP: os valores que você usou no campo voltam ao escolher o campo.
+
+**Só o que existe**
+- [ ] Embaixo da tabela, a tela diz quantos dutos e UPGNs planejados ficaram de fora.
+- [ ] Ajustes avançados › Infraestrutura, custo e traçado › **também o planejado e o fora de operação**: calcule e veja se a
+      distância diminui em algum campo. No mapa, o que é só plano aparece tracejado e claro.
+
+**De onde vem cada número**
+- [ ] Abra cada item da lista: "De onde vem", "Como foi obtido" e "Onde é usado" fazem sentido para quem não conhece a conta.
+- [ ] Digite o custo de referência e o fator de traçado: os itens passam a "Informado por você" e a faixa muda ou some.
+- [ ] **O que cada selo quer dizer** explica os selos da lista.
+- [ ] **Abrir a memória (HTML)**: a tabela de dados de entrada tem a coluna "Tipo do dado".
+
+**Antes de confiar**
+- [ ] Campo raso com CO₂, campo no mar e campo com área protegida dentro: cada um traz o seu aviso.
+- [ ] Campo com meses parados: os meses aparecem listados. Confira um deles na produção da ANP.
+- [ ] **Restrições ambientais no traçado**: diz também o que há dentro do próprio campo.
+
+**Blocos e campos**
+- [ ] Na aba **Blocos e campos**, **Medir todas**: tabela no meio, áreas coloridas no mapa. Voltar a **Um campo** traz de
+      volta o resultado do campo.
+- [ ] Tema escuro e janela estreita: tudo continua legível; o mapa vai para baixo do resultado.
+
 ## 1.9.0 — mapa, banco do projeto, intervalo-alvo, produção, cópia de segurança e avaliação de vários poços
 
 **Banco do projeto** (1 Acervo, no projeto Tucano Sul)

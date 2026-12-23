@@ -40,6 +40,9 @@ existe e a validação científica ficam **para o final**.
 - [x] Viabilidade — refinamentos (0.52): diâmetro pela vazão, correção do custo pela inflação (IPCA/INCC) e restrições
       ambientais (UCs federais e terras indígenas importadas). Ver `docs/viabilidade.md`. (API e densidade de Guamaré: fora
       do escopo, decisão de 16/11/2026.)
+- [x] **Viabilidade refeita** (1.10): tela com o resultado ao lado do mapa, origem de cada número, faixa, avisos do campo e
+      só a infraestrutura que existe. Ver `docs/viabilidade.md`.
+- [ ] **Viabilidade — comparar campos**: tabela que ordena todos os campos de uma bacia por distância, custo e indicador.
 - [x] **Gasodutos e blocos exploratórios** (0.28): distância de cada bloco exploratório (ou campo) à feição mais
       próxima da camada escolhida e o custo do duto; mapa colorido por distância; CSV com fórmulas e entradas.
 - [x] **Bo, Rs e Bg estimados por correlação** (0.28): Standing (pede o API) e Sutton + Papay, com aviso de faixa.

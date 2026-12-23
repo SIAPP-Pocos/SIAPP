@@ -1,4 +1,4 @@
-"""Um campo diante da infraestrutura: distâncias e depleção (primeiro passo da viabilidade de
+"""Um campo diante da infraestrutura: distâncias, depleção e áreas protegidas (primeiro passo da viabilidade de
 injetar CO₂ ou H₂ num campo depletado).
 
 - **Polígono do campo**: o da ANP (vértices da área de produção, guardados ao baixar a
@@ -13,8 +13,12 @@ injetar CO₂ ou H₂ num campo depletado).
   Desenvolvimento (data do BAR) e, quando a produção mensal baixada vai além dessa data, a
   mesma fração atualizada com o que foi produzido depois — indicada como estimativa.
 
-Custos (R$/km de duto), capacidade de injeção e o indicador econômico ficam para a próxima
-etapa: dependem de parâmetros que o usuário vai informar.
+- **Situação**: a EPE publica juntos os dutos e as UPGNs que existem e os que são só plano. O padrão mede só o que
+  existe e está em operação; o que ficou de fora é contado em `fora_da_conta`.
+- **Áreas protegidas**: quais cobrem o próprio campo (`areas_no_campo`) e quais a linha reta até cada infraestrutura
+  atravessa (`cruzamentos_linha`).
+
+O custo do duto, a capacidade de injeção e o indicador ficam em `motor/economia.py`.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 
 import numpy as np
 
@@ -85,16 +90,6 @@ def haversine_km(lat1, lon1, lat2, lon2) -> float:
     return 2 * R_TERRA_KM * math.asin(min(1.0, math.sqrt(a)))
 
 
-def _ponto_segmentos(px, py, ax, ay, bx, by):
-    """Distância do ponto (px, py) a cada segmento (a→b) e o ponto mais próximo."""
-    dx, dy = bx - ax, by - ay
-    l2 = dx * dx + dy * dy
-    t = np.where(l2 > 0, ((px - ax) * dx + (py - ay) * dy) / np.where(l2 > 0, l2, 1), 0.0)
-    t = np.clip(t, 0, 1)
-    qx, qy = ax + t * dx, ay + t * dy
-    return np.hypot(px - qx, py - qy), qx, qy
-
-
 def _cruzam(a, b, c, d) -> np.ndarray:
     """Segmentos a→b (n) cruzam c→d (m)? matriz n×m."""
     def orient(p, q, r):
@@ -139,56 +134,6 @@ def _partes(geo) -> tuple[list, list]:
     return [], []
 
 
-def distancia_feicao(poli_xy, plano: Plano, geo) -> tuple[float, tuple[float, float], tuple[float, float]] | None:
-    """(km no plano, ponto do campo, ponto da feição) — ou None se a geometria é vazia."""
-    px, py = poli_xy
-    ax, ay, bx, by = px[:-1], py[:-1], px[1:], py[1:]
-    pontos, linhas = _partes(geo)
-    melhor = None
-
-    def considera(d, pc, pf):
-        nonlocal melhor
-        if melhor is None or d < melhor[0]:
-            melhor = (float(d), pc, pf)
-    if pontos:
-        P = np.asarray(pontos, float)
-        x, y = plano.xy(P[:, 1], P[:, 0])
-        den = _dentro(x, y, px, py)
-        for k in range(len(x)):
-            if den[k]:
-                considera(0.0, (x[k], y[k]), (x[k], y[k]))
-                continue
-            d, qx, qy = _ponto_segmentos(x[k], y[k], ax, ay, bx, by)
-            i = int(np.argmin(d))
-            considera(d[i], (qx[i], qy[i]), (x[k], y[k]))
-    for linha in linhas:
-        L = np.asarray(linha, float)
-        if len(L) == 0:
-            continue
-        x, y = plano.xy(L[:, 1], L[:, 0])
-        if _dentro(x[:1], y[:1], px, py)[0]:
-            considera(0.0, (x[0], y[0]), (x[0], y[0]))
-            continue
-        if len(L) > 1:
-            cx, cy, dx, dy = x[:-1], y[:-1], x[1:], y[1:]
-            cruza = _cruzam((ax, ay), (bx, by), (cx, cy), (dx, dy))
-            if cruza.any():
-                i, j = np.argwhere(cruza)[0]
-                considera(0.0, (cx[j], cy[j]), (cx[j], cy[j]))
-                continue
-        # vértices da linha contra as arestas do campo, e vértices do campo contra os segmentos da linha
-        for k in range(len(x)):
-            d, qx, qy = _ponto_segmentos(x[k], y[k], ax, ay, bx, by)
-            i = int(np.argmin(d))
-            considera(d[i], (qx[i], qy[i]), (x[k], y[k]))
-        if len(L) > 1:
-            for k in range(len(px) - 1):
-                d, qx, qy = _ponto_segmentos(px[k], py[k], x[:-1], y[:-1], x[1:], y[1:])
-                i = int(np.argmin(d))
-                considera(d[i], (px[k], py[k]), (qx[i], qy[i]))
-    return melhor
-
-
 # ====================================================================== polígono do campo
 def poligono_campo(banco: Banco, pasta_projeto: str, campo: str) -> tuple[list[list[float]], str]:
     """[[lat, lon], …] fechado, e de onde veio."""
@@ -227,12 +172,39 @@ def _fechar(pts: list) -> list:
 
 
 # ====================================================================== distâncias
-def distancias(pasta_projeto: str, poligono: list[list[float]]) -> list[dict]:
-    """Para cada camada guardada em sig/: a feição mais próxima do campo e a distância."""
-    lat = np.array([p[0] for p in poligono])
-    lon = np.array([p[1] for p in poligono])
-    plano = Plano(float(lat[:-1].mean()), float(lon[:-1].mean()))
-    pxy = plano.xy(lat, lon)
+# atributo que diz se a feição existe ou é só plano, nas camadas que misturam os dois
+CAMPO_SITUACAO = {"epe_gasodutos_transporte": "Categoria", "epe_dutos_escoamento": "Categoria",
+                  "epe_upgn": "Situacao", "ibge_dutos": "situacaofi"}
+_PLANEJADA = ("indicativ", "previst", "autorizad", "planejad", "projet", "em constru")
+_PARADA = ("fora de opera", "abandonad", "destru", "desativ")
+
+
+def situacao_feicao(ident: str, props: dict | None) -> str:
+    """"existente", "planejada" ou "parada", pelo atributo da própria camada. Sem o atributo, conta como existente."""
+    valor = str((props or {}).get(CAMPO_SITUACAO.get(ident, ""), "") or "").strip().lower()
+    if valor.startswith(_PLANEJADA):
+        return "planejada"
+    return "parada" if valor.startswith(_PARADA) else "existente"
+
+
+def _filtrar_situacao(ident: str, g: dict, incluir_planejadas: bool) -> tuple[dict, dict]:
+    """(camada só com o que entra na conta, {"planejada": n, "parada": n} do que ficou de fora)."""
+    if incluir_planejadas or ident not in CAMPO_SITUACAO:
+        return g, {}
+    dentro, fora = [], {}
+    for feat in g.get("features", []):
+        sit = situacao_feicao(ident, feat.get("properties"))
+        if sit == "existente":
+            dentro.append(feat)
+        else:
+            fora[sit] = fora.get(sit, 0) + 1
+    return {**g, "features": dentro}, fora
+
+
+def distancias(pasta_projeto: str, poligono: list[list[float]], incluir_planejadas: bool = False) -> list[dict]:
+    """Para cada camada guardada em sig/: a feição mais próxima do campo e a distância. O padrão mede só a
+    infraestrutura que existe; `incluir_planejadas` traz também a planejada e a fora de operação."""
+    anel = np.array([[p[1], p[0]] for p in poligono], float)
     idx = mca.indice(pasta_projeto)["camadas"]
     out = []
     for ident, rotulo, campos in ALVOS:
@@ -241,27 +213,19 @@ def distancias(pasta_projeto: str, poligono: list[list[float]]) -> list[dict]:
             out.append({"id": ident, "rotulo": rotulo, "baixada": False})
             continue
         with open(os.path.join(pasta_projeto, reg["arquivo"]), encoding="utf-8") as f:
-            g = json.load(f)
-        melhor = None
-        for feat in g.get("features", []):
-            geo = feat.get("geometry")
-            if not geo:
-                continue
-            r = distancia_feicao(pxy, plano, geo)
-            if r and (melhor is None or r[0] < melhor[0][0]):
-                melhor = (r, feat.get("properties") or {})
-        if melhor is None:
-            out.append({"id": ident, "rotulo": rotulo, "baixada": True, "feicoes": reg.get("feicoes", 0),
-                        "distancia_km": None})
+            g, fora = _filtrar_situacao(ident, json.load(f), incluir_planejadas)
+        base = {"id": ident, "rotulo": rotulo, "baixada": True, "fora_da_conta": fora}
+        r = distancia_area([anel], _indice_alvo(g))
+        if r is None:
+            out.append({**base, "feicoes": reg.get("feicoes", 0), "distancia_km": None})
             continue
-        (d, pc, pf), props = melhor
-        la_c, lo_c = plano.latlon(*pc)
-        la_f, lo_f = plano.latlon(*pf)
-        dist = 0.0 if d == 0 else haversine_km(float(la_c), float(lo_c), float(la_f), float(lo_f))
-        out.append({"id": ident, "rotulo": rotulo, "baixada": True, "fonte": reg.get("fonte"),
-                    "distancia_km": round(dist, 2), "toca_o_campo": d == 0,
-                    "ponto_campo": [round(float(la_c), 6), round(float(lo_c), 6)],
-                    "ponto_feicao": [round(float(la_f), 6), round(float(lo_f), 6)],
+        km, pc, pf, fi, toca = r
+        props = g["features"][fi].get("properties") or {}
+        out.append({**base, "fonte": reg.get("fonte"), "baixado_em": reg.get("baixado_em"),
+                    "distancia_km": 0.0 if toca else round(km, 2), "toca_o_campo": toca,
+                    "situacao": situacao_feicao(ident, props),
+                    "ponto_campo": [round(float(pc[0]), 6), round(float(pc[1]), 6)],
+                    "ponto_feicao": [round(float(pf[0]), 6), round(float(pf[1]), 6)],
                     "feicao": {k: props.get(k) for k in campos if props.get(k) not in (None, "", " ")}})
     return out
 
@@ -315,10 +279,36 @@ def _mes_seguinte(p: str) -> str:
     return f"{a + (m == 12)}-{m % 12 + 1:02d}"
 
 
-def relatorio(banco: Banco, pasta_projeto: str, campo: str) -> dict:
+def ambiente_campo(banco: Banco, pasta_projeto: str, campo: str) -> str | None:
+    """"terra", "mar" ou "terra e mar": pela ficha da ANP, senão pela camada de campos, senão pelos poços."""
+    def ler(texto) -> str | None:
+        t = str(texto or "").strip().lower()
+        achou = [n for n in ("terra", "mar") if re.search(rf"\b{n}", t)]
+        return " e ".join(achou) or None
+    ficha = (mpr.campo_guardado(banco, campo) or {}).get("ficha") or {}
+    if ler(ficha.get("ambiente")):
+        return ler(ficha["ambiente"])
+    alvo = mpr.chave_campo(campo)
+    caminho = os.path.join(pasta_projeto, mca.PASTA_SIG, "anp", "anp_campos_producao.geojson")
+    if os.path.exists(caminho):
+        with open(caminho, encoding="utf-8") as f:
+            for feat in json.load(f)["features"]:
+                p = feat.get("properties") or {}
+                if mpr.chave_campo(str(p.get("NOM_CAMPO", ""))) == alvo and ler(p.get("Localizaca")):
+                    return ler(p["Localizaca"])
+    with banco.conexao() as c:
+        rows = c.execute("SELECT DISTINCT campo, terra_mar FROM pocos WHERE campo IS NOT NULL "
+                         "AND terra_mar IS NOT NULL").fetchall()
+    letras = {str(r["terra_mar"]).strip().upper()[:1] for r in rows if mpr.chave_campo(r["campo"]) == alvo}
+    return " e ".join(n for n, l in (("terra", "T"), ("mar", "M")) if l in letras) or None
+
+
+def relatorio(banco: Banco, pasta_projeto: str, campo: str, incluir_planejadas: bool = False) -> dict:
     poli, fonte = poligono_campo(banco, pasta_projeto, campo)
-    return {"campo": campo, "poligono": poli, "fonte_poligono": fonte,
-            "distancias": distancias(pasta_projeto, poli), "deplecao": deplecao(banco, campo)}
+    return {"campo": campo, "poligono": poli, "fonte_poligono": fonte, "incluir_planejadas": incluir_planejadas,
+            "ambiente": ambiente_campo(banco, pasta_projeto, campo),
+            "distancias": distancias(pasta_projeto, poli, incluir_planejadas), "deplecao": deplecao(banco, campo),
+            "protegidas": areas_no_campo(pasta_projeto, poli)}
 
 
 # ====================================================================== restrições ambientais (0.52)
@@ -386,6 +376,39 @@ def cruzamentos_linha(pasta_projeto: str, a: list[float], b: list[float]) -> dic
     return {"comprimento_km": round(km, 2), "cruza": achados, "camadas": camadas}
 
 
+def areas_no_campo(pasta_projeto: str, poligono: list[list[float]]) -> dict:
+    """Áreas protegidas (camadas baixadas) que cobrem o próprio campo, com a parte aproximada do campo que fica dentro
+    (malha de 60 × 60 pontos no retângulo do campo). Sobreposição menor que a malha aparece com fração 0."""
+    la, lo = np.array([p[0] for p in poligono]), np.array([p[1] for p in poligono])
+    gx, gy = np.meshgrid(np.linspace(lo.min(), lo.max(), 60), np.linspace(la.min(), la.max(), 60))
+    gx, gy = gx.ravel(), gy.ravel()
+    no_campo = _dentro(gx, gy, lo, la)
+    gx, gy = gx[no_campo], gy[no_campo]
+    idx = mca.indice(pasta_projeto)["camadas"]
+    achados, camadas = [], []
+    for ident, rotulo, campos in CAMADAS_AMBIENTAIS:
+        reg = idx.get(ident)
+        camadas.append({"id": ident, "rotulo": rotulo, "baixada": bool(reg)})
+        if not reg:
+            continue
+        with open(os.path.join(pasta_projeto, reg["arquivo"]), encoding="utf-8") as f:
+            g = json.load(f)
+        for feat in g.get("features", []):
+            dentro, toca = np.zeros(len(gx), bool), False
+            for xs, ys in _poligonos(feat.get("geometry")):
+                xs, ys = np.asarray(xs, float), np.asarray(ys, float)
+                if xs.max() < lo.min() or xs.min() > lo.max() or ys.max() < la.min() or ys.min() > la.max():
+                    continue
+                dentro |= _dentro(gx, gy, xs, ys)
+                toca = toca or bool(_dentro(lo[:1], la[:1], xs, ys)[0] or _dentro(xs[:1], ys[:1], lo, la)[0] or
+                                    _cruzam((lo[:-1], la[:-1]), (lo[1:], la[1:]), (xs[:-1], ys[:-1]), (xs[1:], ys[1:])).any())
+            if toca or dentro.any():
+                achados.append({"camada": ident, "rotulo": rotulo, "nome": _nome_feicao(feat.get("properties") or {}, campos),
+                                "fracao": round(float(dentro.mean()), 3) if len(gx) else 0.0})
+    achados.sort(key=lambda x: -x["fracao"])
+    return {"areas": achados, "camadas": camadas}
+
+
 def restricoes_do_relatorio(pasta_projeto: str, distancias_: list[dict]) -> list[dict]:
     """Para cada infraestrutura medida (com os dois pontos da menor distância), as áreas protegidas que a linha reta cruza."""
     saida = []
@@ -397,7 +420,7 @@ def restricoes_do_relatorio(pasta_projeto: str, distancias_: list[dict]) -> list
     return saida
 
 
-COLUNAS_CSV = ["camada", "fonte", "distancia_km", "toca_o_campo", "lat_campo", "lon_campo", "lat_feicao", "lon_feicao",
+COLUNAS_CSV = ["camada", "fonte", "situacao", "distancia_km", "toca_o_campo", "lat_campo", "lon_campo", "lat_feicao", "lon_feicao",
                "atributos"]
 
 
@@ -406,7 +429,7 @@ def linhas_csv(rel: dict) -> list[list]:
     for d in rel["distancias"]:
         if not d.get("baixada") or d.get("distancia_km") is None:
             continue
-        out.append([d["rotulo"], d.get("fonte"), d["distancia_km"], "sim" if d["toca_o_campo"] else "não",
+        out.append([d["rotulo"], d.get("fonte"), d.get("situacao", ""), d["distancia_km"], "sim" if d["toca_o_campo"] else "não",
                     *d["ponto_campo"], *d["ponto_feicao"],
                     "; ".join(f"{k}={v}" for k, v in d["feicao"].items())])
     return out
@@ -574,8 +597,9 @@ def _aneis_externos(geo) -> list[np.ndarray]:
 
 
 def distancias_areas(pasta_projeto: str, ident_areas: str, ident_alvo: str, progresso=None,
-                     cancelar=None) -> dict:
-    """Cada área (bloco exploratório ou campo) contra a feição mais próxima da camada-alvo."""
+                     cancelar=None, incluir_planejadas: bool = False) -> dict:
+    """Cada área (bloco exploratório ou campo) contra a feição mais próxima da camada-alvo (só a que existe, a não
+    ser com `incluir_planejadas`)."""
     idx = mca.indice(pasta_projeto)["camadas"]
     area_info = next((a for a in AREAS if a[0] == ident_areas), None)
     alvo_info = next((a for a in ALVOS if a[0] == ident_alvo), None)
@@ -587,7 +611,7 @@ def distancias_areas(pasta_projeto: str, ident_areas: str, ident_alvo: str, prog
     with open(os.path.join(pasta_projeto, idx[ident_areas]["arquivo"]), encoding="utf-8") as f:
         ga = json.load(f)
     with open(os.path.join(pasta_projeto, idx[ident_alvo]["arquivo"]), encoding="utf-8") as f:
-        gt = json.load(f)
+        gt, fora = _filtrar_situacao(ident_alvo, json.load(f), incluir_planejadas)
     alvo = _indice_alvo(gt)
     _, rot_areas, campo_nome, campos_area = area_info
     linhas = []
@@ -614,6 +638,7 @@ def distancias_areas(pasta_projeto: str, ident_areas: str, ident_alvo: str, prog
         linhas.append({**base, "distancia_km": round(0.0 if toca else km, 3), "toca": toca,
                        "ponto_area": [round(pa[0], 6), round(pa[1], 6)], "ponto_feicao": [round(pf_[0], 6), round(pf_[1], 6)],
                        "feicao": {k: pt.get(k) for k in alvo_info[2] if pt.get(k) not in (None, "", " ")}})
-    return {"areas": ident_areas, "rotulo_areas": rot_areas, "alvo": ident_alvo, "rotulo_alvo": alvo_info[1],
+    return {"incluir_planejadas": incluir_planejadas, "fora_da_conta": fora,
+            "areas": ident_areas, "rotulo_areas": rot_areas, "alvo": ident_alvo, "rotulo_alvo": alvo_info[1],
             "fonte_areas": idx[ident_areas].get("origem") or idx[ident_areas].get("fonte"),
             "fonte_alvo": idx[ident_alvo].get("origem") or idx[ident_alvo].get("fonte"), "linhas": linhas}
