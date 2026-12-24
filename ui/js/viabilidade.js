@@ -134,7 +134,10 @@ const medidasVb = () => vbEco.rel.distancias.filter((d) => d.baixada && d.distan
 
 // Só dá para escolher o que foi medido; sem o gasoduto, fica a mais próxima.
 function escolherAlvoVb() {
-  const sel = $("vb-alvo"), medidas = medidasVb();
+  const sel = $("vb-alvo"), medidas = medidasVb(), atual = sel.value;
+  limpar(sel);                                           // os seus dutos entram e saem da lista entre um cálculo e outro
+  for (const d of vbEco.rel.distancias) sel.appendChild(new Option(d.rotulo, d.id));
+  sel.value = atual;
   for (const o of sel.options) {
     const d = vbEco.rel.distancias.find((x) => x.id === o.value);
     o.disabled = !medidas.includes(d);
@@ -387,7 +390,7 @@ async function desenharViabilidadeNoMapa(rel, alvo) {
   g.addLayer(L.polygon(rel.poligono, { color: "#f1c40f", weight: 3, fillOpacity: 0.08 }).bindTooltip(escaparHtml(rel.campo)));
   for (const d of medidasVb()) {
     if (d.toca_o_campo) continue;
-    const e = ESTILO_CAMADA[d.id] || { cor: "#333" }, sel = alvo && d.id === alvo.id;
+    const e = estiloCamada(d.id), sel = alvo && d.id === alvo.id;
     const linha = L.polyline([d.ponto_campo, d.ponto_feicao], { color: e.cor, weight: sel ? 4 : 1.5, dashArray: sel ? null : "4 4", opacity: sel ? 1 : 0.6 });
     linha.bindTooltip(escaparHtml(`${d.rotulo}: ${textoKm(d)}`), { className: "vb-rotulo" });
     g.addLayer(linha);
@@ -410,7 +413,7 @@ async function desenharAlvoNoMapa(alvo) {
   if (!id) return;
   const r = await chamar(null, "sig_camada", id);
   if (!r.ok || sig.vbAlvoId !== id) return;
-  const e = ESTILO_CAMADA[id] || { cor: "#333", peso: 1 };
+  const e = estiloCamada(id);
   const plano = (f) => /^(indicativ|previst|autorizad|planejad|projet|em constru|fora de opera|abandonad|destru|desativ)/i
     .test(String((f.properties || {}).Categoria || (f.properties || {}).Situacao || (f.properties || {}).situacaofi || ""));
   sig.vbAlvo = L.geoJSON(r.geojson, {

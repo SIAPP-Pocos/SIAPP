@@ -60,6 +60,15 @@ function aneisDe(lls) {
 }
 
 function desenharCamadaLeaflet(g, camada, px, s, dentro) {
+  if (camada instanceof L.Marker) {                         // o pino de uma marcação
+    if (!camada.options.marcaCor || !dentro(camada.getLatLng())) return;
+    const p = px(camada.getLatLng());
+    g.save(); g.translate(p.x - 13 * s, p.y - 35 * s); g.scale(s, s);
+    const c = new Path2D("M13 35C9 25 2 21 2 13a11 11 0 0 1 22 0c0 8-7 12-11 22Z");
+    g.fillStyle = camada.options.marcaCor; g.fill(c); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(c);
+    g.restore();
+    return;
+  }
   if (camada instanceof L.CircleMarker) {
     const ll = camada.getLatLng();
     if (!dentro(ll)) return;
@@ -179,7 +188,19 @@ function desenharEscala(g, H, s, metrosPorPx) {
 
 // Itens da legenda: as cores dos poços (as classes à vista no modo escolhido) e as camadas ligadas.
 // Só entram as cores que aparecem na imagem (poços dentro da área).
-function itensLegendaImagem(dentro) {
+const camadaRestrita = (id) => Boolean((camadaDe(id).baixada || {}).restrito);
+
+// O que está no mapa e foi marcado como dado restrito.
+function restritosNoMapa() {
+  const camadas = Object.keys(sig.camadas).filter((id) => mapa.hasLayer(sig.camadas[id]) && camadaRestrita(id)).map((id) => camadaDe(id).nome);
+  const marcas = mk.lista.filter((m) => m.restrito && mk.desenhos.has(m.id)).map((m) => m.nome);
+  return [...camadas, ...marcas];
+}
+
+// A linha ou área aparece na imagem? (a caixa dela cruza a da imagem)
+const tocaImagem = (d, dentro) => dentro.caixa.intersects(d.getBounds());
+
+function itensLegendaImagem(dentro, semRestritos = false) {
   const itens = [];
   const modo = modoCor();
   const vistos = mapa.hasLayer(camadaPocos) ? pocosMapa.filter((p) => pocoVisivel(p) && dentro([p.lat, p.lon])) : [];
@@ -193,25 +214,34 @@ function itensLegendaImagem(dentro) {
     }
   }
   if (destaques.size) itens.push({ tipo: "ponto", cor: [...destaques.values()][0].cor, nome: "poços destacados", borda: true });
+  if (mk.camada && mk.camada.getLayers().length) {
+    for (const m of mk.lista) {
+      if (!mk.desenhos.has(m.id) || (m.restrito && semRestritos)) continue;
+      const [x, y] = m.geometry.type === "Point" ? m.geometry.coordinates : [null, null];
+      if (x !== null ? !dentro([y, x]) : !tocaImagem(mk.desenhos.get(m.id), dentro)) continue;
+      itens.push({ tipo: { Point: "ponto", LineString: "linha", Polygon: "poligono" }[m.geometry.type], cor: m.cor, nome: m.nome, traco: m.geometry.type === "LineString" });
+    }
+  }
   for (const [id, camada] of Object.entries(sig.camadas)) {
-    if (!mapa.hasLayer(camada)) continue;
+    if (!mapa.hasLayer(camada) || (semRestritos && camadaRestrita(id))) continue;
     const c = (ext.camadas || []).find((x) => x.id === id) || { nome: id, tipo: "linha" };
-    const e = ESTILO_CAMADA[id] || (c.fonte === "Minhas" ? { cor: COR_MINHA } : { cor: "#333" });
+    const e = estiloCamada(id);
     itens.push({ tipo: c.tipo === "misto" ? "linha" : c.tipo, cor: e.cor, nome: c.nome, traco: e.traco });
   }
   return itens;
 }
 
-function fontesImagem(infoBase, dentro) {
+function fontesImagem(infoBase, dentro, semRestritos = false) {
   const f = [];
   if (mapa.hasLayer(camadaPocos) && pocosMapa.some((p) => pocoVisivel(p) && dentro([p.lat, p.lon]))) {
     f.push("Poços: cadastro de poços da ANP");
   }
   for (const id of Object.keys(sig.camadas)) {
     const c = (ext.camadas || []).find((x) => x.id === id);
-    if (!c) continue;
+    if (!c || (semRestritos && camadaRestrita(id))) continue;
     f.push(c.fonte === "Minhas" ? `${c.nome}: arquivo do usuário` : `${c.nome}: ${(ext.fontes || {})[c.fonte] || c.fonte}`);
   }
+  if (mk.lista.some((m) => mk.desenhos.has(m.id) && !(semRestritos && m.restrito))) f.push("Marcações: feitas pelo usuário");
   if (infoBase.base === "satelite") f.push("Imagem de satélite: © Esri, Maxar, Earthstar Geographics");
   else if (infoBase.base === "ruas") f.push("Base: © colaboradores do OpenStreetMap");
   return f;
@@ -240,7 +270,8 @@ async function imagemDoMapa(op = {}) {
   const px = (ll) => mapa.project(ll, zt).subtract(o);
   const ll = (x, y) => mapa.unproject(o.add([x, y]), zt);
   const caixa = L.latLngBounds(ll(-20 * s, H + 20 * s), ll(W + 20 * s, -20 * s));
-  const dentro = (p) => caixa.contains(p);
+  const dentro = Object.assign((p) => caixa.contains(p), { caixa });
+  const sem = Boolean(op.semRestritos);
 
   // 1. o mapa
   const cm = document.createElement("canvas");
@@ -252,12 +283,22 @@ async function imagemDoMapa(op = {}) {
     g.fillStyle = "#e8e6e1"; g.fillRect(0, 0, W, H);
     infoBase = { base: null, faltaram: infoBase.total || 0, total: infoBase.total || 0 };
   }
-  for (const camada of Object.values(sig.camadas)) if (mapa.hasLayer(camada)) desenharCamadaLeaflet(g, camada, px, s, dentro);
+  for (const [id, camada] of Object.entries(sig.camadas)) {
+    if (mapa.hasLayer(camada) && !(sem && camadaRestrita(id))) desenharCamadaLeaflet(g, camada, px, s, dentro);
+  }
   if (mapa.hasLayer(camadaPocos)) desenharCamadaLeaflet(g, camadaPocos, px, s, dentro);
   desenharCamadaLeaflet(g, camadaDestaques, px, s, dentro);
   if (linhaMapa.camada && mapa.hasLayer(linhaMapa.camada)) desenharCamadaLeaflet(g, linhaMapa.camada, px, s, dentro);
+  const marcas = mk.lista.filter((m) => mk.desenhos.has(m.id) && !(sem && m.restrito));
+  const ordem = { Polygon: 0, LineString: 1, Point: 2 };
+  for (const m of [...marcas].sort((a, b) => ordem[a.geometry.type] - ordem[b.geometry.type])) {
+    const d = mk.desenhos.get(m.id);
+    desenharCamadaLeaflet(g, d, px, s, dentro);
+    const c = d.getLatLng ? d.getLatLng() : d instanceof L.Polygon ? d.getBounds().getCenter() : null;
+    if (c && dentro(c)) { const p = px(c); g.textAlign = "left"; textoComContorno(g, m.nome, p.x + 7 * s, p.y, s); }
+  }
   camadaNomes.eachLayer((m) => {
-    if (!m.nomeTexto) return;
+    if (!m.nomeTexto || (sem && m.camadaSig && camadaRestrita(m.camadaSig))) return;
     const p = px(m.getLatLng());
     g.textAlign = "left"; textoComContorno(g, m.nomeTexto, p.x + 7 * s, p.y, s);
   });
@@ -277,8 +318,8 @@ async function imagemDoMapa(op = {}) {
   const titulo = (op.titulo || "").trim();
   const altTitulo = titulo ? 34 * s : 0;
   const rascunho = document.createElement("canvas").getContext("2d");
-  const itens = op.legenda !== false ? itensLegendaImagem(dentro) : [];
-  const fontes = op.legenda !== false ? fontesImagem(infoBase, dentro) : [];
+  const itens = op.legenda !== false ? itensLegendaImagem(dentro, sem) : [];
+  const fontes = op.legenda !== false ? fontesImagem(infoBase, dentro, sem) : [];
   const nota = `${fontes.join(" · ")}${fontes.length ? " · " : ""}Coordenadas geográficas (WGS84/SIRGAS 2000) · ` +
                `${$("versao") ? "SIAPP " + $("versao").textContent.trim() : "SIAPP"} · ${new Date().toLocaleDateString("pt-BR")}`;
   rascunho.font = `${10 * s}px ${FONTE_IMG}`;
@@ -331,15 +372,27 @@ async function imagemDoMapa(op = {}) {
   return { url: folha.toDataURL("image/png"), largura: LW, altura: LH, base: infoBase };
 }
 
-async function salvarImagemMapa() {
+// Com dado restrito no mapa, a pessoa decide antes se ele entra na imagem.
+function salvarImagemMapa() {
   if (!mapa) return;
+  const restritos = restritosNoMapa();
+  if (!restritos.length) return gravarImagemMapa(false);
+  const corpo = el("div");
+  corpo.append(el("p", "", `O mapa mostra dado restrito: ${restritos.slice(0, 5).join(", ")}${restritos.length > 5 ? "…" : ""}.`),
+               el("p", "ajuda", "Uma imagem é fácil de repassar. Confira se você pode divulgar."));
+  const ir = (sem) => () => { fecharDialogo(); gravarImagemMapa(sem); };
+  abrirDialogo("Incluir dado restrito na imagem?", corpo, [botaoDialogo("Cancelar", "btn secundario", fecharDialogo),
+    botaoDialogo("Incluir", "btn secundario", ir(false)), botaoDialogo("Salvar sem ele", "btn", ir(true))]);
+}
+
+async function gravarImagemMapa(semRestritos) {
   const botao = $("mi-salvar");
   botao.disabled = true;
   status("Montando a imagem do mapa…", "trab");
   let img;
   try {
     img = await imagemDoMapa({ titulo: $("mi-titulo").value, escala: Number($("mi-escala").value),
-                               legenda: $("mi-legenda").checked, coordenadas: $("mi-coord").checked });
+                               legenda: $("mi-legenda").checked, coordenadas: $("mi-coord").checked, semRestritos });
   } finally { botao.disabled = false; }
   const r = await chamar(botao, "mapa_salvar_png", img.url, $("mi-titulo").value);
   if (!r.ok) return;
@@ -367,6 +420,7 @@ async function exportarPocosKml() {
 }
 
 function ligarImagemMapa() {
+  ligarMarcacoes();
   ligar("mi-salvar", "onclick", salvarImagemMapa);
   ligar("mi-kml", "onclick", exportarPocosKml);
   ligar("mi-pasta", "onclick", () => chamar($("mi-pasta"), "mapa_abrir_pasta"));

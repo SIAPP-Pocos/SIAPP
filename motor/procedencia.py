@@ -380,6 +380,18 @@ FICHAS: dict[str, dict] = {
                       "Topo e base do reservatório no Modelo 3D."),
     "zona.diferenca": _f("Diferença", CALCULADO, "Os dois intervalos ao lado.", "Positiva quando o SIAPP é mais fundo.", "Só para conferir.",
                          "diferença = SIAPP − sua tabela"),
+    # ------------------------------------------------------------ marcações e camadas do usuário no mapa
+    "mk.coordenadas": _f("Coordenadas", INFORMADO, "O lugar que você marcou no mapa.", "Graus decimais em SIRGAS 2000. A precisão é a do "
+                         "clique: aproxime o mapa para marcar melhor.", "Exportação das marcações e poço mais perto."),
+    "mk.comprimento": _f("Comprimento", CALCULADO, "O desenho no mapa, seu ou do arquivo importado.", "Soma dos trechos retos entre os pontos, "
+                         "no elipsoide GRS 80. Não considera o relevo.", "Só mostrado no mapa e na exportação.",
+                         "comprimento = Σ distância entre pontos seguidos"),
+    "mk.area": _f("Área", CALCULADO, "O desenho no mapa, seu ou do arquivo importado.", "Área plana do contorno, numa projeção centrada "
+                  "nele (elipsoide GRS 80), menos os buracos. Não considera o relevo.", "Só mostrada no mapa e na exportação."),
+    "mk.poco_perto": _f("Poço mais perto", CALCULADO, _CADASTRO, "Menor distância horizontal do ponto à coordenada de cada poço do "
+                        "cadastro, mesmo os escondidos pelos filtros.", "Só mostrado aqui."),
+    "mk.pocos_dentro": _f("Poços dentro", CALCULADO, _CADASTRO, "Poços do cadastro com a coordenada dentro da área, mesmo os escondidos "
+                          "pelos filtros.", "Só mostrado aqui."),
     # ------------------------------------------------------------ acervo e comunidade
     "lv.situacao": _f("Pastas de poço por situação", CALCULADO, "Pastas do portal REATE lidas no levantamento.",
                       "Classificadas pelo conteúdo dos arquivos, não pelo nome. Um poço pode ter mais de uma pasta.",

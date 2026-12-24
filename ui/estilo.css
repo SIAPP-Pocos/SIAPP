@@ -1267,9 +1267,39 @@ td.ql-questionavel { color: var(--erro); font-weight: 600; }
 .cm-minhas h4 { margin: 6px 0 2px; }
 .cm-minhas .cm-minha { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 .cm-minhas .cm-minha small { color: var(--suave); }
+/* marcações e camadas do usuário (2.0) */
+.cm-linha { display: flex; align-items: center; gap: 6px; }
+.cm-linha label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cm-linha .btn, .cm-minha .btn { padding: 2px 8px; }
+.cm-restrito { flex: none; font-size: 11px; background: var(--aviso-fundo); border: 1px solid var(--aviso-linha); border-radius: 4px; padding: 0 5px; }
+.aviso-restrito { background: var(--aviso-fundo); border: 1px solid var(--aviso-linha); border-radius: 6px; padding: 8px 10px; margin: 6px 0; font-size: 12.5px; }
+.aviso-restrito[hidden] { display: none; }
+.form-projeto .copia-opcao[hidden] { display: none; }
+.cm-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+.cm-grade > label { min-width: 0; }
+.cm-grade input, .cm-grade select { width: 100%; min-width: 0; height: 36px; }
+#mk-formas .btn { flex: 1; }
+#mk-formas .btn[aria-pressed="true"] { background: var(--destaque); color: var(--sobre-destaque); }
+.mk-lista { margin: 8px 0; max-height: 300px; overflow-y: auto; }
+.mk-lista:empty { display: none; }
+.mk-item { display: flex; align-items: center; gap: 6px; border-radius: 4px; padding: 1px 4px; }
+.mk-item.ativo { background: var(--destaque-claro); }
+.mk-nome { flex: 1; min-width: 0; text-align: left; border: 0; background: none; color: var(--tinta); font: 12.5px var(--sans); padding: 4px 2px; cursor: pointer; overflow-wrap: anywhere; }
+.mk-nome:hover span { text-decoration: underline; }
+.mk-nome small { display: block; color: var(--suave); font-size: 11px; }
+.mk-pino, .mk-alca { background: none; border: 0; }
+.mk-alca { background: #fff; border: 3px solid #1c2227; border-radius: 50%; }
+.mapa-linha .mk-dados label { display: grid; gap: 2px; margin-bottom: 8px; }
+.mk-dados input[type="text"], .mk-dados select, .mk-dados textarea { width: 100%; min-width: 0; font: 13px var(--sans); color: var(--tinta); }
+.mk-dados textarea { resize: vertical; }
+.mk-dados[hidden], #mk-desenho[hidden] { display: none; }
+.mk-dupla { display: grid; grid-template-columns: 1fr 56px; gap: 8px; }
+.mk-dupla input[type="color"] { width: 100%; height: 30px; padding: 2px; }
+.mk-dados .pr-resumo table { width: 100%; margin-bottom: 6px; }
+.mk-pocos { max-height: 80px; overflow: auto; overflow-wrap: anywhere; }
 .mapa-div.desenhando, .mapa-div.desenhando .leaflet-interactive { cursor: crosshair; }
 .mapa-linha {
-  position: absolute; right: 12px; top: 64px; z-index: 460; width: 300px; max-height: calc(100% - 100px); overflow: auto;
+  position: absolute; right: 60px; top: 12px; z-index: 460; width: 300px; max-height: calc(100% - 60px); overflow: auto;
   background: var(--painel); color: var(--tinta); border: 1px solid var(--linha); border-radius: 8px; padding: 10px 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, .18); display: block; font-size: 12.5px; overflow-x: hidden;
 }

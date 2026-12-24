@@ -385,7 +385,7 @@
         <div class="linha">
           <button class="btn secundario" id="cm-baixar">Baixar as marcadas</button>
           <button class="btn secundario pequeno" id="cm-importar-ti" hidden title="Escolha o shapefile (.zip) ou GeoJSON das terras indígenas baixado do site da FUNAI">Importar terras indígenas…</button>
-          <button class="btn secundario pequeno" id="cm-importar-minha" title="Arquivo do Google Earth (.kml ou .kmz), shapefile em .zip ou GeoJSON, em graus (WGS84 ou SIRGAS 2000)">Importar arquivo seu…</button>
+          <button class="btn secundario pequeno" id="cm-importar-minha" title="Arquivo do Google Earth (.kml ou .kmz), shapefile (.shp ou .zip) ou GeoJSON, em graus ou em UTM">Importar arquivo seu…</button>
           <button class="btn secundario pequeno" id="cm-pasta">Abrir a pasta</button>
         </div>
         <ul class="sec-avisos" id="cm-erros"></ul>
@@ -514,12 +514,26 @@
         <p class="ajuda">Desenhe uma linha no mapa: o SIAPP mostra os poços com topos de formação (AGP, transcritos, RFP ou calha) perto dela e abre a seção.</p>
         <button type="button" class="btn secundario" id="btn-mapa-linha">Desenhar a linha da seção</button>
       </section>
+      <section class="etapa" id="mk-etapa">
+        <h2>Minhas marcações</h2>
+        <p class="ajuda">Escolha o que marcar e clique no mapa. Fica guardado no projeto.</p>
+        <div class="linha" id="mk-formas" role="group" aria-label="O que marcar">
+          <button type="button" class="btn secundario pequeno" data-forma="ponto" aria-pressed="false">Ponto</button>
+          <button type="button" class="btn secundario pequeno" data-forma="linha" aria-pressed="false">Linha</button>
+          <button type="button" class="btn secundario pequeno" data-forma="area" aria-pressed="false">Área</button>
+        </div>
+        <div class="mk-lista" id="mk-lista"></div>
+        <div class="linha">
+          <button type="button" class="btn secundario pequeno" id="mk-desfazer" disabled>Desfazer</button>
+          <button type="button" class="btn secundario pequeno" id="mk-exportar" disabled>Exportar…</button>
+        </div>
+      </section>
       <section class="etapa">
         <h2>Camadas no mapa</h2>
         <p class="ajuda">As camadas baixadas em Acervo › Atualizar bases › Camadas geográficas e as que você importou
-          (dutos, locações e poços de um KML/KMZ do Google Earth, shapefile ou GeoJSON).</p>
+          (dutos, blocos, falhas, estradas ou qualquer outro tema, de um arquivo do Google Earth, shapefile ou GeoJSON).</p>
         <div class="cm-mapa" id="cm-mapa"></div>
-        <button type="button" class="btn secundario pequeno" id="cm-importar-minha-mapa" title="Arquivo do Google Earth (.kml ou .kmz), shapefile em .zip ou GeoJSON, em graus (WGS84 ou SIRGAS 2000)">Importar arquivo seu…</button>
+        <button type="button" class="btn secundario pequeno" id="cm-importar-minha-mapa" title="Arquivo do Google Earth (.kml ou .kmz), shapefile (.shp ou .zip) ou GeoJSON, em graus ou em UTM">Importar arquivo seu…</button>
       </section>
       <section class="etapa" id="mi-etapa">
         <h2>Imagem do mapa</h2>
@@ -559,6 +573,34 @@
         <p class="ajuda" id="ml-resumo"></p>
         <ol class="ml-lista" id="ml-lista"></ol>
         <button type="button" class="btn" id="ml-abrir" disabled>Abrir na Seção</button>
+      </div>
+      <div class="mapa-linha" id="mapa-marca" hidden>
+        <div class="ml-cab">
+          <strong id="mk-titulo">Marcação</strong>
+          <button type="button" class="fechar" id="mk-fechar" aria-label="Fechar">×</button>
+        </div>
+        <div id="mk-desenho">
+          <p class="ajuda" id="mk-instrucao"></p>
+          <div class="linha">
+            <button type="button" class="btn pequeno" id="mk-concluir">Concluir</button>
+            <button type="button" class="btn secundario pequeno" id="mk-voltar">Tirar o último ponto</button>
+          </div>
+        </div>
+        <div class="mk-dados" id="mk-dados" hidden>
+          <label>Nome <input type="text" id="mk-nome" maxlength="120"></label>
+          <div class="mk-dupla">
+            <label>Tipo <select id="mk-tipo"></select></label>
+            <label>Cor <input type="color" id="mk-cor"></label>
+          </div>
+          <label>Nota <textarea id="mk-nota" rows="3" maxlength="2000"></textarea></label>
+          <p class="aviso-restrito" id="mk-restrito" hidden>Copiada de dado restrito: não divulgue.</p>
+          <div class="pr-resumo" id="mk-medidas"></div>
+          <p class="ajuda" id="mk-mover"></p>
+          <div class="linha">
+            <button type="button" class="btn pequeno" id="mk-pronto">Pronto</button>
+            <button type="button" class="btn secundario pequeno" id="mk-apagar">Apagar</button>
+          </div>
+        </div>
       </div>
       <div class="vazio mapa-vazio" id="mapa-vazio">
         <p class="vazio-titulo">Mapa dos poços</p>
@@ -2340,6 +2382,7 @@
   <script src="js/comunidade.js"></script>
   <script src="js/mapa.js"></script>
   <script src="js/mapa_imagem.js"></script>
+  <script src="js/marcacoes.js"></script>
   <script src="js/levantamento.js"></script>
   <script src="js/dados_poco.js"></script>
   <script src="js/consolidado.js"></script>

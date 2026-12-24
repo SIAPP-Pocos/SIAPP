@@ -100,6 +100,7 @@ O Início mostra o **projeto aberto** (nome, bacias, pasta), os **projetos** em 
   trabalho** (banco, textos lidos, execuções, exportações e camadas importadas por você) e **tudo, com os arquivos
   baixados**. O banco é copiado íntegro mesmo com o projeto aberto, e o SIAPP relê o `.zip` inteiro antes de dar como
   pronto. Preferências e registros de erro não entram (são do computador), nem o índice de busca (o SIAPP refaz).
+  Se há camada ou marcação de dado restrito, a janela avisa e só a inclui se você marcar.
   **Restaurar uma cópia de segurança…**, embaixo dos cartões, mostra o que há no arquivo e cria um projeto novo; nunca
   escreve por cima de um que existe. Recusa arquivo que não é cópia do SIAPP, caminho que sai da pasta, banco estragado
   e cópia de versão mais nova. Lógica em `motor/copia.py`; API `projeto_copia_*`.

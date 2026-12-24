@@ -17,8 +17,9 @@ como shapefile, também o shapefile original em `sig/<fonte>/<camada>/`. Um índ
 (`sig/camadas.json`) diz de onde veio cada uma, quando e quantas feições tem. Este módulo
 só traz e guarda; desenhar no mapa e medir distâncias ficam para depois.
 
-Desde a 2.0, "minhas camadas": um arquivo seu (KML/KMZ do Google Earth, shapefile em .zip ou
-GeoJSON) vira uma camada em `sig/minhas/`, com o nome, a pasta e a cor de cada feição do KML.
+Desde a 2.0, "minhas camadas": um arquivo seu (KML/KMZ do Google Earth, shapefile ou GeoJSON), em
+graus ou em UTM, vira uma camada em `sig/minhas/`, com o tema, a cor e a marca de dado restrito que
+você escolher. As marcações feitas no mapa ficam em `motor/marcacoes.py`.
 """
 
 from __future__ import annotations
@@ -27,11 +28,14 @@ import io
 import json
 import os
 import re
+import shutil
 import struct
 import zipfile
 import zlib
 
-from . import seguranca
+import numpy as np
+
+from . import seguranca, utm
 from .banco import agora
 from .producao import AGENTE, links
 
@@ -128,7 +132,8 @@ def _encoding_dbf(dbf: bytes, cpg: bytes | None) -> str:
     return {0x57: "cp1252", 0x03: "cp1252", 0x01: "cp437", 0x02: "cp850"}.get(ldid, "")
 
 
-def ler_dbf(dados: bytes, encoding: str = "") -> list[dict]:
+def ler_dbf(dados: bytes, encoding: str = "", apagados: bool = False) -> list[dict]:
+    """Os registros de um .dbf. `apagados`: devolve None no lugar de cada registro apagado, para manter a ordem do .shp."""
     n, hl, rl = struct.unpack("<IHH", dados[4:12])
     campos, p = [], 32
     while dados[p] != 0x0D:
@@ -149,6 +154,8 @@ def ler_dbf(dados: bytes, encoding: str = "") -> list[dict]:
         if p + rl > len(dados):
             break
         if dados[p:p + 1] == b"*":                      # apagado
+            if apagados:
+                out.append(None)
             continue
         p += 1
         reg = {}
@@ -222,10 +229,10 @@ def ler_shp(dados: bytes) -> list[dict | None]:
     return out
 
 
-def shapefile_geojson(shp: bytes, dbf: bytes, cpg: bytes | None = None) -> dict:
+def shapefile_geojson(shp: bytes, dbf: bytes | None, cpg: bytes | None = None) -> dict:
     geos = ler_shp(shp)
-    atrs = ler_dbf(dbf, _encoding_dbf(dbf, cpg))
-    feats = [{"type": "Feature", "geometry": g, "properties": a} for g, a in zip(geos, atrs) if g is not None]
+    atrs = ler_dbf(dbf, _encoding_dbf(dbf, cpg), apagados=True) if dbf else [{} for _ in geos]
+    feats = [{"type": "Feature", "geometry": g, "properties": a} for g, a in zip(geos, atrs) if g is not None and a is not None]
     return {"type": "FeatureCollection", "features": feats}
 
 
@@ -403,7 +410,8 @@ def indice(pasta_projeto: str) -> dict:
         return {"camadas": {}}
 
 
-def _guardar(pasta_projeto: str, item: dict, geojson: dict, origem: str, arquivos: dict | None = None) -> dict:
+def _guardar(pasta_projeto: str, item: dict, geojson: dict, origem: str, arquivos: dict | None = None,
+             extra: dict | None = None) -> dict:
     base = os.path.join(pasta_projeto, PASTA_SIG, item["fonte"].lower())
     caminho = os.path.join(base, item["id"] + ".geojson")
     sem = geojson.pop("sem_coordenadas", 0)
@@ -419,7 +427,7 @@ def _guardar(pasta_projeto: str, item: dict, geojson: dict, origem: str, arquivo
            "origem": origem, "baixado_em": agora(), "feicoes": len(geojson["features"]), "sem_coordenadas": sem,
            "caixa": caixa(geojson), "campos": campos,
            "arquivo": os.path.relpath(caminho, pasta_projeto).replace(os.sep, "/"),
-           "bytes": os.path.getsize(caminho)}
+           "bytes": os.path.getsize(caminho), **(extra or {})}
     idx = indice(pasta_projeto)
     idx.setdefault("camadas", {})[item["id"]] = reg
     idx["atualizado_em"] = agora()
@@ -665,14 +673,146 @@ def kmz_kml(caminho: str) -> bytes:
     return kmls[nome]
 
 
-def ler_arquivo_sig(caminho: str) -> tuple[dict, dict | None]:
-    """GeoJSON (e o shapefile original, quando é um) de um arquivo seu: KML, KMZ, shapefile em .zip ou GeoJSON, em
-    graus (WGS84 ou SIRGAS 2000)."""
+# ---------------------------------------------------------------- sistemas de coordenadas
+class ErroSistema(ErroCamadas):
+    """O arquivo está em metros e não diz em que sistema: a pessoa precisa escolher."""
+
+
+_DATUNS = {"sirgas": "SIRGAS 2000", "sad69": "SAD 69"}
+FUSOS = [(z, True) for z in range(18, 26)] + [(z, False) for z in range(18, 23)]
+
+
+def sistemas() -> list[dict]:
+    """Os sistemas em metros que dá para escolher quando o arquivo não diz o dele."""
+    return [{"id": f"{d}:{z}{'S' if sul else 'N'}", "nome": f"{nome} / UTM {z}{'S' if sul else 'N'}"}
+            for d, nome in _DATUNS.items() for z, sul in FUSOS]
+
+
+def _sistema_utm(datum: str, z: int, sul: bool, nome: str = "") -> dict:
+    return {"datum": datum, "tm": {"mc": utm.meridiano_central(z), "k0": utm.K0, "fe": utm.FALSO_LESTE,
+                                   "fn": utm.FALSO_NORTE_SUL if sul else 0.0},
+            "nome": f"{nome or _DATUNS[datum]} / UTM {z}{'S' if sul else 'N'}"}
+
+
+def sistema_escolhido(ident: str) -> dict:
+    m = re.fullmatch(r"(sirgas|sad69):(\d\d)([SN])", str(ident or ""))
+    if not m or (int(m[2]), m[3] == "S") not in FUSOS:
+        raise ErroCamadas("Sistema de coordenadas desconhecido.")
+    return _sistema_utm(m[1], int(m[2]), m[3] == "S")
+
+
+def sistema_prj(texto: str) -> dict | None:
+    """O sistema de um .prj (WKT): graus ou transversa de Mercator em metros, em SIRGAS 2000, WGS 84 ou SAD 69. Vazio: None."""
+    t = texto.strip()
+    if not t:
+        return None
+    junto = re.sub(r"[^A-Z0-9]", "", t.upper())
+    if "SIRGAS" in junto or "WGS84" in junto or "WGS1984" in junto:
+        datum, nome = "sirgas", "SIRGAS 2000" if "SIRGAS" in junto else "WGS 84"
+    elif "SAD69" in junto or "SAD1969" in junto or "SOUTHAMERICAN1969" in junto or "SOUTHAMERICANDATUM1969" in junto:
+        datum, nome = "sad69", "SAD 69"
+    else:
+        raise ErroCamadas("O .prj cita um datum que o SIAPP não converte (ele aceita SIRGAS 2000, WGS 84 e SAD 69). "
+                          "Reprojete para SIRGAS 2000 no QGIS e importe de novo.")
+    if not junto.startswith("PROJC"):
+        return {"datum": datum, "tm": None, "nome": f"{nome}, em graus"}
+    par = {re.sub(r"[^a-z]", "", k.lower()): float(v)
+           for k, v in re.findall(r'PARAMETER\s*\[\s*"([^"]+)"\s*,\s*([-+0-9.eE]+)', t, re.I)}
+    unidade = re.findall(r'UNIT\s*\[\s*"([^"]+)"\s*,\s*([-+0-9.eE]+)', t, re.I)
+    metros = bool(unidade) and abs(float(unidade[-1][1]) - 1.0) < 1e-9
+    if "TRANSVERSEMERCATOR" not in junto or "centralmeridian" not in par or par.get("latitudeoforigin", 0.0) != 0 or not metros:
+        raise ErroCamadas("O arquivo está numa projeção que o SIAPP não converte (ele converte UTM). Reprojete para graus, em "
+                          "SIRGAS 2000, no QGIS e importe de novo.")
+    tm = {"mc": par["centralmeridian"], "k0": par.get("scalefactor", 1.0), "fe": par.get("falseeasting", 0.0),
+          "fn": par.get("falsenorthing", 0.0)}
+    fuso = (tm["mc"] + 183.0) / 6.0
+    eh_utm = fuso == int(fuso) and tm["k0"] == utm.K0 and tm["fe"] == utm.FALSO_LESTE and tm["fn"] in (0.0, utm.FALSO_NORTE_SUL)
+    if eh_utm:
+        return _sistema_utm(datum, int(fuso), tm["fn"] > 0, nome)
+    return {"datum": datum, "tm": tm, "nome": f"{nome}, transversa de Mercator"}
+
+
+def _sistema_epsg(g: dict) -> dict | None:
+    """O sistema que um GeoJSON antigo declara no membro `crs`."""
+    crs = g.get("crs")
+    nome = str(((crs or {}).get("properties") or {}).get("name") or "") if isinstance(crs, dict) else ""
+    m = re.search(r"EPSG:+(?:[\d.]*:)?(\d+)$", nome, re.I)
+    if not m:
+        return None
+    n = int(m[1])
+    if n in (4326, 4674, 4618):
+        return {"datum": "sad69" if n == 4618 else "sirgas", "tm": None,
+                "nome": {4326: "WGS 84", 4674: "SIRGAS 2000", 4618: "SAD 69"}[n] + ", em graus"}
+    for base, datum, sul, rotulo in ((31960, "sirgas", True, ""), (31954, "sirgas", False, ""), (32700, "sirgas", True, "WGS 84"),
+                                     (32600, "sirgas", False, "WGS 84"), (29170, "sad69", True, "")):
+        if (n - base, sul) in FUSOS:
+            return _sistema_utm(datum, n - base, sul, rotulo)
+    raise ErroCamadas(f"O GeoJSON está num sistema que o SIAPP não converte (EPSG {n}). Reprojete para SIRGAS 2000 no QGIS.")
+
+
+def _pontos(c, out: list) -> None:
+    if c and isinstance(c[0], (int, float)):
+        out.append(c)
+    else:
+        for k in c:
+            _pontos(k, out)
+
+
+def _converter(g: dict, sistema: dict) -> None:
+    """Passa as coordenadas para graus em SIRGAS 2000, no próprio GeoJSON."""
+    pts: list = []
+    for feat in g["features"]:
+        _pontos(feat["geometry"]["coordinates"], pts)
+    if not pts:
+        return
+    x, y = np.array([p[0] for p in pts], float), np.array([p[1] for p in pts], float)
+    if sistema["tm"]:
+        lat, lon = utm.de_tm(x, y, **sistema["tm"], elipsoide=utm.SAD69 if sistema["datum"] == "sad69" else (utm.A, utm.F))
+    else:
+        lat, lon = y, x
+    if sistema["datum"] == "sad69":
+        lat, lon = utm.sad69_para_sirgas(lat, lon)
+    for p, a, b in zip(pts, lon.tolist(), lat.tolist()):
+        p[:] = [round(a, 7), round(b, 7)]
+
+
+def _em_graus(box) -> bool:
+    return bool(box) and -180 <= box[0] <= box[2] <= 180 and -90 <= box[1] <= box[3] <= 90
+
+
+# ---------------------------------------------------------------- um arquivo do usuário
+def _ler_shapefile(caminho: str) -> dict:
+    """{nome: conteúdo} das partes de um shapefile: de um .zip ou do .shp com os arquivos ao lado."""
+    if caminho.lower().endswith(".zip"):
+        with zipfile.ZipFile(caminho) as z:
+            arqs = {os.path.basename(n): v for n, v in seguranca.ler_zip(z, _eh_shapefile).items()}
+        nomes = sorted(n for n in arqs if n.lower().endswith(".shp"))
+        if not nomes:
+            raise ErroCamadas("O zip não tem .shp e .dbf.")
+        if len(nomes) > 1:
+            raise ErroCamadas(f"O zip tem {len(nomes)} shapefiles ({', '.join(nomes[:5])}). Descompacte e importe um .shp por vez.")
+        raiz = os.path.splitext(nomes[0])[0].lower()
+        return {n: v for n, v in arqs.items() if os.path.splitext(n)[0].lower() == raiz}
+    pasta, raiz = os.path.dirname(os.path.abspath(caminho)), os.path.splitext(os.path.basename(caminho))[0].lower()
+    arqs = {}
+    for n in os.listdir(pasta):
+        if _eh_shapefile(n) and os.path.splitext(n)[0].lower() == raiz:
+            if os.path.getsize(os.path.join(pasta, n)) > TAMANHO_MAX_ARQUIVO:
+                raise ErroCamadas(f"{n} passa de {TAMANHO_MAX_ARQUIVO // (1024 * 1024)} MB.")
+            with open(os.path.join(pasta, n), "rb") as f:
+                arqs[n] = f.read()
+    return arqs
+
+
+def ler_arquivo(caminho: str, sistema: str | None = None) -> tuple[dict, dict | None, dict]:
+    """(GeoJSON em graus SIRGAS 2000, partes do shapefile original ou None, informações das coordenadas) de um arquivo seu:
+    KML, KMZ, shapefile (.shp com os arquivos ao lado, ou .zip) ou GeoJSON. `sistema` ("sirgas:24S") vale quando o arquivo
+    está em metros e não diz o sistema; sem ele, levanta ErroSistema."""
     nome = os.path.basename(caminho)
     baixo = nome.lower()
-    arqs = None
-    if not baixo.endswith((".kml", ".kmz", ".zip", ".geojson", ".json")):
-        raise ErroCamadas("Use um arquivo do Google Earth (.kml ou .kmz), um shapefile em .zip ou um .geojson/.json.")
+    arqs, declarado, falta_dbf = None, None, False
+    if not baixo.endswith((".kml", ".kmz", ".zip", ".shp", ".geojson", ".json")):
+        raise ErroCamadas("Use um arquivo do Google Earth (.kml ou .kmz), um shapefile (.shp ou .zip) ou um .geojson/.json.")
     try:
         if os.path.getsize(caminho) > TAMANHO_MAX_ARQUIVO:
             raise ErroCamadas(f"{nome} passa de {TAMANHO_MAX_ARQUIVO // (1024 * 1024)} MB.")
@@ -681,31 +821,54 @@ def ler_arquivo_sig(caminho: str) -> tuple[dict, dict | None]:
                 g = kml_geojson(f.read())
         elif baixo.endswith(".kmz"):
             g = kml_geojson(kmz_kml(caminho))
-        elif baixo.endswith(".zip"):
-            with zipfile.ZipFile(caminho) as z:
-                arqs = {os.path.basename(n): v for n, v in seguranca.ler_zip(z, _eh_shapefile).items()}
-            shp = next((v for n, v in arqs.items() if n.lower().endswith(".shp")), None)
-            dbf = next((v for n, v in arqs.items() if n.lower().endswith(".dbf")), None)
-            cpg = next((v for n, v in arqs.items() if n.lower().endswith(".cpg")), None)
-            if shp is None or dbf is None:
+        elif baixo.endswith((".zip", ".shp")):
+            arqs = _ler_shapefile(caminho)
+            parte = {os.path.splitext(n)[1].lower(): v for n, v in arqs.items()}
+            if ".dbf" not in parte and baixo.endswith(".zip"):
                 raise ErroCamadas("O zip não tem .shp e .dbf.")
-            prj = next((v for n, v in arqs.items() if n.lower().endswith(".prj")), b"").decode("latin-1", "ignore").upper()
-            if prj and not any(t in prj for t in ("GCS_", "GEOGCS", "SIRGAS", "WGS")) or "PROJCS" in prj:
-                raise ErroCamadas("O shapefile está em coordenadas projetadas (metros). Reprojete para graus (WGS84 ou "
-                                  "SIRGAS 2000) no QGIS e importe de novo.")
-            g = shapefile_geojson(shp, dbf, cpg)
-        elif baixo.endswith((".geojson", ".json")):
-            with open(caminho, encoding="utf-8") as f:
+            falta_dbf = ".dbf" not in parte
+            declarado = sistema_prj(parte.get(".prj", b"").decode("latin-1", "ignore"))
+            g = shapefile_geojson(parte[".shp"], parte.get(".dbf"), parte.get(".cpg"))
+        else:
+            with open(caminho, encoding="utf-8-sig") as f:
                 g = json.load(f)
             if not isinstance(g, dict) or g.get("type") != "FeatureCollection" or not g.get("features"):
                 raise ErroCamadas("O GeoJSON precisa ser uma FeatureCollection com feições.")
-    except (OSError, ValueError, zipfile.BadZipFile) as e:
+            declarado = _sistema_epsg(g)
+            g = {"type": "FeatureCollection", "features": [f for f in g["features"] if isinstance(f, dict)
+                                                         and _tem_coordenadas(f.get("geometry"))]}
+        box = caixa(g)
+    except (OSError, ValueError, KeyError, IndexError, TypeError, struct.error, zipfile.BadZipFile) as e:
         if isinstance(e, ErroCamadas):
             raise
-        raise ErroCamadas(f"Não consegui ler {nome}: {e}") from e
-    box = caixa(g)
-    if not box or not (-180 <= box[0] <= box[2] <= 180 and -90 <= box[1] <= box[3] <= 90):
-        raise ErroCamadas("As coordenadas não parecem graus de longitude/latitude (WGS84/SIRGAS 2000).")
+        raise ErroCamadas(f"Não consegui ler {nome}: o arquivo está incompleto ou estragado.") from e
+    if not box:
+        raise ErroCamadas(f"{nome} não tem pontos, linhas nem áreas.")
+    avisos = []
+    if falta_dbf:
+        avisos.append("Sem o .dbf ao lado: entram só os desenhos, sem os nomes e dados de cada item.")
+    if declarado is None and not _em_graus(box):
+        if not sistema:
+            raise ErroSistema("As coordenadas não estão em graus, e o arquivo não diz o sistema (falta o .prj). Escolha o fuso UTM.")
+        declarado = sistema_escolhido(sistema)
+    elif declarado is None and arqs is not None:
+        avisos.append("Sem o .prj ao lado: o SIAPP supôs graus em SIRGAS 2000. Confira a posição no mapa.")
+    if declarado and declarado["datum"] == "sad69" and declarado["tm"] is None and not _em_graus(box):
+        raise ErroCamadas("O arquivo diz que está em graus, mas os números não são graus. Confira o .prj.")
+    texto = declarado["nome"] if declarado else "em graus (WGS 84 ou SIRGAS 2000)"
+    convertido = bool(declarado and (declarado["tm"] or declarado["datum"] == "sad69"))
+    if convertido:
+        _converter(g, declarado)
+        box = caixa(g)
+    if not _em_graus(box):
+        raise ErroCamadas("As coordenadas não parecem graus de longitude/latitude (WGS84/SIRGAS 2000). Confira o .prj ou o fuso "
+                          "escolhido.")
+    return g, arqs, {"coordenadas": texto, "convertido": convertido, "avisos": avisos}
+
+
+def ler_arquivo_sig(caminho: str) -> tuple[dict, dict | None]:
+    """Só o GeoJSON e as partes do shapefile (camadas do catálogo importadas de arquivo)."""
+    g, arqs, _ = ler_arquivo(caminho)
     return g, arqs
 
 
@@ -741,17 +904,91 @@ def _id_minha(nome: str) -> str:
     return "minha_" + base
 
 
-def importar_minha(pasta_projeto: str, caminho: str) -> dict:
-    """Uma camada sua (dutos, locações, poços de uma empresa…) de um KML/KMZ do Google Earth, shapefile em .zip ou
-    GeoJSON. Fica em `sig/minhas/`; importar de novo um arquivo de mesmo nome troca a camada."""
-    g, arqs = ler_arquivo_sig(caminho)
+TEMAS = [("dutos", "Dutos"), ("areas", "Áreas e blocos"), ("locacoes", "Locações e poços"),
+         ("acessos", "Estradas e acessos"), ("geologia", "Falhas e geologia"), ("outro", "Outro")]
+COR_MINHA = "#f0641e"
+_CAMPOS_NOME = ("nome", "name", "poco", "poço", "id")
+
+
+def _colunas(g: dict) -> list[dict]:
+    """As colunas com texto ou número e um exemplo de cada uma."""
+    out: dict[str, str] = {}
+    for f in g["features"][:500]:
+        for k, v in (f.get("properties") or {}).items():
+            if k != "_estilo" and isinstance(v, (str, int, float)) and str(v).strip() and k not in out:
+                out[k] = str(v).strip()[:40]
+    return [{"id": k, "exemplo": v} for k, v in out.items()]
+
+
+def _opcoes_camada(opcoes: dict | None, antes: dict) -> dict:
+    """As escolhas da pessoa conferidas; o que falta vem do que já valia (`antes`)."""
+    o = {**{k: antes[k] for k in ("nome", "tema", "cor", "coluna_nome", "restrito", "viabilidade") if k in antes}, **(opcoes or {})}
+    nome = re.sub(r"\s+", " ", str(o.get("nome") or "")).strip()[:80] or "Camada"
+    tema = o.get("tema") if o.get("tema") in dict(TEMAS) else "outro"
+    cor = str(o.get("cor") or "").lower()
+    out = {"nome": nome, "tema": tema, "cor": cor if re.fullmatch(r"#[0-9a-f]{6}", cor) else COR_MINHA,
+           "coluna_nome": str(o.get("coluna_nome") or "")[:200], "restrito": o.get("restrito") is True,
+           "viabilidade": o.get("viabilidade") is True and tema == "dutos"}
+    return out
+
+
+def ler_minha(pasta_projeto: str, caminho: str, sistema: str | None = None) -> dict:
+    """O que há num arquivo seu, para a pessoa conferir antes de importar."""
     nome = os.path.splitext(os.path.basename(caminho))[0].strip() or "Camada"
-    item = {"id": _id_minha(nome), "nome": nome, "fonte": FONTE_MINHAS, "tipo": _tipo_camada(g)}
-    return _guardar(pasta_projeto, item, g, f"arquivo importado: {os.path.basename(caminho)}", arqs)
+    antes = indice(pasta_projeto)["camadas"].get(_id_minha(nome)) or {}
+    base = {"arquivo": os.path.basename(caminho), "temas": [{"id": i, "nome": n} for i, n in TEMAS],
+            "substitui": antes.get("nome") or "", "sistemas": sistemas()}
+    padrao = {"nome": nome, "tema": "dutos" if re.search(r"(?<!pro)duto(?!r)", nome, re.I) else "outro", "restrito": True}
+    try:
+        g, _, info = ler_arquivo(caminho, sistema)
+    except ErroSistema as e:
+        return {**base, "precisa_sistema": True, "motivo": str(e), "opcoes": _opcoes_camada(antes, padrao)}
+    partes = {"Point": 0, "LineString": 0, "Polygon": 0}
+    for f in g["features"]:
+        partes[f["geometry"]["type"].replace("Multi", "")] = partes.get(f["geometry"]["type"].replace("Multi", ""), 0) + 1
+    colunas = _colunas(g)
+    nomes = {c["id"].lower(): c["id"] for c in reversed(colunas)}
+    padrao["coluna_nome"] = next((nomes[k] for k in _CAMPOS_NOME if k in nomes), "")
+    return {**base, "precisa_sistema": False, **info, "feicoes": len(g["features"]), "pontos": partes["Point"],
+            "linhas": partes["LineString"], "areas": partes["Polygon"], "colunas": colunas, "caixa": caixa(g),
+            "cores_do_arquivo": any((f.get("properties") or {}).get("_estilo") for f in g["features"]),
+            "opcoes": _opcoes_camada({k: v for k, v in antes.items() if k != "coluna_nome" or v in nomes.values()}, padrao)}
+
+
+def importar_minha(pasta_projeto: str, caminho: str, opcoes: dict | None = None, sistema: str | None = None) -> dict:
+    """Uma camada sua (dutos, blocos, falhas, locações…) de um KML/KMZ do Google Earth, shapefile ou GeoJSON. Fica em
+    `sig/minhas/`; importar de novo um arquivo de mesmo nome troca a camada e mantém as escolhas de antes."""
+    g, arqs, info = ler_arquivo(caminho, sistema)
+    nome = os.path.splitext(os.path.basename(caminho))[0].strip() or "Camada"
+    ident = _id_minha(nome)
+    antes = indice(pasta_projeto)["camadas"].get(ident) or {}
+    esc = _opcoes_camada(opcoes, {"nome": nome, "restrito": True, **antes})
+    pasta_shp = os.path.join(pasta_projeto, PASTA_SIG, FONTE_MINHAS.lower(), ident)
+    if os.path.isdir(pasta_shp):                          # as partes do shapefile de antes
+        shutil.rmtree(pasta_shp)
+    item = {"id": ident, "nome": esc["nome"], "fonte": FONTE_MINHAS, "tipo": _tipo_camada(g)}
+    return _guardar(pasta_projeto, item, g, f"arquivo importado: {os.path.basename(caminho)}", arqs,
+                    {**esc, "coordenadas": info["coordenadas"]})
+
+
+def editar_minha(pasta_projeto: str, ident: str, opcoes: dict) -> dict:
+    """Muda o nome, o tema, a cor, a coluna do nome e as marcas de uma camada sua. Os dados não mudam."""
+    idx = indice(pasta_projeto)
+    reg = idx.get("camadas", {}).get(ident)
+    if not reg or reg.get("fonte") != FONTE_MINHAS:
+        raise ErroCamadas("Só dá para editar camadas que você importou.")
+    reg.update(_opcoes_camada(opcoes, reg))
+    idx["atualizado_em"] = agora()
+    _salvar_json(os.path.join(pasta_projeto, PASTA_SIG, "camadas.json"), idx)
+    return reg
+
+
+def minhas_restritas(pasta_projeto: str) -> list[dict]:
+    return [r for r in indice(pasta_projeto).get("camadas", {}).values()
+            if isinstance(r, dict) and r.get("fonte") == FONTE_MINHAS and r.get("restrito")]
 
 
 def remover_minha(pasta_projeto: str, ident: str) -> None:
-    import shutil
     idx = indice(pasta_projeto)
     reg = idx.get("camadas", {}).get(ident)
     if not reg or reg.get("fonte") != FONTE_MINHAS:

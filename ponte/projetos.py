@@ -131,12 +131,13 @@ class ProjetosAPI:
         """O tamanho de cada tipo de cópia (antes de compactar)."""
         alvo = self._projeto_conhecido(pasta)
         try:
-            return {"nome": mpj.nome_do_projeto(alvo, base.PASTA_PROJETO), "tamanhos": mcs.tamanhos(alvo)}
+            return {"nome": mpj.nome_do_projeto(alvo, base.PASTA_PROJETO), "tamanhos": mcs.tamanhos(alvo),
+                    "restritos": mcs.restritos(alvo)}
         except mpj.ErroProjeto as e:
             raise ErroUsuario(str(e)) from e
 
     @resposta_segura
-    def projeto_copia_salvar(self, pasta: str, modo: str):
+    def projeto_copia_salvar(self, pasta: str, modo: str, sem_restritos: bool = False):
         """Pergunta onde guardar e grava a cópia de segurança do projeto."""
         alvo = self._projeto_conhecido(pasta)
         if self._projeto and os.path.normcase(self._projeto.pasta) == os.path.normcase(alvo) and (m := self._ocupado()):
@@ -149,7 +150,7 @@ class ProjetosAPI:
         if not escolha:
             return {"cancelado": True}
         destino = escolha[0] if isinstance(escolha, (list, tuple)) else escolha
-        r = self._rodar_copia(mcs.salvar, alvo, destino, modo, nome=nome)
+        r = self._rodar_copia(mcs.salvar, alvo, destino, modo, nome=nome, sem_restritos=sem_restritos is True)
         if r is None:
             return {"cancelado": True}
         mpj.Projeto(alvo).registrar("salvou_copia", arquivo=os.path.basename(r["arquivo"]), modo=modo,

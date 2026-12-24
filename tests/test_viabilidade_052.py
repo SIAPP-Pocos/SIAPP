@@ -170,7 +170,7 @@ def test_importar_geojson_e_recusas(tmp_path):
     with pytest.raises(mca.ErroCamadas, match="graus"):
         mca.importar(pasta, "terras_indigenas", str(fora))
     (tmp_path / "x.txt").write_text("a")
-    with pytest.raises(mca.ErroCamadas, match="shapefile em .zip"):
+    with pytest.raises(mca.ErroCamadas, match="shapefile"):
         mca.importar(pasta, "terras_indigenas", str(tmp_path / "x.txt"))
     with pytest.raises(mca.ErroCamadas, match="não é importada"):
         mca.importar(pasta, "icmbio_ucs", str(arq))

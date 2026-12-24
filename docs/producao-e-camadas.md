@@ -118,14 +118,45 @@ Aceita:
   sem HTML (`descricao`) e o `ExtendedData` (`Data` e `SimpleData`). A cor e a espessura vêm do `Style` do próprio
   Placemark ou do `styleUrl` (com `StyleMap`, o estilo "normal"), em `_estilo` (`linha`, `preench`, `icone`, `peso`).
   Arquivos com `DOCTYPE`/`ENTITY` são recusados (KML não usa); o arquivo pode ter até 300 MB.
-- **Shapefile em .zip** e **GeoJSON**, como nas terras indígenas: em graus (WGS84/SIRGAS 2000); em metros, recusa.
+- **Shapefile** (`.shp` com `.dbf`, `.prj` e `.cpg` ao lado, ou `.zip` com um shapefile só) e **GeoJSON**. Sem `.dbf`, entram
+  só os desenhos.
 
-O nome da camada é o do arquivo; importar de novo um arquivo de mesmo nome troca a camada. As camadas suas não vão para
-o acervo comum (ficam só no projeto) e não contam no menu "Atualizar bases". **Remover** apaga o GeoJSON e o registro.
+**Coordenadas** (`motor/utm.py`): o `.prj` (ou o `crs` do GeoJSON) diz o sistema. Graus entram direto; transversa de Mercator
+em metros é convertida pelas séries de Krüger. Datum SIRGAS 2000 e WGS 84 são tratados como iguais; SAD 69 é deslocado para
+SIRGAS 2000 pelos parâmetros oficiais do IBGE (translação geocêntrica). Outro datum ou projeção é recusado, com o caminho
+pelo QGIS. Em metros sem `.prj`, a tela pede o sistema e o fuso (`ErroSistema`).
 
-No mapa, cada feição usa a cor do KML (sem cor: linhas laranja, pontos verdes). O nome vem de `nome`, `name`, `NOME`,
-`poco` ou `id` (nessa ordem): nas linhas e polígonos, ao passar o mouse; nos pontos, escrito ao lado, de perto (mesma
-regra dos nomes dos poços, abaixo). A camada é enquadrada ao ser ligada.
+A importação tem dois passos: `camadas_ler_minha` lê o arquivo e devolve a prévia, sem gravar; `camadas_importar_minha` grava
+com as escolhas. No `sig\camadas.json`, a camada guarda `nome`, `tema` (dutos, areas, locacoes, acessos, geologia, outro),
+`cor`, `coluna_nome`, `restrito`, `viabilidade` e `coordenadas`. `camadas_editar_minha` muda essas escolhas sem mexer nos dados.
+Importar de novo um arquivo de mesmo nome troca a camada e propõe as escolhas de antes.
+
+- **Viabilidade**: tema dutos com `viabilidade` ligada entra em `viabilidade.alvos`, com o rótulo "<nome> (arquivo seu)".
+- **Dado restrito** (ligado por padrão): a imagem do mapa pergunta se inclui; a cópia de segurança só leva se a pessoa marcar
+  (`copia.salvar(..., sem_restritos=True)` tira a camada, o shapefile original, o registro e as marcações copiadas dela).
+  Exportações já feitas vão na cópia do jeito que estão.
+- Nenhuma camada sua vai para o acervo comum nem para a Comunidade, restrita ou não, e elas não contam no menu "Atualizar
+  bases". **Remover** apaga os arquivos e o registro.
+
+No mapa, cada feição usa a cor do KML; sem ela, a cor da camada. O nome vem da coluna escolhida (camadas importadas antes
+dessa escolha: `nome`, `name`, `NOME`, `poco` ou `id`): nas linhas e polígonos, ao passar o mouse; nos pontos, escrito ao
+lado, de perto (mesma regra dos nomes dos poços, abaixo). A camada é enquadrada ao ser ligada.
+
+## Marcações do usuário (2.0)
+
+Aba Poços › Minhas marcações (`motor/marcacoes.py`, `ponte/marcacoes.py`, `ui/js/marcacoes.js`). Pontos, linhas e áreas ficam em
+`sig\marcacoes.geojson` (graus, SIRGAS 2000), regravado a cada mudança; o QGIS abre direto. Um arquivo que não dá para ler
+nunca é regravado. Limites: 5.000 marcações, 20.000 pontos por desenho; até 200 cantos dá para arrastar no mapa.
+
+- **Medidas**: não são guardadas, saem da geometria. Comprimento: soma dos trechos retos, cada um numa transversa de Mercator
+  centrada nele (GRS 80). Área: contorno plano numa transversa de Mercator centrada na área, menos os buracos. Conferidas
+  com o `pyproj` (geodésicas) nos testes.
+- **Poços**: o mais perto do ponto e os que ficam dentro da área, de todo o cadastro (os filtros do mapa não contam).
+- **Copiar de uma camada**: cada parte vira uma marcação (até 20). A cópia de camada restrita leva `restrito`: fica fora da
+  exportação, da imagem e da cópia de segurança se a pessoa não disser o contrário.
+- **Exportar** (`exportacoes\mapas\marcacoes_*`): KML, shapefile (`.zip` com pontos, linhas e áreas separados; notas cortadas
+  em 254 bytes, limite do formato), GeoJSON e CSV (`;` e vírgula decimal).
+- **Desfazer**: na memória da janela, até 100 passos.
 
 ## Imagem do mapa e poços para o Google Earth (2.0)
 

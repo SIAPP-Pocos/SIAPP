@@ -34,6 +34,7 @@ from .comunidade import ComunidadeAPI
 from .consulta_banco import ConsultaBancoAPI
 from .documentos import DocumentosAPI
 from .externos import ExternosAPI
+from .marcacoes import MarcacoesAPI
 from .fatos import FatosAPI
 from .ferramentas import FerramentasAPI
 from .janelas import JanelasAPI
@@ -53,7 +54,7 @@ TIPO_CONFERIDO = "1"
 
 class API(BaseAPI, LoteAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, VocabularioAPI, ComunidadeAPI,
           FatosAPI, PerfisAPI, LevantamentoAPI, SecaoAPI, FerramentasAPI,
-          BlocoAPI, ExternosAPI, TiposAPI, ArquivosAPI, ProjetosAPI, AtualizacaoAPI, EnvioAPI, ConsultaBancoAPI,
+          BlocoAPI, ExternosAPI, MarcacoesAPI, TiposAPI, ArquivosAPI, ProjetosAPI, AtualizacaoAPI, EnvioAPI, ConsultaBancoAPI,
           BasesAPI, MemorialAPI):
     def __init__(self):
         self._janela = None

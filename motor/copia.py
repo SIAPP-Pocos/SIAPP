@@ -25,7 +25,9 @@ import zipfile
 import zlib
 from contextlib import closing
 
+from . import marcacoes
 from .banco import MIGRACOES
+from .camadas import minhas_restritas
 from .projeto import ARQUIVO_CONFIG, VERSAO_SIAPP, Projeto, agora, ler_json, salvar_json
 from .projetos import ErroProjeto, apelido_de_pasta, eh_projeto, nome_do_projeto
 
@@ -107,18 +109,37 @@ def _foto_do_banco(origem: str, destino: str) -> None:
         para.execute("PRAGMA journal_mode=DELETE")         # um arquivo só
 
 
-def _so_minhas_camadas(caminho: str):
-    """O índice das camadas sem as públicas, cujos arquivos não vão na cópia `trabalho`."""
+def _restrito(pasta: str) -> tuple[set, tuple]:
+    """(ids, começos de caminho) das camadas que o usuário importou e marcou como dado restrito."""
+    regs = minhas_restritas(pasta)
+    return {r["id"] for r in regs}, tuple(c for r in regs for c in (r["arquivo"].lower(), f"sig/minhas/{r['id']}/".lower()))
+
+
+def restritos(pasta: str) -> dict:
+    """O que há de dado restrito no projeto, para avisar antes de copiar."""
+    try:
+        marcas = sum(m["restrito"] for m in marcacoes.listar(pasta))
+    except marcacoes.ErroMarcacoes:
+        marcas = 0
+    return {"camadas": [r["nome"] for r in minhas_restritas(pasta)], "marcacoes": marcas}
+
+
+def _indice_filtrado(caminho: str, modo: str, ids_fora: set):
+    """O índice das camadas sem as que não vão na cópia: as públicas (cópia `trabalho`) e as de `ids_fora`."""
     idx = ler_json(caminho)
-    if not isinstance(idx, dict):
+    if not isinstance(idx, dict) or not isinstance(idx.get("camadas"), dict):
         return None
-    return {k: v for k, v in idx.items()
-            if not str((v or {}).get("arquivo", "") if isinstance(v, dict) else "").replace("\\", "/").lower()
-            .startswith(_CAMADAS_PUBLICAS)}
+
+    def vai(k, v):
+        arq = str(v.get("arquivo", "") if isinstance(v, dict) else "").replace("\\", "/").lower()
+        return k not in ids_fora and not (modo == "trabalho" and arq.startswith(_CAMADAS_PUBLICAS))
+    return {**idx, "camadas": {k: v for k, v in idx["camadas"].items() if vai(k, v)}}
 
 
-def salvar(pasta: str, destino: str, modo: str = "trabalho", *, nome: str = "", progresso=None, cancelar=None) -> dict:
-    """Grava a cópia em `destino`. O arquivo só aparece com o nome final depois de completo e conferido."""
+def salvar(pasta: str, destino: str, modo: str = "trabalho", *, nome: str = "", progresso=None, cancelar=None,
+           sem_restritos: bool = False) -> dict:
+    """Grava a cópia em `destino`. O arquivo só aparece com o nome final depois de completo e conferido. `sem_restritos` deixa
+    de fora as camadas e marcações com dado restrito."""
     if modo not in MODOS:
         raise ErroProjeto("Tipo de cópia desconhecido.")
     if not eh_projeto(pasta):
@@ -129,7 +150,8 @@ def salvar(pasta: str, destino: str, modo: str = "trabalho", *, nome: str = "", 
     onde = os.path.realpath(os.path.dirname(destino))
     if os.path.normcase(onde + os.sep).startswith(os.path.normcase(pasta + os.sep)):
         raise ErroProjeto("Guarde a cópia fora da pasta do projeto (outra pasta, pen drive ou nuvem).")
-    lista = [(rel, b) for rel, b in _arquivos(pasta) if _entra(rel, modo)]
+    ids_fora, comecos = _restrito(pasta) if sem_restritos else (set(), ())
+    lista = [(rel, b) for rel, b in _arquivos(pasta) if _entra(rel, modo) and not (comecos and rel.lower().startswith(comecos))]
     fora = [rel for rel, _ in lista if _caminho_ruim(rel)]         # nome que o Windows não aceita: não voltaria
     lista = [(rel, b) for rel, b in lista if rel not in set(fora)]
     total, feito, n = sum(b for _, b in lista) or 1, 0, 0
@@ -148,8 +170,13 @@ def salvar(pasta: str, destino: str, modo: str = "trabalho", *, nome: str = "", 
                 zipfile.ZipFile(parcial, "w", zipfile.ZIP_DEFLATED, allowZip64=True, compresslevel=6) as z:
             for rel, tam in lista:
                 caminho = os.path.join(pasta, *rel.split("/"))
-                if rel == INDICE_CAMADAS and modo == "trabalho" and (idx := _so_minhas_camadas(caminho)) is not None:
-                    z.writestr(rel, json.dumps(idx, ensure_ascii=False, indent=2))
+                novo = None
+                if rel == INDICE_CAMADAS:
+                    novo = _indice_filtrado(caminho, modo, ids_fora)
+                elif rel == marcacoes.ARQUIVO and sem_restritos:
+                    novo = marcacoes.sem_restritas(ler_json(caminho) or {})
+                if novo is not None:
+                    z.writestr(rel, json.dumps(novo, ensure_ascii=False))
                     n += 1
                     passo(tam)
                     continue

@@ -160,23 +160,54 @@ class ExternosAPI:
         return {"camada": reg, "camadas": mca.catalogo_com_estado(self._projeto.pasta)}
 
     @resposta_segura
-    def camadas_importar_minha(self):
-        """2.0: escolhe um arquivo seu (KML/KMZ do Google Earth, shapefile em .zip ou GeoJSON) e guarda como camada."""
+    def camadas_ler_minha(self, sistema: str = ""):
+        """2.0: escolhe um arquivo seu (Google Earth, shapefile ou GeoJSON) e mostra o que há nele antes de importar. Com
+        `sistema`, relê o mesmo arquivo com o fuso escolhido."""
         self._exigir_projeto()
         import webview
-        escolha = self._janela.create_file_dialog(
-            webview.FileDialog.OPEN, directory=self._projeto.pasta,
-            file_types=("Google Earth, shapefile em zip ou GeoJSON (*.kml;*.kmz;*.zip;*.geojson;*.json)",
-                        "Todos os arquivos (*.*)"))
-        if not escolha:
-            return {"cancelado": True}
-        caminho = escolha[0] if isinstance(escolha, (list, tuple)) else escolha
+        if sistema:
+            caminho = getattr(self, "_arquivo_minha", None)
+            if not caminho:
+                raise ErroUsuario("Escolha o arquivo de novo.")
+        else:
+            escolha = self._janela.create_file_dialog(
+                webview.FileDialog.OPEN, directory=self._projeto.pasta,
+                file_types=("Google Earth, shapefile ou GeoJSON (*.kml;*.kmz;*.shp;*.zip;*.geojson;*.json)",
+                            "Todos os arquivos (*.*)"))
+            if not escolha:
+                return {"cancelado": True}
+            caminho = escolha[0] if isinstance(escolha, (list, tuple)) else escolha
         try:
-            reg = mca.importar_minha(self._projeto.pasta, caminho)
+            r = mca.ler_minha(self._projeto.pasta, caminho, sistema or None)
         except mca.ErroCamadas as e:
             raise ErroUsuario(str(e)) from e
+        self._arquivo_minha = caminho
+        return {"previa": r}
+
+    @resposta_segura
+    def camadas_importar_minha(self, opcoes: dict | None = None, sistema: str = ""):
+        """Guarda como camada o arquivo lido por `camadas_ler_minha`, com as escolhas da tela."""
+        self._exigir_projeto()
+        caminho = getattr(self, "_arquivo_minha", None)
+        if not caminho:
+            raise ErroUsuario("Escolha o arquivo primeiro.")
+        try:
+            reg = mca.importar_minha(self._projeto.pasta, caminho, opcoes, sistema or None)
+        except mca.ErroCamadas as e:
+            raise ErroUsuario(str(e)) from e
+        self._arquivo_minha = None
         self._projeto.registrar("importou_camada", camada=reg["id"], arquivo=os.path.basename(caminho),
                                 feicoes=reg["feicoes"])
+        return {"camada": reg, "camadas": mca.catalogo_com_estado(self._projeto.pasta)}
+
+    @resposta_segura
+    def camadas_editar_minha(self, ident: str, opcoes: dict):
+        self._exigir_projeto()
+        try:
+            reg = mca.editar_minha(self._projeto.pasta, str(ident), opcoes or {})
+        except mca.ErroCamadas as e:
+            raise ErroUsuario(str(e)) from e
+        self._projeto.registrar("editou_camada", camada=reg["id"])
         return {"camada": reg, "camadas": mca.catalogo_com_estado(self._projeto.pasta)}
 
     @resposta_segura
@@ -269,7 +300,7 @@ class ExternosAPI:
         """Tudo que a tela precisa para mostrar e editar: referências, constantes (com fonte),
         equações (padrão, alternativas, explicação) e o significado de cada símbolo."""
         return {"fontes_custo": mec.FONTES_CUSTO, "padroes": mec.PADROES,
-                "alvos": [{"id": a[0], "rotulo": a[1]} for a in mvi.ALVOS],
+                "alvos": [{"id": a[0], "rotulo": a[1]} for a in mvi.alvos(self._projeto.pasta if self._projeto is not None else None)],
                 "fluidos": [{"id": k, "rotulo": v["rotulo"], "fator": mec.CONSTANTES[f"f_{k}"]["valor"],
                              "motivo": mec.CONSTANTES[f"f_{k}"]["fonte"], "armazenado": v["armazenado"]}
                             for k, v in mec.FLUIDOS.items()],
@@ -413,7 +444,7 @@ class ExternosAPI:
     def areas_opcoes(self):
         idx = mca.indice(self._projeto.pasta)["camadas"] if self._projeto is not None else {}
         return {"areas": [{"id": a[0], "rotulo": a[1], "baixada": a[0] in idx} for a in mvi.AREAS],
-                "alvos": [{"id": a[0], "rotulo": a[1], "baixada": a[0] in idx} for a in mvi.ALVOS]}
+                "alvos": [{"id": a[0], "rotulo": a[1], "baixada": a[0] in idx} for a in mvi.alvos(self._projeto.pasta if self._projeto is not None else None)]}
 
     @resposta_segura
     def areas_distancias(self, ident_areas: str, ident_alvo: str, parametros: dict | None = None):
@@ -483,7 +514,7 @@ class ExternosAPI:
         self._exigir_projeto()
         idx = mca.indice(self._projeto.pasta)["camadas"]
         return {"producao": mcf.situacao(base.pasta_acervo_comum()), "tem_campos": mcf.AREAS in idx,
-                "alvos": [{"id": a[0], "rotulo": a[1], "baixada": a[0] in idx} for a in mvi.ALVOS]}
+                "alvos": [{"id": a[0], "rotulo": a[1], "baixada": a[0] in idx} for a in mvi.alvos(self._projeto.pasta if self._projeto is not None else None)]}
 
     @resposta_segura
     def comparacao_baixar_producao(self):
