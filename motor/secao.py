@@ -34,6 +34,7 @@ import numpy as np
 
 from . import __version__
 from . import agp as magp
+from . import ficha_bacia as mfb
 from . import ordem as mor
 from .banco import Banco, agora
 
@@ -319,9 +320,17 @@ def _md_para_cota(md: np.ndarray, mesa: float | None, ctrl) -> np.ndarray | None
 def _cadastro(banco: Banco, pid: str) -> dict | None:
     with banco.conexao() as c:
         r = c.execute("SELECT id, lat, lon, mesa_rotativa, cota_altimetrica, prof_sondador, campo, direcao, "
-                      "lamina_agua, terra_mar "
+                      "lamina_agua, terra_mar, bacia "
                       "FROM pocos WHERE id = ?", (pid,)).fetchone()
     return dict(r) if r else None
+
+
+def bacia_do_poco(banco: Banco, pid: str) -> str:
+    """A bacia do poço como o SIAPP a trata: a do AGP e, sem ele, a do cadastro (a mesma regra de `dados_poco`)."""
+    with banco.conexao() as c:
+        r = c.execute("""SELECT bacia FROM agp WHERE poco_id = ? AND dados IS NOT NULL
+                         ORDER BY coalesce(confere, 1) DESC, tamanho DESC, lido_em DESC""", (pid,)).fetchone()
+    return (r["bacia"] if r else (_cadastro(banco, pid) or {}).get("bacia")) or ""
 
 
 def _classe_poco(txt: str) -> str:
@@ -375,6 +384,7 @@ def dados_poco(banco: Banco, pid: str, nomes: dict) -> dict | None:
         cab = {k: v for k, v in (("mesa_rotativa", gerais.get("mesa_rotativa")),
                                  ("prof_final", gerais.get("prof_sondador"))) if v is not None}
     return {"id": pid, "lat": float(lat), "lon": float(lon), "cad": cad, "agp": g, "cab": cab,
+            "bacia": (g or {}).get("bacia") or (cad or {}).get("bacia") or "",
             "lito": lito, "todas": outras + lito}
 
 
@@ -451,10 +461,12 @@ def montar(banco: Banco, pocos: list[str], *, ordem: str = "linha", nivel: str =
         raise ErroSecao("Menos de dois poços com coordenadas.")
     geo = ordenar([{"id": p, "lat": d["lat"], "lon": d["lon"]} for p, d in dados.items()], ordem)
 
+    fichas = mfb.Fichas(banco)
     saida_pocos = []
     for pid in geo["ordem"]:
         d = dados[pid]
         col = coluna_poco(d, niveis)
+        col["unidades"] = fichas.aplicar(d["bacia"], col["unidades"])
         mesa, ctrl, prof_final, cota_fundo, uns = (col["mesa"], col["ctrl"], col["prof_final"],
                                                    col["cota_fundo"], col["unidades"])
         if ctrl[2]:
@@ -592,7 +604,10 @@ def montar(banco: Banco, pocos: list[str], *, ordem: str = "linha", nivel: str =
                         "cor": CORES.get(slot, COR_SEM_SLOT), "n_pocos": len({pid for pid, _ in pares}),
                         "y_medio": float(np.mean([x["y_topo"] for x in lst])),
                         "posicao": float(np.mean([x.pop("_rank") for x in lst]))})
-    seq = mor.ordenar([p["unidades"] for p in saida_pocos], {u["chave"]: (u["posicao"], -u["y_medio"]) for u in legenda})
+    seq = mor.ordenar([p["unidades"] for p in saida_pocos], {u["chave"]: (u["posicao"], -u["y_medio"]) for u in legenda},
+                      fichas.forcar())
+    if fichas.aviso():
+        avisos.append(fichas.aviso())
     legenda.sort(key=lambda u: seq.index(u["chave"]))
     cor = {u["chave"]: u["cor"] for u in legenda}
     for p in saida_pocos:
