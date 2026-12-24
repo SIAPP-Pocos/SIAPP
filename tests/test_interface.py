@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import zipfile
 
 import pytest
 
@@ -1455,6 +1456,15 @@ def test_camadas_no_mapa_e_distancias_do_campo(janela, tmp_path, monkeypatch):
     # o gasoduto cruza o campo: sem indicador, com a explicação; o projeto de H₂ fica fora e tem número e faixa
     t = p.text_content("#vb-eco-resultado")
     assert "m³ de óleo equivalente" in t and "já cruza o campo" in t and "Antes de confiar" in t
+    # dutos seus, importados depois de a lista já estar montada: entram no cálculo seguinte e dá para escolher
+    from motor import camadas as mca
+    from test_minhas_camadas import shapefile_utm
+    mca.importar_minha(janela.api._projeto.pasta, shapefile_utm(tmp_path, "rede"),
+                       {"nome": "Rede própria", "tema": "dutos", "viabilidade": True})
+    p.click("#vb-avaliar")
+    janela.esperar("[...document.getElementById('vb-alvo').options].some((o) => o.text.includes('Rede própria (arquivo seu)'))", 30)
+    p.select_option("#vb-alvo", "minha_rede")
+    janela.esperar("document.getElementById('vb-eco-resultado').textContent.includes('Rede própria')", 30)
     # trocar o destino muda o resultado sem calcular de novo
     p.click("#vb-resultado .vb-ir:has-text('Hidrogênio')")
     assert p.input_value("#vb-alvo") == "epe_h2_projetos"
@@ -3194,13 +3204,17 @@ def test_copia_de_seguranca_pela_tela_inicial(janela, tmp_path):
     janela.esperar("document.querySelectorAll('#ini-projetos .proj').length === 2")
     copia = tmp_path / "copia.zip"
     janela.api._janela.escolha = (str(copia),)
+    janela.api.marcacao_salvar({"nome": "Trecho", "restrito": True, "geometry": {"type": "Point", "coordinates": [-36, -9]}})
     p.hover("#ini-projetos .proj >> nth=0")
     p.click("#ini-projetos .proj-copia >> nth=0")
     janela.esperar("document.getElementById('dlg-titulo').textContent.startsWith('Salvar uma cópia')")
     assert p.is_checked("input[name='copia-modo'][value='trabalho']")
+    assert not p.is_checked("#copia-restritos") and "1 marcação" in p.text_content("#dlg-corpo")
     p.click("#dlg-pe .btn:not(.secundario)")
     janela.esperar("document.getElementById('dialogo').hidden")
     assert copia.is_file() and "Cópia salva e conferida" in janela.status()
+    with zipfile.ZipFile(copia) as z:
+        assert b"Trecho" not in z.read("sig/marcacoes.geojson")
     p.click("#ini-restaurar")
     janela.esperar("document.getElementById('dlg-titulo').textContent === 'Restaurar uma cópia'")
     assert "não tem os arquivos baixados" in p.text_content("#dlg-corpo")
@@ -4069,6 +4083,7 @@ def test_nomes_dos_pocos_e_kml_do_google_earth(janela, tmp_path):
     original = api._janela.create_file_dialog
     api._janela.create_file_dialog = lambda tipo, **kw: (str(kml),)
     p.click("#cm-importar-minha-mapa")
+    p.click("#dlg-pe .btn:has-text('Importar')")
     janela.esperar("sig.camadas.minha_campo_teste && mapa.hasLayer(sig.camadas.minha_campo_teste)", 30)
     api._janela.create_file_dialog = original
     assert p.is_checked("#cm-mapa input[data-camada='minha_campo_teste']")
@@ -4109,6 +4124,7 @@ def test_imagem_do_mapa_e_pocos_para_o_google_earth(janela, tmp_path):
     original = api._janela.create_file_dialog
     api._janela.create_file_dialog = lambda tipo, **kw: (str(kml),)
     p.click("#cm-importar-minha-mapa")
+    p.click("#dlg-pe .btn:has-text('Importar')")
     janela.esperar("sig.camadas.minha_dutos && !mapa._animatingZoom", 30)
     api._janela.create_file_dialog = original
     p.check("#f-nomes")
@@ -4116,6 +4132,8 @@ def test_imagem_do_mapa_e_pocos_para_o_google_earth(janela, tmp_path):
     janela.esperar("document.querySelectorAll('#mapa .rot-poco').length === 2")
     p.fill("#mi-titulo", "Campo Teste: poços e dutos")
     p.click("#mi-salvar")
+    assert "Dutos" in p.text_content("#dlg-corpo")                               # dado restrito: pergunta antes
+    p.click("#dlg-pe .btn:has-text('Incluir')")
     janela.esperar("document.querySelector('#mi-resultado img') !== null", 60)
     rel = p.text_content("#mi-resultado button")
     assert rel.startswith("exportacoes/mapas/Campo_Teste") and rel.endswith(".png")
@@ -4131,6 +4149,144 @@ def test_imagem_do_mapa_e_pocos_para_o_google_earth(janela, tmp_path):
     arq = re.search(r"exportacoes/mapas/\S+\.kml", p.text_content("#status")).group(0)
     texto = open(os.path.join(api._projeto.pasta, arq), encoding="utf-8").read()
     assert "<name>7-GMR-13-RN</name>" in texto and "<name>1-AURI-12-RN</name>" in texto
+    assert not janela.erros_js, janela.erros_js
+
+
+def _clicar_mapa(p, lat, lon, vezes=1):
+    """Um clique de verdade do mouse nas coordenadas."""
+    x, y = p.evaluate("([a, b]) => { const c = mapa.latLngToContainerPoint([a, b]), r = document.getElementById('mapa')"
+                      ".getBoundingClientRect(); return [c.x + r.left, c.y + r.top]; }", [lat, lon])
+    p.mouse.click(x, y, click_count=vezes)
+
+
+def test_marcacoes_desenhar_mudar_desfazer_e_exportar(janela, tmp_path):
+    from test_pocos import csv_exemplo
+    p = janela.page
+    abrir_projeto(janela)
+    api = janela.api
+    api._importar_cadastro(csv_exemplo(), "anp:teste")
+    ir(p, "mapa")
+    janela.esperar("document.getElementById('mapa-resumo').textContent.includes('poço')")
+    p.select_option("#f-bacia", "Potiguar")
+    janela.esperar("camadaPocos.getLayers().length === 2 && !mapa._animatingZoom")
+    p.evaluate("mapa.setView([-5.11, -36.33], 12, {animate: false})")
+    # ponto
+    p.click("#mk-formas [data-forma='ponto']")
+    assert "Clique no lugar" in p.text_content("#mk-instrucao")
+    _clicar_mapa(p, -5.12, -36.31)
+    janela.esperar("mk.lista.length === 1 && !document.getElementById('mk-dados').hidden")
+    janela.esperar("document.getElementById('mk-medidas').textContent.includes('Poço mais perto')")
+    assert "7-GMR-13-RN" in p.text_content("#mk-medidas") and "5,12" in p.text_content("#mk-medidas")
+    p.fill("#mk-nome", "Afloramento <b>1</b>")
+    p.select_option("#mk-tipo", "Afloramento")
+    janela.esperar("mk.lista[0].tipo === 'Afloramento' && mk.lista[0].nome === 'Afloramento <b>1</b>'")
+    assert p.locator("#mk-lista b, #mapa .rot-poco b").count() == 0
+    # linha, terminada com dois cliques; o poço embaixo do cursor não abre a ficha
+    poco = p.evaluate("(() => { const l = camadaPocos.getLayers()[0].getLatLng(); return [l.lat, l.lng]; })()")
+    p.evaluate("([a, b]) => mapa.setView([a, b], 12, {animate: false})", poco)
+    p.click("#mk-formas [data-forma='linha']")
+    _clicar_mapa(p, *poco)
+    assert p.evaluate("mk.pontos.length") == 1 and p.is_disabled("#mk-concluir")
+    p.wait_for_timeout(500)
+    _clicar_mapa(p, poco[0] + 0.02, poco[1] + 0.02, vezes=2)
+    janela.esperar("mk.lista.length === 2")
+    assert p.evaluate("mk.lista[1].geometry.coordinates.length") == 2 and "km" in p.text_content("#mk-medidas")
+    assert p.locator("#mapa .mk-alca").count() == 2
+    # arrastar um canto muda a medida; desfazer volta
+    km = p.evaluate("mk.lista[1].km")
+    c = p.locator("#mapa .mk-alca").nth(1).bounding_box()
+    p.mouse.move(c["x"] + 7, c["y"] + 7)
+    p.mouse.down()
+    p.mouse.move(c["x"] + 60, c["y"] - 40, steps=5)
+    p.mouse.up()
+    janela.esperar(f"mk.lista[1].km > {km}")
+    p.click("#mk-desfazer")
+    janela.esperar(f"mk.lista[1].km === {km}")
+    # área com “Concluir”; Esc cancela a seguinte
+    p.click("#mk-formas [data-forma='area']")
+    for d in ((-0.03, -0.03), (-0.03, 0.03), (0.03, 0.03), (0.03, -0.03)):
+        p.wait_for_timeout(450)
+        _clicar_mapa(p, poco[0] + d[0], poco[1] + d[1])
+    p.click("#mk-concluir")
+    janela.esperar("mk.lista.length === 3")
+    janela.esperar("/Poços dentro\\D*[1-9]/.test(document.getElementById('mk-medidas').textContent)")
+    p.click("#mk-formas [data-forma='area']")
+    p.keyboard.press("Escape")
+    assert p.evaluate("mk.forma") is None and p.evaluate("mk.lista.length") == 3
+    # apagar e desfazer
+    p.click("#mk-lista .mk-nome >> nth=1")
+    p.click("#mk-apagar")
+    janela.esperar("mk.lista.length === 2")
+    p.click("#mk-desfazer")
+    janela.esperar("mk.lista.length === 3")
+    # exportar
+    p.click("#mk-exportar")
+    p.check("input[name='mk-formato'][value='shapefile']")
+    p.click("#dlg-pe .btn:has-text('Exportar')")
+    janela.esperar("document.getElementById('status').textContent.includes('3 marcação(ões) exportada')")
+    arq = re.search(r"exportacoes/mapas/\S+\.zip", janela.status()).group(0)
+    assert os.path.exists(os.path.join(api._projeto.pasta, arq))
+    # ficou no projeto: a janela lê de novo
+    p.evaluate("mk.lista = []; carregarMarcacoes()")
+    janela.esperar("mk.lista.length === 3 && mk.camada.getLayers().length === 3")
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_importar_shapefile_em_utm_copiar_e_dado_restrito(janela, tmp_path):
+    from externos_util import _dbf, _shp
+    from motor import utm
+    p = janela.page
+    abrir_projeto(janela)
+    api = janela.api
+    ir(p, "mapa")
+    pts = []
+    for lon, lat in ((-36.10, -9.70), (-36.12, -9.72)):
+        x, y = utm.para_utm(lat, lon, 24, True)
+        pts.append((float(x), float(y)))
+    (tmp_path / "rede.shp").write_bytes(_shp(3, [[pts]]))
+    (tmp_path / "rede.dbf").write_bytes(_dbf([("TRECHO", "C", 20), ("DN", "N", 5)], [{"TRECHO": "Trecho A", "DN": 8}]))
+    api._janela.escolha = (str(tmp_path / "rede.shp"),)
+    p.click("#cm-importar-minha-mapa")
+    p.select_option("#cm-op-sistema", "sirgas:24S")               # sem .prj: a pessoa diz o fuso
+    p.click("#dlg-pe .btn:has-text('Continuar')")
+    janela.esperar("document.getElementById('cm-op-tema') !== null")
+    assert p.is_checked("#cm-op-restrito") and p.is_hidden("#cm-op-viab")
+    p.fill("#cm-op-nome", "Rede da empresa")
+    p.select_option("#cm-op-tema", "dutos")
+    p.select_option("#cm-op-coluna", "TRECHO")
+    p.fill("#cm-op-cor", "#00aa55")
+    p.check("#cm-op-viab")
+    p.click("#dlg-pe .btn:has-text('Importar')")
+    janela.esperar("sig.camadas.minha_rede && !mapa._animatingZoom", 30)
+    assert p.evaluate("sig.camadas.minha_rede.getLayers()[0].options.color") == "#00aa55"
+    assert "Restrito" in p.text_content("#cm-mapa")
+    # copiar para as marcações leva a marca de restrito
+    p.evaluate("sig.camadas.minha_rede.getLayers()[0].openPopup()")
+    janela.esperar("document.querySelector('.leaflet-popup').textContent.includes('Comprimento medido')")
+    assert "Trecho A" in p.text_content(".leaflet-popup")
+    p.click(".leaflet-popup .btn:has-text('Copiar para minhas marcações')")
+    janela.esperar("mk.lista.length === 1 && mk.lista[0].restrito && mk.lista[0].nome === 'Trecho A'")
+    assert p.is_visible("#mk-restrito")
+    # a imagem sem o dado restrito não cita nem a camada nem a cópia
+    p.evaluate("() => { window.__leg = []; const f0 = itensLegendaImagem; itensLegendaImagem = (...a) => { const r = f0(...a);"
+               " window.__leg.push(r.map((i) => i.nome).join('|')); return r; }; }")
+    p.click("#mi-salvar")
+    assert "Rede da empresa" in p.text_content("#dlg-corpo") and "Trecho A" in p.text_content("#dlg-corpo")
+    p.click("#dlg-pe .btn:has-text('Salvar sem ele')")
+    janela.esperar("document.querySelector('#mi-resultado img') !== null", 60)
+    assert "Rede" not in p.evaluate("window.__leg[0]") and "Trecho A" not in p.evaluate("window.__leg[0]")
+    p.click("#mi-salvar")
+    p.click("#dlg-pe .btn:has-text('Incluir')")
+    janela.esperar("window.__leg.length === 2", 60)
+    assert "Rede da empresa" in p.evaluate("window.__leg[1]") and "Trecho A" in p.evaluate("window.__leg[1]")
+    # editar: outra cor, sem nome por item e liberada
+    p.click("#cm-mapa [data-editar='minha_rede']")
+    p.fill("#cm-op-cor", "#aa0055")
+    p.uncheck("#cm-op-restrito")
+    assert p.is_checked("#cm-op-viab") and p.input_value("#cm-op-coluna") == "TRECHO"
+    p.click("#dlg-pe .btn:has-text('Guardar')")
+    janela.esperar("sig.camadas.minha_rede && sig.camadas.minha_rede.getLayers()[0].options.color === '#aa0055'")
+    assert "Restrito" not in p.text_content("#cm-mapa")
     assert not janela.erros_js, janela.erros_js
 
 

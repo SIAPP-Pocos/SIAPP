@@ -189,14 +189,14 @@ function desenharCamadas() {
   desenharMinhasCamadas();
 }
 
-// 2.0: camadas suas (KML/KMZ do Google Earth, shapefile, GeoJSON), com o botão de remover
+// 2.0: camadas suas (Google Earth, shapefile, GeoJSON), com editar e remover
 function desenharMinhasCamadas() {
   const box = limpar($("cm-minhas"));
   const minhas = ext.camadas.filter((c) => c.fonte === "Minhas");
   box.appendChild(el("h4", "", ext.fontes.Minhas || "Minhas camadas"));
   if (!minhas.length) {
-    box.appendChild(el("p", "ajuda", "Nenhuma ainda. Use “Importar arquivo seu…” para trazer dutos, locações ou poços de um " +
-      "arquivo do Google Earth (.kml ou .kmz), de um shapefile em .zip ou de um GeoJSON."));
+    box.appendChild(el("p", "ajuda", "Nenhuma ainda. Use “Importar arquivo seu…” para trazer dutos, blocos, falhas, estradas ou qualquer " +
+      "outro tema de um arquivo do Google Earth (.kml ou .kmz), de um shapefile (.shp ou .zip) ou de um GeoJSON."));
     return;
   }
   for (const c of minhas) {
@@ -206,10 +206,26 @@ function desenharMinhasCamadas() {
     x.dataset.remover = c.id;
     x.onclick = () => removerMinhaCamada(c.id, x);
     const linha = el("div", "cm-minha");
-    linha.append(el("span", "", c.nome),
-                 el("small", "", `${numero(b.feicoes, 0)} feições · importada em ${(b.baixado_em || "").slice(0, 10)}`), x);
+    linha.append(el("span", "", c.nome), ...(b.restrito ? [el("span", "cm-restrito", "Restrito")] : []),
+                 el("small", "", `${numero(b.feicoes, 0)} feições · importada em ${(b.baixado_em || "").slice(0, 10)}`), botaoEditarCamada(c), x);
     box.appendChild(linha);
   }
+}
+
+function botaoEditarCamada(c) {
+  const b = el("button", "btn secundario pequeno", "Editar");
+  b.type = "button";
+  b.dataset.editar = c.id;
+  b.onclick = () => dialogoMinhaCamada(c.baixada, null);
+  return b;
+}
+
+const camadaDe = (id) => ext.camadas.find((c) => c.id === id) || {};
+
+// Cor e traço de uma camada: os da tabela, ou a cor que você deu à sua.
+function estiloCamada(id) {
+  const b = camadaDe(id).baixada;
+  return ESTILO_CAMADA[id] || (b && b.cor ? { cor: b.cor, peso: 2 } : { cor: "#333", peso: 1 });
 }
 
 function atualizarListasCamadas(camadas) {
@@ -219,18 +235,91 @@ function atualizarListasCamadas(camadas) {
 }
 
 async function importarMinhaCamada(botao) {
-  const r = await chamar(botao, "camadas_importar_minha");
+  const r = await chamar(botao, "camadas_ler_minha");
   if (!r.ok || r.cancelado) return;
-  const id = r.camada.id;
-  if (sig.camadas[id] && mapa) { mapa.removeLayer(sig.camadas[id]); delete sig.camadas[id]; }   // importou de novo
-  atualizarListasCamadas(r.camadas);
-  status(`${r.camada.nome}: ${numero(r.camada.feicoes, 0)} feição(ões) importada(s). Ligue e desligue no Mapa, em ` +
-         "“Camadas no mapa”.", "ok");
-  if (mapa) {
-    const cb = document.querySelector(`#cm-mapa input[data-camada="${CSS.escape(id)}"]`);
-    if (cb) cb.checked = true;
-    await mostrarCamadaSig(id, true, true);
+  dialogoMinhaCamada(r.previa.opcoes, r.previa);
+}
+
+const TEMAS_CAMADA = [["dutos", "Dutos"], ["areas", "Áreas e blocos"], ["locacoes", "Locações e poços"], ["acessos", "Estradas e acessos"],
+  ["geologia", "Falhas e geologia"], ["outro", "Outro"]];
+
+// O que há no arquivo e o que fazer com ele. Sem `previa`, edita uma camada que já está no projeto.
+function dialogoMinhaCamada(op, previa, sistema = "") {
+  const corpo = el("div", "form-projeto cm-form");
+  const campo = (rotulo, no) => { const l = el("label", "", rotulo); l.appendChild(no); return l; };
+  const lista = (id, itens, valor) => {
+    const s = el("select");
+    s.id = id;
+    for (const [v, t] of itens) s.appendChild(new Option(t, v));
+    s.value = valor;
+    return s;
+  };
+  const marca = (id, texto, ligada) => {
+    const l = el("label", "opcao copia-opcao"), c = el("input");
+    Object.assign(c, { type: "checkbox", id, checked: Boolean(ligada) });
+    l.append(c, el("span", "", texto));
+    return l;
+  };
+  if (previa && previa.precisa_sistema) {
+    corpo.append(el("p", "", `${previa.arquivo}: ${previa.motivo}`),
+                 campo("Sistema de coordenadas", lista("cm-op-sistema", previa.sistemas.map((s) => [s.id, s.nome]), "sirgas:24S")),
+                 el("p", "ajuda", "Pergunte a quem fez o arquivo. O fuso errado põe tudo centenas de quilômetros fora do lugar; confira no mapa."));
+    abrirDialogo("Importar arquivo seu", corpo, [botaoDialogo("Cancelar", "btn secundario", fecharDialogo),
+      botaoDialogo("Continuar", "btn", async (ev) => {
+        const s = $("cm-op-sistema").value, r = await chamar(ev.currentTarget, "camadas_ler_minha", s);
+        if (r.ok) dialogoMinhaCamada(r.previa.opcoes, r.previa, s);
+      })]);
+    return;
   }
+  if (previa) {
+    const partes = [[previa.pontos, "ponto(s)"], [previa.linhas, "linha(s)"], [previa.areas, "área(s)"]].filter(([n]) => n)
+      .map(([n, t]) => `${numero(n, 0)} ${t}`).join(", ");
+    corpo.append(el("p", "", `${previa.arquivo}: ${partes}.`),
+                 el("p", "ajuda", `Coordenadas: ${previa.coordenadas}.${previa.convertido ? " O SIAPP converte para graus em SIRGAS 2000." : ""}`));
+    for (const a of previa.avisos) corpo.appendChild(el("p", "vb-nota", a));
+    if (previa.substitui) corpo.appendChild(el("p", "vb-nota", `Vai entrar no lugar da camada “${previa.substitui}”, importada antes de um arquivo de mesmo nome.`));
+  }
+  const nome = el("input");
+  Object.assign(nome, { type: "text", id: "cm-op-nome", maxLength: 80, value: op.nome });
+  const cor = el("input");
+  Object.assign(cor, { type: "color", id: "cm-op-cor", value: op.cor || COR_MINHA });
+  const colunas = previa ? previa.colunas.map((c) => [c.id, `${c.id} (ex.: ${c.exemplo})`]) : (op.campos || []).filter((c) => c !== "_estilo").map((c) => [c, c]);
+  const grade = el("div", "cm-grade");
+  grade.append(campo("Nome da camada", nome), campo("O que é", lista("cm-op-tema", TEMAS_CAMADA, op.tema || "outro")),
+               campo("O nome de cada item vem de", lista("cm-op-coluna", [["", "(sem nome)"], ...colunas], op.coluna_nome || "")), campo("Cor", cor));
+  const viab = marca("cm-op-viab", "Usar também nas distâncias da Viabilidade, ao lado dos dutos públicos", op.viabilidade);
+  const restrito = marca("cm-op-restrito", "Dado restrito: não pode ser divulgado", op.restrito);
+  const aviso = el("p", "aviso-restrito", "O SIAPP pergunta antes de incluir esta camada numa imagem do mapa ou numa cópia de segurança.");
+  corpo.append(grade, ...(previa && previa.cores_do_arquivo ? [el("p", "ajuda", "As cores do arquivo são mantidas; esta vale para o que não tem cor.")] : []),
+               viab, restrito, aviso, el("p", "ajuda", "Restrita ou não, a camada fica só neste projeto, no seu computador. O SIAPP nunca a envia para a Comunidade."));
+  const tema = grade.querySelector("#cm-op-tema"), cbR = restrito.querySelector("input");
+  const acertar = () => { viab.hidden = tema.value !== "dutos"; aviso.hidden = !cbR.checked; };
+  tema.onchange = cbR.onchange = acertar;
+  acertar();
+  const escolhas = () => ({ nome: nome.value, tema: tema.value, cor: cor.value, coluna_nome: $("cm-op-coluna").value,
+                            restrito: cbR.checked, viabilidade: tema.value === "dutos" && $("cm-op-viab").checked });
+  abrirDialogo(previa ? "Importar arquivo seu" : `Editar “${op.nome}”`, corpo, [botaoDialogo("Cancelar", "btn secundario", fecharDialogo),
+    botaoDialogo(previa ? "Importar" : "Guardar", "btn", async (ev) => {
+      const b = ev.currentTarget;
+      const r = previa ? await chamar(b, "camadas_importar_minha", escolhas(), sistema) : await chamar(b, "camadas_editar_minha", op.id, escolhas());
+      if (!r.ok) return;
+      fecharDialogo();
+      await mostrarCamadaMudada(r, Boolean(previa));
+    })]);
+}
+
+async function mostrarCamadaMudada(r, nova) {
+  const id = r.camada.id, ligada = Boolean(sig.camadas[id]);
+  if (ligada && mapa) { mapa.removeLayer(sig.camadas[id]); delete sig.camadas[id]; }   // importou de novo ou mudou a cor
+  if (sig.vbAlvoId === id) sig.vbAlvoId = null;
+  if (mapa && (nova || ligada)) {
+    ext.camadas = r.camadas;
+    await mostrarCamadaSig(id, true, nova);
+  }
+  atualizarListasCamadas(r.camadas);
+  carregarAreas();
+  status(nova ? `${r.camada.nome}: ${numero(r.camada.feicoes, 0)} feição(ões) importada(s). Ligue e desligue no Mapa, em “Camadas no mapa”.`
+    : `${r.camada.nome}: mudanças guardadas.`, "ok");
 }
 
 async function removerMinhaCamada(id, botao) {
@@ -333,7 +422,7 @@ function desenharListaMapaCamadas() {
   if (!baixadas.length) return;
   box.appendChild(el("h4", "", "Mostrar no mapa"));
   for (const c of baixadas) {
-    const e = ESTILO_CAMADA[c.id] || (c.fonte === "Minhas" ? { cor: COR_MINHA, peso: 2 } : { cor: "#333", peso: 1 });
+    const e = estiloCamada(c.id);
     const lab = el("label");
     const cb = document.createElement("input");
     cb.type = "checkbox";
@@ -344,7 +433,10 @@ function desenharListaMapaCamadas() {
     amostra.style.borderColor = e.cor;
     if (e.traco && c.tipo === "linha") amostra.style.borderTopStyle = "dashed";
     lab.append(cb, amostra, el("span", "", c.nome));
-    box.appendChild(lab);
+    if (c.fonte !== "Minhas") { box.appendChild(lab); continue; }
+    const linha = el("div", "cm-linha");
+    linha.append(lab, ...(c.baixada.restrito ? [el("span", "cm-restrito", "Restrito")] : []), botaoEditarCamada(c));
+    box.appendChild(linha);
   }
 }
 
@@ -357,12 +449,33 @@ function popupSig(props, nome) {
 
 // 2.0: o nome de uma feição das suas camadas (KML: <name>; shapefile/GeoJSON: o primeiro campo com cara de nome)
 const CAMPOS_NOME = ["nome", "name", "Name", "NOME", "NAME", "poco", "POCO", "Poço", "id", "ID"];
-function nomeFeicao(props) {
+function nomeFeicao(props, coluna) {
+  if (coluna !== undefined) return coluna && props && props[coluna] != null ? String(props[coluna]).trim() : "";
   for (const k of CAMPOS_NOME) {
     const v = props && props[k];
     if (v !== undefined && v !== null && String(v).trim()) return String(v).trim();
   }
   return "";
+}
+
+// Um item de uma camada sua: os dados do arquivo, a medida e a cópia para as marcações.
+function popupMinha(f, camada, n) {
+  const d = el("div");
+  d.innerHTML = popupSig(f.properties, n ? `${n} · ${camada.nome}` : camada.nome);
+  if (camada.restrito) d.appendChild(el("p", "aviso-restrito", "Dado restrito: não divulgue."));
+  if (!/Point/.test(f.geometry.type)) {
+    const medida = el("div", "pr-resumo");
+    d.appendChild(medida);
+    chamar(null, "marcacao_medir", f.geometry).then((r) => {
+      if (r.ok) medida.appendChild(marcarOrigens(tabelaPares([["Comprimento medido", r.km != null ? kmMarca(r.km) : null],
+        ["Área medida", r.km2 != null ? `${numero(r.km2, r.km2 < 1 ? 4 : 2)} km²` : null]]), "marcacao"));
+    });
+  }
+  const b = el("button", "btn secundario pequeno", "Copiar para minhas marcações");
+  b.type = "button";
+  b.onclick = () => copiarParaMarcacoes(f, camada, n);
+  d.appendChild(b);
+  return d;
 }
 
 async function mostrarCamadaSig(id, ligar, enquadrar = false) {
@@ -375,7 +488,7 @@ async function mostrarCamadaSig(id, ligar, enquadrar = false) {
   const r = await chamar(null, "sig_camada", id);
   if (!r.ok) return;
   if (r.camada.fonte === "Minhas") return mostrarMinhaCamada(id, r, enquadrar);
-  const e = ESTILO_CAMADA[id] || { cor: "#333", peso: 1 };
+  const e = estiloCamada(id);
   const nome = r.camada.nome;
   const camada = L.geoJSON(r.geojson, {
     style: () => ({ color: e.cor, weight: e.peso || 1.5, dashArray: e.traco || null,
@@ -393,22 +506,22 @@ async function mostrarCamadaSig(id, ligar, enquadrar = false) {
 // têm o nome escrito ao lado, de perto (como no Google Earth).
 const COR_MINHA = "#f0641e";
 function mostrarMinhaCamada(id, r, enquadrar) {
-  const nome = r.camada.nome;
+  const nome = r.camada.nome, cor = r.camada.cor || COR_MINHA;
   const rotulos = [];
   const camada = L.geoJSON(r.geojson, {
     style: (f) => {
       const es = (f.properties && f.properties._estilo) || {};
       if (/Point/.test(f.geometry.type)) {                    // o L.geoJSON aplica o style também aos pontos
-        return { radius: 5, color: "#1c2227", weight: 1.5, fillColor: es.icone || "#3ddc4a", fillOpacity: 1 };
+        return { radius: 5, color: "#1c2227", weight: 1.5, fillColor: es.icone || cor, fillOpacity: 1 };
       }
       const poli = /Polygon/.test(f.geometry.type);
-      return { color: es.linha || COR_MINHA, weight: es.peso || 2, fillColor: es.preench || es.linha || COR_MINHA,
+      return { color: es.linha || cor, weight: es.peso || 2, fillColor: es.preench || es.linha || cor,
                fillOpacity: poli ? 0.15 : 0 };
     },
     pointToLayer: (f, ll) => L.circleMarker(ll),
     onEachFeature: (f, l) => {
-      const n = nomeFeicao(f.properties);
-      l.bindPopup(popupSig(f.properties, n ? `${n} · ${nome}` : nome));
+      const n = nomeFeicao(f.properties, r.camada.coluna_nome);
+      l.bindPopup(() => popupMinha(f, r.camada, n));
       if (!n) return;
       if (f.geometry.type === "Point") {
         const [lon, lat] = f.geometry.coordinates;

@@ -61,6 +61,7 @@
     copia_anp.py    cópia mensal dos dados da ANP no repositório Comunidade (cadastro e produção), com cache comum
     producao.py     produção da ANP por campo (por poço, por zona, PD) → producao_poco, producao_zona, campos_anp
     camadas.py      camadas geográficas: EPE (ArcGIS REST), ANP (zip), IBGE BC250 (Range) → sig/*.geojson
+    marcacoes.py    pontos, linhas e áreas do usuário no mapa: guardar, medir, poços por perto, exportar → sig/marcacoes.geojson
     viabilidade.py  campo × infraestrutura: polígono do campo, distância à feição mais próxima de cada camada, depleção;
                     todas as áreas de uma camada (blocos exploratórios, campos) contra uma infraestrutura, com poda por limites
     comparacao.py   comparar campos: produção do país somada por campo e mês (banco no Acervo comum) e a conta da

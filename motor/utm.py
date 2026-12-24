@@ -20,23 +20,28 @@ K0 = 0.9996
 FALSO_LESTE = 500000.0
 FALSO_NORTE_SUL = 10000000.0
 
-_n = F / (2 - F)
-_A1 = A / (1 + _n) * (1 + _n ** 2 / 4 + _n ** 4 / 64 + _n ** 6 / 256)
-_ALFA = [None,
-         _n / 2 - 2 * _n ** 2 / 3 + 5 * _n ** 3 / 16 + 41 * _n ** 4 / 180 - 127 * _n ** 5 / 288 + 7891 * _n ** 6 / 37800,
-         13 * _n ** 2 / 48 - 3 * _n ** 3 / 5 + 557 * _n ** 4 / 1440 + 281 * _n ** 5 / 630 - 1983433 * _n ** 6 / 1935360,
-         61 * _n ** 3 / 240 - 103 * _n ** 4 / 140 + 15061 * _n ** 5 / 26880 + 167603 * _n ** 6 / 181440,
-         49561 * _n ** 4 / 161280 - 179 * _n ** 5 / 168 + 6601661 * _n ** 6 / 7257600,
-         34729 * _n ** 5 / 80640 - 3418889 * _n ** 6 / 1995840,
-         212378941 * _n ** 6 / 319334400]
-_BETA = [None,
-         _n / 2 - 2 * _n ** 2 / 3 + 37 * _n ** 3 / 96 - _n ** 4 / 360 - 81 * _n ** 5 / 512 + 96199 * _n ** 6 / 604800,
-         _n ** 2 / 48 + _n ** 3 / 15 - 437 * _n ** 4 / 1440 + 46 * _n ** 5 / 105 - 1118711 * _n ** 6 / 3870720,
-         17 * _n ** 3 / 480 - 37 * _n ** 4 / 840 - 209 * _n ** 5 / 4480 + 5569 * _n ** 6 / 90720,
-         4397 * _n ** 4 / 161280 - 11 * _n ** 5 / 504 - 830251 * _n ** 6 / 7257600,
-         4583 * _n ** 5 / 161280 - 108847 * _n ** 6 / 3991680,
-         20648693 * _n ** 6 / 638668800]
-_E = math.sqrt(F * (2 - F))
+def _series(a: float, f: float):
+    """(raio retificador, α, β, excentricidade) do elipsoide."""
+    n = f / (2 - f)
+    a1 = a / (1 + n) * (1 + n ** 2 / 4 + n ** 4 / 64 + n ** 6 / 256)
+    alfa = [None,
+            n / 2 - 2 * n ** 2 / 3 + 5 * n ** 3 / 16 + 41 * n ** 4 / 180 - 127 * n ** 5 / 288 + 7891 * n ** 6 / 37800,
+            13 * n ** 2 / 48 - 3 * n ** 3 / 5 + 557 * n ** 4 / 1440 + 281 * n ** 5 / 630 - 1983433 * n ** 6 / 1935360,
+            61 * n ** 3 / 240 - 103 * n ** 4 / 140 + 15061 * n ** 5 / 26880 + 167603 * n ** 6 / 181440,
+            49561 * n ** 4 / 161280 - 179 * n ** 5 / 168 + 6601661 * n ** 6 / 7257600,
+            34729 * n ** 5 / 80640 - 3418889 * n ** 6 / 1995840,
+            212378941 * n ** 6 / 319334400]
+    beta = [None,
+            n / 2 - 2 * n ** 2 / 3 + 37 * n ** 3 / 96 - n ** 4 / 360 - 81 * n ** 5 / 512 + 96199 * n ** 6 / 604800,
+            n ** 2 / 48 + n ** 3 / 15 - 437 * n ** 4 / 1440 + 46 * n ** 5 / 105 - 1118711 * n ** 6 / 3870720,
+            17 * n ** 3 / 480 - 37 * n ** 4 / 840 - 209 * n ** 5 / 4480 + 5569 * n ** 6 / 90720,
+            4397 * n ** 4 / 161280 - 11 * n ** 5 / 504 - 830251 * n ** 6 / 7257600,
+            4583 * n ** 5 / 161280 - 108847 * n ** 6 / 3991680,
+            20648693 * n ** 6 / 638668800]
+    return a1, alfa, beta, math.sqrt(f * (2 - f))
+
+
+_A1, _ALFA, _BETA, _E = _series(A, F)
 
 
 def fuso(lon: float) -> int:
@@ -78,26 +83,57 @@ def para_utm(lat, lon, z: int | None = None, sul: bool | None = None):
 
 def de_utm(leste, norte, z: int, sul: bool = True):
     """(lat, lon) em graus."""
+    return de_tm(leste, norte, meridiano_central(z), fn=FALSO_NORTE_SUL if sul else 0.0)
+
+
+def de_tm(leste, norte, mc: float, k0: float = K0, fe: float = FALSO_LESTE, fn: float = 0.0, elipsoide=(A, F)):
+    """(lat, lon) em graus, no mesmo datum, de uma transversa de Mercator qualquer com origem no Equador: meridiano
+    central, fator de escala, falso leste e falso norte (metros) e elipsoide (semieixo maior, achatamento)."""
+    a1, _, beta, e = _series(*elipsoide)
     leste = np.asarray(leste, float)
     norte = np.asarray(norte, float)
-    xi = (norte - (FALSO_NORTE_SUL if sul else 0.0)) / (K0 * _A1)
-    eta = (leste - FALSO_LESTE) / (K0 * _A1)
+    xi = (norte - fn) / (k0 * a1)
+    eta = (leste - fe) / (k0 * a1)
     xi_l, eta_l = xi.copy(), eta.copy()
     for j in range(1, 7):
-        xi_l = xi_l - _BETA[j] * np.sin(2 * j * xi) * np.cosh(2 * j * eta)
-        eta_l = eta_l - _BETA[j] * np.cos(2 * j * xi) * np.sinh(2 * j * eta)
+        xi_l = xi_l - beta[j] * np.sin(2 * j * xi) * np.cosh(2 * j * eta)
+        eta_l = eta_l - beta[j] * np.cos(2 * j * xi) * np.sinh(2 * j * eta)
     tau_l = np.sin(xi_l) / np.sqrt(np.sinh(eta_l) ** 2 + np.cos(xi_l) ** 2)
     lam = np.arctan2(np.sinh(eta_l), np.cos(xi_l))
     tau = tau_l.copy()                                   # Newton para a latitude conforme
     for _ in range(6):
-        sigma = np.sinh(_E * np.arctanh(_E * tau / np.sqrt(1 + tau ** 2)))
+        sigma = np.sinh(e * np.arctanh(e * tau / np.sqrt(1 + tau ** 2)))
         tau_i = tau * np.sqrt(1 + sigma ** 2) - sigma * np.sqrt(1 + tau ** 2)
-        d = (tau_l - tau_i) / np.sqrt(1 + tau_i ** 2) * (1 + (1 - _E ** 2) * tau ** 2) / \
-            ((1 - _E ** 2) * np.sqrt(1 + tau ** 2))
+        d = (tau_l - tau_i) / np.sqrt(1 + tau_i ** 2) * (1 + (1 - e ** 2) * tau ** 2) / \
+            ((1 - e ** 2) * np.sqrt(1 + tau ** 2))
         tau = tau + d
         if np.all(np.abs(d) < 1e-14):
             break
-    return np.degrees(np.arctan(tau)), np.degrees(lam) + meridiano_central(z)
+    return np.degrees(np.arctan(tau)), np.degrees(lam) + mc
+
+
+# SAD 69 → SIRGAS 2000: translação oficial do IBGE (Resolução do Presidente 1/2005), em metros
+SAD69 = (6378160.0, 1 / 298.25)
+SAD69_SIRGAS = (-67.35, 3.88, -38.22)
+
+
+def sad69_para_sirgas(lat, lon):
+    """(lat, lon) SAD 69 → SIRGAS 2000, em graus, pelas coordenadas geocêntricas (altitude zero)."""
+    a, f = SAD69
+    phi, lam = np.radians(np.asarray(lat, float)), np.radians(np.asarray(lon, float))
+    e2 = f * (2 - f)
+    n = a / np.sqrt(1 - e2 * np.sin(phi) ** 2)
+    x = n * np.cos(phi) * np.cos(lam) + SAD69_SIRGAS[0]
+    y = n * np.cos(phi) * np.sin(lam) + SAD69_SIRGAS[1]
+    z = n * (1 - e2) * np.sin(phi) + SAD69_SIRGAS[2]
+    e2 = F * (2 - F)
+    p = np.hypot(x, y)
+    phi = np.arctan2(z, p * (1 - e2))
+    for _ in range(6):
+        n = A / np.sqrt(1 - e2 * np.sin(phi) ** 2)
+        h = p / np.cos(phi) - n
+        phi = np.arctan2(z, p * (1 - e2 * n / (n + h)))
+    return np.degrees(phi), np.degrees(np.arctan2(y, x))
 
 
 def wkt(z: int, sul: bool = True) -> str:

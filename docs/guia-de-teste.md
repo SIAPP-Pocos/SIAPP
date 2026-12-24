@@ -373,11 +373,32 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] De perto, os pontos (poços, locações) mostram o nome ao lado. Passe o mouse num duto: aparece o nome dele. Clique:
       a janela mostra o nome, a pasta do Google Earth e os dados que houver.
 - [ ] Desmarque a camada: dutos e nomes somem. Marque de novo: voltam.
-- [ ] Importe também um .kml, um shapefile em .zip e um .geojson. Um shapefile em metros (UTM) é recusado com aviso.
+- [ ] Antes de importar, a janela mostra o que há no arquivo e deixa escolher nome, o que é, coluna do nome e cor. Importe um
+      .kml, um .geojson, um shapefile em .zip e um **.shp solto** (com o .dbf e o .prj na mesma pasta).
+- [ ] Importe um shapefile em **UTM**: ele cai no lugar certo (confira no satélite). Apague o .prj e importe de novo: o SIAPP
+      pergunta o fuso.
+- [ ] **Editar**, ao lado da camada: mude a cor e a coluna do nome; o mapa muda na hora.
+- [ ] Importe dutos com "Usar também nas distâncias da Viabilidade": em Viabilidade, depois de calcular um campo, eles aparecem
+      na lista com "(arquivo seu)".
+- [ ] Deixe **Dado restrito** marcado e ligue a camada. **Salvar imagem do mapa** pergunta antes; "Salvar sem ele" faz a imagem
+      sem a camada e sem o nome dela na legenda.
+- [ ] No Início, **salvar cópia** avisa do dado restrito. Sem marcar "Incluir também o dado restrito", restaure a cópia: a camada
+      não está nela.
 - [ ] Importe de novo o mesmo arquivo: a camada é trocada, não duplicada.
 - [ ] Acervo › Atualizar bases › Camadas geográficas: a camada aparece em **Minhas camadas**, com o número de feições e
       a data; **Remover** tira do mapa e do projeto. O ponto de "hora de atualizar" do menu Atualizar bases não conta as
       suas camadas, e outro projeto não as recebe.
+
+**Minhas marcações** (4 Poços › Minhas marcações)
+- [ ] **Ponto**: clique no mapa; o painel mostra coordenadas e o poço mais perto. Dê nome, tipo, cor e nota. Arraste o ponto.
+- [ ] **Linha**: clique em alguns lugares e termine com dois cliques; aparece o comprimento. Clicar em cima de um poço, desenhando,
+      não abre a ficha dele. Arraste um canto: o comprimento muda.
+- [ ] **Área**: clique nos cantos e em **Concluir**; aparecem os km² e os poços de dentro. **Esc** cancela um desenho no meio.
+- [ ] **Apagar** e **Desfazer**: a marcação volta. Feche e abra o SIAPP: tudo continua lá.
+- [ ] Clique num item de um arquivo importado › **Copiar para minhas marcações**: a cópia se deixa mudar e o original não.
+- [ ] **Exportar…**: abra o .kml no Google Earth, o shapefile no QGIS e o .csv no Excel (acentos e vírgulas certos).
+- [ ] **Salvar imagem do mapa**: as marcações saem no desenho e na legenda.
+- [ ] No tema escuro, a lista, o painel e as janelas estão legíveis.
 
 **Intervalo-alvo completo** (2 Documentos › Dados do poço)
 - [ ] Documentos › abra uma página com a análise de um intervalo › **Dados do poço** › O que é: **Intervalo-alvo**.

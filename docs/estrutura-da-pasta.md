@@ -105,7 +105,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `avaliacao.py`, `avaliacao_lote.py`, `biblioteca.py` | avaliação de formação (argilosidade, porosidade, saturação, net pay), em um poço ou em vários, e biblioteca de interpretações |
 | `secao.py`, `secao_classica.py` | seção estratigráfica (estilo moderno e clássico) |
 | `bloco*.py`, `checagem.py`, `ficha_bacia.py`, `ordem.py`, `interpolacao.py`, `guia_interpolacao.py`, `utm.py` | Modelo 3D: checagem dos poços, ficha da bacia, superfícies, bloco fechado, mapas, volumetria, validação, exportação (ECLIPSE, glb) |
-| `copia_anp.py`, `producao.py`, `camadas.py`, `viabilidade.py`, `economia.py`, `comparacao.py`, `indices.py` | produção da ANP, camadas do mapa, viabilidade técnica e econômica, comparação entre campos, correção pela inflação |
+| `copia_anp.py`, `producao.py`, `camadas.py`, `marcacoes.py`, `viabilidade.py`, `economia.py`, `comparacao.py`, `indices.py` | produção da ANP, camadas do mapa, viabilidade técnica e econômica, comparação entre campos, correção pela inflação |
 | `comunidade.py`, `painel.py` | contribuições e base comunitária (repositório Comunidade) |
 | `consolidado.py`, `arquivos_baixados.py` | tudo o que foi lido e tudo o que foi baixado, com a procedência |
 | `consulta_banco.py` | Acervo › Banco do projeto: indicadores, tabelas, busca e CSV (só leitura) |
@@ -136,6 +136,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `Acervo comum\fontes\anp\comunidade\` | cadastro e produção da ANP, da cópia mensal do SIAPP Comunidade | sim: baixa de novo |
 | `fontes\anp\producao\` | produção por poço e por zona da ANP (`.csv.gz`) e os planos de desenvolvimento (PD) | sim: baixa de novo. A partir da 2.0, ficam em `Acervo comum\fontes\` |
 | `sig\` | camadas do mapa (ANP, EPE, IBGE), em GeoJSON e shapefile | sim: baixa de novo (a de rodovias tem ~140 MB) |
+| `sig\minhas\` e `sig\marcacoes.geojson` | os arquivos que você importou para o mapa e as suas marcações | **não**: são seus |
 
 Sobras de diagnóstico no seu `ambiente_teste` (de 28/10, testes de acesso ao portal REATE):
 `diagnostico_reate.py`, `diagnostico_reate_ip.py`, os `.txt` de resultado e os `rodar_diagnostico_*.bat`. Não fazem parte

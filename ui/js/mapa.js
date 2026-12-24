@@ -86,6 +86,7 @@ function criarMapa() {
   mapa.on("moveend", desenharNomes);
   mapa.on("click", cliqueLinha);
   mapa.on("mousemove", moverLinha);
+  desenharMarcacoes();
   mapa.on("dblclick", (ev) => { if (linhaMapa.desenhando) { L.DomEvent.stop(ev); concluirLinha(); } });
 }
 
@@ -409,14 +410,18 @@ function desenharNomes() {
   }
   for (const [id, lista] of Object.entries(rotulosSig)) {
     if (!sig.camadas[id]) continue;
-    for (const r of lista) if (caixa.contains([r.lat, r.lon])) pontos.push([r.lat, r.lon, r.nome]);
+    for (const r of lista) if (caixa.contains([r.lat, r.lon])) pontos.push([r.lat, r.lon, r.nome, id]);
   }
   if (pontos.length > MAX_NOMES) {
     ajuda.hidden = false;
     ajuda.textContent = `${numero(pontos.length, 0)} nomes nesta área: aproxime mais para ver (até ${MAX_NOMES}).`;
     return;
   }
-  for (const [lat, lon, nome] of pontos) rotuloNome(lat, lon, nome).addTo(camadaNomes);
+  for (const [lat, lon, nome, id] of pontos) {
+    const m = rotuloNome(lat, lon, nome);
+    m.camadaSig = id;
+    m.addTo(camadaNomes);
+  }
 }
 
 async function ligarNomesPocos(ligar) {
@@ -500,6 +505,7 @@ function iniciarLinhaMapa() {
   linhaMapa.camada.clearLayers();
   linhaMapa.pontos = [];
   linhaMapa.resultado = null;
+  cancelarMarca();
   linhaMapa.desenhando = true;
   mapa.doubleClickZoom.disable();
   $("mapa").classList.add("desenhando");

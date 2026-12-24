@@ -29,9 +29,9 @@ def projeto(tmp_path):
                 "sig/ibge/ibge_dutos.geojson", "sig/importada/terras_indigenas.geojson", "fontes/anp/a.csv.gz",
                 "anotacoes do usuario/nota.txt", "preferencias.json", "siapp.log", "bruto/Tucano/meio.part"):
         _por(pasta, rel, b"{}" if rel.endswith("registro_downloads.json") else b"x")
-    _por(pasta, "sig/camadas.json", json.dumps({
+    _por(pasta, "sig/camadas.json", json.dumps({"camadas": {
         "ibge_dutos": {"arquivo": "sig/ibge/ibge_dutos.geojson"},
-        "terras_indigenas": {"arquivo": "sig/importada/terras_indigenas.geojson"}}).encode())
+        "terras_indigenas": {"arquivo": "sig/importada/terras_indigenas.geojson"}}}).encode())
     return pasta
 
 
@@ -50,7 +50,7 @@ def test_so_o_trabalho_deixa_os_baixados_de_fora(projeto, tmp_path):
                  "sig/ibge/ibge_dutos.geojson", "preferencias.json", "siapp.log", "texto/indice.sqlite"):
         assert fora not in nomes
     with zipfile.ZipFile(r["arquivo"]) as z:                            # o índice não cita camada que não foi
-        assert list(json.loads(z.read("sig/camadas.json"))) == ["terras_indigenas"]
+        assert list(json.loads(z.read("sig/camadas.json"))["camadas"]) == ["terras_indigenas"]
     t = mcs.tamanhos(projeto)
     assert t["trabalho"]["arquivos"] == r["arquivos"] and t["completa"]["arquivos"] > r["arquivos"]
 
@@ -158,3 +158,29 @@ def test_api_salvar_e_restaurar(api, tmp_path, monkeypatch):
     assert api.projeto_copia_escolher()["nome_sugerido"].endswith("(restaurado 2)")
     monkeypatch.setattr(api._janela, "create_file_dialog", lambda *a, **k: ())
     assert api.projeto_copia_salvar(aberto, "trabalho")["cancelado"]
+
+
+def test_dado_restrito_fica_fora_se_a_pessoa_quiser(projeto, tmp_path):
+    from motor import marcacoes as mmk
+    idx = {"camadas": {"minha_rede": {"id": "minha_rede", "arquivo": "sig/minhas/minha_rede.geojson", "nome": "Rede",
+                                      "fonte": "Minhas", "restrito": True},
+                       "minha_livre": {"id": "minha_livre", "arquivo": "sig/minhas/minha_livre.geojson", "nome": "Livre",
+                                       "fonte": "Minhas"}}}
+    _por(projeto, "sig/camadas.json", json.dumps(idx).encode())
+    for n in ("minha_rede.geojson", "minha_rede/rede.shp", "minha_livre.geojson"):
+        _por(projeto, f"sig/minhas/{n}")
+    for nome, restrito in (("copiada", True), ("minha", False)):
+        mmk.salvar(projeto, {"nome": nome, "restrito": restrito, "geometry": {"type": "Point", "coordinates": [-36, -9]}})
+    assert mcs.restritos(projeto) == {"camadas": ["Rede"], "marcacoes": 1}
+    for modo in ("trabalho", "completa"):
+        r = mcs.salvar(projeto, str(tmp_path / f"sem_{modo}.zip"), modo, sem_restritos=True)
+        nomes = _nomes(r["arquivo"])
+        assert "sig/minhas/minha_livre.geojson" in nomes
+        assert not [n for n in nomes if "minha_rede" in n]
+        with zipfile.ZipFile(r["arquivo"]) as z:
+            assert list(json.loads(z.read("sig/camadas.json"))["camadas"]) == ["minha_livre"]
+            marcas = json.loads(z.read("sig/marcacoes.geojson"))["features"]
+        assert [m["properties"]["nome"] for m in marcas] == ["minha"]
+    com = _nomes(mcs.salvar(projeto, str(tmp_path / "com.zip"))["arquivo"])
+    assert {"sig/minhas/minha_rede.geojson", "sig/minhas/minha_rede/rede.shp"} <= com
+    assert len(mmk.listar(projeto)) == 2                                     # o projeto não muda

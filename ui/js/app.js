@@ -7,7 +7,7 @@
 const AO_ABRIR_ABA = {
   projeto: () => carregarInicio(),
   dados: () => carregarDados(),
-  mapa: () => { carregarMapa(); carregarCamadas(); },
+  mapa: () => { carregarMapa(); carregarCamadas(); carregarMarcacoes(); },
   docs: () => carregarDocumentos(),
   perfis: () => carregarPerfis(),
   interp: () => { if (ui.subInterp === "bloco") { carregarBloco(); carregarProducao(); } else carregarSecao(); },

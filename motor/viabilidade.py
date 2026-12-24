@@ -53,6 +53,15 @@ ALVOS = [
 ]
 
 
+def alvos(pasta_projeto: str | None = None) -> list[tuple]:
+    """`ALVOS` e os dutos de arquivos seus que você mandou usar aqui: (id, rótulo, atributos mostrados)."""
+    if not pasta_projeto:
+        return list(ALVOS)
+    meus = [r for r in mca.indice(pasta_projeto)["camadas"].values() if isinstance(r, dict) and r.get("viabilidade")]
+    return ALVOS + [(r["id"], f"{r['nome']} (arquivo seu)", list(dict.fromkeys(c for c in [r.get("coluna_nome"), *r.get("campos", [])]
+                     if c and c != "_estilo"))[:3]) for r in sorted(meus, key=lambda r: r["nome"].lower())]
+
+
 class ErroViabilidade(ValueError):
     pass
 
@@ -207,7 +216,7 @@ def distancias(pasta_projeto: str, poligono: list[list[float]], incluir_planejad
     anel = np.array([[p[1], p[0]] for p in poligono], float)
     idx = mca.indice(pasta_projeto)["camadas"]
     out = []
-    for ident, rotulo, campos in ALVOS:
+    for ident, rotulo, campos in alvos(pasta_projeto):
         reg = idx.get(ident)
         if not reg:
             out.append({"id": ident, "rotulo": rotulo, "baixada": False})
@@ -221,7 +230,7 @@ def distancias(pasta_projeto: str, poligono: list[list[float]], incluir_planejad
             continue
         km, pc, pf, fi, toca = r
         props = g["features"][fi].get("properties") or {}
-        out.append({**base, "fonte": reg.get("fonte"), "baixado_em": reg.get("baixado_em"),
+        out.append({**base, "fonte": "Arquivo seu" if reg.get("fonte") == mca.FONTE_MINHAS else reg.get("fonte"), "baixado_em": reg.get("baixado_em"),
                     "distancia_km": 0.0 if toca else round(km, 2), "toca_o_campo": toca,
                     "situacao": situacao_feicao(ident, props),
                     "ponto_campo": [round(float(pc[0]), 6), round(float(pc[1]), 6)],
@@ -611,7 +620,7 @@ def distancias_areas(pasta_projeto: str, ident_areas: str, ident_alvo: str, prog
     ser com `incluir_planejadas`)."""
     idx = mca.indice(pasta_projeto)["camadas"]
     area_info = next((a for a in AREAS if a[0] == ident_areas), None)
-    alvo_info = next((a for a in ALVOS if a[0] == ident_alvo), None)
+    alvo_info = next((a for a in alvos(pasta_projeto) if a[0] == ident_alvo), None)
     if area_info is None or alvo_info is None:
         raise ErroViabilidade("Camada de áreas ou de infraestrutura desconhecida.")
     for ident, nome in ((ident_areas, area_info[1]), (ident_alvo, alvo_info[1])):

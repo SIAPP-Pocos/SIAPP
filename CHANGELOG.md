@@ -80,12 +80,28 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   nome de cada poço aparece escrito ao lado do marcador, como no Google Earth. Para o mapa não travar, os nomes só
   aparecem com o mapa aproximado e com até 600 poços na tela; mais longe, a barra lateral pede para aproximar. A escolha
   fica guardada para a próxima vez.
-- **Suas camadas: dutos, locações e poços de um arquivo seu.** Em 4 Poços › Camadas no mapa (ou em Acervo › Atualizar
-  bases › Camadas geográficas), **Importar arquivo seu…** traz um arquivo do **Google Earth (.kml ou .kmz)**, um
-  shapefile em .zip ou um GeoJSON, em graus (WGS84 ou SIRGAS 2000). A camada aparece no mapa na hora, enquadrada, com
-  as cores do arquivo do Google Earth; os pontos mostram o nome escrito ao lado (de perto), as linhas mostram o nome ao
-  passar o mouse e um clique mostra os dados de cada um. A camada fica só no projeto (não vai para o acervo comum) e
-  sai pelo botão **Remover**. Importar de novo um arquivo de mesmo nome troca a camada.
+- **Arquivos seus no mapa, de qualquer tema.** Em 4 Poços › Camadas no mapa (ou em Acervo › Atualizar bases › Camadas
+  geográficas), **Importar arquivo seu…** traz dutos, blocos, falhas, estradas, locações ou o que você tiver, de um
+  arquivo do **Google Earth (.kml ou .kmz)**, de um **shapefile (.shp ou .zip)** ou de um GeoJSON. Coordenadas em metros
+  (UTM, em SIRGAS 2000, WGS 84 ou SAD 69) são convertidas; se o arquivo não disser o sistema, o SIAPP pergunta o fuso.
+  - Antes de importar, você vê o que há no arquivo e escolhe o nome, o tema, a cor e a coluna que dá nome a cada item.
+    **Editar** muda isso depois e **Remover** tira a camada do projeto. Importar de novo um arquivo de mesmo nome troca a
+    camada.
+  - No mapa, os pontos mostram o nome escrito ao lado (de perto), as linhas mostram o nome ao passar o mouse, e um
+    clique mostra os dados do item e o comprimento ou a área dele.
+  - Os seus dutos podem entrar nas distâncias da **Viabilidade**, ao lado dos dutos públicos.
+  - **Dado restrito** já vem marcado. O SIAPP pergunta antes de pôr uma camada restrita numa imagem do mapa ou numa cópia
+    de segurança. Restrita ou não, a camada fica só no seu projeto: nunca vai para a Comunidade.
+- **Marcações no mapa.** Em 4 Poços › Minhas marcações, marque um **ponto**, uma **linha** ou uma **área** com nome, tipo,
+  cor e nota: um ponto de interesse, uma locação, um traçado de duto, uma área de interesse.
+  - O SIAPP mostra as coordenadas e o poço mais perto do ponto, o comprimento da linha, e o tamanho da área com os poços
+    que ficam dentro dela.
+  - Arraste o ponto ou os cantos para ajustar. **Desfazer** volta atrás enquanto o SIAPP está aberto, e tudo fica
+    guardado no projeto na hora.
+  - Clique num item de um arquivo importado e em **Copiar para minhas marcações** para mexer numa cópia: o arquivo não
+    muda.
+  - **Exportar…** leva as marcações para o Google Earth, o QGIS (shapefile ou GeoJSON) ou o Excel. Elas também saem na
+    imagem do mapa, com legenda.
 - **Imagem do mapa para relatórios.** Em 4 Poços › Imagem do mapa, **Salvar imagem do mapa** grava o que está na tela
   como PNG, com título, norte, barra de escala, coordenadas na borda, legenda (só as cores e camadas que aparecem) e as
   fontes dos dados. Sai no dobro do tamanho da tela (mais nítido) ou no tamanho da tela, com a base de ruas ou o
@@ -103,7 +119,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
     ordem por qualquer coluna, o registro inteiro em **ver tudo** e **Exportar CSV** para o Excel. Clicar no poço abre a
     ficha. É só consulta: nada ali muda os dados.
 - **Cópia de segurança do projeto.** No Início, **salvar cópia** guarda o projeto num arquivo `.zip`: só o seu trabalho
-  (transcrições, topos, textos lidos, seções, modelos, exportações) ou tudo, com os arquivos baixados. **Restaurar uma
+  (transcrições, topos, textos lidos, seções, modelos, marcações, exportações) ou tudo, com os arquivos baixados. **Restaurar uma
   cópia de segurança…** traz o projeto de volta, neste ou em outro computador, sempre como um projeto novo: os que você
   já tem não mudam.
 - **Avaliar vários poços de uma vez.** Em 3 Perfis, **Avaliar vários poços…** calcula a mesma formação em todos os poços
