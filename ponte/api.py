@@ -136,10 +136,13 @@ class API(BaseAPI, LoteAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, Vo
     def _reler_agps(self, progresso=None) -> None:
         """AGPs lidos por uma versão anterior do leitor: relê da cópia do projeto. Uma falha não impede de abrir."""
         try:
-            n = magp.reler_pendentes(self._banco, self._projeto.pasta,
-                                     magp.ler_estratigrafia(os.path.join(base.PASTA_RECURSOS, "estratigrafia.json")), progresso)
+            nomes = magp.ler_estratigrafia(os.path.join(base.PASTA_RECURSOS, "estratigrafia.json"))
+            n = magp.reler_pendentes(self._banco, self._projeto.pasta, nomes, progresso)
             if n:
                 registro.log.info("AGP: %d arquivo(s) relido(s) da cópia do projeto", n)
+            n = magp.atualizar_nomes(self._banco, nomes)
+            if n:
+                registro.log.info("AGP: %d unidade(s) ganharam o nome por extenso", n)
         except Exception:  # noqa: BLE001
             registro.log.exception("releitura dos AGPs falhou")
 

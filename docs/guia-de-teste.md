@@ -271,6 +271,13 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Clique em **Montar o bloco** de novo com os mesmos poços: ele não pergunta outra vez. **Checar os poços** reabre a checagem.
 - [ ] Anote avisos que não fazem sentido para a geologia da área: servem para ajustar quando o SIAPP avisa.
 
+**Nomes das formações** (num projeto com AGPs já lidos, de preferência de Sergipe ou Alagoas)
+- [ ] Abra o projeto: na ficha de um poço, as unidades do AGP aparecem com o nome por extenso, sem refazer o levantamento.
+- [ ] No **Leitor de AGP**, clique num topo: o texto diz a sigla que está no arquivo e de onde veio o nome.
+- [ ] 5 Correlação e 6 Modelo 3D: a lista e a legenda usam os mesmos nomes.
+- [ ] Confira os nomes da bacia que você conhece. FLHCAP, ARNPIL, SBASAL e BETUMI ainda aparecem como sigla: se souber o nome
+      e onde ele está publicado, anote.
+
 **Ficha da bacia**
 - [ ] 6 Modelo 3D › **Ficha da bacia**: confira se a coluna está na ordem que você conhece. Troque a bacia no alto.
 - [ ] Junte dois nomes: a contagem de poços soma, e aparece **Separar** para desfazer. Monte o bloco: o aviso diz o que foi juntado.

@@ -15,6 +15,8 @@ from . import origem as mor
 from .banco import Banco
 from .pocos import chave
 
+CAMINHO_ESTRATIGRAFIA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                     "recursos", "estratigrafia.json")
 LIMITE_LISTA = 200
 MAX_COLUNAS = 200
 
@@ -111,7 +113,17 @@ def _linha(celulas, valor, vem, como, usado, achadas, origem=mor.MEDIDO, aprox=F
 
 
 # ---------------------------------------------------------------- seções
-def _unidade(u: dict, mesa, t: _Texto) -> dict:
+def _nome(u: dict, fontes: dict) -> str:
+    """De onde veio o nome por extenso; só nas litoestratigráficas, que são as abreviadas pelo dicionário."""
+    if u["tip"] != "L":
+        return ""
+    if u["nome"] == u["sigla"]:
+        return f"“{u['sigla']}” está como no arquivo: o SIAPP não achou o nome por extenso em fonte publicada."
+    fonte = fontes.get(u["sigla"].upper())
+    return f"No arquivo está “{u['sigla']}”." + (f" Nome por extenso: {fonte}" if fonte else "")
+
+
+def _unidade(u: dict, mesa, t: _Texto, fontes: dict) -> dict:
     ref = u.get("referencia")
     fonte = f" ({u['fonte']})" if u.get("fonte") else ""
     onde = " no perfil do poço" if u.get("metodo_desc") == "perfil" else ""
@@ -143,6 +155,8 @@ def _unidade(u: dict, mesa, t: _Texto) -> dict:
     achadas = t.achar(quem, vertical if vertical is not None else u["topo"])
     if vertical is not None and ref == "medida":
         achadas += [x for x in t.achar(quem, u["topo"], maximo=3) if x not in achadas]
+    if _nome(u, fontes):
+        como.append(_nome(u, fontes))
     nivel = magp.NIVEIS.get(u.get("nivel") or "", "")
     tabela = "“Unidades medidas”" if ref == "medida" else "de unidades"
     return _linha([f"{nivel} {u['nome']}".strip(), _n(u["topo"]), _n(u["base"]), _n(u["cota_topo"])],
@@ -228,7 +242,7 @@ def _corridas(d: dict, t: _Texto) -> list[dict]:
 
 def secoes(d: dict, texto: str) -> list[dict]:
     """As seções com dados, na ordem da tela."""
-    t = _Texto(texto)
+    t, fontes = _Texto(texto), magp.fontes_estratigrafia(CAMINHO_ESTRATIGRAFIA)
     mesa = (d.get("cabecalho") or {}).get("mesa_rotativa")
     us = d.get("unidades") or []
     cols_u = ["Unidade", "Topo (m)", "Base (m)", "Cota do topo (m)"]
@@ -236,9 +250,9 @@ def secoes(d: dict, texto: str) -> list[dict]:
     def achar2(x):
         return t.achar(x.get("topo"), x.get("base"))
     todas = [
-        ("unidades", "Unidades e topos", cols_u, [_unidade(u, mesa, t) for u in us if u["tip"] == "L"],
+        ("unidades", "Unidades e topos", cols_u, [_unidade(u, mesa, t, fontes) for u in us if u["tip"] == "L"],
          "Profundidades medidas, as do perfil."),
-        ("outras", "Idades, marcos e outras", cols_u, [_unidade(u, mesa, t) for u in us if u["tip"] != "L"], ""),
+        ("outras", "Idades, marcos e outras", cols_u, [_unidade(u, mesa, t, fontes) for u in us if u["tip"] != "L"], ""),
         ("zonas", "Zonas-reservatório", ["Zona", "Intervalo (m)", "Fonte"], [
             _linha([z.get("codigo") or "?", _faixa(z.get("topo"), z.get("base")), z.get("fonte") or "—"],
                    f"{_faixa(z.get('topo'), z.get('base'))} m", "AGP, seção “Zonas reservatório”.",

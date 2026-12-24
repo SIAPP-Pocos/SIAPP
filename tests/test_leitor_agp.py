@@ -71,3 +71,10 @@ def test_numeros_como_o_agp_escreve():
     t = leitor_agp._Texto("a 300. b\nc .1 d\ne 1285.00(-1249.00)\nf 13000 g")
     assert [t.achar(v)[0]["n"] for v in (300.0, 0.1, 1285.0)] == [1, 2, 3]
     assert t.achar(1300.0) == [] and t.achar(None) == []
+
+
+def test_diz_a_sigla_do_arquivo_e_de_onde_veio_o_nome():
+    fontes = {"RIACHU": "Feijó (1994)."}
+    assert leitor_agp._nome({"tip": "L", "sigla": "RIACHU", "nome": "Riachuelo"}, fontes).endswith("Nome por extenso: Feijó (1994).")
+    assert "não achou o nome" in leitor_agp._nome({"tip": "L", "sigla": "FLHCAP", "nome": "FLHCAP"}, fontes)
+    assert leitor_agp._nome({"tip": "C", "sigla": "APTIANO", "nome": "APTIANO"}, fontes) == ""

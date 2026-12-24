@@ -912,6 +912,17 @@ def ler_estratigrafia(caminho: str) -> dict:
     return saida
 
 
+def fontes_estratigrafia(caminho: str) -> dict[str, str]:
+    """{SIGLA: de onde veio o nome por extenso}, das unidades de recursos/estratigrafia.json que dizem a fonte."""
+    try:
+        with open(caminho, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return {}
+    fontes = d.get("fontes") or {}
+    return {" ".join(u["sigla"].split()).upper(): fontes[u["fonte"]] for u in d.get("unidades", []) if u.get("fonte") in fontes}
+
+
 def caminho_local(pasta_projeto: str, bacia: str, nome_arquivo: str) -> str:
     return os.path.join(pasta_projeto, "agp", re.sub(r"[^\w .-]+", "_", bacia), os.path.basename(nome_arquivo))
 
@@ -1047,6 +1058,41 @@ def reler_pendentes(banco: Banco, pasta_projeto: str, estratigrafia: dict | None
         gravar(banco, bacia=a["bacia"], caminho=a["caminho"], poco_caminho=a["poco_caminho"], poco_pasta=a["poco_pasta"],
                tamanho=a["tamanho"], texto=texto, estratigrafia=estratigrafia, arquivo_local=a["arquivo_local"])
         n += 1
+    return n
+
+
+def atualizar_nomes(banco: Banco, estratigrafia: dict) -> int:
+    """Passa para o nome por extenso as unidades gravadas quando o dicionário ainda não as conhecia. Não lê nenhum
+    arquivo de novo. As escolhas de topo guardadas pelo nome passam para a sigla. Quantas unidades mudaram."""
+    from .topos import TEMA, mapa_siglas
+
+    def conhecido(u):
+        return estratigrafia.get(u["codigo"] or "") or estratigrafia.get((u["sigla"] or "").upper())
+    siglas = mapa_siglas(estratigrafia)
+    with banco.conexao() as c:
+        for r in c.execute("SELECT DISTINCT chave FROM escolhas WHERE tema = ?", (TEMA,)).fetchall():
+            if r["chave"].upper() not in estratigrafia and siglas.get(r["chave"], r["chave"]) != r["chave"]:
+                # se o poço já tem escolha na sigla, vale essa
+                c.execute("UPDATE OR IGNORE escolhas SET chave = ? WHERE tema = ? AND chave = ?",
+                          (siglas[r["chave"]], TEMA, r["chave"]))
+        mudar = [(conhecido(r), r["sigla"], r["codigo"], r["nome"])
+                 for r in c.execute("SELECT DISTINCT sigla, codigo, nome FROM agp_unidades").fetchall()
+                 if conhecido(r) and conhecido(r) != r["nome"]]
+        if not mudar:
+            return 0
+        onde = "sigla IS ? AND codigo IS ? AND nome IS ?"
+        arquivos = {(r["bacia"], r["caminho"]) for m in mudar
+                    for r in c.execute(f"SELECT DISTINCT bacia, caminho FROM agp_unidades WHERE {onde}", m[1:])}
+        n = sum(c.execute(f"UPDATE agp_unidades SET nome = ? WHERE {onde}", m).rowcount for m in mudar)
+        for chave in arquivos:
+            r = c.execute("SELECT dados FROM agp WHERE bacia = ? AND caminho = ?", chave).fetchone()
+            if not r or not r["dados"]:
+                continue
+            dados = json.loads(r["dados"])
+            for u in dados.get("unidades") or []:
+                u["nome"] = conhecido(u) or u["nome"]
+            c.execute("UPDATE agp SET dados = ? WHERE bacia = ? AND caminho = ?",
+                      (json.dumps(dados, ensure_ascii=False), *chave))
     return n
 
 

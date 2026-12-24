@@ -3,6 +3,7 @@
 O arquivo de exemplo (tests/dados/agp_sintetico.txt) tem o MESMO leiaute do AGP
 real, com poço e valores inventados — arquivos do REATE não entram no repositório.
 """
+import json
 import os
 
 import pytest
@@ -372,3 +373,32 @@ def test_testes_e_testemunhos_do_leiaute_novo(est):
     assert (c["topo"], c["base"], c["recuperado_m"], c["tipo"]) == (1185.0, 1193.2, 7.71, "CONVENCIONAL (BROCA DIAMANTE)")
     assert d["nao_lidas"] == ["tamponamento"] and "CTN AVM,FNO,SNG" not in d["desconhecidas"]
     assert len(d["litologia"]) == 3                       # o resto do arquivo continua lido
+
+
+def test_dicionario_tem_fonte_e_nao_repete():
+    caminho = os.path.join(RAIZ, "recursos", "estratigrafia.json")
+    with open(caminho, encoding="utf-8") as f:
+        d = json.load(f)
+    siglas = [u["sigla"] for u in d["unidades"]]
+    codigos = [c for u in d["unidades"] for c in u["codigos"]]
+    assert len(siglas) == len(set(siglas)) and len(codigos) == len(set(codigos))
+    assert all(len(c) == 6 and c.isdigit() for c in codigos)
+    assert {u["fonte"] for u in d["unidades"] if u.get("fonte")} == set(d["fontes"])      # nem fonte solta, nem faltando
+    est = agp.ler_estratigrafia(caminho)
+    assert (est["RIACHU"], est["437048"], est["SPA"]) == ("Riachuelo", "Coqueiro Seco 3", "Praias e aluviões")
+    assert "Feijó" in agp.fontes_estratigrafia(caminho)["RIACHU"] and "FLHCAP" not in est
+
+
+def test_nome_novo_chega_ao_agp_ja_lido(tmp_path, texto, est):
+    """Dicionário maior: os AGPs gravados com a sigla ganham o nome sem ler o arquivo; as escolhas de topo continuam."""
+    from motor import topos
+    b = Banco(str(tmp_path / "p.sqlite"))
+    agp.gravar(b, bacia="Potiguar", caminho="/a.txt", poco_caminho="/P/", poco_pasta="7-TST-1-RN", tamanho=len(texto), texto=texto)
+    with b.conexao() as c:
+        pid = c.execute("SELECT poco_id FROM agp").fetchone()[0]
+        assert c.execute("SELECT count(*) FROM agp_unidades WHERE nome = 'Jandaíra'").fetchone()[0] == 0
+    topos.escolher(b, pid, "MARIZAL", "rfp")
+    assert agp.atualizar_nomes(b, est) > 0 and agp.atualizar_nomes(b, est) == 0
+    assert "Jandaíra" in {u["nome"] for u in agp.unidades_do_poco(b, pid)}
+    assert "Jandaíra" in {u["nome"] for u in agp.do_poco(b, pid)[0]["dados"]["unidades"]}
+    assert topos.escolhas(b, pid) == {"MARIZA": "rfp"}
