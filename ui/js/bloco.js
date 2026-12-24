@@ -134,7 +134,7 @@ function opcoesBloco() {
   return { nivel: $("bl-nivel").value, margem: $("bl-margem").value, dist_max: $("bl-distmax").value,
            celulas: $("bl-celulas").value, titulo: $("bl-titulo").value, base: $("bl-base").value,
            escala: $("bl-escala").value, interpolacao: lerInterpolacao(), ambiente: $("bl-ambiente").value,
-           zonas: typeof lerZonasBloco === "function" ? lerZonasBloco() : undefined };
+           zonas: typeof lerZonasBloco === "function" ? lerZonasBloco() : undefined, checagem: escolhasDaChecagem() };
 }
 
 // ---------------------------------------------------------------- interpolação e escala
@@ -337,6 +337,7 @@ function textoMetodos(p) {
 
 async function montarBloco() {
   if (bl.pocos.length < 3) { status("Escolha ao menos três poços.", "erro"); return; }
+  if (!(await podeMontarBloco())) return;
   status("Montando o bloco…", "trab");
   const r = await chamar($("bl-montar"), "bloco_montar", bl.pocos, opcoesBloco());
   if (!r.ok) return;
@@ -350,6 +351,7 @@ function mostrarBloco(r) {
   bl.ultimo = r.id;
   bl.modelo = r.modelo;
   bl.autor = r.autor || "";
+  fecharChecagem();
   $("bl-vazio").hidden = true;
   $("bl-painel").hidden = false;
   resumirPassosBloco();
@@ -1329,7 +1331,9 @@ function ligarBloco() {
     adicionarPocoBloco($("bl-poco").value);
     $("bl-poco").value = "";
   });
-  ligar("bl-montar", "onclick", montarBloco);
+  ligar("bl-montar", "onclick", () => montarBloco());
+  ligar("bl-checar", "onclick", () => checarPocosBloco(true));
+  ligar("bl-ficha", "onclick", () => abrirFichaBacia("", bl.pocos));
   ligar("bl-png", "onclick", exportarPngBloco);
   ligar("bl-csv", "onclick", exportarCsvBloco);
   for (const b of document.querySelectorAll("[data-figura]")) b.onclick = () => exportarFiguraBloco(b);

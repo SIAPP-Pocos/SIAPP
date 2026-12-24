@@ -38,6 +38,11 @@ cadastro da ANP no mapa (coordenadas e mesa rotativa).
   linha, e monta a seção (`motor/secao.py:corredor_linha`). Desde a 1.8, a ordem do desenho fica em "ao longo da linha"
   (antes trocava para "na ordem da lista"): numa linha com curvas, os poços são projetados na reta do 1º ao último.
 
+## Ficha da bacia (2.0)
+
+O botão **Ficha da bacia** abre os ajustes da bacia (nomes juntados, ordem, formação para nivelar), os mesmos do Modelo 3D:
+ver `docs/bloco.md`. A formação para nivelar já vem escolhida na lista quando nada foi escolhido antes.
+
 ## Opções do desenho
 
 | Opção | O que faz |

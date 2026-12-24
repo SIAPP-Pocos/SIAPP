@@ -20,6 +20,7 @@ from collections import Counter
 
 TOPOS_IGUAIS_M = 0.01      # dois topos na mesma profundidade: a ordem do registro vale quase nada
 PESO_IGUAIS = 0.001
+PESO_ESCOLHA = 1e6
 
 
 def embasamento(chave: str) -> bool:
@@ -51,10 +52,13 @@ def pares(colunas: list[list[dict]]) -> Counter:
     return cont
 
 
-def ordenar(colunas: list[list[dict]], desempate: dict) -> list[str]:
+def ordenar(colunas: list[list[dict]], desempate: dict, forcar: list | None = None) -> list[str]:
     """Chaves da mais rasa para a mais funda. `desempate`: {chave: valor comparável} (menor primeiro),
-    usado só entre unidades que os poços não ligam."""
+    usado só entre unidades que os poços não ligam. `forcar`: pares [acima, abaixo] escolhidos pela pessoa,
+    que valem contra qualquer maioria."""
     cont = pares(colunas)
+    for a, b in forcar or []:
+        cont[(a, b)] = cont[(a, b)] + cont[(b, a)] + PESO_ESCOLHA
     faltam = sorted(desempate, key=lambda c: (desempate[c], c))
     fundo = [c for c in faltam if embasamento(c)]              # fora da conta das outras
     faltam = [c for c in faltam if not embasamento(c)]

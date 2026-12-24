@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import os
+from collections import Counter
 from datetime import datetime
 
 from motor import agp as magp
+from motor import ficha_bacia as mfb
 from motor import perfis as mpf
 from motor import secao as msc
 
@@ -59,8 +61,20 @@ class SecaoAPI:
                 item = cont.setdefault(n["sigla"].upper(), {"chave": n["sigla"].upper(),
                                                            "nome": msc._rotulo_unidade(n), "pocos": set()})
                 item["pocos"].add(pid)
+        # a ficha da bacia: os nomes que a pessoa juntou contam como um, e a formação que ela escolheu para nivelar
+        bacias = Counter((msc.bacia_do_poco(self._banco, self._id_poco(p)) for p in pocos))
+        datum = ""
+        if bacias:
+            f = mfb.ler(self._banco, bacias.most_common(1)[0][0])
+            datum = f["datum"]
+            for de, j in f["juntar"].items():
+                if de in cont:
+                    v = cont.pop(de)
+                    cont.setdefault(j["em"], {"chave": j["em"], "nome": j["nome"], "pocos": set()})["pocos"] |= v["pocos"]
+            for c in f["fora"]:
+                cont.pop(c, None)
         lst = sorted(({**v, "pocos": len(v["pocos"])} for v in cont.values()), key=lambda v: -v["pocos"])
-        return {"unidades": lst}
+        return {"unidades": lst, "datum": datum}
 
     def _gr_de(self, poco_id: str):
         """GR do perfil já lido do poço com maior cobertura (None se não houver)."""

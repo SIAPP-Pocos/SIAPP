@@ -354,6 +354,18 @@ FICHAS: dict[str, dict] = {
                            "Média da diferença, sem o sinal, entre a espessura prevista e a do poço.", "Só mostrado aqui."),
     "bl.comparacao": _f("Erro com este método", CALCULADO, "Validação cruzada refeita com cada método.",
                         "Mediana e 68% dos erros, sem o sinal, em metros. O menor fica destacado.", "Escolha do método de interpolação."),
+    "bl.desvio": _f("Topo fora do padrão", CALCULADO, "Topos dos poços vizinhos.",
+                    "Diferença entre o topo do poço e o previsto pelos 8 vizinhos, sem ele: por um plano e pela média com peso da "
+                    "distância. Vale a menor. Só avisa acima de 40 m e de 6 vezes o desvio típico da formação no bloco, mais "
+                    "60 m por quilômetro até os vizinhos.",
+                    "Checagem antes de montar.", "desvio = topo no poço − topo previsto pelos vizinhos", aprox=True),
+    "fb.usados": _f("Poços na conta", CALCULADO, "Topos dos poços da bacia neste projeto.",
+                    "Conta os poços com coordenadas e pelo menos uma formação com topo.", "Ficha da bacia."),
+    "fb.pocos": _f("Poços com a formação", CALCULADO, "Topos dos poços da bacia neste projeto.",
+                   "Conta os poços que registram a formação, já com os nomes que você juntou.", "Coluna da ficha da bacia."),
+    "fb.contrarios": _f("Poços que discordam da ordem", CALCULADO, "Topos dos poços da bacia neste projeto.",
+                        "Conta os poços em que uma formação aparece acima de outra que a maioria dos poços põe por cima.",
+                        "Ficha da bacia e avisos do Modelo 3D."),
     "bl.prog_topo": _f("Topo previsto", CALCULADO, "Topos dos poços do bloco.", "Interpolado no ponto que você escolheu. Fora do contorno dos "
                        "poços, é extrapolado.", "Profundidade e espessura previstas.", aprox=True),
     "bl.prog_prof": _f("Profundidade prevista", CALCULADO, "Terreno (no mar, o fundo do mar) e topo previsto.",

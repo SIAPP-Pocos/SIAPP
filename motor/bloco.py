@@ -39,6 +39,7 @@ import numpy as np
 from . import __version__
 from . import avaliacao as mav
 from . import direcionais as mdi
+from . import ficha_bacia as mfb
 from . import ordem as mor
 from . import secao as msc
 from . import zonas as mzo
@@ -305,9 +306,11 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
            celulas: int = CELULAS_PADRAO, dist_max_km: float | None = None, nomes: dict | None = None,
            slots: dict | None = None, usar_trajetorias: bool = True,
            pasta_execucoes: str | None = None, base_cota: float | None = None,
-           interpolacao: dict | None = None, escala: str | None = None, zonas: dict | None = None) -> dict:
+           interpolacao: dict | None = None, escala: str | None = None, zonas: dict | None = None,
+           nao_descritas: dict | None = None) -> dict:
     """Modelo do bloco (só dados; o desenho é da janela): as superfícies e, da mesma
-    montagem, o bloco fechado (motor/bloco_solido.py), em `solido`."""
+    montagem, o bloco fechado (motor/bloco_solido.py), em `solido`. `nao_descritas`: {unidade: [poços]} — o
+    poço não registra a unidade, mas a pessoa diz que ela só não foi descrita: a espessura vem dos vizinhos."""
     pocos = list(dict.fromkeys(p for p in pocos if p))
     if len(pocos) < 3:
         raise ErroBloco("Escolha ao menos três poços.")
@@ -329,6 +332,7 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
         raise ErroBloco(str(e)) from e
 
     avaliacoes = avaliacoes_por_poco(pasta_execucoes) if pasta_execucoes else {}
+    fichas = mfb.Fichas(banco)
     dados = []
     for pid in pocos:
         d = msc.dados_poco(banco, pid, nomes)
@@ -338,6 +342,8 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
             avisos.append(f"{pid}: sem coordenadas — fora do bloco.")
             continue
         col = msc.coluna_poco(d, NIVEIS[nivel])
+        if nivel != "zonas":
+            col["unidades"] = fichas.aplicar(d["bacia"], col["unidades"])
         dados.append((d, col))
     if len(dados) < 3:
         raise ErroBloco("Menos de três poços com coordenadas.")
@@ -369,6 +375,8 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
     saida = []
     sem_traj, com_traj = [], []
     abaixo_do_fundo = []
+    if fichas.aviso():
+        avisos.append(fichas.aviso())
     for (d, col), xi, yi in zip(dados, x, y):
         # topo abaixo do fundo do poço: a operadora registrou uma estimativa (sísmica, poço
         # vizinho), não o que o poço atravessou — ex.: 1-JD-2-RN, Embasamento a 6.134 m num
@@ -395,6 +403,7 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
              "terreno": fundo_mar if mar else cad.get("cota_altimetrica") or None, "mar": mar,
              "desviado": col["ctrl"][2], "campo": (d["cad"] or {}).get("campo") or "",
              "classe": msc._classe_poco(classe_txt), "trajetoria": None,
+             "nao_descritas": [c for c, ids in (nao_descritas or {}).items() if d["id"] in ids],
              "unidades": [{k: u[k] for k in ("chave", "nome", "topo", "base", "cota_topo", "cota_base",
                                               "base_atingida")} for u in col["unidades"]]}
         traj = mdi.do_poco(banco, d["id"]) if usar_trajetorias else None
@@ -476,7 +485,8 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
     if nivel == "zonas":                       # poços com números diferentes de reservatórios: a ordem é pela cota
         legenda.sort(key=lambda u: -u["cota_media"])
     else:
-        ordem = mor.ordenar([p["unidades"] for p in saida], {u["chave"]: (u["posicao"], -u["cota_media"]) for u in legenda})
+        ordem = mor.ordenar([p["unidades"] for p in saida], {u["chave"]: (u["posicao"], -u["cota_media"]) for u in legenda},
+                            fichas.forcar())
         legenda.sort(key=lambda u: ordem.index(u["chave"]))
     cor = {u["chave"]: u["cor"] for u in legenda}
     for p in saida:
@@ -583,7 +593,8 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
         "zonas": _zonas_publicas(plano_zonas, zonas) if plano_zonas else None,
         "parametros": {"nivel": nivel, "margem_km": margem_km, "celulas": celulas, "dist_max_km": dist_max_km,
                        "base_cota": base_cota, "interpolacao": cfg, "escala": escala,
-                       "pocos": [p["id"] for p in saida]},
+                       "pocos": [p["id"] for p in saida], "ficha_bacia": fichas.usados(),
+                       "nao_descritas": nao_descritas or None},
     }
     from . import bloco_solido
     modelo["solido"] = bloco_solido.montar(modelo, base_cota=base_cota)

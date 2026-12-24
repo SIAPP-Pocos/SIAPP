@@ -329,11 +329,12 @@ def observacoes(modelo: dict) -> dict:
         u = por[ultimo]
         if u.get("base_atingida") and ultimo + 1 <= n:
             B[ultimo + 1] = (u["x"], u["y"], u["cota_base"], p["id"], False)
+        sem_lim, sem_esp = _incertos(p, por, ordem)
         for k in range(n + 1):
-            if B[k] is not None:
+            if B[k] is not None and k not in sem_lim:
                 lim[k].append(B[k])
         for k in range(n):
-            if B[k] is not None and B[k + 1] is not None:
+            if B[k] is not None and B[k + 1] is not None and k not in sem_esp:
                 e = B[k][2] - B[k + 1][2]
                 if e < -0.5:
                     negativas.add(p["id"])
@@ -343,6 +344,23 @@ def observacoes(modelo: dict) -> dict:
     return {"n": n, "ordem": ordem, "terreno": terreno, "fonte": fonte, "dif": dif, "dif_medida": bool(difs),
             "lim": lim, "esp": esp, "negativas": negativas, "referencia": ref,
             "sem_lamina": [p["id"] for p in sem_lamina]}
+
+
+def _incertos(p: dict, por: dict, ordem: dict) -> tuple[set, set]:
+    """(limites, espessuras) que o poço não informa: a unidade k existe ali, mas não foi descrita. O trecho entre a
+    unidade registrada acima (m) e a de baixo fica sem divisão conhecida; o prognóstico vem dos outros poços."""
+    sem_lim: set[int] = set()
+    sem_esp: set[int] = set()
+    for c in p.get("nao_descritas") or []:
+        k = ordem.get(c)
+        if k is None or k in por:
+            continue
+        m = max((j for j in por if j < k), default=-1)
+        if m < 0 or not any(j > k for j in por):
+            continue
+        sem_lim |= set(range(m + 1, k + 1))
+        sem_esp |= set(range(m, k + 1))
+    return sem_lim, sem_esp
 
 
 def montar(modelo: dict, *, base_cota: float | None = None) -> dict:

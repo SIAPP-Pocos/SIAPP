@@ -52,6 +52,16 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   últimos 5 anos de um campo caem de cerca de 60 MB para 20 MB, e todo o histórico, de 550 MB para 100 MB. Os valores são
   os da ANP. Se a cópia não responder, o SIAPP baixa do site da ANP, como antes; e, se o site da ANP estiver fora do ar, a
   produção continua chegando pela cópia.
+- **Checagem dos poços antes de montar o Modelo 3D.** Ao clicar em **Montar o bloco**, o SIAPP confere os poços e mostra o
+  que pode sair errado: a mesma formação escrita com dois nomes, formações em ordem trocada, um topo muito diferente do que
+  os poços vizinhos indicam, uma formação que falta num poço. Os poços aparecem lado a lado com os vizinhos, para comparar.
+  - Em cada ponto você escolhe: juntar os nomes, tirar o poço, manter como está ou abrir o arquivo do poço. Nada muda sem
+    a sua escolha, e os topos guardados ficam como estavam.
+  - Se não houver nada para decidir, o bloco é montado direto. O botão **Checar os poços** abre a checagem quando quiser.
+- **Ficha da bacia.** Em 6 Modelo 3D e em 5 Correlação, o botão **Ficha da bacia** mostra a coluna de formações que os seus
+  poços registram, com quantos poços têm cada uma. Ali você junta nomes repetidos, tira o que não é formação, escolhe a
+  ordem das formações, a formação para nivelar a seção e guarda anotações. Vale para todos os blocos e seções da bacia
+  naquele projeto, e cada escolha pode ser desfeita.
 - **Leitor de AGP.** Em 2 Documentos, aba **Leitor de AGP**, escolha um poço e veja tudo o que o arquivo de dados gerais
   da ANP traz: topos, testes, testemunhos, pressões, indícios, lama, temperatura, revestimentos, perfis e litologia.
   Clique num valor para ver de onde ele vem, como foi obtido, onde o SIAPP o usa e a linha do arquivo original. A tela

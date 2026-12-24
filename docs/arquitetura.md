@@ -45,6 +45,9 @@
     secao.py        seção estratigráfica pelos topos do AGP → SVG (PNG/PDF pelo PyMuPDF)
     secao_classica.py  estilo clássico: padrões de rocha, carimbo, mapa de localização
     bloco.py        bloco 3D: contorno convexo, Delaunay, superfícies de topo (só numpy) → janela com three.js
+    ordem.py        ordem das unidades pela comparação par a par entre os poços
+    checagem.py     o que pode sair errado no bloco, antes de montar; a coluna da bacia
+    ficha_bacia.py  ajustes da pessoa por bacia: nomes juntados, ordem, formação para nivelar, anotações
     bloco_solido.py bloco fechado: limites das camadas em grade (topo a topo ou espessuras), malha do contorno, perfil A–A′
     interpolacao.py linear, IDW, spline, RBF, krigagem, tendência + krigagem; variograma; "sem um poço" de cada um; escalas
     guia_interpolacao.py qual método usar: ambiente (recursos/guia_interpolacao.json) + dados + comparação nos poços
