@@ -899,6 +899,91 @@ def test_aba_bloco_3d(janela, tmp_path):
     assert not janela.erros_js, janela.erros_js
 
 
+def _pocos_para_checar(b):
+    """25 poços coerentes; um escreve BARREIRA e outro tem o Açu 400 m mais fundo."""
+    from test_secao import poco
+    for i in range(5):
+        for j in range(5):
+            t = 300 + 20 * j + (400 if (i, j) == (1, 1) else 0)
+            poco(b, f"1-CK-{i + 1}{j + 1}-RN", -5.00 - 0.01 * i, -37.00 + 0.01 * j, 50.0,
+                 [("F", "BARREIRA" if (i, j) == (2, 3) else "BARREIRAS", 5, 60), ("F", "JANDAI", 60, t), ("F", "ACU", t, 900)],
+                 prof_final=950)
+
+
+def test_checagem_antes_de_montar(janela):
+    from motor import ficha_bacia as mfb
+    p = janela.page
+    abrir_projeto(janela)
+    b = janela.api._banco
+    _pocos_para_checar(b)
+    ir(p, "interp", "bloco")
+    janela.esperar("document.getElementById('bl-disponiveis').textContent.includes('25 poço')")
+    p.click("#bl-selecionar")
+    janela.esperar("document.getElementById('bl-n').textContent === '25'")
+    p.click("#bl-montar")
+    # em vez de montar, mostra o que precisa de decisão
+    janela.esperar("!document.getElementById('bl-checagem').hidden", 30)
+    assert p.locator("#bl-checagem .ck-selo").count() == 2 and p.is_hidden("#bl-painel") and p.is_hidden("#bl-vazio")
+    assert "2 sem resposta" in p.text_content("#ck-montar")
+    assert p.locator("#bl-checagem .ck-moldura").count() == 1
+    # juntar o nome: fica na ficha da bacia, com desfazer
+    p.click("#bl-checagem [data-acao='juntar']")
+    janela.esperar("document.querySelectorAll('#bl-checagem .ck-feito').length === 1")
+    assert mfb.ler(b, "Potiguar")["juntar"]["BARREIRA"]["em"] == "BARREIRAS"
+    p.click("#bl-checagem .ck-feito button")
+    janela.esperar("document.querySelectorAll('#bl-checagem .ck-feito').length === 0")
+    assert mfb.ler(b, "Potiguar")["juntar"] == {}
+    p.click("#bl-checagem [data-acao='juntar']")
+    janela.esperar("document.querySelectorAll('#bl-checagem .ck-feito').length === 1")
+    # tirar o poço fora do padrão vale só para este bloco
+    assert "1-CK-22-RN" in p.text_content("#bl-checagem .ck-item.aberto")
+    p.click("#bl-checagem [data-acao='tirar']")
+    janela.esperar("document.getElementById('ck-montar').textContent.includes('Montar com 24 poços')")
+    p.click("#ck-montar")
+    janela.esperar("!document.getElementById('bl-painel').hidden", 30)
+    assert p.is_hidden("#bl-checagem")
+    avisos = p.text_content("#bl-avisos")
+    assert "Fora do bloco por sua escolha na checagem: 1-CK-22-RN" in avisos and "Pela sua ficha da bacia" in avisos
+    assert p.text_content("#bl-n") == "25"
+    # montar de novo não pergunta outra vez
+    p.click("#bl-montar")
+    janela.esperar("document.getElementById('status').textContent.includes('Bloco com 24')", 30)
+    p.click("#bl-checar")
+    janela.esperar("!document.getElementById('bl-checagem').hidden", 30)
+    p.click("#bl-checagem .ck-pe .btn.secundario")
+    assert p.is_visible("#bl-painel") and p.is_hidden("#bl-checagem")
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_ficha_da_bacia(janela):
+    from motor import ficha_bacia as mfb
+    p = janela.page
+    abrir_projeto(janela)
+    b = janela.api._banco
+    _pocos_para_checar(b)
+    ir(p, "interp", "bloco")
+    p.click("#bl-ficha")
+    janela.esperar("!!document.getElementById('ficha-bacia')", 30)
+    assert p.input_value("#fb-bacia") == "Potiguar"
+    assert p.locator("#ficha-bacia .fb-coluna tr").count() == 5            # cabeçalho e quatro nomes
+    p.click("#ficha-bacia .fb-linha .btn.pequeno:not(.secundario)")        # Juntar
+    janela.esperar("document.querySelectorAll('#ficha-bacia .fb-coluna tr').length === 4")
+    assert "com" in p.text_content("#ficha-bacia .fb-coluna small")
+    p.select_option("#fb-datum", "ACU")
+    janela.esperar("document.getElementById('fb-datum').value === 'ACU'")
+    p.fill("#fb-notas", "Açu mais espesso a leste")
+    p.dispatch_event("#fb-notas", "change")
+    janela.esperar("document.getElementById('status').textContent.includes('Anotações guardadas')")
+    f = mfb.ler(b, "Potiguar")
+    assert f["datum"] == "ACU" and f["notas"] == "Açu mais espesso a leste" and "BARREIRA" in f["juntar"]
+    p.keyboard.press("Escape")
+    assert p.locator("#ficha-bacia").count() == 0
+    # a Correlação já propõe a formação escolhida para nivelar
+    r = janela.api.secao_unidades(["1-CK-11-RN", "1-CK-34-RN"])
+    assert r["datum"] == "ACU" and "BARREIRA" not in {u["chave"] for u in r["unidades"]}
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_bloco_3d_trilhas_propriedade_e_figura(janela, tmp_path):
     import numpy as np
     from test_bloco import _avaliacao

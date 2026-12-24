@@ -261,6 +261,22 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
       Leitor de AGP e confira os topos.
 - [ ] 5 Correlação: monte uma seção com poços rasos e fundos. A legenda segue a mesma ordem.
 
+**Modelo 3D: checagem antes de montar** (faça em mais de uma bacia; no Potiguar, Canto do Amaro tem casos)
+- [ ] Escolha os poços e clique em **Montar o bloco**. Se houver algo para decidir, aparece **Antes de montar o bloco**, com os
+      pontos à esquerda e os poços lado a lado à direita. Se não houver, o bloco é montado direto.
+- [ ] Abra um ponto de topo **fora do padrão**: o poço está com contorno e os vizinhos ao lado. A diferença dita no texto é a
+      que você vê na figura? **Abrir no Leitor de AGP** leva ao arquivo daquele poço.
+- [ ] Clique em **Tirar o poço** e depois em **Montar com N poços**: nos avisos do bloco aparece quem ficou fora por sua escolha.
+- [ ] Numa formação que **falta** num poço, compare os blocos com **Ela some ali** e com **Só não foi descrita**.
+- [ ] Clique em **Montar o bloco** de novo com os mesmos poços: ele não pergunta outra vez. **Checar os poços** reabre a checagem.
+- [ ] Anote avisos que não fazem sentido para a geologia da área: servem para ajustar quando o SIAPP avisa.
+
+**Ficha da bacia**
+- [ ] 6 Modelo 3D › **Ficha da bacia**: confira se a coluna está na ordem que você conhece. Troque a bacia no alto.
+- [ ] Junte dois nomes: a contagem de poços soma, e aparece **Separar** para desfazer. Monte o bloco: o aviso diz o que foi juntado.
+- [ ] Escolha a **formação para nivelar a seção**. Em 5 Correlação, com poços da bacia, ela já vem escolhida ao nivelar.
+- [ ] Feche e abra o SIAPP: os ajustes e as anotações continuam lá. Em outro projeto, a ficha começa vazia.
+
 **Modelo 3D: no mar** (precisa de pelo menos 3 poços de mar com AGP lido)
 - [ ] O bloco mostra uma camada azul, **água do mar**, e o topo da rocha é o fundo do mar. Desmarque a camada: a água some.
 - [ ] Faça um prognóstico num ponto: aparecem o fundo do mar e a lâmina d'água, e a profundidade conta a partir do fundo.

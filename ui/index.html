@@ -1486,6 +1486,7 @@
       <section class="etapa etapa-montar">
         <label class="sec-nome-box">Nome da seção <input type="text" id="sec-nome" maxlength="120" placeholder="Seção de … a …"></label>
         <button class="btn" id="sec-montar">Montar a seção</button>
+        <button class="btn secundario pequeno" id="sec-ficha" title="Nomes, ordem das formações e anotações da bacia">Ficha da bacia</button>
       </section>
       <section class="etapa">
         <h2>Minhas seções</h2>
@@ -1693,11 +1694,16 @@
           <button class="btn secundario pequeno" id="bl-direcionais" title="Baixa os dados direcionais que faltam (~5 KB por poço)">Ler as trajetórias</button>
           <span class="ajuda">poços desviados sem trajetória; monte de novo depois</span>
         </div>
+        <div class="linha ck-botoes">
+          <button class="btn secundario pequeno" id="bl-checar" title="Nomes repetidos, ordem trocada, topos fora do padrão">Checar os poços</button>
+          <button class="btn secundario pequeno" id="bl-ficha" title="Nomes, ordem das formações e anotações da bacia">Ficha da bacia</button>
+        </div>
         <p class="ajuda">Depois de montar, <strong>Comparar métodos</strong> (acima do bloco) mostra qual erra menos
           nos seus poços — e a lista "Qual método usar?" passa a levar isso em conta.</p>
       </section>
     </aside>
     <section class="principal">
+      <section class="ck" id="bl-checagem" aria-labelledby="ck-titulo" hidden></section>
       <div class="vazio" id="bl-vazio">
         <p class="vazio-titulo">Bloco 3D</p>
         <p class="vazio-curto">Escolha os poços ao lado e monte o bloco.</p>
@@ -2369,6 +2375,7 @@
   <script src="js/secao.js"></script>
   <script src="js/bloco.js"></script>
   <script src="js/bloco_zonas.js"></script>
+  <script src="js/checagem.js"></script>
   <script src="js/origem.js"></script>
   <script src="js/origem_telas.js"></script>
   <script src="js/externos.js"></script>

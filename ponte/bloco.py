@@ -19,7 +19,9 @@ from motor import bloco_mapas as mbm
 from motor import bloco_solido as mbs
 from motor import bloco_validacao as mbv
 from motor import bloco_volumetria as mbvol
+from motor import checagem as mck
 from motor import direcionais as mdi
+from motor import ficha_bacia as mfb
 from motor import guia_interpolacao as mguia
 from motor import interpolacao as mint
 from motor import reate
@@ -137,6 +139,9 @@ class BlocoAPI:
         self._exigir_projeto()
         op = opcoes or {}
         ids = [self._id_poco(p) for p in pocos if str(p).strip()]
+        escolhas = op.get("checagem") or {}             # o que a pessoa decidiu na checagem antes de montar
+        tirar = {str(p) for p in escolhas.get("tirar") or []}
+        ids = [p for p in ids if p not in tirar]
         try:
             modelo = mbl.montar(
                 self._banco, ids, nivel=op.get("nivel", "formacoes"), margem_km=self._num(op.get("margem"), 0.0),
@@ -146,9 +151,13 @@ class BlocoAPI:
                 pasta_execucoes=self._projeto.pasta_de("execucoes"), base_cota=self._num(op.get("base")),
                 interpolacao=op.get("interpolacao") or None,
                 escala=op.get("escala") if op.get("escala") in mint.ESCALAS else None,
-                zonas=self._config_zonas(op.get("zonas")) if op.get("nivel") == "zonas" else None)
+                zonas=self._config_zonas(op.get("zonas")) if op.get("nivel") == "zonas" else None,
+                nao_descritas={str(c).upper(): [str(p) for p in v] for c, v in (escolhas.get("nao_descritas") or {}).items()})
         except (mbl.ErroBloco, mzo.ErroZonas) as e:
             raise ErroUsuario(str(e)) from e
+        if tirar:
+            modelo["parametros"]["tirados"] = sorted(tirar)
+            modelo["avisos"].insert(0, f"Fora do bloco por sua escolha na checagem: {', '.join(sorted(tirar))}.")
         modelo["titulo"] = (op.get("titulo") or "").strip()
         if op.get("ambiente"):
             modelo["ambiente"] = str(op["ambiente"])
@@ -156,6 +165,50 @@ class BlocoAPI:
         self._projeto.registrar("montou_bloco", execucao=ident, pocos=len(modelo["pocos"]),
                                 area_km2=modelo["area_km2"], parametros=modelo["parametros"])
         return {"id": ident, "modelo": modelo, "autor": self._autor()}
+
+    # ------------------------------------------------------------ checagem antes de montar e ficha da bacia
+    @resposta_segura
+    def bloco_checar(self, pocos: list, nivel: str = "formacoes"):
+        """O que pode sair errado no bloco com estes poços, antes de montar."""
+        self._exigir_projeto()
+        ids = [self._id_poco(p) for p in pocos if str(p).strip()]
+        if nivel == "zonas" or nivel not in mbl.NIVEIS:
+            return {"avisos": []}
+        return mck.checar(self._banco, ids, nivel=nivel, nomes=magp.ler_estratigrafia(CAMINHO_ESTRATIGRAFIA),
+                          slots=msc.ler_slots(CAMINHO_ESTRATIGRAFIA))
+
+    @resposta_segura
+    def ficha_bacia(self, bacia: str = "", pocos: list | None = None):
+        """A coluna da bacia pelos poços do projeto e os ajustes. Sem `bacia`: a da maioria dos `pocos`, ou a que tem mais."""
+        self._exigir_projeto()
+        with self._banco.conexao() as c:
+            bacias = [r[0] for r in c.execute(
+                "SELECT bacia, count(DISTINCT poco_id) FROM agp_unidades WHERE tip = 'L' AND topo IS NOT NULL "
+                "GROUP BY bacia ORDER BY 2 DESC")]
+            if not bacias:
+                raise ErroUsuario("Nenhuma bacia com topos de formação. Leia os AGPs em 1 Acervo.")
+            if not bacia and pocos:
+                ids = [self._id_poco(p) for p in pocos if str(p).strip()][:900]
+                r = c.execute(f"SELECT bacia FROM agp WHERE poco_id IN ({','.join('?' * len(ids))}) "
+                              "GROUP BY bacia ORDER BY count(*) DESC", ids).fetchone() if ids else None
+                bacia = r[0] if r else ""
+        if bacia not in bacias:
+            bacia = bacias[0]
+        return {"bacias": bacias, **mck.ficha(self._banco, bacia, nomes=magp.ler_estratigrafia(CAMINHO_ESTRATIGRAFIA),
+                                              slots=msc.ler_slots(CAMINHO_ESTRATIGRAFIA))}
+
+    @resposta_segura
+    def ficha_bacia_mudar(self, bacia: str, acao: str, dados: dict | None = None):
+        """Juntar nomes, tirar o que não é formação, trocar a ordem, a formação para nivelar ou as anotações."""
+        self._exigir_projeto()
+        if not str(bacia or "").strip():
+            raise ErroUsuario("Escolha a bacia.")
+        try:
+            f = mfb.mudar(self._banco, bacia, acao, **(dados or {}))
+        except (ValueError, KeyError, TypeError) as e:
+            raise ErroUsuario(f"Não deu para mudar a ficha: {e}") from e
+        self._projeto.registrar("mudou_ficha_bacia", bacia=bacia, acao=acao, **{k: v for k, v in (dados or {}).items() if k != "texto"})
+        return {"ficha": f}
 
     # ------------------------------------------------------------ zonas produtoras (0.55)
     def _leitura_da_pagina(self, rel, pagina) -> str:

@@ -142,6 +142,8 @@ const COMO_USAR = [
         "seção) e clique em **Trazer os poços**.",
       "Escolha o método de interpolação. **Qual método usar?** explica cada um, e **Usar o indicado** preenche por você.",
       "Clique em **Montar o bloco**. **Trazer o campo e montar** faz os dois passos de uma vez.",
+      "Se algo nos poços pedir decisão (nome repetido, ordem trocada, topo fora do padrão), a checagem aparece antes. " +
+        "O que vale para a bacia toda fica na **Ficha da bacia**.",
       "No visor: **Visualizar**, **Validar** (quanto o bloco erra sem cada poço), **Mapa 2D** e **Exportar** " +
         "(mapas para o QGIS, arquivo para simulador, volumetria e modelo 3D).",
     ],

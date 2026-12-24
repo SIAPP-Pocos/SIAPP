@@ -277,7 +277,9 @@ async function carregarDatumSecao() {
     o.textContent = `${u.nome} (${u.pocos} de ${sec.pocos.length} poços)`;
     sel.appendChild(o);
   }
-  if ([...sel.options].some((o) => o.value === atual)) sel.value = atual;
+  const tem = (ch) => [...sel.options].some((o) => o.value === ch);
+  if (tem(atual)) sel.value = atual;
+  else if (r.datum && tem(r.datum)) sel.value = r.datum;       // a formação para nivelar, da ficha da bacia
 }
 
 async function buscarCorredorSecao() {
@@ -494,6 +496,7 @@ function ligarSecao() {
     const txt = (ev.clipboardData || window.clipboardData).getData("text");
     if (/[\s,;]/.test(txt.trim())) { ev.preventDefault(); adicionarVariosSecao(txt); }
   });
+  ligar("sec-ficha", "onclick", () => abrirFichaBacia("", sec.pocos));
   ligar("sec-eixo", "onchange", () => {
     $("sec-datum-box").hidden = $("sec-eixo").value !== "nivelado";
     if (!$("sec-datum-box").hidden) carregarDatumSecao();

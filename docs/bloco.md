@@ -43,6 +43,38 @@ reservatório e o título e monta — um clique. A produção do campo pela ANP 
 Um poço muito longe de todos os outros (mais de 100 km e 5× a distância mediana ao centro)
 fica de fora, com aviso — na Potiguar, o AGP do `1-BRSA-264-ES` está na pasta de um poço do RN.
 
+## Checagem antes de montar (2.0)
+
+`motor/checagem.py`, `ui/js/checagem.js`. `bloco_checar` lê os topos como a montagem os lê, com a ficha da bacia aplicada, e
+devolve avisos com as escolhas possíveis. Roda na primeira montagem de cada conjunto de poços e nível; as zonas produtoras
+não passam por ela.
+
+| Aviso | Quando aparece | Escolhas |
+|---|---|---|
+| nome | nomes parecidos, texto que não é formação, ou unidades no mesmo lugar da coluna que nunca aparecem juntas (≥ 5 poços de cada lado) | juntar, deixar de fora ou manter (fica na ficha da bacia) |
+| ordem | poços que põem duas unidades ao contrário da ordem do bloco | seguir, tirar os poços, inverter (ficha da bacia) |
+| desvio | topo longe do previsto pelos 8 vizinhos | manter, tirar o poço, abrir o AGP |
+| ausente | o poço passou pela unidade sem registrar, e 2 dos 3 vizinhos mais próximos registram | some ali, ou não foi descrita |
+| os demais | poucos poços, sem trajetória, sem topo, sem cota da mesa, no mar sem lâmina d'água, fora por distância | só informam |
+
+**Topo fora do padrão.** O previsto sai de um plano ajustado aos 8 vizinhos e da média ponderada pelo inverso da distância,
+sempre sem o próprio poço; vale o menor dos dois desvios. O aviso exige ao menos 10 poços com a unidade e um desvio maior
+que max(40 m; 6 × 1,4826 × MAD) + 60 m por km de distância média aos 3 vizinhos mais próximos. São limites escolhidos para
+avisar pouco (0 a 2 por campo em 22 campos conferidos), não valores publicados. O aviso não diz que o topo está errado.
+
+**Não foi descrita.** `montar(..., nao_descritas={unidade: [poços]})`: a espessura da unidade nesses poços vem dos vizinhos,
+em vez de zero.
+
+O que é da bacia fica na ficha; tirar poço e "não foi descrita" valem só para o bloco e vão no registro da execução.
+
+## Ficha da bacia (2.0)
+
+`motor/ficha_bacia.py`, no banco do projeto (`meta`, chave `fichas_bacias`), uma por bacia: nomes juntados, o que fica de
+fora, sugestões recusadas, pares de ordem, formação para nivelar e anotações. É aplicada ao montar o bloco e a seção; os
+topos guardados não mudam. Nada é aplicado sem a pessoa escolher. Uma ordem escolhida vence a maioria dos poços, menos a do
+embasamento, que fica sempre no fundo. Não há método de interpolação por bacia: nos campos comparados, o melhor muda de
+campo para campo.
+
 ## Como as superfícies são feitas
 
 | Passo | Regra |

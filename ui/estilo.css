@@ -2462,3 +2462,48 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 .ag-texto { margin: 0 0 12px; padding: 8px 0; overflow-x: auto; background: var(--painel); border-radius: 6px; font: 12px/1.7 var(--mono); }
 .ag-texto div { padding: 0 12px; width: max-content; }
 .ag-n { display: inline-block; min-width: 38px; color: var(--suave); }
+
+/* checagem dos poços antes de montar o bloco e ficha da bacia */
+.ck { display: grid; grid-template-columns: minmax(300px, 430px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.ck[hidden] { display: none; }
+.ck h2 { font: 600 19px var(--serif); margin: 0 0 4px; }
+.ck h2:focus { outline: none; }
+.ck h3 { font-size: 14px; margin: 16px 0 4px; }
+.ck-item { border-top: 1px solid var(--linha); }
+.ck-item.aberto { background: var(--painel); border: 1px solid var(--linha); border-radius: 8px; margin: 4px -10px 8px; padding: 0 10px 10px; }
+.ck-item p { margin: 2px 0 8px; font-size: 13px; overflow-wrap: anywhere; }
+.ck-item .btn.ativo { background: var(--destaque); color: var(--sobre-destaque); }
+.ck-cab { display: flex; gap: 10px; justify-content: space-between; align-items: center; width: 100%; min-height: 40px; padding: 6px 0; border: 0; background: none; color: inherit; font: 600 13.5px var(--sans); text-align: left; cursor: pointer; }
+.ck-cab:hover span:first-child { text-decoration: underline; }
+.ck-selo { flex: none; font: 12px var(--sans); padding: 1px 8px; border-radius: 4px; background: var(--aviso-fundo); border: 1px solid var(--aviso-linha); }
+.ck-selo.feito { background: var(--destaque-claro); border-color: transparent; }
+.ck-feito, .fb-linha { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: space-between; align-items: center; border-top: 1px solid var(--linha); padding: 7px 0; font-size: 13px; }
+.ck-feito > span, .fb-linha > span { flex: 1 1 200px; }
+.ck-pe { margin-top: 16px; flex-wrap: wrap; }
+.ck-quadro { background: var(--painel); border: 1px solid var(--linha); border-radius: 8px; overflow-x: auto; }
+.ck-quadro svg { display: block; width: 100%; max-height: 70vh; min-width: 420px; }
+.ck-quadro text { font: 13px var(--sans); fill: var(--suave); }
+.ck-quadro text.alvo { font-weight: 700; fill: var(--tinta); }
+.ck-grade { stroke: var(--linha); }
+.ck-camada { stroke: var(--painel); stroke-width: .8; }
+.ck-camada.apagada { opacity: .35; }
+.ck-moldura { fill: none; stroke: var(--erro); stroke-width: 2; rx: 3; }
+.fb-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+.fb h3 { font-size: 14px; margin: 16px 0 4px; }
+.fb h3:first-child { margin-top: 0; }
+.fb .mm-cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; align-items: center; }
+.fb-kpi th { text-align: left; font-weight: 400; padding: 2px 16px 2px 0; }
+.fb-kpi td { font: 600 18px var(--serif); text-align: right; }
+.fb-linha.feita > span { color: var(--suave); }
+.fb-manual { flex-wrap: wrap; border-top: 1px solid var(--linha); padding-top: 8px; font-size: 13px; }
+.fb-manual select { max-width: 160px; }
+.fb-campo { display: grid; gap: 4px; margin: 8px 0; font-size: 13px; }
+.fb-campo textarea { font: inherit; width: 100%; resize: vertical; background: var(--campo); color: inherit; border: 1px solid var(--linha); border-radius: 6px; padding: 6px 8px; }
+.fb-coluna { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fb-coluna th, .fb-coluna td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--linha); }
+.fb-coluna td.fb-n { text-align: right; width: 1%; }
+.fb-coluna small { display: block; color: var(--suave); }
+.fb-barra { width: 38%; }
+.fb-barra i { display: block; height: 10px; border-radius: 2px; background: var(--suave); }
+@media (max-width: 1050px) { .ck, .fb-corpo { grid-template-columns: minmax(0, 1fr); } }
+.ck-botoes { margin-top: 8px; }
