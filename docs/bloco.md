@@ -59,8 +59,10 @@ Sem margem nem corte por distância, a janela desenha a própria malha de triân
 interpolação linear exata, com a borda reta no contorno). Com margem ou corte, desenha a
 grade (resolução escolhida; 160 células no lado maior por padrão).
 
-A **ordem das unidades** é a estratigráfica (posição média da unidade dentro de cada poço),
-a mesma da seção, e a **cor** é a mesma da seção (`slot` em `recursos/estratigrafia.json`).
+A **ordem das unidades** é a que os poços mostram, comparada **par a par** (`motor/ordem.py`): para
+cada duas unidades, vale a ordem da maioria dos poços que atravessaram as duas. Um poço raso não opina
+sobre o que não alcançou. O embasamento fica sempre no fundo. Até a 1.8 valia a posição média dentro de
+cada poço, que os poços rasos distorciam. É a mesma ordem da seção, e a **cor** é a mesma da seção (`slot` em `recursos/estratigrafia.json`).
 
 ### Avisos
 
@@ -150,7 +152,8 @@ grade pelo contorno).
 | Espessura | limite *k* − limite *k*+1, quando os dois foram observados; poço que parou antes, ou base não atingida na última unidade: **desconhecida** (não entra como zero) |
 | Empilhamento | **por espessuras**: um **limite de referência** (o mais fundo observado em ≥ 90% dos poços) é interpolado direto; os de cima somam espessuras, os de baixo subtraem. Espessura ≥ 0: **as camadas nunca se cruzam**, e passam pelos topos do AGP nos poços. **Topo a topo** (0.23): cada limite interpolado direto dos poços e cortado para não passar acima do de cima (onde se cruzariam, a camada acunha); um limite sem nenhum poço sai da espessura de cima |
 | Interpolação | o método escolhido (linear por padrão até a 0.22) nos poços com o dado; fora do contorno deles, o valor do ponto mais próximo da borda (linear entre os dois poços da aresta: contínuo) — **extrapolado, mais claro**. Os métodos lisos, fora do contorno, ficam presos à faixa dos dados ± 10% |
-| Terreno | cota altimétrica do cadastro da ANP (0,0 = não informada); sem ela, a mesa rotativa menos a diferença mediana mesa − terreno dos outros poços (sem nenhum, 5 m). O que estiver acima é cortado |
+| Terreno | no mar, o **fundo do mar** (− lâmina d'água do cadastro da ANP; poço sem lâmina fica de fora). Em terra, a cota altimétrica do cadastro (0,0 = não informada); sem ela, a mesa rotativa menos a diferença mediana mesa − terreno dos outros poços (sem nenhum, 5 m). O que estiver acima é cortado |
+| Água do mar | camada azul, do nível do mar ao fundo, só quando há poço com lâmina d'água. Não é rocha: fica fora da volumetria, do simulador e dos mapas de topo e espessura |
 | Camadas cinza | *sem descrição no AGP*: entre o terreno e o primeiro topo (se passar de 5 m) e abaixo da base da última unidade, quando atingida |
 | Base | plana: abaixo do ponto mais fundo dos dados (folga de 5% do relevo), ou a cota pedida em **Base do bloco fechado**. A última unidade sem base atingida vai até ela |
 
@@ -365,6 +368,8 @@ da montagem (sem a grade):
 - um **pino** no visor, com uma esfera no topo de cada camada (a dica mostra os valores);
   **CSV** em `exportacoes/blocos/`.
 
+> No mar, a profundidade é a partir do fundo do mar, e a lâmina d'água aparece à parte.
+>
 > A profundidade é a partir do terreno; a mesa rotativa de um poço novo ficaria alguns metros
 > acima. O prognóstico é o que o bloco prevê, com o erro que ele mostrou ter — não substitui
 > a interpretação sísmica.
@@ -388,7 +393,7 @@ centro, como é costume.
 arredondado — 200 m no Estreito), cada pixel levado ao plano do bloco e amostrado por
 interpolação bilinear; fora do contorno do bloco, sem dado.
 
-- **GeoTIFF**, um por mapa: `terreno`, `topo_<unidade>` (cota, só onde a camada tem
+- **GeoTIFF**, um por mapa: `terreno` (no mar, o fundo do mar), `topo_<unidade>` (cota, só onde a camada tem
   espessura) e `isopaca_<unidade>` (espessura). Float32, sem dado = −9999, com o EPSG nas
   chaves GeoTIFF — o QGIS abre já no lugar certo. Escrito pelo SIAPP (TIFF sem compressão),
   sem GDAL.

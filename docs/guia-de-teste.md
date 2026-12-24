@@ -254,6 +254,19 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] **Salvar e abrir para imprimir**: a página abre no navegador e fica em `exportacoes\memoriais`.
 - [ ] Tema escuro e janela estreita: cartão e memorial continuam legíveis.
 
+**Modelo 3D: ordem das formações** (de preferência Alagoas ou Sergipe, com muitos poços)
+- [ ] Abra um bloco que você já tinha e anote a lista de camadas e os volumes. Clique em **Montar de novo** e compare: a
+      ordem deve ser a que você conhece da coluna da bacia, com o embasamento por último.
+- [ ] Se aparecer o aviso **Ordem das unidades**, ele diz quais formações e quais poços discordam. Abra um desses poços no
+      Leitor de AGP e confira os topos.
+- [ ] 5 Correlação: monte uma seção com poços rasos e fundos. A legenda segue a mesma ordem.
+
+**Modelo 3D: no mar** (precisa de pelo menos 3 poços de mar com AGP lido)
+- [ ] O bloco mostra uma camada azul, **água do mar**, e o topo da rocha é o fundo do mar. Desmarque a camada: a água some.
+- [ ] Faça um prognóstico num ponto: aparecem o fundo do mar e a lâmina d'água, e a profundidade conta a partir do fundo.
+- [ ] A água não aparece na volumetria nem na lista de formações do simulador.
+- [ ] Um bloco em terra não mostra água e tem o mesmo topo de antes.
+
 **Leitor de AGP** (num projeto com o levantamento já feito, com poços de duas bacias)
 - [ ] 2 Documentos › **Leitor de AGP**: a lista mostra os poços com AGP. Filtre pelo nome do poço, pelo campo e pela bacia.
 - [ ] Escolha um poço: aparecem a mesa rotativa, a profundidade final e a tabela de topos. À esquerda, **O que este AGP

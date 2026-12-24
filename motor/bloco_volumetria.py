@@ -54,7 +54,7 @@ def calcular(modelo: dict, informados: dict | None = None, co2: dict | None = No
     props = modelo.get("propriedades") or {}
     linhas = []
     for c in sol["camadas"]:
-        if c["chave"] in (mbs.CHAVE_COBERTURA, mbs.CHAVE_ABAIXO):
+        if c["chave"] in mbs.SEM_UNIDADE:
             continue
         info = props.get(c["chave"]) or {}
         dig = informados.get(c["chave"]) or {}

@@ -1074,6 +1074,33 @@ def test_bloco_validacao_e_prognostico(janela, tmp_path):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_bloco_no_mar(janela, tmp_path):
+    """Topo do bloco no fundo do mar, a água como camada à parte e o prognóstico a partir do fundo."""
+    from test_secao import poco
+    p = janela.page
+    abrir_projeto(janela)
+    b = janela.api._banco
+    for k, (la, lo) in enumerate([(-5.00, -37.00), (-5.00, -36.96), (-4.96, -36.96), (-4.96, -37.00), (-4.98, -36.98)]):
+        poco(b, f"1-AA-{k + 1}-RNS", la, lo, 25.0, [("F", "TIBAU", 700, 1100), ("F", "UBARAN", 1100, None)], prof_final=1500)
+    with b.conexao() as c:
+        c.execute("UPDATE pocos SET terra_mar = 'M', cota_altimetrica = 0, lamina_agua = 300")
+    ir(p, "interp", "bloco")
+    janela.esperar("document.getElementById('bl-disponiveis').textContent.includes('5 poço')")
+    p.click("#bl-selecionar")
+    janela.esperar("document.getElementById('bl-n').textContent === '5'")
+    p.click("#bl-montar")
+    janela.esperar("window.BlocoVisor && window.BlocoVisor.estado().superficies === 2", 30)
+    p.click("#bl-cortar")
+    janela.esperar("document.getElementById('bl-unidades').textContent.includes('água do mar')")
+    assert "fundo do mar" in p.text_content("#bl-avisos")
+    aba_bloco(p, "validar")
+    p.fill("#bl-prog-latlon", "-4,98; -36,97")
+    p.press("#bl-prog-latlon", "Enter")
+    janela.esperar("!document.getElementById('bl-prog').hidden", 30)
+    assert "Lâmina d'água: 300 m" in p.text_content("#bl-prog") and "fundo do mar -300 m" in p.text_content("#bl-prog")
+    assert janela.erros_js == []
+
+
 def test_bloco_saidas(janela, tmp_path):
     from test_secao import poco
     p = janela.page

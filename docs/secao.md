@@ -161,6 +161,8 @@ a 300 ppp, **PDF** vetorial e **CSV** com os topos usados (`;`, para o Excel).
 - Só entram poços com AGP lido (≈15% dos poços da Potiguar; bem mais entre os pioneiros).
 - Unidades de níveis diferentes não se misturam numa seção (escolha formações, membros ou
   grupos); um membro pode ser usado como datum mesmo numa seção de formações.
+- A ordem das unidades na legenda vem da comparação par a par entre os poços da seção
+  (`motor/ordem.py`, ver [bloco.md](bloco.md)); onde eles discordam, vale a maioria.
 - A ordem por projeção não considera falhas nem a direção do mergulho: escolha a linha
   pensando na geologia (ex.: perpendicular às falhas da bacia).
 - GR só de perfis já abertos na aba Perfis; poço direcional sem cotas no AGP fica sem GR.

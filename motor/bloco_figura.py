@@ -459,7 +459,8 @@ def desenhar(modelo: dict, *, azimute: float = -0.61, elevacao: float = 0.61, ex
         f"{len(m['pocos'])} poços · contorno dos poços {_fmt(m['area_km2'], 1)} km² · exagero vertical {_fmt(exagero)}× · "
         f"projeção ortográfica · distâncias a partir do canto SW ({_fmt(lat_sw, 4)}°, {_fmt(lon_sw, 4)}°)",
         (f"Contexto espacial: camadas empilhadas por espessura (linear entre os poços; fora do contorno deles, valor da "
-         f"borda mais próxima, mais claro), do terreno à base plana em {_fmt(sol['base'])} m."
+         f"borda mais próxima, mais claro), do terreno{' (no mar, do fundo do mar)' if fechado and sol['terreno'].get('lamina') else ''} à base "
+         f"plana em {_fmt(sol['base'])} m."
          + (" Seção A–A′: " + " – ".join(parede) + "." if fechado and parede else "")
          + (" Camadas afastadas na vertical." if fechado and afastar else "")) if fechado else
         "Contexto espacial: entre os poços, superfícies interpoladas (linear nos triângulos de Delaunay, só dentro do "

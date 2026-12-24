@@ -423,7 +423,7 @@ class BlocoAPI:
         with open(saida, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f, delimiter=";")
             w.writerow(["# prognóstico do bloco", ident, "lat", n(p["lat"], 6), "lon", n(p["lon"], 6),
-                        "terreno_m", n(p["terreno"])])
+                        "terreno_m", n(p["terreno"]), "lamina_agua_m", n(p["lamina_agua"])])
             w.writerow(["camada", "cota_topo_m", "prof_topo_abaixo_terreno_m", "cota_base_m", "espessura_m",
                         "incerteza_topo_m", "interpolado", "dist_poco_mais_proximo_km", "fonte_incerteza"])
             for c in p["camadas"]:
@@ -507,7 +507,7 @@ class BlocoAPI:
         if not sol.get("ok"):
             raise ErroUsuario("O deck sai do bloco fechado, que este bloco não tem.")
         op = self._opcoes_eclipse(opcoes or {})
-        todas = [c for c in sol["camadas"] if c["chave"] not in (mbs.CHAVE_COBERTURA, mbs.CHAVE_ABAIXO)]
+        todas = [c for c in sol["camadas"] if c["chave"] not in mbs.SEM_UNIDADE]
         try:
             p = mbe.planejar(reg, **op)
         except mbe.ErroEclipse as e:

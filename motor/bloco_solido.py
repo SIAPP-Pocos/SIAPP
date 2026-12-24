@@ -20,6 +20,8 @@ superfícies se cruzarem:
   diferença mediana mesa − terreno dos outros poços); o que estiver acima é cortado. Entre o
   terreno e o primeiro topo do AGP fica uma camada cinza, *sem descrição no AGP* (cota
   altimétrica 0,0 no cadastro = não informada; sem nenhuma, a mesa menos 5 m);
+- **no mar**, o terreno é o fundo do mar (− lâmina d'água do cadastro), e a água vira uma camada à
+  parte, do nível do mar ao fundo;
 - **base plana**: abaixo do poço mais fundo (ou a cota pedida); a última unidade sem base
   atingida vai até ela (com base atingida, entre a base dela e a base do bloco fica outra
   camada cinza, *abaixo da última unidade*);
@@ -41,10 +43,14 @@ import numpy as np
 
 from . import bloco as mbl
 from . import interpolacao as mint
+from . import ordem as mor
 
 COR_COBERTURA = "#d9d6cf"
 CHAVE_COBERTURA = "_cobertura"
 CHAVE_ABAIXO = "_abaixo"
+CHAVE_AGUA = "_agua"
+COR_AGUA = "#a9d3ea"
+SEM_UNIDADE = (CHAVE_AGUA, CHAVE_COBERTURA, CHAVE_ABAIXO)     # camadas que não são unidades do AGP
 ESPESSURA_MIN_M = 0.5            # abaixo disso a camada não aparece (acunhamento)
 DIF_MESA_PADRAO_M = 5.0          # mesa − terreno sem nenhum poço com cota altimétrica (Potiguar: ~5,5)
 COBERTURA_MIN_M = 5.0            # cobertura mais fina que isso é só a diferença mesa/terreno
@@ -288,16 +294,22 @@ def observacoes(modelo: dict) -> dict:
     pocos, legenda = modelo["pocos"], modelo["legenda"]
     ordem = {u["chave"]: k for k, u in enumerate(legenda)}
     n = len(legenda)
-    terreno, fonte = [], {"cadastro": 0, "mesa": 0}
-    difs = [p["mesa"] - p["terreno"] for p in pocos if p.get("terreno") is not None and p["mesa"] is not None]
+    terreno, fonte = [], {"cadastro": 0, "mesa": 0, "lamina": 0}
+    difs = [p["mesa"] - p["terreno"] for p in pocos if p.get("terreno") is not None and p["mesa"] is not None
+            and not p.get("mar")]
     dif = float(np.median(difs)) if difs else DIF_MESA_PADRAO_M
+    sem_lamina: list[dict] = []
     for p in pocos:
         if p.get("terreno") is not None:
             terreno.append((p["x"], p["y"], float(p["terreno"]), p["id"]))
-            fonte["cadastro"] += 1
+            fonte["lamina" if p.get("mar") else "cadastro"] += 1
+        elif p.get("mar"):                            # no mar sem lâmina d'água: não dá para usar a mesa
+            sem_lamina.append(p)
         elif p["mesa"] is not None:
             terreno.append((p["x"], p["y"], float(p["mesa"]) - dif, p["id"]))
             fonte["mesa"] += 1
+    if sem_lamina and not terreno:                    # nenhum poço com o fundo do mar: o nível do mar
+        terreno = [(p["x"], p["y"], 0.0, p["id"]) for p in sem_lamina]
     lim = [[] for _ in range(n + 1)]
     esp = [[] for _ in range(n)]
     negativas = set()
@@ -329,7 +341,8 @@ def observacoes(modelo: dict) -> dict:
     cont = [len(v) for v in lim[:n]]
     ref = max(k for k in range(n) if cont[k] >= FRACAO_REFERENCIA * max(cont)) if n and max(cont) else None
     return {"n": n, "ordem": ordem, "terreno": terreno, "fonte": fonte, "dif": dif, "dif_medida": bool(difs),
-            "lim": lim, "esp": esp, "negativas": negativas, "referencia": ref}
+            "lim": lim, "esp": esp, "negativas": negativas, "referencia": ref,
+            "sem_lamina": [p["id"] for p in sem_lamina]}
 
 
 def montar(modelo: dict, *, base_cota: float | None = None) -> dict:
@@ -357,10 +370,25 @@ def montar(modelo: dict, *, base_cota: float | None = None) -> dict:
         avisos.append(f"Terreno: {fonte['mesa']} poço(s) sem cota altimétrica no cadastro, usada a mesa rotativa "
                       f"menos {dif:.1f} m " + ("(diferença mediana dos outros)." if ob["dif_medida"]
                                                else "(diferença típica)."))
+    if fonte["lamina"]:
+        avisos.append(f"No mar, o topo do bloco é o fundo do mar: lâmina d'água do cadastro da ANP em {fonte['lamina']} "
+                      "poço(s). A água aparece como camada à parte e não entra nos volumes de rocha.")
+    if ob["sem_lamina"]:
+        ids = ob["sem_lamina"]
+        avisos.append(f"Poços no mar sem lâmina d'água no cadastro da ANP: {', '.join(ids[:12])}{'…' if len(ids) > 12 else ''}. "
+                      + ("O fundo do mar ali vem dos outros poços." if any(fonte.values()) else "Sem nenhum outro, o topo do bloco ficou no nível do mar."))
     terreno, _ = interpolar_grade(tp, tv, g)
     if negativas:
-        avisos.append(f"Ordem das unidades diferente da ordem média em {len(negativas)} poço(s) (espessura negativa "
-                      f"tratada como zero): {', '.join(sorted(negativas)[:12])}{'…' if len(negativas) > 12 else ''}.")
+        nome = {u["chave"]: u["nome"] for u in legenda}
+        contra = mor.contrarios({p["id"]: p["unidades"] for p in pocos}, [u["chave"] for u in legenda])
+        partes = [f"{nome[c['abaixo']]} acima de {nome[c['acima']]} em {', '.join(c['pocos'][:5])}"
+                  f"{'…' if len(c['pocos']) > 5 else ''} ("
+                  + ("o embasamento fica sempre no fundo" if mor.embasamento(c["abaixo"])
+                     else f"{c['a_favor']} poço(s) mostram o contrário" if c["a_favor"]
+                     else "ordem decidida pelos outros poços") + ")" for c in contra[:6]]
+        avisos.append(f"Ordem das unidades: {len(negativas)} poço(s) discordam da maioria, e a espessura trocada conta como "
+                      f"zero neles. Confira os topos: {'; '.join(partes) or ', '.join(sorted(negativas)[:12])}"
+                      f"{'; …' if len(contra) > 6 else ''}.")
 
     ref = ob["referencia"]
     if ref is None:
@@ -450,6 +478,12 @@ def montar(modelo: dict, *, base_cota: float | None = None) -> dict:
                         "cor": COR_COBERTURA, "slot": None, "n_espessuras": len(lim_val[n]),
                         "controle": contorno_dados(lim_pts[n])})
 
+    tem_agua = bool(fonte["lamina"]) and float(np.min(terreno_c)) < 0
+    if tem_agua:                               # do nível do mar ao fundo; em terra, espessura zero
+        limites.insert(0, np.maximum(terreno_c, 0.0))
+        camadas.insert(0, {"chave": CHAVE_AGUA, "nome": "água do mar", "cor": COR_AGUA, "slot": None,
+                           "n_espessuras": fonte["lamina"], "controle": contorno_dados(tp)})
+
     malha = malha_contorno(g, poligono)
     area_tri = _areas(malha)
     xs, ys = malha["pts"][:, 0], malha["pts"][:, 1]
@@ -476,7 +510,8 @@ def montar(modelo: dict, *, base_cota: float | None = None) -> dict:
     if saida_camadas[-1]["chave"] == CHAVE_ABAIXO and saida_camadas[-1]["espessura_max_m"] < COBERTURA_MIN_M:
         saida_camadas.pop()
         limites.pop()
-    if saida_camadas[0]["espessura_max_m"] < COBERTURA_MIN_M:
+    # com água, a cobertura fica: o topo dela é o fundo do mar
+    if not tem_agua and saida_camadas[0]["espessura_max_m"] < COBERTURA_MIN_M:
         saida_camadas.pop(0)
         limites.pop(0)
     area_total = float(area_tri.sum())
@@ -487,7 +522,7 @@ def montar(modelo: dict, *, base_cota: float | None = None) -> dict:
                                                                        for a, b in poligono],
         "area_km2": round(area_total, 3), "terreno": fonte, "metodos": metodos,
         "empilhamento": cfg["empilhamento"],
-        "cota_topo_max": round(alto, 1),
+        "cota_topo_max": round(max(alto, 0.0) if tem_agua else alto, 1),
     }
 
 
