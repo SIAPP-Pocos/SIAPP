@@ -21,6 +21,7 @@ from motor import bloco_validacao as mbv
 from motor import bloco_volumetria as mbvol
 from motor import checagem as mck
 from motor import direcionais as mdi
+from motor import falhas as mfa
 from motor import ficha_bacia as mfb
 from motor import guia_interpolacao as mguia
 from motor import interpolacao as mint
@@ -143,6 +144,7 @@ class BlocoAPI:
         tirar = {str(p) for p in escolhas.get("tirar") or []}
         ids = [p for p in ids if p not in tirar]
         try:
+            falhas = mfa.escolhidas(self._falhas_perto(ids), op["falhas"]) if op.get("falhas") else None
             modelo = mbl.montar(
                 self._banco, ids, nivel=op.get("nivel", "formacoes"), margem_km=self._num(op.get("margem"), 0.0),
                 celulas=int(self._num(op.get("celulas"), mbl.CELULAS_PADRAO)),
@@ -152,7 +154,8 @@ class BlocoAPI:
                 interpolacao=op.get("interpolacao") or None,
                 escala=op.get("escala") if op.get("escala") in mint.ESCALAS else None,
                 zonas=self._config_zonas(op.get("zonas")) if op.get("nivel") == "zonas" else None,
-                nao_descritas={str(c).upper(): [str(p) for p in v] for c, v in (escolhas.get("nao_descritas") or {}).items()})
+                nao_descritas={str(c).upper(): [str(p) for p in v] for c, v in (escolhas.get("nao_descritas") or {}).items()},
+                falhas=falhas)
         except (mbl.ErroBloco, mzo.ErroZonas) as e:
             raise ErroUsuario(str(e)) from e
         if tirar:
@@ -167,6 +170,22 @@ class BlocoAPI:
         return {"id": ident, "modelo": modelo, "autor": self._autor()}
 
     # ------------------------------------------------------------ checagem antes de montar e ficha da bacia
+    def _falhas_perto(self, ids: list[str]) -> list[dict]:
+        ll = []
+        with self._banco.conexao() as c:
+            for i in range(0, len(ids), 900):
+                parte = ids[i:i + 900]
+                ll += c.execute(f"SELECT lat, lon FROM pocos WHERE lat IS NOT NULL AND lon IS NOT NULL AND id IN ({','.join('?' * len(parte))})",
+                                parte).fetchall()
+        return mfa.disponiveis(self._projeto.pasta, [r[0] for r in ll], [r[1] for r in ll]) if ll else []
+
+    @resposta_segura
+    def bloco_falhas(self, pocos: list):
+        """As linhas de falha do projeto que passam pela área dos poços."""
+        self._exigir_projeto()
+        lst = self._falhas_perto([self._id_poco(p) for p in pocos if str(p).strip()])
+        return {"falhas": [{k: f[k] for k in ("id", "nome", "origem", "restrito", "lados")} for f in lst]}
+
     @resposta_segura
     def bloco_checar(self, pocos: list, nivel: str = "formacoes"):
         """O que pode sair errado no bloco com estes poços, antes de montar."""

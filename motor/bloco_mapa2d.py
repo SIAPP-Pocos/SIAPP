@@ -17,6 +17,7 @@ from collections import defaultdict
 import numpy as np
 
 from . import __version__
+from . import bloco as mbl
 from . import bloco_figura as mbf
 from . import bloco_mapas as mbm
 from . import bloco_solido as mbs
@@ -205,7 +206,13 @@ def desenhar(modelo: dict, nome: str, *, intervalo_m: float | None = None, rotul
     pe, pn = utm.para_utm(np.array([q["lat"] for q in modelo["pocos"]], float),
                           np.array([q["lon"] for q in modelo["pocos"]], float), gu["fuso"], gu["sul"])
     pocos_xy = [(q["id"], float(e - e0), float(nn - n0)) for q, e, nn in zip(modelo["pocos"], pe, pn)]
-    return desenhar_grade(z, xs, ys, p, pocos_xy, texto_titulo, intervalo_m=intervalo_m, rotulo_cada=rotulo_cada,
+    falhas_xy = []
+    for traco in (t for f in modelo.get("falhas") or [] for t in f.get("traco") or []):
+        a = np.asarray(traco, float)
+        la, lo = mbl.para_geo(a[:, 0], a[:, 1], o["lat"], o["lon"])
+        e, n = utm.para_utm(la, lo, gu["fuso"], gu["sul"])
+        falhas_xy.append((e - e0, n - n0))
+    return desenhar_grade(z, xs, ys, p, pocos_xy, texto_titulo, falhas_xy=falhas_xy, intervalo_m=intervalo_m, rotulo_cada=rotulo_cada,
                           paleta=paleta, inverter=inverter, preencher=preencher, curvas_nivel=curvas_nivel,
                           pocos=pocos, nomes_pocos=nomes_pocos, titulo=titulo)
 
@@ -213,7 +220,7 @@ def desenhar(modelo: dict, nome: str, *, intervalo_m: float | None = None, rotul
 def desenhar_grade(z: np.ndarray, xs: np.ndarray, ys: np.ndarray, p: float, pocos_xy: list, texto_titulo: str, *,
                    intervalo_m: float | None = None, rotulo_cada: int = 1, paleta: str = "viridis", inverter: bool = False,
                    preencher: bool = True, curvas_nivel: bool = True, pocos: bool = True, nomes_pocos: bool = False,
-                   titulo: str = "") -> dict:
+                   titulo: str = "", falhas_xy: list | None = None) -> dict:
     """Desenha uma grade qualquer: `z` (linhas do norte para o sul), `xs`/`ys` (m, centros dos pixels), `p` (pixel, m),
     `pocos_xy` [(nome, x, y)] em metros. É o que `desenhar` usa; serve também para comparar com grades de fora do SIAPP."""
     zmin, zmax = float(np.nanmin(z)), float(np.nanmax(z))
@@ -296,6 +303,9 @@ def desenhar_grade(z: np.ndarray, xs: np.ndarray, ys: np.ndarray, p: float, poco
             s.append(mbf._t(cx, cy, txt, 9, "#ffffff", "middle", "bold", rot=ang).replace(
                 'fill="#ffffff"', 'fill="#ffffff" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"'))
             s.append(mbf._t(cx, cy, txt, 9, "#1c2227", "middle", "bold", rot=ang))
+    for ex, ny_ in falhas_xy or []:
+        s.append('<path class="falha" fill="none" stroke="#c92a2a" stroke-width="2.2" d="M'
+                 + " L".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in zip(ex, ny_)) + '"/>')
     if pocos:
         for nome_p, e, nn in pocos_xy:
             cx, cy = X(e), Y(nn)

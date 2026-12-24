@@ -70,7 +70,7 @@
     {
       "id": "rifte",
       "nome": "Rifte com falhas (blocos basculados)",
-      "resumo": "Degraus de falha entre poços. O SIAPP não modela falhas: toda interpolação atravessa a falha como se fosse contínua.",
+      "resumo": "Degraus de falha entre poços. Sem falhas escolhidas no passo Falhas, toda interpolação atravessa a falha como se fosse contínua.",
       "recomendados": ["linear", "idw"],
       "evitar": ["spline", "rbf", "tendencia"],
       "porque": {

@@ -1679,6 +1679,13 @@
         <div id="bz-resultado"></div>
       </section>
       </details>
+      <details class="passo" id="bl-passo-falhas">
+      <summary><span class="passo-nome">Falhas</span><span class="passo-resumo" id="bl-resumo-falhas"></span></summary>
+      <section class="etapa">
+        <p class="ajuda">Marque as linhas que cortam o bloco. Sem o rejeito, o SIAPP estima pelos poços dos dois lados.</p>
+        <div id="bl-falhas"></div>
+      </section>
+      </details>
       <details class="passo" id="bl-passo-anteriores">
       <summary><span class="passo-nome">Blocos anteriores</span></summary>
       <section class="etapa">
@@ -1809,6 +1816,7 @@
             <label>por <select id="bl-drape-prop"></select></label>
             <label class="opcao"><input type="checkbox" id="bl-nomes" checked> <span>Nomes dos poços</span></label>
             <label class="opcao"><input type="checkbox" id="bl-caixa" checked> <span>Caixa e eixos</span></label>
+            <label class="opcao" id="bl-falhas-ctl" hidden><input type="checkbox" id="bl-ver-falhas" checked> <span>Falhas</span></label>
             <span class="bl-fechado-ctl" id="bl-fechado-ctl" hidden>
               <strong class="bl-fechado-tit">Bloco fechado</strong>
               <label class="opcao"><input type="checkbox" id="bl-corte"> <span>Cortar (tirar um quadrante)</span></label>
@@ -1989,6 +1997,7 @@
         </details>
         <p class="ajuda" id="bl-resumo"></p>
         <div class="bl-unidades" id="bl-unidades"></div>
+        <section class="fa-quadro" id="bl-rejeitos" hidden></section>
         <ul class="sec-avisos" id="bl-avisos"></ul>
       </div>
     </section>
@@ -2376,6 +2385,7 @@
   <script src="js/bloco.js"></script>
   <script src="js/bloco_zonas.js"></script>
   <script src="js/checagem.js"></script>
+  <script src="js/falhas.js"></script>
   <script src="js/origem.js"></script>
   <script src="js/origem_telas.js"></script>
   <script src="js/externos.js"></script>

@@ -39,6 +39,7 @@ import numpy as np
 from . import __version__
 from . import avaliacao as mav
 from . import direcionais as mdi
+from . import falhas as mfa
 from . import ficha_bacia as mfb
 from . import ordem as mor
 from . import secao as msc
@@ -307,10 +308,11 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
            slots: dict | None = None, usar_trajetorias: bool = True,
            pasta_execucoes: str | None = None, base_cota: float | None = None,
            interpolacao: dict | None = None, escala: str | None = None, zonas: dict | None = None,
-           nao_descritas: dict | None = None) -> dict:
+           nao_descritas: dict | None = None, falhas: list[dict] | None = None) -> dict:
     """Modelo do bloco (só dados; o desenho é da janela): as superfícies e, da mesma
     montagem, o bloco fechado (motor/bloco_solido.py), em `solido`. `nao_descritas`: {unidade: [poços]} — o
-    poço não registra a unidade, mas a pessoa diz que ela só não foi descrita: a espessura vem dos vizinhos."""
+    poço não registra a unidade, mas a pessoa diz que ela só não foi descrita: a espessura vem dos vizinhos.
+    `falhas`: [{nome, pontos: [[lat, lon]], rejeito_m?}], cortam os topos (motor/falhas.py)."""
     pocos = list(dict.fromkeys(p for p in pocos if p))
     if len(pocos) < 3:
         raise ErroBloco("Escolha ao menos três poços.")
@@ -468,6 +470,12 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
     nx = max(2, int(math.ceil((hi[0] - lo[0]) / passo)) + 1)
     ny = max(2, int(math.ceil((hi[1] - lo[1]) / passo)) + 1)
     gx, gy = np.meshgrid(lo[0] + passo * np.arange(nx), lo[1] + passo * np.arange(ny))
+    try:
+        cortes, fora_do_bloco = mfa.no_bloco(mfa.preparar(falhas or [], lat0, lon0, externo), externo)
+    except mfa.ErroFalha as e:
+        raise ErroBloco(str(e)) from e
+    if fora_do_bloco:
+        avisos.append(f"Falhas fora da área do bloco, sem uso: {', '.join(fora_do_bloco)}.")
 
     # unidades em ordem estratigráfica: comparação par a par entre os poços (motor/ordem.py)
     acum: dict[str, list] = {}
@@ -506,9 +514,9 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
         elif len(h) < 3 or largura_relativa(h) < FRACAO_COLINEAR:
             sup["aviso"] = (f"{item['nome']}: poços quase alinhados — a interpolação de lado não teria dado; "
                             "só os topos nos poços.")
-        elif cfg["estrutura"]["metodo"] != "linear":
-            # outro método: o valor dele dentro do contorno (+ margem); fora, nulo
-            aj = mint.ajustar(cfg["estrutura"], [(u["x"], u["y"], u["cota_topo"], p["id"]) for p, u, _ in trios])
+        elif cfg["estrutura"]["metodo"] != "linear" or cortes:
+            # outro método, ou com falhas: o valor dele dentro do contorno (+ margem); fora, nulo
+            aj = mint.ajustar(cfg["estrutura"], [(u["x"], u["y"], u["cota_topo"], p["id"]) for p, u, _ in trios], falhas=cortes)
             zc = aj.valores(gx, gy)
             ext = com_margem(h, margem_km)
             z = np.where(dentro(ext, gx, gy), zc, np.nan)
@@ -521,6 +529,10 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
                 sg = aj.sigma(gx, gy)
                 sg[np.isnan(z)] = np.nan
                 sup["sigma"] = sg
+            if cortes:
+                sup["falhas"] = [dict(r, rejeito_m=round(r["rejeito_m"], 1), erro_m=None if r["erro_m"] is None else round(r["erro_m"], 1),
+                                      alto=mfa.lado_alto(f, r["rejeito_m"]) if r["rejeito_m"] else "")
+                                 for f, r in zip(cortes, aj.rejeitos)]
             for a_ in aj.avisos:
                 sup["aviso"] = f"{item['nome']}: {a_}."
         else:
@@ -558,6 +570,7 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
         if frac > 0.01:
             avisos.append(f"Em {frac:.0%} da área a superfície de {b['nome']} passa acima da de {a['nome']}: "
                           "as duas vêm de poços diferentes — pouco controle ali.")
+    avisos.extend(mfa.resumo(cortes, superficies))
     for s in superficies:
         if s["aviso"]:
             avisos.append(s["aviso"])
@@ -583,7 +596,7 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
              [u["cota_topo"] for u in p["unidades"]]]
     modelo = {
         "versao": 3, "pocos": saida, "legenda": legenda, "superficies": superficies, "avisos": avisos,
-        "propriedades": propriedades, "classes": CLASSES,
+        "propriedades": propriedades, "classes": CLASSES, "falhas": cortes,
         "nomes_propriedades": dict(PROPRIEDADES + [("sigma_m", "incerteza do topo (σ da krigagem, m)")]),
         "origem": {"lat": lat0, "lon": lon0},
         "contorno": [[round(float(a), 4), round(float(b), 4)] for a, b in hull],
@@ -594,8 +607,10 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
         "parametros": {"nivel": nivel, "margem_km": margem_km, "celulas": celulas, "dist_max_km": dist_max_km,
                        "base_cota": base_cota, "interpolacao": cfg, "escala": escala,
                        "pocos": [p["id"] for p in saida], "ficha_bacia": fichas.usados(),
-                       "nao_descritas": nao_descritas or None},
+                       "nao_descritas": nao_descritas or None, "falhas": [{"id": f.get("id"), "rejeito_m": f.get("rejeito_m")} for f in falhas or []] or None},
     }
+    if any(f["restrito"] for f in cortes):
+        modelo["falha_restrita"] = True
     from . import bloco_solido
     modelo["solido"] = bloco_solido.montar(modelo, base_cota=base_cota)
     return modelo

@@ -171,7 +171,7 @@ def test_dado_restrito_fica_fora_se_a_pessoa_quiser(projeto, tmp_path):
         _por(projeto, f"sig/minhas/{n}")
     for nome, restrito in (("copiada", True), ("minha", False)):
         mmk.salvar(projeto, {"nome": nome, "restrito": restrito, "geometry": {"type": "Point", "coordinates": [-36, -9]}})
-    assert mcs.restritos(projeto) == {"camadas": ["Rede"], "marcacoes": 1}
+    assert mcs.restritos(projeto) == {"camadas": ["Rede"], "marcacoes": 1, "blocos": 0}
     for modo in ("trabalho", "completa"):
         r = mcs.salvar(projeto, str(tmp_path / f"sem_{modo}.zip"), modo, sem_restritos=True)
         nomes = _nomes(r["arquivo"])

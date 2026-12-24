@@ -65,13 +65,14 @@ class Empilhamento:
         self.ref = self.ob["referencia"]
         self.base = sol.get("base")
         est, esp = self.cfg["estrutura"], self.cfg["espessura"]
+        falhas = modelo.get("falhas")
         self.f_ter = mint.Linear(self.ob["terreno"])
-        self.f_ref = mint.ajustar(est, self.ob["lim"][self.ref]) if self.ref is not None else None
+        self.f_ref = mint.ajustar(est, self.ob["lim"][self.ref], falhas=falhas) if self.ref is not None else None
         self.f_esp = [mint.ajustar(esp, e, campo="espessura") if e else None for e in self.ob["esp"]]
         # superfícies: só os topos da própria unidade
-        self.f_sup = [mint.ajustar(est, [o for o in L if o[4]]) for L in self.ob["lim"][:self.n]]
+        self.f_sup = [mint.ajustar(est, [o for o in L if o[4]], falhas=falhas) for L in self.ob["lim"][:self.n]]
         self.topos = self.cfg["empilhamento"] == "topos"
-        self.f_lim = [(mint.ajustar(est, L) if L else None) if k != self.ref else self.f_ref
+        self.f_lim = [(mint.ajustar(est, L, falhas=falhas) if L else None) if k != self.ref else self.f_ref
                       for k, L in enumerate(self.ob["lim"])] if self.topos else None
         chaves = [c["chave"] for c in sol.get("camadas", [])]
         self.com_agua = bool(chaves) and chaves[0] == mbs.CHAVE_AGUA

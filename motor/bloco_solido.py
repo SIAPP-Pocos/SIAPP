@@ -418,7 +418,7 @@ def montar(modelo: dict, *, base_cota: float | None = None) -> dict:
     # ---- empilhamento por espessuras
     lim = [None] * (n + 1)
     cfg = mint.configuracao((modelo.get("parametros") or {}).get("interpolacao"))
-    lim[ref], _, aj_ref = mint.grade(cfg["estrutura"], ob["lim"][ref], g)
+    lim[ref], _, aj_ref = mint.grade(cfg["estrutura"], ob["lim"][ref], g, falhas=modelo.get("falhas"))
     metodos = {"estrutura": aj_ref.descricao(), "espessura": {}}
     esp = [None] * n
     for k in range(n):
@@ -438,7 +438,7 @@ def montar(modelo: dict, *, base_cota: float | None = None) -> dict:
                 metodos["estrutura"][legenda[k]["chave"]] = aj_ref.descricao()
                 continue
             if ob["lim"][k]:
-                lim[k], _, ajk = mint.grade(cfg["estrutura"], ob["lim"][k], g)
+                lim[k], _, ajk = mint.grade(cfg["estrutura"], ob["lim"][k], g, falhas=modelo.get("falhas"))
                 if k < n:
                     metodos["estrutura"][legenda[k]["chave"]] = ajk.descricao()
             elif k > 0 and lim[k - 1] is not None and esp[k - 1] is not None:

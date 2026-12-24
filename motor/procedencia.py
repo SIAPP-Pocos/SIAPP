@@ -354,6 +354,13 @@ FICHAS: dict[str, dict] = {
                            "Média da diferença, sem o sinal, entre a espessura prevista e a do poço.", "Só mostrado aqui."),
     "bl.comparacao": _f("Erro com este método", CALCULADO, "Validação cruzada refeita com cada método.",
                         "Mediana e 68% dos erros, sem o sinal, em metros. O menor fica destacado.", "Escolha do método de interpolação."),
+    "bl.rejeito": _f("Rejeito vertical da falha", CALCULADO, "Topos dos poços dos dois lados da falha, ou o valor que você informou.",
+                     "O deslocamento que mais reduz a diferença entre cada poço e o plano dos 8 vizinhos dele. Pede 3 poços de cada lado e só "
+                     "vale se passar de 2 erros-padrão.",
+                     "Superfícies e bloco fechado do Modelo 3D, validação e prognóstico.", aprox=True),
+    "bl.rejeito_erro": _f("Erro do rejeito", CALCULADO, "Topos dos poços dos dois lados da falha.",
+                          "Erro-padrão do ajuste do rejeito. Não inclui o erro na posição da linha nem a inclinação da falha.",
+                          "Decide se a falha corta aquele topo.", aprox=True),
     "bl.desvio": _f("Topo fora do padrão", CALCULADO, "Topos dos poços vizinhos.",
                     "Diferença entre o topo do poço e o previsto pelos 8 vizinhos, sem ele: por um plano e pela média com peso da "
                     "distância. Vale a menor. Só avisa acima de 40 m e de 6 vezes o desvio típico da formação no bloco, mais "

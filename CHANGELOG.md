@@ -62,6 +62,13 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   poços registram, com quantos poços têm cada uma. Ali você junta nomes repetidos, tira o que não é formação, escolhe a
   ordem das formações, a formação para nivelar a seção e guarda anotações. Vale para todos os blocos e seções da bacia
   naquele projeto, e cada escolha pode ser desfeita.
+- **Falhas no Modelo 3D.** O bloco agora pode ser cortado por falhas. Desenhe a linha no mapa, em 4 Poços, com o tipo
+  **Falha**, ou importe um arquivo com o tema **Falhas e geologia**. Em 6 Modelo 3D, abra **Falhas** e marque as que cortam
+  o bloco: cada topo passa a ter um degrau ao longo da linha.
+  - Informe o rejeito vertical, se souber, ou deixe o SIAPP estimar pelos poços dos dois lados. A tabela **Falhas neste bloco**
+    mostra quanto cada formação deslocou, com o erro. Sem poços suficientes, a falha não corta aquela formação e o bloco avisa.
+  - A falha é tratada como vertical. O SIAPP não descobre falhas: ele usa as linhas que você escolher.
+  - Bloco com falha marcada como dado restrito pede confirmação antes de exportar.
 - **Leitor de AGP.** Em 2 Documentos, aba **Leitor de AGP**, escolha um poço e veja tudo o que o arquivo de dados gerais
   da ANP traz: topos, testes, testemunhos, pressões, indícios, lama, temperatura, revestimentos, perfis e litologia.
   Clique num valor para ver de onde ele vem, como foi obtido, onde o SIAPP o usa e a linha do arquivo original. A tela

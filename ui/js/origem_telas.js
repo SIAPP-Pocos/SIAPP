@@ -57,6 +57,7 @@ const ORIGENS_TELA = {
     "gás produzido até*": "pd.produzido", "área (km²)": "pd.valor", "poços perfurados*": "pd.valor", "produtores / injetores": "pd.valor" },
   secao: { "Distância (km)": "sec.distancia", "Topo (m)": "sec.topo", "Base (m)": "sec.base", "Cota do topo (m)": "sec.cota",
     "Espessura (m)": "sec.espessura" },
+  falhas: { "Rejeito (m)": "bl.rejeito", "Erro (± m)": "bl.rejeito_erro" },
   ficha_bacia: { Poços: "fb.pocos", "poços na conta": "fb.usados", "poços que discordam da ordem": "fb.contrarios" },
   volumetria: { "área (km²)": "bl.area_vol", "esp. média (m)": "bl.espessura_vol", "rocha (10⁶ m³)": "bl.grv", "N/G": "bl.ntg", φ: "bl.phi",
     Sw: "bl.sw", Bo: "bl.bo", "poroso (10⁶ m³)": "bl.vp", "HC (10⁶ m³)": "bl.hc", "óleo in place (10⁶ m³)": "bl.voip", "CO₂ (Mt)": "bl.co2" },

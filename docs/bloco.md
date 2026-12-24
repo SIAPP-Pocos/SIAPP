@@ -75,6 +75,28 @@ topos guardados não mudam. Nada é aplicado sem a pessoa escolher. Uma ordem es
 embasamento, que fica sempre no fundo. Não há método de interpolação por bacia: nos campos comparados, o melhor muda de
 campo para campo.
 
+## Falhas (2.0)
+
+`motor/falhas.py`, `ui/js/falhas.js`. As linhas vêm das marcações do tipo "Falha" e das camadas do usuário com o tema
+"Falhas e geologia" que passam pela área dos poços (com 20% de folga). Nenhuma vem marcada.
+
+**Como corta.** Cada topo é a soma de um degrau ao longo da linha e de uma superfície contínua, interpolada pelo método
+escolhido nos topos já sem o degrau: vale para todos os métodos, a validação e o prognóstico. O degrau unitário é a soma dos
+ângulos com que o ponto vê cada pedaço da linha, sobre 2π. Ele salta de −½ para +½ ao cruzar a linha e é contínuo no resto. O
+salto diminui até zero nas pontas (elipse); numa ponta fora do bloco, não diminui.
+
+**Rejeito vertical**, um por formação: o informado, com o lado mais alto, ou o estimado. A estimativa tira de cada topo o plano dos 8
+vizinhos, faz o mesmo com o degrau unitário e ajusta um ao outro por mínimos quadrados, com todas as falhas juntas. Pede 3
+poços de cada lado, a no máximo um comprimento da linha, e só vale se passar de 2 erros-padrão. São limites escolhidos para não
+cortar sem evidência, não valores publicados. O erro mostrado não inclui a posição da linha nem a inclinação da falha.
+
+**Limites.** A falha é vertical e não muda as espessuras (não representa falha de crescimento). Na grade, o degrau ocupa uma célula. Na validação cruzada
+o rejeito continua o estimado com todos os poços, o que favorece um pouco o bloco com falha. A figura estilo artigo mostra o
+degrau, mas não a linha.
+
+**Dado restrito.** O registro do bloco leva `falha_restrita`: exportar pede confirmação, e a cópia de segurança deixa o registro de
+fora quando a pessoa não inclui dado restrito.
+
 ## Como as superfícies são feitas
 
 | Passo | Regra |
@@ -260,7 +282,7 @@ de três fontes, e cada ponto aparece na tela com o motivo:
    (editável, por exemplo com o orientador): leque → RBF, spline, krigagem com anisotropia
    (evitar IDW); fluvial → krigagem com azimute na paleocorrente (evitar spline e RBF, que
    espalham areia entre canais); costeiro e carbonato → tendência + krigagem; rifte → linear
-   (o SIAPP não modela falhas: os lisos suavizam o degrau); dobra suave → spline, RBF.
+   (sem falhas escolhidas, os lisos suavizam o degrau); dobra suave → spline, RBF.
 2. **Os dados** — menos de 8 poços: sem krigagem; 8–19: variograma pouco confiável; 20+:
    krigagem com mapa de incerteza; poços agrupados (índice de Clark e Evans < 0,6): IDW faz
    olhos de boi; um plano explica 70%+ da variação do topo de referência: mergulho regional
@@ -338,7 +360,7 @@ Guia rápido por tipo de reservatório (ponto de partida, a comparação decide)
 | Carbonato de plataforma (Jandaíra) | tendência + krigagem, ou spline | krigagem | camadas extensas, mergulho suave e contínuo |
 | Fluvial / canais (Açu) | krigagem com anisotropia na direção do aporte | krigagem anisotrópica, ou linear | corpos alongados; espessura muda rápido na transversal |
 | Leque / turbidito | spline ou krigagem anisotrópica | krigagem | geometria lobada e contínua |
-| Rifte com falhas (Pendência, Alagamar) | linear | linear | os métodos lisos "alisam" os rejeitos; o SIAPP ainda não modela falhas |
+| Rifte com falhas (Pendência, Alagamar) | linear | linear | sem falhas escolhidas, os métodos lisos "alisam" os rejeitos |
 | Poucos poços (< 8) | linear ou spline | linear | sem variograma; a linear não inventa |
 
 ## Validação cruzada (0.21)

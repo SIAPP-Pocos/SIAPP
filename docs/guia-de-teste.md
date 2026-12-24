@@ -277,6 +277,16 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Escolha a **formação para nivelar a seção**. Em 5 Correlação, com poços da bacia, ela já vem escolhida ao nivelar.
 - [ ] Feche e abra o SIAPP: os ajustes e as anotações continuam lá. Em outro projeto, a ficha começa vazia.
 
+**Modelo 3D: falhas** (numa área em que você conheça uma falha, com poços dos dois lados)
+- [ ] 4 Poços: desenhe uma linha e escolha o tipo **Falha**. Ou importe um arquivo com o tema **Falhas e geologia**.
+- [ ] 6 Modelo 3D: escolha os poços e abra **Falhas**. A linha aparece na lista, desmarcada. Marque e monte o bloco.
+- [ ] No visor, os topos têm um degrau na falha. Em **Falhas neste bloco**, o rejeito e o lado mais alto batem com o que você
+      conhece da área? Marque e desmarque **Falhas** para esconder o plano vermelho.
+- [ ] Informe um rejeito e o lado mais alto, monte de novo e confira na tabela: **informado por você**.
+- [ ] **Validar**: compare o erro do bloco com e sem a falha.
+- [ ] Mapa 2D: a falha aparece como uma linha vermelha.
+- [ ] Com uma falha de dado restrito, exportar pede confirmação.
+
 **Modelo 3D: no mar** (precisa de pelo menos 3 poços de mar com AGP lido)
 - [ ] O bloco mostra uma camada azul, **água do mar**, e o topo da rocha é o fundo do mar. Desmarque a camada: a água some.
 - [ ] Faça um prognóstico num ponto: aparecem o fundo do mar e a lâmina d'água, e a profundidade conta a partir do fundo.

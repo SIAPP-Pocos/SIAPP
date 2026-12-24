@@ -15,6 +15,7 @@ caminhos, tamanho) e só vira projeto quando tudo foi extraído.
 
 from __future__ import annotations
 
+import glob
 import json
 import os
 import re
@@ -28,6 +29,7 @@ from contextlib import closing
 from . import marcacoes
 from .banco import MIGRACOES
 from .camadas import minhas_restritas
+from .falhas import MARCA_RESTRITA
 from .projeto import ARQUIVO_CONFIG, VERSAO_SIAPP, Projeto, agora, ler_json, salvar_json
 from .projetos import ErroProjeto, apelido_de_pasta, eh_projeto, nome_do_projeto
 
@@ -112,7 +114,20 @@ def _foto_do_banco(origem: str, destino: str) -> None:
 def _restrito(pasta: str) -> tuple[set, tuple]:
     """(ids, começos de caminho) das camadas que o usuário importou e marcou como dado restrito."""
     regs = minhas_restritas(pasta)
-    return {r["id"] for r in regs}, tuple(c for r in regs for c in (r["arquivo"].lower(), f"sig/minhas/{r['id']}/".lower()))
+    return {r["id"] for r in regs}, (*_blocos_restritos(pasta), *(c for r in regs for c in (r["arquivo"].lower(), f"sig/minhas/{r['id']}/".lower())))
+
+
+def _blocos_restritos(pasta: str) -> list[str]:
+    """Blocos montados com falha restrita: o registro guarda a linha."""
+    out = []
+    for c in glob.glob(os.path.join(glob.escape(pasta), "execucoes", "bloco_*.json")):
+        try:
+            with open(c, encoding="utf-8") as f:
+                if MARCA_RESTRITA in f.read():
+                    out.append(f"execucoes/{os.path.basename(c)}".lower())
+        except (OSError, ValueError):
+            continue
+    return out
 
 
 def restritos(pasta: str) -> dict:
@@ -121,7 +136,8 @@ def restritos(pasta: str) -> dict:
         marcas = sum(m["restrito"] for m in marcacoes.listar(pasta))
     except marcacoes.ErroMarcacoes:
         marcas = 0
-    return {"camadas": [r["nome"] for r in minhas_restritas(pasta)], "marcacoes": marcas}
+    return {"camadas": [r["nome"] for r in minhas_restritas(pasta)], "marcacoes": marcas,
+            "blocos": len(_blocos_restritos(pasta))}
 
 
 def _indice_filtrado(caminho: str, modo: str, ids_fora: set):
