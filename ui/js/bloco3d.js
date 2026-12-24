@@ -879,7 +879,7 @@ function passarMouse(ev) {
   const d = hit.object.userData, p = d.poco;
   if (d.tipo === "pino") {
     const c = d.camada;
-    v.dica.textContent = [`Prognóstico · ${c.nome}`, `topo ${fmt(c.topo, 0)} m (${fmt(c.prof_topo, 0)} m abaixo do terreno)` +
+    v.dica.textContent = [`Prognóstico · ${c.nome}`, `topo ${fmt(c.topo, 0)} m ` + (c.prof_topo == null ? "" : `(${fmt(c.prof_topo, 0)} m abaixo do ${v.pino && v.pino.dados.lamina_agua ? "fundo do mar" : "terreno"})`) +
       (c.incerteza_m != null ? ` ± ${fmt(c.incerteza_m, 0)} m` : ""), `espessura ${fmt(c.espessura, 0)} m`].join("\n");
     v.dica.style.left = (ev.clientX - rc.left + 12) + "px";
     v.dica.style.top = (ev.clientY - rc.top + 12) + "px";
@@ -970,7 +970,7 @@ function desenharPino(p) {
   limparPino();
   if (!p) { desenhar(); return; }
   const X = v.X(p.x), Z = v.Z(p.y);
-  const topo = p.terreno + (v.cotaMax - v.cotaMin) * 0.06;
+  const topo = Math.max(p.terreno, p.lamina_agua ? 0 : p.terreno) + (v.cotaMax - v.cotaMin) * 0.06;
   const linha = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(X, topo - v.centro.cota, Z), new THREE.Vector3(X, p.base - v.centro.cota, Z)]),
     new THREE.LineBasicMaterial({ color: 0xc0262d, depthTest: false }));
@@ -1092,7 +1092,7 @@ function imagem(meta = {}) {
       `canto SW das distâncias: ${fmt(v.cantoSW.lat, 4)}°, ${fmt(v.cantoSW.lon, 4)}°`,
     fechado
       ? `Contexto espacial: camadas empilhadas por espessura (linear entre os poços; fora deles, o poço mais próximo), ` +
-        `do terreno à base plana em ${fmt(m.solido.base, 0)} m.`
+        `do terreno${m.solido.camadas[0].chave === "_agua" ? " (no mar, do fundo do mar)" : ""} à base plana em ${fmt(m.solido.base, 0)} m.`
       : "Contexto espacial: entre os poços, superfícies interpoladas (linear, só dentro do contorno dos poços que têm a unidade).",
     `Topos: AGP (ANP), interpretação da operadora · ${meta.versao ? "SIAPP " + meta.versao : "SIAPP"}` +
       (meta.autor ? ` · ${meta.autor}` : "") + ` · ${new Date().toLocaleDateString("pt-BR")}`,

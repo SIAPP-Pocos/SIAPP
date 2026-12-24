@@ -73,14 +73,15 @@ def mapas(modelo: dict, gu: dict) -> list[dict]:
     if sol.get("ok"):
         lims = [mbs.bilinear(np.asarray(z, float), g, x, y) for z in sol["limites"]]
         camadas = sol["camadas"]
-        com_cob = camadas[0]["chave"] == mbs.CHAVE_COBERTURA
-        ter = lims[0]
-        if not com_cob:                     # sem a camada de cobertura, o 1º limite é o 1º topo
-            ter = None
+        # o terreno é o topo da cobertura (no mar, embaixo da água); sem ela, o 1º limite é o 1º topo
+        k_ter = next((k for k, c in enumerate(camadas) if c["chave"] == mbs.CHAVE_COBERTURA), None)
+        ter = None if k_ter is None else lims[k_ter]
+        com_agua = camadas[0]["chave"] == mbs.CHAVE_AGUA
         terreno = _terreno(modelo, gu) if ter is None else ter
-        out.append({"nome": "terreno", "titulo": "terreno (cota, m)", "z": terreno})
+        out.append({"nome": "terreno", "z": terreno,
+                    "titulo": "terreno e fundo do mar (cota, m)" if com_agua else "terreno (cota, m)"})
         for k, c in enumerate(camadas):
-            if c["chave"] in (mbs.CHAVE_COBERTURA, mbs.CHAVE_ABAIXO):
+            if c["chave"] in mbs.SEM_UNIDADE:
                 continue
             esp = np.maximum(lims[k] - lims[k + 1], 0.0)
             topo = np.where(esp >= mbs.ESPESSURA_MIN_M, lims[k], np.nan)

@@ -120,6 +120,14 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   Agora a tela explica que não há duto novo a pagar.
 
 ### Corrigido
+- **Ordem das formações no Modelo 3D e na Correlação.** Em áreas com muitos poços rasos, uma formação podia aparecer
+  abaixo de outra que, nos próprios poços, está embaixo dela. No bloco, a formação trocada perdia espessura ou sumia, e o
+  volume, o prognóstico e o arquivo do simulador saíam errados. Agora a ordem é a que a maioria dos poços mostra, e o
+  aviso do bloco diz quais formações e quais poços discordam. **Para corrigir um bloco ou uma seção que você já tem, monte
+  de novo**: o que está guardado não muda sozinho.
+- **Modelo 3D no mar.** O topo do bloco ficava perto do nível da sonda, acima da água. Agora ele é o fundo do mar, pela
+  lâmina d'água do cadastro da ANP, e a água aparece como uma camada azul, que você pode esconder e que não entra nos
+  volumes de rocha. No prognóstico, a profundidade conta a partir do fundo do mar e a lâmina d'água aparece à parte.
 - **Topos do AGP em poço direcional.** Em parte dos AGPs antigos, o topo usado era a profundidade vertical, e a linha saía
   acima do lugar certo no perfil: poucos metros na maioria dos poços, mais de cem nos muito inclinados. Agora o SIAPP usa
   a profundidade medida, a mesma do perfil. Em outros AGPs, o topo estava certo e a **cota** não; ela passa a ser

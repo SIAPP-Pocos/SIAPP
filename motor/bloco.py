@@ -39,6 +39,7 @@ import numpy as np
 from . import __version__
 from . import avaliacao as mav
 from . import direcionais as mdi
+from . import ordem as mor
 from . import secao as msc
 from . import zonas as mzo
 from .banco import Banco, agora
@@ -286,6 +287,19 @@ def selecionar(banco: Banco, *, modo: str, campo: str = "", poco: str = "", raio
     raise ErroBloco(f"Modo de seleção desconhecido: {modo}")
 
 
+def _no_mar(cad: dict) -> tuple[bool, float | None]:
+    """(poço no mar, cota do fundo do mar). Pela lâmina d'água do cadastro da ANP; sem ela, uma cota
+    altimétrica negativa; sem nenhuma, None (o fundo ali vem dos poços vizinhos)."""
+    terra_mar = (cad.get("terra_mar") or "").strip().upper()[:1]
+    lamina = cad.get("lamina_agua") or 0
+    if terra_mar == "T" or (terra_mar != "M" and lamina <= 0):
+        return False, None
+    if lamina > 0:
+        return True, -float(lamina)
+    cota = cad.get("cota_altimetrica") or 0
+    return True, float(cota) if cota < 0 else None
+
+
 # ================================================================== modelo
 def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_km: float = 0.0,
            celulas: int = CELULAS_PADRAO, dist_max_km: float | None = None, nomes: dict | None = None,
@@ -372,10 +386,13 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
                                       and col["cota_fundo"] is not None else u for u in col["unidades"]])
         classe_txt = " ".join(filter(None, [d["cab"].get("reclassificacao"), d["cab"].get("classificacao"),
                                             (d["cad"] or {}).get("reclassificacao")])).upper()
+        cad = d["cad"] or {}
+        mar, fundo_mar = _no_mar(cad)
         p = {"id": d["id"], "lat": d["lat"], "lon": d["lon"], "x": round(float(xi), 4), "y": round(float(yi), 4),
              "mesa": col["mesa"], "prof_final": col["prof_final"], "cota_fundo": col["cota_fundo"],
-             # cota altimétrica 0,0 no cadastro = não informada (poços antigos em terra)
-             "terreno": (d["cad"] or {}).get("cota_altimetrica") or None,
+             # cota altimétrica 0,0 no cadastro = não informada (poços antigos em terra); no mar, o
+             # terreno é o fundo do mar (− lâmina d'água)
+             "terreno": fundo_mar if mar else cad.get("cota_altimetrica") or None, "mar": mar,
              "desviado": col["ctrl"][2], "campo": (d["cad"] or {}).get("campo") or "",
              "classe": msc._classe_poco(classe_txt), "trajetoria": None,
              "unidades": [{k: u[k] for k in ("chave", "nome", "topo", "base", "cota_topo", "cota_base",
@@ -443,7 +460,7 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
     ny = max(2, int(math.ceil((hi[1] - lo[1]) / passo)) + 1)
     gx, gy = np.meshgrid(lo[0] + passo * np.arange(nx), lo[1] + passo * np.arange(ny))
 
-    # unidades em ordem estratigráfica (posição relativa média dentro de cada poço)
+    # unidades em ordem estratigráfica: comparação par a par entre os poços (motor/ordem.py)
     acum: dict[str, list] = {}
     for p in saida:
         n_u = len(p["unidades"])
@@ -459,7 +476,8 @@ def montar(banco: Banco, pocos: list[str], *, nivel: str = "formacoes", margem_k
     if nivel == "zonas":                       # poços com números diferentes de reservatórios: a ordem é pela cota
         legenda.sort(key=lambda u: -u["cota_media"])
     else:
-        legenda.sort(key=lambda u: (u["posicao"], -u["cota_media"]))
+        ordem = mor.ordenar([p["unidades"] for p in saida], {u["chave"]: (u["posicao"], -u["cota_media"]) for u in legenda})
+        legenda.sort(key=lambda u: ordem.index(u["chave"]))
     cor = {u["chave"]: u["cor"] for u in legenda}
     for p in saida:
         for u in p["unidades"]:

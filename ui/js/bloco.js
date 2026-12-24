@@ -996,7 +996,8 @@ async function preverBloco(ponto) {
 
 function mostrarPrognostico(p) {
   $("bl-prog").hidden = false;
-  $("bl-prog-titulo").textContent = `Prognóstico em ${numero(p.lat, 5)}°, ${numero(p.lon, 5)}° · terreno ${numero(p.terreno, 0)} m`;
+  $("bl-prog-titulo").textContent = `Prognóstico em ${numero(p.lat, 5)}°, ${numero(p.lon, 5)}° · ` +
+    (p.lamina_agua ? `fundo do mar ${numero(p.terreno, 0)} m` : `terreno ${numero(p.terreno, 0)} m`);
   const t = limpar($("bl-prog-tabela"));
   const cab = document.createElement("thead");
   t.appendChild(cab);
@@ -1014,7 +1015,8 @@ function mostrarPrognostico(p) {
     if (!c.presente) tr.className = "ausente";
   }
   const notas = [`Poços mais próximos: ${p.proximos.map((q) => `${q.poco} (${numero(q.dist_km, 1)} km)`).join(", ")}.`,
-                 "Profundidade a partir do terreno (a mesa rotativa fica alguns metros acima).",
+                 p.lamina_agua ? `Profundidade a partir do fundo do mar. Lâmina d'água: ${numero(p.lamina_agua, 0)} m.`
+                   : "Profundidade a partir do terreno (a mesa rotativa fica alguns metros acima).",
                  "± = erro que 68% das previsões da validação cruzada não passaram, para a unidade e a distância.",
                  ...p.avisos];
   $("bl-prog-notas").textContent = notas.join(" ");

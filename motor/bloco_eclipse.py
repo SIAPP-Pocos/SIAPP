@@ -56,7 +56,7 @@ def planejar(modelo: dict, camadas: list[str] | None = None, nz: int | None = No
     sol = modelo.get("solido") or {}
     if not sol.get("ok"):
         raise ErroEclipse("O deck sai do bloco fechado, que este bloco não tem (veja os avisos).")
-    todas = [c for c in sol["camadas"] if c["chave"] not in (mbs.CHAVE_COBERTURA, mbs.CHAVE_ABAIXO)]
+    todas = [c for c in sol["camadas"] if c["chave"] not in mbs.SEM_UNIDADE]
     # padrão: todas menos o embasamento (raramente é parte do modelo de reservatório)
     if camadas is not None:
         escolhidas = [c for c in todas if c["chave"] in camadas]

@@ -74,7 +74,8 @@ class Empilhamento:
         self.f_lim = [(mint.ajustar(est, L) if L else None) if k != self.ref else self.f_ref
                       for k, L in enumerate(self.ob["lim"])] if self.topos else None
         chaves = [c["chave"] for c in sol.get("camadas", [])]
-        self.com_cobertura = bool(chaves) and chaves[0] == mbs.CHAVE_COBERTURA
+        self.com_agua = bool(chaves) and chaves[0] == mbs.CHAVE_AGUA
+        self.com_cobertura = mbs.CHAVE_COBERTURA in chaves[:2]
         self.com_abaixo = bool(chaves) and chaves[-1] == mbs.CHAVE_ABAIXO
 
     def limites(self, x: float, y: float, sem_poco=None) -> dict:
@@ -326,7 +327,8 @@ def prognostico(modelo: dict, x: float, y: float, validacao: dict | None = None,
     if not (g["x0"] - TOL_KM <= x <= x1 + TOL_KM and g["y0"] - TOL_KM <= y <= y1 + TOL_KM):
         raise ErroValidacao("Ponto fora da área do bloco.")
     L = emp.limites(x, y)
-    bordas = ([L["terreno"]] if emp.com_cobertura else []) + L["lim"] + ([emp.base] if emp.com_abaixo else [])
+    bordas = ([max(L["terreno"], 0.0)] if emp.com_agua else []) + ([L["terreno"]] if emp.com_cobertura else []) \
+        + L["lim"] + ([emp.base] if emp.com_abaixo else [])
     lat, lon = mbl.para_geo(np.array([x]), np.array([y]), modelo["origem"]["lat"], modelo["origem"]["lon"])
     dentro_bloco = bool(mbs.controlado(sol["contorno"], x, y))
     camadas = []
@@ -339,7 +341,7 @@ def prognostico(modelo: dict, x: float, y: float, validacao: dict | None = None,
         inc, fonte = incerteza(validacao, c["chave"], dist) if k is not None else (None, "")
         camadas.append({"chave": c["chave"], "nome": c["nome"], "cor": c["cor"],
                         "topo": round(topo, 1), "base": round(base, 1), "espessura": round(esp, 1),
-                        "prof_topo": round(L["terreno"] - topo, 1), "presente": esp >= mbs.ESPESSURA_MIN_M,
+                        "prof_topo": None if c["chave"] == mbs.CHAVE_AGUA else round(L["terreno"] - topo, 1), "presente": esp >= mbs.ESPESSURA_MIN_M,
                         "interpolado": bool(mbs.controlado(c["controle"], x, y)),
                         "dist_km": None if dist is None or math.isinf(dist) else round(dist, 3),
                         "incerteza_m": inc, "incerteza_fonte": fonte})
@@ -351,7 +353,8 @@ def prognostico(modelo: dict, x: float, y: float, validacao: dict | None = None,
     if not validacao:
         avisos.append("Sem validação cruzada neste bloco: rode \"Validar\" para ter a incerteza de cada topo.")
     return {"x": round(x, 4), "y": round(y, 4), "lat": round(float(lat[0]), 6), "lon": round(float(lon[0]), 6),
-            "terreno": round(L["terreno"], 1), "base": sol["base"], "dentro_bloco": dentro_bloco,
+            "terreno": round(L["terreno"], 1),
+            "lamina_agua": round(-L["terreno"], 1) if emp.com_agua and L["terreno"] < 0 else None, "base": sol["base"], "dentro_bloco": dentro_bloco,
             "camadas": camadas, "proximos": [{"poco": p, "dist_km": round(d, 3)} for p, d in proximos],
             "avisos": avisos}
 

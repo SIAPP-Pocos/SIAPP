@@ -356,7 +356,8 @@ FICHAS: dict[str, dict] = {
                         "Mediana e 68% dos erros, sem o sinal, em metros. O menor fica destacado.", "Escolha do método de interpolação."),
     "bl.prog_topo": _f("Topo previsto", CALCULADO, "Topos dos poços do bloco.", "Interpolado no ponto que você escolheu. Fora do contorno dos "
                        "poços, é extrapolado.", "Profundidade e espessura previstas.", aprox=True),
-    "bl.prog_prof": _f("Profundidade prevista", CALCULADO, "Terreno e topo previsto.", "Contada do terreno, não da mesa rotativa.",
+    "bl.prog_prof": _f("Profundidade prevista", CALCULADO, "Terreno (no mar, o fundo do mar) e topo previsto.",
+                       "Contada do terreno, não da mesa rotativa. No mar, conta do fundo do mar, sem a lâmina d'água.",
                        "Planejamento preliminar.", "profundidade = cota do terreno − cota do topo", aprox=True),
     "bl.prog_incerteza": _f("Incerteza do topo", CALCULADO, "Validação cruzada deste bloco.", "68% dos erros da unidade na mesma faixa de "
                             "distância ao poço mais próximo. Com menos de 5 comparações, usa todas as unidades.",

@@ -34,6 +34,7 @@ import numpy as np
 
 from . import __version__
 from . import agp as magp
+from . import ordem as mor
 from .banco import Banco, agora
 
 MAX_POCOS = 20
@@ -317,7 +318,8 @@ def _md_para_cota(md: np.ndarray, mesa: float | None, ctrl) -> np.ndarray | None
 
 def _cadastro(banco: Banco, pid: str) -> dict | None:
     with banco.conexao() as c:
-        r = c.execute("SELECT id, lat, lon, mesa_rotativa, cota_altimetrica, prof_sondador, campo, direcao "
+        r = c.execute("SELECT id, lat, lon, mesa_rotativa, cota_altimetrica, prof_sondador, campo, direcao, "
+                      "lamina_agua, terra_mar "
                       "FROM pocos WHERE id = ?", (pid,)).fetchone()
     return dict(r) if r else None
 
@@ -573,9 +575,9 @@ def montar(banco: Banco, pocos: list[str], *, ordem: str = "linha", nivel: str =
     for p in saida_pocos:
         p["x_km"] = round(p["x_km"] - x0, 3)
 
-    # unidades da legenda, em ordem estratigráfica (topo médio de cima para baixo)
-    # ordem: posição relativa da unidade dentro de cada poço (0 = a mais rasa, 1 = a mais
-    # funda), em média — não a cota, que mistura altos e baixos estruturais
+    # unidades da legenda, em ordem estratigráfica: comparação par a par entre os poços
+    # (motor/ordem.py) — não a cota, que mistura altos e baixos estruturais; a posição média
+    # dentro do poço só desempata unidades que os poços não ligam
     acum: dict[str, list] = {}
     for p in saida_pocos:
         n_u = len(p["unidades"])
@@ -590,7 +592,8 @@ def montar(banco: Banco, pocos: list[str], *, ordem: str = "linha", nivel: str =
                         "cor": CORES.get(slot, COR_SEM_SLOT), "n_pocos": len({pid for pid, _ in pares}),
                         "y_medio": float(np.mean([x["y_topo"] for x in lst])),
                         "posicao": float(np.mean([x.pop("_rank") for x in lst]))})
-    legenda.sort(key=lambda u: (u["posicao"], -u["y_medio"]))
+    seq = mor.ordenar([p["unidades"] for p in saida_pocos], {u["chave"]: (u["posicao"], -u["y_medio"]) for u in legenda})
+    legenda.sort(key=lambda u: seq.index(u["chave"]))
     cor = {u["chave"]: u["cor"] for u in legenda}
     for p in saida_pocos:
         for u in p["unidades"]:
