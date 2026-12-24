@@ -955,6 +955,54 @@ def test_checagem_antes_de_montar(janela):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_falhas_no_modelo_3d(janela, tmp_path):
+    from motor import marcacoes as mmk
+    from test_secao import poco
+    p = janela.page
+    abrir_projeto(janela)
+    b = janela.api._banco
+    for i in range(1, 7):
+        for j in range(1, 7):
+            d = 0 if j < 4 else 150
+            poco(b, f"1-FB-{i}{j}-RN", -5.30 + 0.01 * i, -36.80 + 0.01 * j, 50.0,
+                 [("F", "JANDAI", 10 + d, 300 + d), ("F", "ACU", 300 + d, 600 + d)], prof_final=900)
+    mmk.salvar(janela.api._projeto.pasta, {"nome": "Falha <b>do meio</b>", "tipo": "Falha", "restrito": True, "geometry": {
+        "type": "LineString", "coordinates": [[-36.765, -5.32], [-36.765, -5.20]]}})
+    ir(p, "interp", "bloco")
+    janela.esperar("document.getElementById('bl-disponiveis').textContent.includes('36 poço')")
+    p.click("#bl-selecionar")
+    janela.esperar("document.getElementById('bl-n').textContent === '36'")
+    abrir_avancado(p, "bl-passo-falhas")
+    janela.esperar("document.querySelectorAll('#bl-falhas [data-falha]').length === 1")
+    assert not p.is_checked("#bl-falhas [data-falha]") and "Falha <b>do meio</b>" in p.text_content("#bl-falhas")
+    p.click("#bl-falhas [data-falha]")
+    assert p.is_disabled("#bl-falhas select") and "1 escolhida" in p.text_content("#bl-resumo-falhas")
+    p.click("#bl-montar")
+    janela.esperar("!document.getElementById('bl-painel').hidden || !document.getElementById('bl-checagem').hidden", 30)
+    if p.is_visible("#bl-checagem"):
+        p.click("#ck-montar")
+        janela.esperar("!document.getElementById('bl-painel').hidden", 30)
+    texto = p.text_content("#bl-rejeitos")
+    assert "estimado" in texto and "oeste" in texto and p.is_visible("#bl-falhas-ctl")
+    # exportar pede confirmação por causa do dado restrito
+    aba_bloco(p, "exportar")
+    p.click("#bl-csv")
+    assert "dado restrito" in p.text_content("#dialogo")
+    p.click("#dlg-pe .btn:not(.secundario)")
+    janela.esperar("document.getElementById('bl-exportado').textContent.includes('.csv')", 30)
+    # informado por você, e o bloco reaberto volta com a mesma escolha
+    p.fill("#bl-falhas .fa-rejeito input", "80")
+    p.select_option("#bl-falhas .fa-rejeito select", label="lado leste mais alto")
+    p.click("#bl-montar")
+    janela.esperar("document.getElementById('bl-rejeitos').textContent.includes('informado por você')", 30)
+    janela.esperar("document.querySelectorAll('#bl-historico button').length === 2")
+    p.evaluate("fa.escolhas = {}")
+    p.evaluate("document.querySelector('#bl-historico button').click()")
+    janela.esperar("document.getElementById('status').textContent.includes('reaberto')", 30)
+    assert p.evaluate("Object.values(fa.escolhas)[0]") == {"rejeito_m": "80", "alto": 1}
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_ficha_da_bacia(janela):
     from motor import ficha_bacia as mfb
     p = janela.page
@@ -3249,7 +3297,7 @@ def test_modelo_3d_em_receita(janela):
     p.click("#aba-modelo")
     # só o passo 1 aberto; os outros com uma linha do que está escolhido; Montar sempre à vista
     assert p.evaluate("[...document.querySelectorAll('#vista-bloco details.passo')].map(d => d.open)") == \
-        [True, False, False, False]
+        [True, False, False, False, False]
     assert p.text_content("#bl-resumo-1") == "nenhum ainda"
     assert "escala" in p.text_content("#bl-resumo-2") and "160 células" in p.text_content("#bl-resumo-3")
     assert p.is_visible("#bl-montar") and p.is_hidden("#bl-m-estrutura")

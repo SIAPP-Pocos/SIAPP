@@ -2507,3 +2507,12 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 .fb-barra i { display: block; height: 10px; border-radius: 2px; background: var(--suave); }
 @media (max-width: 1050px) { .ck, .fb-corpo { grid-template-columns: minmax(0, 1fr); } }
 .ck-botoes { margin-top: 8px; }
+
+/* falhas no Modelo 3D */
+.fa-item { border-top: 1px solid var(--linha); padding: 6px 0; }
+.fa-item small { font-size: 12px; }
+.fa-rejeito { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 4px 0 2px 24px; font-size: 13px; }
+.fa-quadro { overflow-x: auto; margin: 12px 0; }
+.fa-quadro h3 { font-size: 14px; margin: 0; }
+.fa-tabela { border-collapse: collapse; font-size: 13px; }
+.fa-tabela th, .fa-tabela td { text-align: left; padding: 4px 16px 4px 0; border-bottom: 1px solid var(--linha); }

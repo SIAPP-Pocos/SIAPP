@@ -348,12 +348,13 @@ async function salvarCopia(p) {
     linha.append(c, txt);
     corpo.appendChild(linha);
   }
-  const x0 = r.restritos, temRestrito = x0.camadas.length + x0.marcacoes > 0;
+  const x0 = r.restritos, temRestrito = x0.camadas.length + x0.marcacoes + x0.blocos > 0;
   const incluir = el("input");
   if (temRestrito) {
     Object.assign(incluir, { type: "checkbox", id: "copia-restritos" });
     const l = el("label", "opcao copia-opcao aviso-restrito"), t = el("span");
-    const quais = [...x0.camadas, ...(x0.marcacoes ? [`${x0.marcacoes} marcação(ões) copiada(s) de dado restrito`] : [])];
+    const quais = [...x0.camadas, ...(x0.marcacoes ? [`${x0.marcacoes} marcação(ões) copiada(s) de dado restrito`] : []),
+      ...(x0.blocos ? [`${x0.blocos} bloco(s) 3D com falha restrita`] : [])];
     t.append(el("strong", "", "Incluir também o dado restrito"), el("span", "ajuda", `${quais.join(", ")}. Sem marcar, fica fora da cópia. ` +
       "Imagens e relatórios já exportados vão de qualquer jeito."));
     l.append(incluir, t);

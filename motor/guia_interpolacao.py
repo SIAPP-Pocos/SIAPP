@@ -3,7 +3,7 @@ Qual método de interpolação usar: uma sugestão em três camadas, cada uma co
 
 1. **Ambiente do reservatório** (`recursos/guia_interpolacao.json`, editável): regras práticas
    — ex.: em leque, superfícies lisas (RBF, spline); em fluvial, krigagem com anisotropia; em
-   rifte, a linear (o SIAPP não modela falhas).
+   rifte, a linear (sem falhas escolhidas, o degrau é alisado).
 2. **Os dados**: quantos poços (krigagem pede 8, e 20+ para um variograma confiável), se estão
    agrupados (o IDW faz olhos de boi) e se há mergulho regional forte (tendência).
 3. **A comparação dos métodos** nos poços do bloco (deixar um poço de fora), quando já foi feita:

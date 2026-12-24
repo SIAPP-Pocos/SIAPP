@@ -29,6 +29,7 @@ import math
 import numpy as np
 
 from . import bloco as mbl
+from . import falhas as mfa
 
 CAMPOS = ("estrutura", "espessura", "propriedades")
 # Como o bloco fechado empilha as camadas:
@@ -891,7 +892,10 @@ def _classe(cfg: dict, obs: list):
     return CLASSES[cfg["metodo"]](obs, cfg)
 
 
-def ajustar(cfg_campo: dict | None, obs: list, campo: str = "estrutura"):
+def ajustar(cfg_campo: dict | None, obs: list, campo: str = "estrutura", falhas: list | None = None):
+    """`falhas` (motor/falhas.preparar): só cortam a estrutura; as espessuras não mudam com elas."""
+    if falhas and campo == "estrutura" and obs:
+        return mfa.ComFalhas(lambda o: ajustar(cfg_campo, o, campo), obs, falhas)
     cfg = dict(PADRAO, **(cfg_campo or {}))
     if campo == "espessura" and cfg["metodo"] != "linear":
         return ComPresenca(cfg, obs)
@@ -993,11 +997,11 @@ def ajustar_variograma(pts, val, cfg: dict) -> dict:
 
 
 # ============================================================== grade com as regras do bloco
-def grade(cfg_campo: dict | None, obs: list, grade_: dict, campo: str = "estrutura"):
+def grade(cfg_campo: dict | None, obs: list, grade_: dict, campo: str = "estrutura", falhas: list | None = None):
     """(z em toda a grade, controle, ajuste) — o que bloco_solido usa para cada campo."""
     if not obs:
         ny, nx = grade_["ny"], grade_["nx"]
         return np.full((ny, nx), np.nan), np.zeros((ny, nx), bool), None
-    aj = ajustar(cfg_campo, obs, campo)
+    aj = ajustar(cfg_campo, obs, campo, falhas)
     z, controle = aj.grade(grade_)
     return z, controle, aj

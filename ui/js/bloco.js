@@ -128,13 +128,14 @@ function desenharListaBloco() {
   const p = limpar($("bl-lista"));
   const mostrar = bl.pocos.slice(0, 60);
   p.textContent = mostrar.join(", ") + (bl.pocos.length > 60 ? ` … e mais ${bl.pocos.length - 60}` : "");
+  pocosMudaramFalhas();
 }
 
 function opcoesBloco() {
   return { nivel: $("bl-nivel").value, margem: $("bl-margem").value, dist_max: $("bl-distmax").value,
            celulas: $("bl-celulas").value, titulo: $("bl-titulo").value, base: $("bl-base").value,
            escala: $("bl-escala").value, interpolacao: lerInterpolacao(), ambiente: $("bl-ambiente").value,
-           zonas: typeof lerZonasBloco === "function" ? lerZonasBloco() : undefined, checagem: escolhasDaChecagem() };
+           zonas: typeof lerZonasBloco === "function" ? lerZonasBloco() : undefined, checagem: escolhasDaChecagem(), falhas: falhasEscolhidas() };
 }
 
 // ---------------------------------------------------------------- interpolação e escala
@@ -357,6 +358,7 @@ function mostrarBloco(r) {
   resumirPassosBloco();
   $("bl-exportado").textContent = "";
   const m = r.modelo;
+  mostrarRejeitos(m);
   limpar($("bl-unidades"));          // bloco novo: todas as unidades ligadas
   resumoBloco(m);
   desenharUnidadesBloco(m);
@@ -1238,6 +1240,7 @@ async function abrirBlocoAnterior(ident) {
   $("bl-escala-ajuda").textContent = (blI.info && blI.info.escalas[p.escala] || {}).resumo ||
     "Cada opção à sua escolha. A escala só preenche o formulário: tudo continua editável.";
   desenharListaBloco();
+  falhasDoBloco(p);
   mostrarBloco(r);
   status(`Bloco ${ident} reaberto (sem recalcular).`, "ok");
 }
@@ -1332,6 +1335,7 @@ function ligarBloco() {
     $("bl-poco").value = "";
   });
   ligar("bl-montar", "onclick", () => montarBloco());
+  ligarFalhas();
   ligar("bl-checar", "onclick", () => checarPocosBloco(true));
   ligar("bl-ficha", "onclick", () => abrirFichaBacia("", bl.pocos));
   ligar("bl-png", "onclick", exportarPngBloco);

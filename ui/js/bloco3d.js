@@ -192,8 +192,31 @@ function montarCena(m) {
     v.superficies[s.chave] = mesh;
   }
   montarSolido(m);
+  desenharFalhas(m, X, Z);
   desenharPocosECaixa(m, g, X, Z);
   aplicarModo();
+}
+
+// Cada falha: um plano vertical, da base ao topo da cena, ao longo do trecho dentro do bloco.
+function desenharFalhas(m, X, Z) {
+  v.falhas = new THREE.Group();
+  v.mundo.add(v.falhas);
+  const y1 = v.cotaMax - v.centro.cota, y0 = v.cotaMin - v.centro.cota;
+  for (const f of m.falhas || []) {
+    for (const t of f.traco || []) {
+      const pos = [], idx = [];
+      t.forEach(([x, y], i) => {
+        pos.push(X(x), y1, Z(y), X(x), y0, Z(y));
+        if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1);
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      v.falhas.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xc92a2a, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })));
+      v.falhas.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(t.map(([x, y]) => new THREE.Vector3(X(x), y1, Z(y)))),
+                                  new THREE.LineBasicMaterial({ color: 0xc92a2a })));
+    }
+  }
 }
 
 // Triângulos entre os poços (sem margem): a interpolação linear exata, borda reta no contorno.
@@ -1153,6 +1176,7 @@ window.BlocoVisor = {
     return pocos.length;
   },
   nomes(sim) { v.mostrarNomes = sim; desenhar(); },
+  falhas(sim) { if (v.falhas) v.falhas.visible = sim; desenhar(); },
   caixa(sim) { v.mostrarCaixa = sim; if (v.caixa) v.caixa.visible = sim; desenhar(); },
   vista,
   imagem,
