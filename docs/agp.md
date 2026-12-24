@@ -118,13 +118,22 @@ não é a salinidade da formação.
   (código do SIAPP, não do AGP). Qualificadores depois do topo e da base (`D`, `N`, `K`, `R`,
   `M`) são guardados como estão, em `desc_topo` / `desc_base`.
 
-As siglas viram nomes por `recursos/estratigrafia.json` — **só as vistas em AGPs reais** e
-inequívocas na carta estratigráfica da bacia (31 na 0.14.1; na Potiguar: Barreiras, Tibau,
-Guamaré, Agulha, Macau, Jandaíra, Quebradas e Membro Porto do Mangue, Ponta do Mel, Açu e
-Açu 1–4, Apodi, Alagamar e Membros Galinhos e Upanema, Camadas Ponta do Tubarão, Areia
-Branca, Pendência, Embasamento). Sigla fora da tabela aparece como está no AGP (ex.:
-`TIBGUA`, `SPA`). Acrescentar uma é editar o JSON (sigla, código, nome); o código também
-identifica a unidade do leiaute novo, que não tem código.
+As siglas viram nomes por `recursos/estratigrafia.json` (153 unidades na 2.0.0). Em 2.738 AGPs do Potiguar, de Sergipe, de
+Alagoas e do Tucano Sul, 97,6% das 14.462 linhas de unidade saem com o nome por extenso; antes, 48%. Cada nome novo diz a
+fonte, em `fontes`:
+
+- **carta publicada**: Boletim de Geociências da Petrobras (Sergipe-Alagoas, Recôncavo e Tucano, Campos, Cumuruxatiba) e a
+  revisão de Souza-Lima e outros (2019) para o Mundaú. SPA são os sedimentos de praias e aluviões;
+- **os próprios AGPs**: siglas que juntam duas unidades (`RPTPDO`, Rio Pitanga/Penedo) e níveis numerados. `CSO-1` a `CSO-5`
+  ficam sempre dentro do Coqueiro Seco (212 de 214 casos; os outros 2 na `POCCSO`), `PDO-1` a `PDO-4` dentro do Penedo e
+  `BIT.n` dentro do Barra de Itiúba;
+- **cadastro da ANP**: formações das bacias de que ainda não se viu nenhum AGP (Campos, Santos, Parnaíba, Amazonas, Solimões e
+  outras). A sigla foi montada pela regra das que já se viram (seis primeiras letras, ou três de cada palavra), então pode
+  haver alguma diferente no arquivo real.
+
+Sem nome seguro, a sigla fica como está no AGP: `FLHCAP` (Muribeca), `ARNPIL` e `SBASAL` (Coqueiro Seco), `BETUMI` (Maceió).
+Acrescentar uma é editar o JSON (sigla, código, nome, fonte); o código também identifica a unidade do leiaute novo, que não tem
+código. Ao abrir o projeto, `agp.atualizar_nomes` passa os AGPs já lidos para os nomes novos, sem ler os arquivos de novo.
 
 ## Onde aparece
 
