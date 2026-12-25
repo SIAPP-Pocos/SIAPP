@@ -8,6 +8,7 @@ da bacia:
 - **separados**: sugestões que a pessoa recusou, para não perguntar de novo;
 - **ordem**: pares [de cima, de baixo] que valem mesmo contra a maioria dos poços;
 - **datum**: a formação que a Correlação propõe para nivelar;
+- **nomes**: {sigla do AGP: nome por extenso} que a pessoa confirmou ou trocou; vazio, ficar com a sigla (motor/nomes.py);
 - **notas**: texto livre.
 
 Nada é aplicado sozinho: o SIAPP sugere (`sugestoes`) e a pessoa decide. Os topos guardados não mudam.
@@ -28,7 +29,7 @@ CHAVE = "fichas_bacias"
 SEMELHANCA_MIN = 0.88          # nomes: "BARREIRA" × "BARREIRAS" = 0,94; siglas com uma letra trocada = 0,83
 MESMO_TOPO_M = 10.0            # duas fontes do mesmo poço com o mesmo topo: a mesma formação
 MIN_POCOS_LATERAL = 5          # mesmo lugar na coluna: ao menos tantos poços de cada lado
-VAZIA = {"juntar": {}, "fora": [], "separados": [], "ordem": [], "datum": "", "notas": ""}
+VAZIA = {"juntar": {}, "fora": [], "separados": [], "ordem": [], "nomes": {}, "datum": "", "notas": ""}
 
 _PALAVRAS_DE_NIVEL = {"FM", "FORMACAO", "FORM", "MB", "MBR", "MEMBRO", "GR", "GP", "GRUPO", "CAMADA", "CAMADAS", "CM"}
 _NAO_E_FORMACAO = re.compile(r"PROFUND|\bPROF\b|\bFINAL\b|\bFUNDO\b|\bTOTAL\b|\bNAO DESCRIT|\bSEM DESCRI|^[\d ]+$")
@@ -51,7 +52,12 @@ def _limpa(f: dict | None) -> dict:
     return {"juntar": juntar, "fora": sorted({str(c).upper() for c in f.get("fora") or []}),
             "separados": sorted({str(c) for c in f.get("separados") or []}),
             "ordem": [[str(a).upper(), str(b).upper()] for a, b in f.get("ordem") or [] if a != b],
+            "nomes": {" ".join(str(k).split()).upper(): str(v or "") for k, v in (f.get("nomes") or {}).items()},
             "datum": str(f.get("datum") or "").upper(), "notas": str(f.get("notas") or "")[:4000]}
+
+
+def todas(banco: Banco) -> dict[str, dict]:
+    return {b: _limpa(f) for b, f in _todas(banco).items()}
 
 
 def ler(banco: Banco, bacia: str) -> dict:
@@ -67,7 +73,8 @@ def guardar(banco: Banco, bacia: str, ficha: dict) -> dict:
 
 def mudar(banco: Banco, bacia: str, acao: str, **a) -> dict:
     """Uma mudança na ficha: juntar(de, em, nome), separar(de), tirar(chave), devolver(chave), recusar(sugestao),
-    aceitar_de_novo(sugestao), ordem(acima, abaixo), sem_ordem(acima, abaixo), datum(chave), notas(texto)."""
+    aceitar_de_novo(sugestao), ordem(acima, abaixo), sem_ordem(acima, abaixo), datum(chave), notas(texto),
+    nomes({sigla: nome, ou None para desfazer}): use motor/nomes.py, que também passa o nome para os topos lidos."""
     f = ler(banco, bacia)
     if acao == "juntar":
         em = str(a["em"]).upper()
@@ -98,6 +105,11 @@ def mudar(banco: Banco, bacia: str, acao: str, **a) -> dict:
             f["ordem"].append([a["acima"], a["abaixo"]])
     elif acao == "datum":
         f["datum"] = a.get("chave") or ""
+    elif acao == "nomes":
+        for sigla, nome in a["nomes"].items():
+            f["nomes"].pop(sigla, None)
+            if nome is not None:
+                f["nomes"][sigla] = nome
     elif acao == "notas":
         f["notas"] = a.get("texto") or ""
     else:

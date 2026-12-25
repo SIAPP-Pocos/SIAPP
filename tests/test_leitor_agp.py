@@ -74,7 +74,12 @@ def test_numeros_como_o_agp_escreve():
 
 
 def test_diz_a_sigla_do_arquivo_e_de_onde_veio_o_nome():
-    fontes = {"RIACHU": "Feijó (1994)."}
-    assert leitor_agp._nome({"tip": "L", "sigla": "RIACHU", "nome": "Riachuelo"}, fontes).endswith("Nome por extenso: Feijó (1994).")
-    assert "não achou o nome" in leitor_agp._nome({"tip": "L", "sigla": "FLHCAP", "nome": "FLHCAP"}, fontes)
-    assert leitor_agp._nome({"tip": "C", "sigla": "APTIANO", "nome": "APTIANO"}, fontes) == ""
+    info = {"fontes": {"RIACHU": "Feijó (1994)."}, "escolhidos": {"CSO-1": "Zona 1", "CSO-2": ""},
+            "pendentes": {"CSO-3": {"sugestao": "Coqueiro Seco 3"}, "FLHCAP": {"sugestao": ""}}}
+
+    def diz(sigla, nome=None, tip="L"):
+        return leitor_agp._nome({"tip": tip, "sigla": sigla, "nome": nome or sigla}, info)
+    assert diz("RIACHU", "Riachuelo").endswith("Nome por extenso: Feijó (1994).")
+    assert "escolhido por você" in diz("CSO-1", "Zona 1") and "ficar com a sigla" in diz("CSO-2")
+    assert "sugere “Coqueiro Seco 3”" in diz("CSO-3") and "não achou o nome" in diz("FLHCAP")
+    assert diz("APTIANO", tip="C") == ""

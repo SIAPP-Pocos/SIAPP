@@ -5,9 +5,9 @@ from __future__ import annotations
 import os
 
 from motor import acervo_comum as mac
-from motor import agp as magp
 from motor import leitor_agp as mla
 from motor import levantamento as mlv
+from motor import nomes as mno
 from motor import operador as mop
 from motor import reate
 
@@ -61,7 +61,7 @@ class LevantamentoAPI:
             self._banco, bacia, list(categorias or []), emitir=self._emitir_levantamento,
             curvas=bool(curvas), conferir_todos=bool(conferir_todos), familia=cl.familia,
             agp=bool(agp), pasta_agp=os.path.join(self._projeto.pasta, "agp"),
-            estratigrafia=magp.ler_estratigrafia(CAMINHO_ESTRATIGRAFIA),
+            estratigrafia=mno.do_projeto(self._banco, CAMINHO_ESTRATIGRAFIA),
             esquemas=bool(esquemas), pasta_projeto=self._projeto.pasta,
             tessdata=PASTA_TESSDATA if (esquemas and self._garantir_ocr_ingles()) else None,
             ferramentas=self._dic() if esquemas else None, direcionais=bool(direcionais))

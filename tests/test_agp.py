@@ -385,7 +385,8 @@ def test_dicionario_tem_fonte_e_nao_repete():
     assert all(len(c) == 6 and c.isdigit() for c in codigos)
     assert {u["fonte"] for u in d["unidades"] if u.get("fonte")} == set(d["fontes"])      # nem fonte solta, nem faltando
     est = agp.ler_estratigrafia(caminho)
-    assert (est["RIACHU"], est["437048"], est["SPA"]) == ("Riachuelo", "Coqueiro Seco 3", "Praias e aluviões")
+    assert (est["RIACHU"], est["344042"], est["SPA"]) == ("Riachuelo", "Riachuelo", "Praias e aluviões")
+    assert "437048" not in est and "CSO-3" not in est             # leitura do SIAPP: só com a confirmação da pessoa
     assert "Feijó" in agp.fontes_estratigrafia(caminho)["RIACHU"] and "FLHCAP" not in est
 
 

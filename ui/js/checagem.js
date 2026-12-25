@@ -274,6 +274,7 @@ function fecharFichaBacia() {
   if (!$("bl-checagem").hidden) rechecar();
   else ck.chave = "";                             // a próxima montagem confere de novo
   if (!$("sec-datum-box").hidden) carregarDatumSecao();
+  if (ag.dados && $("vista-docs").classList.contains("modo-agp")) abrirAgp(ag.dados.poco, ag.dados.caminho);
   status("Ficha guardada. Monte de novo o bloco ou a seção para usar.", "ok");
 }
 
@@ -303,7 +304,8 @@ function desenharFichaBacia(r) {
   marcarOrigens(kpi, "ficha_bacia");
   esq.appendChild(kpi);
 
-  esq.appendChild(el("h3", "", "Nomes"));
+  if (r.siglas.length || r.nomes_escolhidos.length) esq.appendChild(quadroSiglas(r, mudar));
+  esq.appendChild(el("h3", "", "Nomes repetidos"));
   if (!r.sugestoes.length && !r.juntadas.length && !r.de_fora.length) esq.appendChild(el("p", "ajuda", "Nenhum nome repetido encontrado."));
   for (const s of r.sugestoes) {
     const l = el("div", "fb-linha"), de = s.nomes.join(" e ");
@@ -337,6 +339,20 @@ function desenharFichaBacia(r) {
     mudar("juntar", { de: [a.value], em: b.value, nome: b.selectedOptions[0].textContent });
   }));
   esq.appendChild(manual);
+
+  const tr = el("select"), novo = el("input"), trocar = el("div", "linha fb-manual");
+  tr.id = "fb-trocar"; novo.id = "fb-novo";
+  novo.type = "text";
+  novo.maxLength = 60;
+  tr.setAttribute("aria-label", "Formação para trocar o nome");
+  novo.setAttribute("aria-label", "Nome novo");
+  novo.placeholder = "nome novo";
+  tr.append(...op());
+  trocar.append(el("span", "", "Trocar o nome de"), tr, el("span", "", "por"), novo, botaoDialogo("Trocar", "btn secundario pequeno", () => {
+    if (!tr.value || !novo.value.trim()) { status("Escolha a formação e escreva o nome novo.", "erro"); return; }
+    mudar("nomes", { nomes: { [tr.value]: novo.value.trim() } });
+  }));
+  esq.appendChild(trocar);
 
   esq.appendChild(el("h3", "", "Ordem das formações"));
   if (!r.conflitos.length && !r.ordem_escolhida.length) esq.appendChild(el("p", "ajuda", "Nenhum poço discorda da ordem ao lado."));
@@ -386,6 +402,46 @@ function desenharFichaBacia(r) {
   fechar.id = "fb-fechar";
   pe.append(el("span", "ajuda", "Cada mudança é guardada na hora."), fechar);
   jan.append(cab, corpo, pe);
+}
+
+// Siglas do arquivo da ANP sem nome seguro: o SIAPP sugere, quando tem o que sugerir, e a pessoa decide.
+function quadroSiglas(r, mudar) {
+  const q = el("section", "fb-siglas"), com = r.siglas.filter((s) => s.sugestao);
+  q.append(el("h3", "", "Siglas sem nome confirmado"));
+  if (r.siglas.length) {
+    q.appendChild(el("p", "ajuda", "O arquivo da ANP abrevia os nomes. Estas siglas ficam como estão até você confirmar ou escrever o nome."));
+  }
+  if (com.length > 1) {
+    const b = botaoDialogo(`Usar as ${com.length} sugestões`, "btn secundario pequeno",
+      () => mudar("nomes", { nomes: Object.fromEntries(com.map((s) => [s.sigla, s.sugestao])) }));
+    b.id = "fb-usar-todas";
+    q.appendChild(b);
+  }
+  for (const s of r.siglas) {
+    const l = el("form", "fb-sigla"), nome = el("input");
+    l.dataset.sigla = s.sigla;
+    nome.type = "text";
+    nome.value = s.sugestao;
+    nome.maxLength = 60;
+    nome.placeholder = "escreva o nome";
+    nome.setAttribute("aria-label", `Nome por extenso de ${s.sigla}`);
+    const usar = botaoDialogo("Usar", "btn pequeno", null);
+    usar.type = "submit";
+    l.onsubmit = (ev) => {
+      ev.preventDefault();
+      if (!nome.value.trim()) { status("Escreva o nome ou clique em Manter a sigla.", "erro"); return; }
+      mudar("nomes", { nomes: { [s.sigla]: nome.value.trim() } });
+    };
+    l.append(el("strong", "", s.sigla), el("span", "ajuda", `${s.nivel ? `${s.nivel.toLowerCase()}, ` : ""}${s.pocos} poço(s)`), nome, usar,
+      botaoDialogo("Manter a sigla", "btn secundario pequeno", () => mudar("nomes", { nomes: { [s.sigla]: "" } })));
+    if (s.porque) l.appendChild(el("small", "", s.porque));
+    q.appendChild(l);
+  }
+  for (const x of r.nomes_escolhidos) {
+    q.appendChild(linhaFeita(x.nome ? `${x.sigla} aparece como ${x.nome}.` : `${x.sigla} fica com a sigla.`, "Desfazer",
+      () => mudar("nomes", { nomes: { [x.sigla]: null } })));
+  }
+  return q;
 }
 
 function linhaFeita(texto, rotulo, fn) {

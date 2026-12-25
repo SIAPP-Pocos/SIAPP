@@ -50,6 +50,9 @@ def mapa_siglas(nomes: dict) -> dict[str, str]:
     for k, v in nomes.items():
         if k.startswith("#") or k.isdigit():
             continue
+        if k.startswith("@"):                    # nome escolhido pela pessoa (motor/nomes.py): "@BACIA|SIGLA"
+            saida.setdefault(nome_e_nivel(v)[0], k.split("|", 1)[1])
+            continue
         saida.setdefault(nome_e_nivel(v)[0], k)
         saida.setdefault(nome_e_nivel(k)[0], k)
     return saida

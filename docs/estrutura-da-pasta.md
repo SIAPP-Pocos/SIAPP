@@ -101,7 +101,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `ferramentas.py` | esquemas de ferramentas (tool strings) |
 | `agp.py`, `rfp.py`, `pag.py` | leitores dos formulários da ANP: AGP, RFP/CDPE, PAG |
 | `dados_poco.py`, `pressoes.py`, `pvt.py`, `geoquimica.py`, `petrofisica.py`, `testemunho.py`, `checkshot.py`, `direcionais.py`, `operador.py`, `fluidos.py` | outros dados do poço (bloco 9): pressões, PVT, geoquímica, testemunho, sísmica de poço, trajetória, perfis da operadora, API e densidade |
-| `topos.py`, `fontes.py`, `zonas.py` | topos de formação de várias fontes, prioridade das fontes, zonas produtoras |
+| `topos.py`, `nomes.py`, `fontes.py`, `zonas.py` | topos de formação de várias fontes, nome por extenso das siglas, prioridade das fontes, zonas produtoras |
 | `avaliacao.py`, `avaliacao_lote.py`, `biblioteca.py` | avaliação de formação (argilosidade, porosidade, saturação, net pay), em um poço ou em vários, e biblioteca de interpretações |
 | `secao.py`, `secao_classica.py` | seção estratigráfica (estilo moderno e clássico) |
 | `bloco*.py`, `checagem.py`, `ficha_bacia.py`, `falhas.py`, `ordem.py`, `interpolacao.py`, `guia_interpolacao.py`, `utm.py` | Modelo 3D: checagem dos poços, ficha da bacia, superfícies, bloco fechado, mapas, volumetria, validação, exportação (ECLIPSE, glb) |

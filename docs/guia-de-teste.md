@@ -275,8 +275,13 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Abra o projeto: na ficha de um poço, as unidades do AGP aparecem com o nome por extenso, sem refazer o levantamento.
 - [ ] No **Leitor de AGP**, clique num topo: o texto diz a sigla que está no arquivo e de onde veio o nome.
 - [ ] 5 Correlação e 6 Modelo 3D: a lista e a legenda usam os mesmos nomes.
-- [ ] Confira os nomes da bacia que você conhece. FLHCAP, ARNPIL, SBASAL e BETUMI ainda aparecem como sigla: se souber o nome
-      e onde ele está publicado, anote.
+- [ ] Em Sergipe ou Alagoas, CSO-3 aparece como **CSO-3**, não como Coqueiro Seco 3: esse nome é só sugestão.
+- [ ] 6 Modelo 3D › **Ficha da bacia** › **Siglas sem nome confirmado**: clique em **Usar** numa sugestão. O nome muda na ficha
+      do poço, na correlação e no Modelo 3D. **Desfazer** devolve a sigla.
+- [ ] Escreva um nome seu para uma sigla sem sugestão (FLHCAP, por exemplo) e, em outra, clique em **Manter a sigla**.
+- [ ] Em **Trocar o nome de**, troque o nome de uma formação que já tinha nome e desfaça.
+- [ ] No **Leitor de AGP**, embaixo das formações, o link abre a ficha da bacia daquele poço.
+- [ ] Se puder, levante uma bacia fora do Nordeste (Paraná ou Amazonas): os nomes por extenso e as cores aparecem na correlação.
 
 **Ficha da bacia**
 - [ ] 6 Modelo 3D › **Ficha da bacia**: confira se a coluna está na ordem que você conhece. Troque a bacia no alto.

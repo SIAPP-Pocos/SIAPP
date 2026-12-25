@@ -17,6 +17,7 @@ from motor import arquivos_baixados as ma
 from motor import banco as mb
 from motor import dados_poco as mdp
 from motor import documentos as md
+from motor import nomes as mno
 from motor import projeto as mp
 from motor import reate, registro
 from motor.downloads import FilaDownloads
@@ -136,7 +137,7 @@ class API(BaseAPI, LoteAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, Vo
     def _reler_agps(self, progresso=None) -> None:
         """AGPs lidos por uma versão anterior do leitor: relê da cópia do projeto. Uma falha não impede de abrir."""
         try:
-            nomes = magp.ler_estratigrafia(os.path.join(base.PASTA_RECURSOS, "estratigrafia.json"))
+            nomes = mno.do_projeto(self._banco, os.path.join(base.PASTA_RECURSOS, "estratigrafia.json"))
             n = magp.reler_pendentes(self._banco, self._projeto.pasta, nomes, progresso)
             if n:
                 registro.log.info("AGP: %d arquivo(s) relido(s) da cópia do projeto", n)

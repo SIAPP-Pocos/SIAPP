@@ -15,10 +15,14 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   onde é usado. Vale na avaliação de formação, na ficha do poço, na correlação, no Modelo 3D, na produção, no levantamento,
   no banco do projeto e na Comunidade. Clique para manter o cartão aberto; Esc fecha. Pelo teclado, use Tab.
 - **Formações com o nome por extenso.** O arquivo da ANP abrevia os nomes, e quase todas as formações de Sergipe e Alagoas e
-  a maioria das do Tucano Sul apareciam só como sigla: MACEIO, RIACHU, CSO-3. Agora aparecem como Maceió, Riachuelo e
-  Coqueiro Seco 3 na ficha do poço, na correlação e no Modelo 3D. Há nomes também para outras bacias, como Campos, Santos
-  e Parnaíba. Não é preciso ler os arquivos de novo. No **Leitor de AGP**, clique no topo para ver a sigla do arquivo e de
-  onde veio o nome. Quando não há nome seguro, a sigla continua como está.
+  a maioria das de outras bacias apareciam só como sigla: MACEIO, PONGRO, NOLIND. Agora aparecem como Maceió, Ponta Grossa
+  e Nova Olinda na ficha do poço, na correlação e no Modelo 3D, em todas as bacias terrestres em que a ANP publica as
+  formações do poço. As formações principais das bacias novas também ganharam cor própria na correlação e no Modelo 3D.
+  Não é preciso ler os arquivos de novo. No **Leitor de AGP**, clique no topo para ver a sigla do arquivo e de onde veio o nome.
+- **Você decide o nome quando ele é interpretação.** Alguns nomes não estão publicados: são uma leitura da sigla, como CSO-3
+  (Coqueiro Seco 3). Nesses casos a sigla continua como está e o SIAPP só sugere. Em **Ficha da bacia**, no quadro **Siglas
+  sem nome confirmado**, use a sugestão, escreva outro nome ou mantenha a sigla. Dá também para trocar o nome de qualquer
+  formação e para desfazer. A escolha vale para todos os poços daquela bacia no projeto.
 - **Memorial de cálculo.** O botão **Memorial de cálculo** abre a conta inteira, com os valores usados, as unidades, as
   fontes e a fórmula com os números no lugar. Existe para a avaliação de formação, a tabela de vários poços, a volumetria,
   a validação do Modelo 3D, a seção, a produção, o gradiente de pressão, a sísmica de poço e o PVT. **Salvar e abrir para

@@ -70,8 +70,8 @@ O que é da bacia fica na ficha; tirar poço e "não foi descrita" valem só par
 ## Ficha da bacia (2.0)
 
 `motor/ficha_bacia.py`, no banco do projeto (`meta`, chave `fichas_bacias`), uma por bacia: nomes juntados, o que fica de
-fora, sugestões recusadas, pares de ordem, formação para nivelar e anotações. É aplicada ao montar o bloco e a seção; os
-topos guardados não mudam. Nada é aplicado sem a pessoa escolher. Uma ordem escolhida vence a maioria dos poços, menos a do
+fora, sugestões recusadas, pares de ordem, formação para nivelar, anotações e o nome por extenso das siglas. É aplicada ao
+montar o bloco e a seção; as profundidades guardadas não mudam. O nome de uma sigla vale no app inteiro (`docs/agp.md`). Nada é aplicado sem a pessoa escolher. Uma ordem escolhida vence a maioria dos poços, menos a do
 embasamento, que fica sempre no fundo. Não há método de interpolação por bacia: nos campos comparados, o melhor muda de
 campo para campo.
 

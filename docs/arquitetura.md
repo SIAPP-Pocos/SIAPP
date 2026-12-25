@@ -48,6 +48,7 @@
     ordem.py        ordem das unidades pela comparação par a par entre os poços
     checagem.py     o que pode sair errado no bloco, antes de montar; a coluna da bacia
     falhas.py       falhas verticais: linhas do mapa, rejeito estimado ou informado, degrau nos topos
+    nomes.py        nome por extenso das siglas do AGP: o seguro, o sugerido e o que a pessoa escolheu na ficha da bacia
     ficha_bacia.py  ajustes da pessoa por bacia: nomes juntados, ordem, formação para nivelar, anotações
     bloco_solido.py bloco fechado: limites das camadas em grade (topo a topo ou espessuras), malha do contorno, perfil A–A′
     interpolacao.py linear, IDW, spline, RBF, krigagem, tendência + krigagem; variograma; "sem um poço" de cada um; escalas

@@ -118,22 +118,54 @@ não é a salinidade da formação.
   (código do SIAPP, não do AGP). Qualificadores depois do topo e da base (`D`, `N`, `K`, `R`,
   `M`) são guardados como estão, em `desc_topo` / `desc_base`.
 
-As siglas viram nomes por `recursos/estratigrafia.json` (153 unidades na 2.0.0). Em 2.738 AGPs do Potiguar, de Sergipe, de
-Alagoas e do Tucano Sul, 97,6% das 14.462 linhas de unidade saem com o nome por extenso; antes, 48%. Cada nome novo diz a
-fonte, em `fontes`:
+### Nome por extenso das siglas
 
-- **carta publicada**: Boletim de Geociências da Petrobras (Sergipe-Alagoas, Recôncavo e Tucano, Campos, Cumuruxatiba) e a
-  revisão de Souza-Lima e outros (2019) para o Mundaú. SPA são os sedimentos de praias e aluviões;
-- **os próprios AGPs**: siglas que juntam duas unidades (`RPTPDO`, Rio Pitanga/Penedo) e níveis numerados. `CSO-1` a `CSO-5`
-  ficam sempre dentro do Coqueiro Seco (212 de 214 casos; os outros 2 na `POCCSO`), `PDO-1` a `PDO-4` dentro do Penedo e
-  `BIT.n` dentro do Barra de Itiúba;
-- **cadastro da ANP**: formações das bacias de que ainda não se viu nenhum AGP (Campos, Santos, Parnaíba, Amazonas, Solimões e
-  outras). A sigla foi montada pela regra das que já se viram (seis primeiras letras, ou três de cada palavra), então pode
-  haver alguma diferente no arquivo real.
+`recursos/estratigrafia.json` (301 unidades na 2.0.0) separa dois casos, cada um com a fonte em `fontes`:
 
-Sem nome seguro, a sigla fica como está no AGP: `FLHCAP` (Muribeca), `ARNPIL` e `SBASAL` (Coqueiro Seco), `BETUMI` (Maceió).
-Acrescentar uma é editar o JSON (sigla, código, nome, fonte); o código também identifica a unidade do leiaute novo, que não tem
-código. Ao abrir o projeto, `agp.atualizar_nomes` passa os AGPs já lidos para os nomes novos, sem ler os arquivos de novo.
+- **nome seguro**: a sigla foi vista em AGPs reais e o nome está publicado (Boletim de Geociências da Petrobras, na maioria).
+  Aparece sozinho. `SOLEIR` e `DIQUE` entram por outra prova: a coluna de litologia dos poços dá diabásio em 98% da
+  espessura marcada com elas. SPA são os sedimentos de praias e aluviões;
+- **sugestão** (`"sugestao": true`): leitura do SIAPP. A sigla fica como está até a pessoa decidir na ficha da bacia. São os
+  níveis numerados (`CSO-1` a `CSO-5`, `PDO-n`, `BIT.n`), as siglas que juntam duas unidades (`RPTPDO`, `BONPRE`), as que têm
+  leitura provável sem publicação encontrada (`DOURAD`, `AFUA`) e formações do cadastro da ANP cuja sigla ainda não foi vista.
+
+`motor/nomes.py` junta o dicionário às escolhas da pessoa (`nomes` na ficha da bacia, `motor/ficha_bacia.py`), que valem mais e
+só para aquela bacia. Sigla fora do dicionário também ganha sugestão, se abreviar uma única formação que o cadastro da ANP dá
+para a bacia. Ao abrir o projeto ou mudar a ficha, `agp.atualizar_nomes` passa os AGPs já lidos para os nomes, sem ler os
+arquivos de novo; nome que deixou de valer volta a ser sigla.
+
+**Conferência com arquivos reais (dezembro de 2026).** O REATE publica 24 bacias, todas em terra; Santos e Campos não estão
+nele, e as siglas delas são só sugestão. Foram lidos os 2.738 AGPs de Potiguar, Sergipe, Alagoas e Tucano Sul e uma amostra das
+outras 20 (até 260 por bacia). Linhas de unidade litoestratigráfica:
+
+| Bacia | AGPs lidos | linhas | com nome seguro | com sugestão |
+|---|---|---|---|---|
+| Sergipe | 791 | 6.822 | 89,6% | 6,2% |
+| Potiguar | 1.468 | 4.629 | 98,4% | 1,6% |
+| Paraná | 120 | 3.851 | 97,2% | 2,5% |
+| Amazonas | 213 | 3.327 | 100,0% | 0,0% |
+| Alagoas | 369 | 2.248 | 83,7% | 13,7% |
+| Espírito Santo | 260 | 1.890 | 95,8% | 4,2% |
+| Recôncavo | 260 | 1.747 | 99,4% | 0,6% |
+| Tucano Sul | 110 | 763 | 92,5% | 7,5% |
+| Barreirinhas | 87 | 743 | 78,7% | 21,3% |
+| Solimões | 235 | 532 | 100,0% | 0,0% |
+| Parnaíba | 41 | 500 | 98,6% | 1,4% |
+| Marajó | 19 | 97 | 59,8% | 40,2% |
+| Acre - Madre de Dios | 11 | 75 | 92,0% | 8,0% |
+| Tucano Central | 10 | 64 | 93,8% | 6,2% |
+| São Luís | 18 | 54 | 98,1% | 1,9% |
+| Pantanal | 13 | 12 | 100,0% | 0,0% |
+| Tacutu | 2 | 9 | 100,0% | 0,0% |
+| Bragança - Vizeu | 2 | 7 | 100,0% | 0,0% |
+| São Francisco | 23 | 2 | 100,0% | 0,0% |
+| **Total** | 4.063 | 27.372 | 94,1% | 4,6% |
+
+Araripe, Jatobá, Parecis e Tucano Norte têm AGP, mas sem formações descritas; no São Francisco só 2 dos 23 têm, e apenas o
+embasamento; no Rio do Peixe não há AGP com conteúdo. Nenhum código de unidade significou coisas diferentes em duas bacias.
+Continuam sem sugestão: `FLHCAP` (Muribeca), `ARNPIL` e `SBASAL` (Coqueiro Seco), `BETUMI` (Maceió), `ALCLAG` e `BSTTLG` (Paraná).
+
+Acrescentar uma unidade é editar o JSON (sigla, código, nome, nível, bacias, fonte).
 
 ## Onde aparece
 

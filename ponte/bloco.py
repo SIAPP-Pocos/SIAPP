@@ -9,7 +9,6 @@ import os
 import re
 from datetime import datetime
 
-from motor import agp as magp
 from motor import bloco as mbl
 from motor import bloco_figura as mbf
 from motor import bloco_eclipse as mbe
@@ -25,6 +24,7 @@ from motor import falhas as mfa
 from motor import ficha_bacia as mfb
 from motor import guia_interpolacao as mguia
 from motor import interpolacao as mint
+from motor import nomes as mno
 from motor import reate
 from motor import zonas as mzo
 from motor import secao as msc
@@ -149,7 +149,7 @@ class BlocoAPI:
                 self._banco, ids, nivel=op.get("nivel", "formacoes"), margem_km=self._num(op.get("margem"), 0.0),
                 celulas=int(self._num(op.get("celulas"), mbl.CELULAS_PADRAO)),
                 dist_max_km=self._num(op.get("dist_max")),
-                nomes=magp.ler_estratigrafia(CAMINHO_ESTRATIGRAFIA), slots=msc.ler_slots(CAMINHO_ESTRATIGRAFIA),
+                nomes=mno.do_projeto(self._banco, CAMINHO_ESTRATIGRAFIA), slots=msc.ler_slots(CAMINHO_ESTRATIGRAFIA),
                 pasta_execucoes=self._projeto.pasta_de("execucoes"), base_cota=self._num(op.get("base")),
                 interpolacao=op.get("interpolacao") or None,
                 escala=op.get("escala") if op.get("escala") in mint.ESCALAS else None,
@@ -193,7 +193,7 @@ class BlocoAPI:
         ids = [self._id_poco(p) for p in pocos if str(p).strip()]
         if nivel == "zonas" or nivel not in mbl.NIVEIS:
             return {"avisos": []}
-        return mck.checar(self._banco, ids, nivel=nivel, nomes=magp.ler_estratigrafia(CAMINHO_ESTRATIGRAFIA),
+        return mck.checar(self._banco, ids, nivel=nivel, nomes=mno.do_projeto(self._banco, CAMINHO_ESTRATIGRAFIA),
                           slots=msc.ler_slots(CAMINHO_ESTRATIGRAFIA))
 
     @resposta_segura
@@ -213,17 +213,22 @@ class BlocoAPI:
                 bacia = r[0] if r else ""
         if bacia not in bacias:
             bacia = bacias[0]
-        return {"bacias": bacias, **mck.ficha(self._banco, bacia, nomes=magp.ler_estratigrafia(CAMINHO_ESTRATIGRAFIA),
-                                              slots=msc.ler_slots(CAMINHO_ESTRATIGRAFIA))}
+        return {"bacias": bacias, **mck.ficha(self._banco, bacia, nomes=mno.do_projeto(self._banco, CAMINHO_ESTRATIGRAFIA),
+                                              slots=msc.ler_slots(CAMINHO_ESTRATIGRAFIA)),
+                "siglas": mno.pendentes(self._banco, bacia, CAMINHO_ESTRATIGRAFIA),
+                "nomes_escolhidos": mno.escolhidos(self._banco, bacia)}
 
     @resposta_segura
     def ficha_bacia_mudar(self, bacia: str, acao: str, dados: dict | None = None):
-        """Juntar nomes, tirar o que não é formação, trocar a ordem, a formação para nivelar ou as anotações."""
+        """Dar nome a uma sigla, juntar nomes, tirar o que não é formação, trocar a ordem, a formação para nivelar ou as anotações."""
         self._exigir_projeto()
         if not str(bacia or "").strip():
             raise ErroUsuario("Escolha a bacia.")
         try:
-            f = mfb.mudar(self._banco, bacia, acao, **(dados or {}))
+            if acao == "nomes":
+                f = mno.escolher(self._banco, bacia, (dados or {})["nomes"], CAMINHO_ESTRATIGRAFIA)
+            else:
+                f = mfb.mudar(self._banco, bacia, acao, **(dados or {}))
         except (ValueError, KeyError, TypeError) as e:
             raise ErroUsuario(f"Não deu para mudar a ficha: {e}") from e
         self._projeto.registrar("mudou_ficha_bacia", bacia=bacia, acao=acao, **{k: v for k, v in (dados or {}).items() if k != "texto"})
@@ -268,7 +273,7 @@ class BlocoAPI:
             raise ErroUsuario("Escolha os poços do bloco primeiro.")
         try:
             return mbl.previa_zonas(self._banco, ids, self._config_zonas(op.get("zonas")),
-                                    nomes=magp.ler_estratigrafia(CAMINHO_ESTRATIGRAFIA))
+                                    nomes=mno.do_projeto(self._banco, CAMINHO_ESTRATIGRAFIA))
         except (mbl.ErroBloco, mzo.ErroZonas) as e:
             raise ErroUsuario(str(e)) from e
 
