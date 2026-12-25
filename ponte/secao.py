@@ -7,8 +7,8 @@ import os
 from collections import Counter
 from datetime import datetime
 
-from motor import agp as magp
 from motor import ficha_bacia as mfb
+from motor import nomes as mno
 from motor import perfis as mpf
 from motor import secao as msc
 
@@ -50,7 +50,7 @@ class SecaoAPI:
     def secao_unidades(self, pocos: list):
         """Unidades litoestratigráficas dos poços (para escolher o datum)."""
         self._exigir_projeto()
-        nomes = magp.ler_estratigrafia(CAMINHO_ESTRATIGRAFIA)
+        nomes = mno.do_projeto(self._banco, CAMINHO_ESTRATIGRAFIA)
         cont: dict[str, dict] = {}
         from motor import topos as mtp
         for pid in [self._id_poco(p) for p in pocos]:
@@ -125,7 +125,7 @@ class SecaoAPI:
                 estilo="moderno" if op.get("estilo") == "moderno" else "classico",
                 espacamento=op.get("espacamento", "proporcional"), litologia=bool(op.get("litologia", True)),
                 gr=bool(op.get("gr", True)), gr_de=self._gr_de, slots=msc.ler_slots(CAMINHO_ESTRATIGRAFIA),
-                nomes=magp.ler_estratigrafia(CAMINHO_ESTRATIGRAFIA),
+                nomes=mno.do_projeto(self._banco, CAMINHO_ESTRATIGRAFIA),
                 limiar_salto_m=num("limiar") or msc.LIMIAR_SALTO_M,
                 janela=janela if any(v is not None for v in janela) else None)
         except msc.ErroSecao as e:

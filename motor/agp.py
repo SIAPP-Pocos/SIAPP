@@ -903,6 +903,8 @@ def ler_estratigrafia(caminho: str) -> dict:
         return {}
     saida = {}
     for item in d.get("unidades", []):
+        if item.get("sugestao"):            # leitura do SIAPP: só vale se a pessoa confirmar (motor/nomes.py)
+            continue
         sigla = " ".join(item.get("sigla", "").split()).upper()
         for k in [sigla] + list(item.get("codigos", [])):
             if k:
@@ -910,6 +912,17 @@ def ler_estratigrafia(caminho: str) -> dict:
         if sigla and item.get("codigos"):
             saida["#" + sigla] = str(item["codigos"][0])
     return saida
+
+
+def chave_escolhida(bacia: str, sigla: str) -> str:
+    """Chave do nome escolhido pela pessoa para a sigla, só naquela bacia."""
+    return f"@{bacia}|{' '.join((sigla or '').split()).upper()}"
+
+
+def nome_conhecido(nomes: dict, bacia: str | None, sigla: str | None, codigo: str | None) -> str | None:
+    """O nome por extenso: o que a pessoa escolheu para a bacia; senão, o do dicionário, pelo código ou pela sigla."""
+    return (nomes.get(chave_escolhida(bacia or "", sigla or "")) or nomes.get(codigo or "")
+            or nomes.get(" ".join((sigla or "").split()).upper()))
 
 
 def fontes_estratigrafia(caminho: str) -> dict[str, str]:
@@ -943,6 +956,8 @@ def gravar(banco: Banco, *, bacia: str, caminho: str, poco_caminho: str, poco_pa
     if texto is not None and not erro:
         try:
             dados = ler(texto, estratigrafia)
+            for u in dados["unidades"]:
+                u["nome"] = nome_conhecido(estratigrafia or {}, bacia, u["sigla"], u["codigo"]) or u["nome"]
             cab = dados["cabecalho"]
             poco_agp = cab["poco_agp"]
             if cab["poco_id"]:
@@ -1061,26 +1076,26 @@ def reler_pendentes(banco: Banco, pasta_projeto: str, estratigrafia: dict | None
     return n
 
 
-def atualizar_nomes(banco: Banco, estratigrafia: dict) -> int:
-    """Passa para o nome por extenso as unidades gravadas quando o dicionário ainda não as conhecia. Não lê nenhum
+def atualizar_nomes(banco: Banco, nomes: dict) -> int:
+    """Põe nas unidades já lidas o nome que vale agora (dicionário e escolhas da pessoa); sem nome, a sigla. Não lê nenhum
     arquivo de novo. As escolhas de topo guardadas pelo nome passam para a sigla. Quantas unidades mudaram."""
     from .topos import TEMA, mapa_siglas
 
-    def conhecido(u):
-        return estratigrafia.get(u["codigo"] or "") or estratigrafia.get((u["sigla"] or "").upper())
-    siglas = mapa_siglas(estratigrafia)
+    def certo(bacia, u):
+        return nome_conhecido(nomes, bacia, u["sigla"], u["codigo"]) or u["sigla"]
+    siglas = mapa_siglas(nomes)
     with banco.conexao() as c:
         for r in c.execute("SELECT DISTINCT chave FROM escolhas WHERE tema = ?", (TEMA,)).fetchall():
-            if r["chave"].upper() not in estratigrafia and siglas.get(r["chave"], r["chave"]) != r["chave"]:
+            if r["chave"].upper() not in nomes and siglas.get(r["chave"], r["chave"]) != r["chave"]:
                 # se o poço já tem escolha na sigla, vale essa
                 c.execute("UPDATE OR IGNORE escolhas SET chave = ? WHERE tema = ? AND chave = ?",
                           (siglas[r["chave"]], TEMA, r["chave"]))
-        mudar = [(conhecido(r), r["sigla"], r["codigo"], r["nome"])
-                 for r in c.execute("SELECT DISTINCT sigla, codigo, nome FROM agp_unidades").fetchall()
-                 if conhecido(r) and conhecido(r) != r["nome"]]
+        mudar = [(certo(r["bacia"], r), r["bacia"], r["sigla"], r["codigo"], r["nome"])
+                 for r in c.execute("SELECT DISTINCT bacia, sigla, codigo, nome FROM agp_unidades").fetchall()
+                 if r["sigla"] and certo(r["bacia"], r) != r["nome"]]
         if not mudar:
             return 0
-        onde = "sigla IS ? AND codigo IS ? AND nome IS ?"
+        onde = "bacia IS ? AND sigla IS ? AND codigo IS ? AND nome IS ?"
         arquivos = {(r["bacia"], r["caminho"]) for m in mudar
                     for r in c.execute(f"SELECT DISTINCT bacia, caminho FROM agp_unidades WHERE {onde}", m[1:])}
         n = sum(c.execute(f"UPDATE agp_unidades SET nome = ? WHERE {onde}", m).rowcount for m in mudar)
@@ -1090,7 +1105,7 @@ def atualizar_nomes(banco: Banco, estratigrafia: dict) -> int:
                 continue
             dados = json.loads(r["dados"])
             for u in dados.get("unidades") or []:
-                u["nome"] = conhecido(u) or u["nome"]
+                u["nome"] = certo(chave[0], u)
             c.execute("UPDATE agp SET dados = ? WHERE bacia = ? AND caminho = ?",
                       (json.dumps(dados, ensure_ascii=False), *chave))
     return n

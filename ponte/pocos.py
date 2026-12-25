@@ -14,6 +14,7 @@ from motor import dados_poco as mdp
 from motor import pressoes as mpr
 from motor import levantamento as mlv
 from motor import pocos as mpo
+from motor import nomes as mno
 from motor import projeto as mp
 from motor import registro
 
@@ -196,7 +197,7 @@ class PocosAPI:
     def _topos_comparar(self, pid: str) -> dict:
         from motor import topos as mtp
         from .bloco import CAMINHO_ESTRATIGRAFIA
-        return mtp.comparar(self._banco, pid, magp.ler_estratigrafia(CAMINHO_ESTRATIGRAFIA))
+        return mtp.comparar(self._banco, pid, mno.do_projeto(self._banco, CAMINHO_ESTRATIGRAFIA))
 
     @resposta_segura
     def topos_escolher(self, poco: str, chave: str, fonte: str | None):

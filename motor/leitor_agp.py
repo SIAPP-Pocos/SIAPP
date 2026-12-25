@@ -11,6 +11,7 @@ import os
 import re
 
 from . import agp as magp
+from . import nomes as mno
 from . import origem as mor
 from .banco import Banco
 from .pocos import chave
@@ -113,17 +114,31 @@ def _linha(celulas, valor, vem, como, usado, achadas, origem=mor.MEDIDO, aprox=F
 
 
 # ---------------------------------------------------------------- seções
-def _nome(u: dict, fontes: dict) -> str:
-    """De onde veio o nome por extenso; só nas litoestratigráficas, que são as abreviadas pelo dicionário."""
+def _nome(u: dict, info: dict) -> str:
+    """De onde veio o nome por extenso, ou o que fazer sem ele. Só nas litoestratigráficas, as que o dicionário abrevia.
+    `info`: {fontes, escolhidos, pendentes}, de `_info_nomes`."""
     if u["tip"] != "L":
         return ""
-    if u["nome"] == u["sigla"]:
-        return f"“{u['sigla']}” está como no arquivo: o SIAPP não achou o nome por extenso em fonte publicada."
-    fonte = fontes.get(u["sigla"].upper())
+    sigla = " ".join(u["sigla"].split()).upper()
+    if sigla in info["escolhidos"]:
+        return f"No arquivo está “{u['sigla']}”; " + ("o nome foi escolhido por você na ficha da bacia." if
+                                                      info["escolhidos"][sigla] else "você preferiu ficar com a sigla.")
+    x = info["pendentes"].get(sigla)
+    if x:
+        return f"“{u['sigla']}” está como no arquivo. " + (
+            f"O SIAPP sugere “{x['sugestao']}”, mas é uma leitura, não um nome publicado: confirme ou troque na ficha da bacia."
+            if x["sugestao"] else "O SIAPP não achou o nome por extenso: escreva na ficha da bacia, se souber.")
+    fonte = info["fontes"].get(sigla)
     return f"No arquivo está “{u['sigla']}”." + (f" Nome por extenso: {fonte}" if fonte else "")
 
 
-def _unidade(u: dict, mesa, t: _Texto, fontes: dict) -> dict:
+def _info_nomes(banco: Banco, bacia: str) -> dict:
+    return {"fontes": magp.fontes_estratigrafia(CAMINHO_ESTRATIGRAFIA),
+            "escolhidos": {x["sigla"]: x["nome"] for x in mno.escolhidos(banco, bacia)},
+            "pendentes": {x["sigla"]: x for x in mno.pendentes(banco, bacia, CAMINHO_ESTRATIGRAFIA)}}
+
+
+def _unidade(u: dict, mesa, t: _Texto, info: dict) -> dict:
     ref = u.get("referencia")
     fonte = f" ({u['fonte']})" if u.get("fonte") else ""
     onde = " no perfil do poço" if u.get("metodo_desc") == "perfil" else ""
@@ -155,8 +170,8 @@ def _unidade(u: dict, mesa, t: _Texto, fontes: dict) -> dict:
     achadas = t.achar(quem, vertical if vertical is not None else u["topo"])
     if vertical is not None and ref == "medida":
         achadas += [x for x in t.achar(quem, u["topo"], maximo=3) if x not in achadas]
-    if _nome(u, fontes):
-        como.append(_nome(u, fontes))
+    if _nome(u, info):
+        como.append(_nome(u, info))
     nivel = magp.NIVEIS.get(u.get("nivel") or "", "")
     tabela = "“Unidades medidas”" if ref == "medida" else "de unidades"
     return _linha([f"{nivel} {u['nome']}".strip(), _n(u["topo"]), _n(u["base"]), _n(u["cota_topo"])],
@@ -240,9 +255,9 @@ def _corridas(d: dict, t: _Texto) -> list[dict]:
     return saida
 
 
-def secoes(d: dict, texto: str) -> list[dict]:
-    """As seções com dados, na ordem da tela."""
-    t, fontes = _Texto(texto), magp.fontes_estratigrafia(CAMINHO_ESTRATIGRAFIA)
+def secoes(d: dict, texto: str, info: dict) -> list[dict]:
+    """As seções com dados, na ordem da tela. `info`: de `_info_nomes`."""
+    t = _Texto(texto)
     mesa = (d.get("cabecalho") or {}).get("mesa_rotativa")
     us = d.get("unidades") or []
     cols_u = ["Unidade", "Topo (m)", "Base (m)", "Cota do topo (m)"]
@@ -250,9 +265,9 @@ def secoes(d: dict, texto: str) -> list[dict]:
     def achar2(x):
         return t.achar(x.get("topo"), x.get("base"))
     todas = [
-        ("unidades", "Unidades e topos", cols_u, [_unidade(u, mesa, t, fontes) for u in us if u["tip"] == "L"],
+        ("unidades", "Unidades e topos", cols_u, [_unidade(u, mesa, t, info) for u in us if u["tip"] == "L"],
          "Profundidades medidas, as do perfil."),
-        ("outras", "Idades, marcos e outras", cols_u, [_unidade(u, mesa, t, fontes) for u in us if u["tip"] != "L"], ""),
+        ("outras", "Idades, marcos e outras", cols_u, [_unidade(u, mesa, t, info) for u in us if u["tip"] != "L"], ""),
         ("zonas", "Zonas-reservatório", ["Zona", "Intervalo (m)", "Fonte"], [
             _linha([z.get("codigo") or "?", _faixa(z.get("topo"), z.get("base")), z.get("fonte") or "—"],
                    f"{_faixa(z.get('topo'), z.get('base'))} m", "AGP, seção “Zonas reservatório”.",
@@ -315,10 +330,12 @@ def ler(banco: Banco, pasta_projeto: str, poco: str, caminho: str = "") -> dict 
              ("Profundidade final", f"{_n(c['prof_final'])} m" if c.get("prof_final") is not None else ""),
              ("Poço", _frase(c.get("direcional"))),
              ("Resultado", _frase(c.get("reclassificacao")).rstrip("."))]
+    info = _info_nomes(banco, g["bacia"])
+    sem_nome = len({" ".join(u["sigla"].split()).upper() for u in d.get("unidades") or [] if u["tip"] == "L"} & set(info["pendentes"]))
     return {"poco": poco, "arquivo": g["caminho"].rsplit("/", 1)[-1], "caminho": g["caminho"],
             "arquivo_local": g.get("arquivo_local") if texto else "", "confere": g.get("confere"),
             "poco_pasta": g.get("poco_pasta"), "poco_agp": c.get("poco_agp"),
             "outros": [{"caminho": x["caminho"], "arquivo": x["caminho"].rsplit("/", 1)[-1]} for x in gs],
             "fatos": [{"rotulo": r, "valor": v} for r, v in fatos if v],
-            "secoes": secoes(d, texto), "nao_lidas": [x.capitalize() for x in d.get("nao_lidas") or []],
+            "secoes": secoes(d, texto, info), "bacia": g["bacia"], "sem_nome": sem_nome, "nao_lidas": [x.capitalize() for x in d.get("nao_lidas") or []],
             "desconhecidas": d.get("desconhecidas") or []}

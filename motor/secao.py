@@ -190,9 +190,9 @@ def pocos_com_topos(banco: Banco, bacia: str | list[str] | None = None) -> list[
             saida.append({"id": r["id"], "n_unidades": None, "lat": r["lat"], "lon": r["lon"], "campo": r["campo"],
                           "siglas": ""})
     if any(p["n_unidades"] is None for p in saida):
-        from . import agp as _agp
+        from . import nomes as mno
         from . import topos as mtp
-        nomes = _agp.ler_estratigrafia(_CAMINHO_ESTRATIGRAFIA)
+        nomes = mno.do_projeto(banco, _CAMINHO_ESTRATIGRAFIA)
         for p in saida:
             if p["n_unidades"] is None:
                 lito = mtp.efetivas(banco, p["id"], nomes)[0]
@@ -360,7 +360,7 @@ def _normalizar(u: dict, nomes: dict) -> dict:
         u["nivel"], sigla = m.group(1), m.group(2)
     u["sigla"] = sigla
     guardado = u["nome"] if u["nome"] and u["nome"] != bruta else sigla
-    u["nome"] = nomes.get(u.get("codigo") or "") or nomes.get(sigla.upper()) or guardado
+    u["nome"] = magp.nome_conhecido(nomes, u.get("bacia"), sigla, u.get("codigo")) or guardado
     return u
 
 
@@ -1046,8 +1046,8 @@ def unidades_dos_pocos(banco: Banco, pocos: list[dict]) -> list[dict]:
     est = magp.ler_estratigrafia(_CAMINHO_ESTRATIGRAFIA)
     saida = []
     for s, n in cont.items():
-        nome = est.get(s) or nomes.get(s) or ""
-        saida.append({"sigla": s, "nome": nome.title() if nome.isupper() else nome, "pocos": n})
+        nome = nomes.get(s) or est.get(s) or ""          # o banco já traz o nome escolhido na ficha da bacia
+        saida.append({"sigla": s, "nome": nome.title() if nome.isupper() and nome != s else nome, "pocos": n})
     return sorted(saida, key=lambda u: (-u["pocos"], u["sigla"]))
 
 

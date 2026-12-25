@@ -137,6 +137,14 @@ function desenharAgp() {
   t.append(th, tb);
   rolar.appendChild(t);
   cartao.append(cab, rolar);
+  if (s.id === "unidades") {
+    const l = el("p", "ajuda ag-nomes", d.sem_nome ? `${d.sem_nome} formação(ões) ainda com a sigla do arquivo. ` : "Quer trocar o nome de uma formação? ");
+    const b = el("button", "link", d.sem_nome ? "Dar nome na ficha da bacia" : "Abrir a ficha da bacia");
+    b.type = "button";
+    b.onclick = () => abrirFichaBacia(d.bacia);
+    l.appendChild(b);
+    cartao.appendChild(l);
+  }
   const usadas = new Set(s.linhas.flatMap((x) => [x.origem, x.extra && x.extra.origem]).filter(Boolean));
   c.append(cartao, legendaOrigem(usadas));
   marcarLinhaAgp();

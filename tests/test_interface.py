@@ -1032,6 +1032,43 @@ def test_ficha_da_bacia(janela):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_nome_das_siglas_na_ficha_da_bacia(janela):
+    from motor import ficha_bacia as mfb
+    p = janela.page
+    abrir_projeto(janela)
+    b = janela.api._banco
+    _pocos_para_checar(b)
+    with b.conexao() as c:
+        pid, cam = c.execute("SELECT poco_id, caminho FROM agp_unidades WHERE bacia = 'Potiguar' LIMIT 1").fetchone()
+        for sigla, nome, topo in (("TIBGUA", "TIBGUA", 10), ("XYZABC", "XYZABC", 20)):
+            c.execute("INSERT INTO agp_unidades (poco_id, bacia, caminho, ordem, tip, nivel, sigla, nome, topo)"
+                      " VALUES (?, 'Potiguar', ?, ?, 'L', 'F', ?, ?, ?)", (pid, cam, 90 + topo, sigla, nome, topo))
+
+    def nome(sigla):
+        with b.conexao() as c:
+            return c.execute("SELECT nome FROM agp_unidades WHERE sigla = ?", (sigla,)).fetchone()[0]
+
+    ir(p, "interp", "bloco")
+    p.click("#bl-ficha")
+    janela.esperar("!!document.querySelector('.fb-sigla[data-sigla=TIBGUA]')", 30)
+    # o SIAPP sugere, mas nada muda enquanto a pessoa não decide
+    assert p.input_value(".fb-sigla[data-sigla=TIBGUA] input") == "Tibau/Guamaré" and nome("TIBGUA") == "TIBGUA"
+    assert p.input_value(".fb-sigla[data-sigla=XYZABC] input") == ""
+    p.click(".fb-sigla[data-sigla=TIBGUA] button[type=submit]")
+    janela.esperar("!document.querySelector('.fb-sigla[data-sigla=TIBGUA]')")
+    assert nome("TIBGUA") == "Tibau/Guamaré"
+    p.fill(".fb-sigla[data-sigla=XYZABC] input", "Minha formação")
+    p.keyboard.press("Enter")
+    janela.esperar("!document.querySelector('.fb-sigla[data-sigla=XYZABC]')")
+    assert nome("XYZABC") == "Minha formação"
+    assert mfb.ler(b, "Potiguar")["nomes"] == {"TIBGUA": "Tibau/Guamaré", "XYZABC": "Minha formação"}
+    # desfazer devolve a sigla
+    p.click(".fb-siglas div:has-text('TIBGUA aparece') >> text=Desfazer")
+    janela.esperar("!!document.querySelector('.fb-sigla[data-sigla=TIBGUA]')")
+    assert nome("TIBGUA") == "TIBGUA"
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_bloco_3d_trilhas_propriedade_e_figura(janela, tmp_path):
     import numpy as np
     from test_bloco import _avaliacao
