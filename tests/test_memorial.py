@@ -64,6 +64,8 @@ def test_toda_ficha_responde_as_tres_perguntas():
     for k, f in mpd.para_tela().items():
         assert f["titulo"] and f["vem"] and f["como"] and f["usado"], k
         assert f["origem"] in mor.CATEGORIAS, k
+        # "Interpretado" é escolha de uma pessoa, e a ficha diz de quem; nunca é o SIAPP
+        assert bool(f["por"]) == (f["origem"] == mor.INTERPRETADO) and "SIAPP" not in f["por"], k
         if f["origem"] == "calculado" and f["com_aproximacao"]:
             assert f["contas"] or "Média" in f["como"] or len(f["como"]) > 30, k
 

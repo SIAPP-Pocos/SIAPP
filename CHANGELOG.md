@@ -158,6 +158,12 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   Comunidade, eles vão escritos na observação do intervalo.
 
 ### Mudou
+- **Ficha do poço mais fácil de ler.** No alto ficam o resultado, a situação, a profundidade e as datas do poço, em letra
+  maior. O resto vira partes que abrem e fecham, cada uma com um resumo do que tem dentro. Só os topos e a produção começam
+  abertos, e o que você abre ou fecha fica assim nos próximos poços. As etiquetas do alto mostram só o que o poço tem e
+  levam direto à parte. Observações e explicações ficam em letra menor, separadas dos dados.
+- **"Interpretado" agora diz por quem.** O cartão de origem mostra "Interpretado pela operadora", "pelo intérprete do teste"
+  ou "pelo autor do documento". O que o SIAPP escolhe por regra aparece como Calculado: ele nunca interpreta.
 - **Acervo sem menu escondido.** Cadastro da ANP, Produção da ANP e Camadas geográficas são opções da barra do Acervo, como as
   outras. A data dos dados fica no alto de cada tela, e um ponto na opção avisa quando falta baixar ou atualizar.
 - **Só entra o que já existe.** A distância agora vai até o duto ou a UPGN mais próxima **em operação**. Antes, um gasoduto
@@ -167,6 +173,13 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   Agora a tela explica que não há duto novo a pagar.
 
 ### Corrigido
+- **Destaques no modo escuro.** Na ficha do poço, etiquetas ficavam com letra clara em fundo claro. As cores de etiquetas,
+  avisos e destaques foram revistas em todas as telas, nas sete paletas: também na transcrição, na memória da Viabilidade,
+  na legenda da litologia, na régua e na lista de curvas dos Perfis.
+- **Profundidade vertical de 0 m.** Quando o cadastro da ANP não traz a profundidade, a mesa rotativa ou a cota, ele grava
+  zero. A ficha mostrava "0 m" como medida; agora a linha não aparece. Os filtros de profundidade do mapa também deixaram
+  de contar esses poços como rasos.
+- **O que a ANP registra do poço** (perfis, testemunho, teste, geoquímica) não aparecia na ficha. Agora está em Cadastro ANP.
 - **Documentos não rola mais sozinho.** Escolher um tipo, filtrar, agrupar ou atualizar a lista levava a barra lateral para
   baixo. Agora ela fica onde você deixou, e os poços que você abriu ou fechou continuam assim.
 - **Meus arquivos**: o botão **Apagar** aparece inteiro, também com nomes de arquivo compridos.

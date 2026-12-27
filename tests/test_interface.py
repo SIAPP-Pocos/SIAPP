@@ -14,6 +14,11 @@ def abrir_projeto(janela):
     janela.esperar("document.getElementById('ini-pasta').disabled")
 
 
+def abrir_partes(p):
+    """2.0: as partes da ficha do poço começam fechadas; abre todas."""
+    p.evaluate("document.querySelectorAll('#fi-corpo details').forEach((d) => { d.open = true; })")
+
+
 def conectar(janela, bacia="Potiguar"):
     """1.8: a bacia é escolhida uma vez só, no Catálogo do REATE; na primeira vez, o SIAPP lista as pastas de poço."""
     p = janela.page
@@ -294,7 +299,7 @@ def test_levantamento_do_acervo_no_mapa(janela, monkeypatch):
     p.select_option("#f-acervo", "digital")
     janela.esperar("document.querySelectorAll('#lista-mapa button').length === 1")
     p.click("#lista-mapa button")
-    janela.esperar("document.getElementById('fi-corpo').textContent.includes('No acervo do REATE')")
+    janela.esperar("document.getElementById('fi-corpo').textContent.includes('Arquivos de perfil no acervo (1)')")
     assert "LIS em fita" in p.text_content("#fi-corpo")
     ir(p, "dados", "levantamento")
     p.click("#lv-exportar")
@@ -611,11 +616,11 @@ def test_agp_na_ficha_e_na_avaliacao(janela, monkeypatch, tmp_path):
     janela.esperar("document.getElementById('lv-resumo').textContent.includes('com topos de formação')", 30)
     assert "AGP(s) lidos" in janela.status()
     p.evaluate("abrirFicha('1-AURI-12-RN')")
-    janela.esperar("document.getElementById('fi-corpo').textContent.includes('AGP — dados gerais')")
+    janela.esperar("document.getElementById('fi-corpo').textContent.includes('AGP: dados gerais')")
     corpo = p.text_content("#fi-corpo")
     assert "Formação Açu" in corpo and "Rmf 0,162 a 74,8 °F" in corpo and "salinidade 20.000 ppm" in corpo
     assert "1 testemunho(s): 975–993 m" in corpo and "Topo medido (m)" in corpo
-    assert "Amostra a cabo a 726 m: filtrado · salinidade 80 (o AGP não diz a unidade)" in corpo
+    assert "Amostra a cabo a 726 m: filtrado salinidade 80 (o AGP não diz a unidade)" in corpo
     assert "o SIAPP ainda não lê: falhas" in corpo
     # Leitor de AGP: abre no poço, mostra a origem do valor e a linha do arquivo
     p.evaluate("[...document.querySelectorAll('#fi-corpo button')].find((b) => b.textContent === 'Ver no Leitor de AGP').click()")
@@ -820,7 +825,8 @@ def test_esquemas_de_ferramentas_na_ficha_e_na_aba_perfis(janela, monkeypatch, t
     janela.esperar("document.getElementById('lv-resumo').textContent.includes('Esquemas de ferramentas')", 30)
     p.click("#aba-mapa")
     p.evaluate("abrirFicha('1-AURI-12-RN')")
-    janela.esperar("document.getElementById('fi-corpo').textContent.includes('Esquemas de ferramentas (1)')")
+    janela.esperar("document.getElementById('fi-corpo').textContent.includes('1 esquema')")
+    abrir_partes(p)
     # antes de ler: o tipo da corrida pelo nome, e o perfil já rotulado
     assert "Perfilagem convencional" in p.text_content(".esq-cartao")
     assert "Perfilagem convencional" in p.text_content(".acervo-lista")
@@ -2366,8 +2372,7 @@ def test_mapa_legenda_destaque_producao_e_secao_pela_linha(janela):
     assert "1-OES-1-RN" in p.text_content("#dq-chips") and "1-NAO-9-XX" in janela.status()
     # ficha: produção (campo ainda não baixado → atalho para Dados › Produção)
     p.evaluate("abrirFicha('1-OES-1-RN')")
-    janela.esperar("document.getElementById('fi-corpo').textContent.includes('Produção (ANP)')")
-    assert "ainda não foi baixada" in p.text_content("#fi-corpo")
+    janela.esperar("document.getElementById('fi-baixar-producao') !== null")
     p.click("#fi-fechar")
     # seção por uma linha desenhada no mapa
     p.click("#btn-mapa-linha")
@@ -2539,7 +2544,8 @@ def test_formularios_da_anp_na_ficha_nos_perfis_e_na_avaliacao(janela, tmp_path)
     assert "canhoneado1.396–1.401FM. AÇUHSD · 6 tiros/pé" in corpo and "CATIÔNICO9,6" in corpo
     assert "Sigla do Poço na base do E&P: 1-ABC-1-RN" in corpo
     p.click("#aba-mapa")
-    p.locator("#fi-dados-poco h3").scroll_into_view_if_needed()
+    abrir_partes(p)
+    p.locator("#fi-s-dados-poco h3").scroll_into_view_if_needed()
     foto(janela, "dp_1_ficha")
     p.locator("#fi-dados-poco .dp-bloco").first.scroll_into_view_if_needed()
     foto(janela, "dp_1b_ficha_tabelas")
@@ -2578,6 +2584,7 @@ def test_pressoes_gradiente_contato_e_tfr_na_ficha(janela, tmp_path):
     p.click("#aba-mapa")
     p.evaluate("abrirFicha('1-SIAPP-1-RN')")
     janela.esperar("document.getElementById('fi-corpo').textContent.includes('Pressões × profundidade')")
+    abrir_partes(p)
     assert p.locator(".dp-pressoes svg circle[fill]").count() == 4            # estações do teste a cabo
     corpo = p.text_content("#fi-dados-poco")
     assert "Teste de formação TFR-01 — relatório" in corpo and "525 mD" in corpo and "-1,5" in corpo
@@ -2627,6 +2634,7 @@ def test_pvt_na_ficha(janela, tmp_path):
     assert "Bo 1,22 · Rs 70 m³/m³" in corpo and "31,2 °API" in corpo
     assert p.locator(".dp-pvt svg polyline").count() == 3 and p.locator(".dp-tab-pvt tr").count() == 7
     assert "Composição do fluido — liberação flash (6)" in corpo
+    abrir_partes(p)
     p.locator(".dp-pvt").scroll_into_view_if_needed()
     foto(janela, "pvt_1_ficha")
     assert not janela.erros_js, janela.erros_js
@@ -2657,7 +2665,8 @@ def test_pag_na_ficha_e_litologia_da_calha_nos_perfis(janela, tmp_path):
     assert "100–1108.000" in corpo and "8,0 × o fundo" in corpo and "Salinidade da lama (PAG)" in corpo
     assert "Litologia da calha (PAG)" in corpo
     p.click("#aba-mapa")
-    p.locator("#fi-dados-poco h3").scroll_into_view_if_needed()
+    abrir_partes(p)
+    p.locator("#fi-s-dados-poco h3").scroll_into_view_if_needed()
     foto(janela, "pag_1_ficha")
     p.click("#aba-perfis")
     janela.esperar("document.querySelectorAll('#lista-perfis button').length >= 2")
@@ -2736,6 +2745,7 @@ def test_checkshot_na_ficha_e_twt_nos_perfis(janela, tmp_path):
     assert "1.4001.4000,61.2002.3334.000" in corpo                         # MD, TVDSD, Tv, TWT, Vméd, Vint
     assert p.locator("#fi-dados-poco .dp-checkshot svg polyline").count() == 2
     p.click("#aba-mapa")
+    abrir_partes(p)
     p.locator("#fi-dados-poco .dp-checkshot").scroll_into_view_if_needed()
     foto(janela, "ck_1_ficha")
     p.locator("#fi-dados-poco .dp-checkshot button", has_text="Exportar").click()
@@ -2853,7 +2863,7 @@ def test_ficha_acoes_no_topo_resumo_e_correlacao(janela, tmp_path):
     janela.esperar("document.getElementById('fi-correlacao') !== null")
     assert p.text_content("#fi-acoes").startswith("Destacar no mapa")
     resumo = p.text_content("#fi-resumo")
-    assert "topos de" in resumo and "sem curvas" in resumo
+    assert "topos de" in resumo and "curvas" not in resumo and "Ainda sem curvas" in p.text_content("#fi-falta")
     assert p.text_content("#fi-correlacao") == "Pôr na Correlação"
     p.click("#fi-correlacao")
     assert p.text_content("#fi-correlacao") == "Tirar da Correlação"
@@ -2861,8 +2871,9 @@ def test_ficha_acoes_no_topo_resumo_e_correlacao(janela, tmp_path):
     p.click("#fi-correlacao")
     assert p.evaluate("sec.pocos") == [] and p.text_content("#fi-correlacao") == "Pôr na Correlação"
     # o item do resumo leva aos topos
+    p.evaluate("document.getElementById('fi-s-topos').open = false")
     p.locator("#fi-resumo .fi-chip", has_text="topos de").click()
-    janela.esperar("document.getElementById('fi-topos').getBoundingClientRect().top < 300")
+    janela.esperar("document.getElementById('fi-s-topos').open && document.getElementById('fi-topos').getBoundingClientRect().top < innerHeight - 100")
     # a ordem das fontes, ali mesmo
     p.locator("#fi-topos button", has_text="Mudar a ordem").click()
     janela.esperar("document.querySelectorAll('#dlg-corpo #fp-topos li').length === 4")
@@ -2890,11 +2901,10 @@ def test_ficha_baixa_a_producao_do_campo(janela, monkeypatch):
     p.click("#aba-mapa")
     p.evaluate("abrirFicha('1-AA-1-RN')")
     janela.esperar("document.getElementById('fi-baixar-producao') !== null")
-    assert "produção não baixada" in p.text_content("#fi-resumo")
     assert "últimos 5 anos" in p.text_content("#fi-baixar-producao")
     p.click("#fi-baixar-producao")
     janela.esperar("document.getElementById('fi-resumo') && "
-                   "document.getElementById('fi-resumo').textContent.includes('produção baixada')", 60)
+                   "document.getElementById('fi-resumo').textContent.includes('produção')", 60)
     assert p.locator("#fi-baixar-producao").count() == 0
     assert "Período baixado" in p.text_content("#fi-corpo")
     assert not janela.erros_js, janela.erros_js
@@ -3596,6 +3606,33 @@ def test_ficha_em_pagina_inteira(janela):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_ficha_mostra_o_principal_e_guarda_o_que_a_pessoa_abre(janela):
+    """2.0: resultado, situação e profundidade em destaque; o resto em partes fechadas, que ficam como a pessoa deixou.
+    O 0 do cadastro da ANP é falta de dado, não uma medida."""
+    p = janela.page
+    abrir_projeto(janela)
+    with janela.api._banco.conexao() as c:
+        for k in (1, 2):
+            c.execute("INSERT INTO pocos (id, nome_anp, bacia, reclassificacao, situacao, prof_sondador, prof_vertical, mesa_rotativa, "
+                      "cota_altimetrica, dados_anp) VALUES (?, ?, 'Recôncavo', 'SECO SEM INDÍCIOS', 'ARRASADO', 1500.5, 0, 120, 0, ?)",
+                      (f"1-FI-{k}-BA", f"1-FI-{k}-BA", '{"TESTEMUNHO": "Existe"}'))
+    p.click("#aba-mapa")
+    p.evaluate("abrirFicha('1-FI-1-BA')")
+    janela.esperar("document.getElementById('fi-s-cadastro') !== null")
+    fatos = p.text_content("#fi-fatos")
+    assert "Seco sem indícios" in fatos and "1.500,5 m" in fatos and "vertical" not in fatos
+    cadastro = p.text_content("#fi-s-cadastro")
+    assert "Prof. vertical" not in cadastro and "Cota" not in cadastro and "120 m" in cadastro and "testemunho" in cadastro
+    aberta = "document.getElementById('fi-s-cadastro').open"
+    assert p.evaluate(aberta) is False
+    p.click("#fi-s-cadastro > summary")
+    janela.esperar("prefs.ficha_secoes && prefs.ficha_secoes.cadastro === true")
+    p.evaluate("abrirFicha('1-FI-2-BA')")
+    janela.esperar("document.getElementById('fi-s-cadastro') !== null && document.getElementById('fi-titulo').textContent === '1-FI-2-BA'")
+    assert p.evaluate(aberta) is True
+    assert not janela.erros_js, janela.erros_js
+
+
 # ---------------------------------------------------------------- 0.61: trocar de aba sem recarregar à toa
 def test_aba_so_recarrega_quando_o_projeto_muda(janela):
     from test_pocos import csv_exemplo
@@ -3761,6 +3798,7 @@ def test_ver_arquivos_da_ficha_conecta_e_abre_o_poco(janela, monkeypatch):
     p.click("#aba-mapa")
     p.evaluate("abrirFicha('7-GMR-13-RN')")
     janela.esperar("document.getElementById('fi-titulo').textContent === '7-GMR-13-RN'")
+    abrir_partes(p)
     p.locator("#ficha button", has_text="Ver arquivos").click()       # bacia não conectada, categoria não listada
     janela.esperar("!document.getElementById('gaveta').hidden && "
                    "document.getElementById('g-titulo').textContent === '7-GMR-13-RN'", 30)

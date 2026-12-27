@@ -362,7 +362,8 @@ _GRUPO_SITUACAO = """CASE
     WHEN upper(p.situacao) LIKE '%FECHAD%' THEN 'fechado'
     WHEN upper(p.situacao) LIKE '%ABANDON%' OR upper(p.situacao) LIKE '%ARRASAD%' THEN 'abandonado'
     ELSE 'outra' END"""
-_PROF = "coalesce(p.prof_sondador, p.prof_medida, p.prof_vertical)"
+# no cadastro da ANP, profundidade 0 quer dizer "sem o dado"
+_PROF = "coalesce(nullif(p.prof_sondador, 0), nullif(p.prof_medida, 0), nullif(p.prof_vertical, 0))"
 _ANO = "CAST(substr(p.inicio, 1, 4) AS INTEGER)"
 # 1.8: para que o poço já está pronto (soma de bits): 1 seção (AGP com topos), 2 avaliação (GR, densidade,
 # neutrão e resistividade profunda no acervo), 4 bloco 3D (AGP com topos e trajetória)

@@ -169,6 +169,17 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 A versão junta tudo o que mudou desde a 1.8.0. Comece pelo que mexe em resultados que você já tem: a produção, os topos do
 AGP e a viabilidade.
 
+**Ficha do poço, origem dos dados e modo escuro**
+- [ ] Mapa › abra a ficha de um poço com AGP e formulários: resultado, situação, profundidade e datas aparecem no alto, sem
+      rolar. As outras partes estão fechadas, menos Topos de formação e Produção.
+- [ ] Abra **Cadastro ANP** e vá para outro poço: a parte continua aberta. Feche e troque de novo: continua fechada.
+- [ ] Clique numa etiqueta do alto (por exemplo, "17 curvas"): a parte abre e a ficha vai até ela.
+- [ ] Observações dos formulários estão juntas, em **Observações dos documentos**, separadas dos dados.
+- [ ] 7-FSR-3D-BA: não aparece mais "Prof. vertical 0 m".
+- [ ] Passe o mouse num topo do AGP: o cartão diz "Interpretado pela operadora". Num teste de formação, "pelo intérprete do teste".
+- [ ] Configurações › modo escuro: confira etiquetas e avisos na ficha, no Acervo, em Documentos, em Perfis e na Comunidade.
+      Repita com outra paleta.
+
 **Viabilidade: antes de começar.** Os botões das seções antigas mudaram: **Medir as distâncias** e **Calcular a
 viabilidade** agora são um só. Em Acervo › Camadas geográficas, baixe as camadas da EPE e da ANP e, de novo, a produção do
 campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, um em terra e um no mar.

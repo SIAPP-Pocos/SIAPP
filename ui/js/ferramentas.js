@@ -20,10 +20,11 @@ function seloCorrida(info) {
   return s;
 }
 
-function secaoEsquemasFicha(corpo, esq, poco) {
+function secaoEsquemasFicha(secoes, esq, poco) {
   if (!esq || !esq.esquemas || !esq.esquemas.length) return;
   const lidos = esq.esquemas.filter((e) => e.lido).length;
-  corpo.appendChild(el("h3", "", `Esquemas de ferramentas (${esq.esquemas.length})`));
+  const corpo = secaoFicha(secoes, "fi-s-esquemas", "Esquemas de ferramentas",
+    contar(esq.esquemas.length, "esquema", "esquemas") + (lidos < esq.esquemas.length ? ` · ${lidos} lidos` : ""));
   const caixa = el("div", "esq-ficha");
   for (const e of esq.esquemas) caixa.appendChild(cartaoEsquema(e));
   corpo.appendChild(caixa);
@@ -37,8 +38,8 @@ function secaoEsquemasFicha(corpo, esq, poco) {
     b.onclick = () => lerEsquemasPoco(b, poco);
     linha.appendChild(b);
   }
-  corpo.appendChild(linha);
-  corpo.appendChild(el("p", "ajuda", lidos
+  if (falta) corpo.appendChild(linha);
+  corpo.appendChild(notaFicha(lidos
     ? "Ferramentas reconhecidas por OCR e conferidas com o dicionário do SIAPP — confira no PDF antes de citar."
     : "Tipo de corrida pelo nome do arquivo. Leia os esquemas para ver as ferramentas."));
 }

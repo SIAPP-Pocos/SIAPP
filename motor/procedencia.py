@@ -13,11 +13,13 @@ from __future__ import annotations
 
 from .origem import APROXIMADO, CALCULADO, INFORMADO, INTERPRETADO, MEDIDO
 
-CAMPOS = ("titulo", "origem", "vem", "como", "usado", "contas", "com_aproximacao")
+CAMPOS = ("titulo", "origem", "por", "vem", "como", "usado", "contas", "com_aproximacao")
 
 
-def _f(titulo: str, origem: str, vem: str, como: str, usado: str, *contas: str, aprox: bool = False) -> dict:
-    return {"titulo": titulo, "origem": origem, "vem": vem, "como": como, "usado": usado, "contas": list(contas),
+def _f(titulo: str, origem: str, vem: str, como: str, usado: str, *contas: str, aprox: bool = False,
+       por: str = "") -> dict:
+    """`por`: quem interpretou ("pela operadora"); obrigatório quando a origem é INTERPRETADO."""
+    return {"titulo": titulo, "origem": origem, "por": por, "vem": vem, "como": como, "usado": usado, "contas": list(contas),
             "com_aproximacao": aprox}
 
 
@@ -31,6 +33,7 @@ _PVT = "Relatório de análise PVT do poço, ensaio de liberação diferencial."
 _PROD = "Dados abertos de produção da ANP, por poço e por mês, baixados em Acervo › Produção da ANP."
 _SOMA = "Soma dos meses baixados. Mês sem registro na ANP não entra; se faltar baixar algum período, a soma fica menor."
 _PD = "Sumário executivo do Plano de Desenvolvimento do campo, publicado pela ANP."
+_OPERADORA, _INTERPRETE = "pela operadora", "pelo intérprete do teste"
 _BANCO = "Banco de dados do projeto aberto."
 
 FICHAS: dict[str, dict] = {
@@ -117,7 +120,7 @@ FICHAS: dict[str, dict] = {
                    "Sem valor digitado, é a mediana da distância entre duas leituras do GR.", "Todas as espessuras: cada leitura vale um passo."),
     "av.dist_operadora": _f("Média da operadora", INTERPRETADO, "Curva interpretada pela operadora, no perfil processado do poço.",
                             "Média das leituras no mesmo intervalo, postas nas mesmas profundidades do SIAPP. O SIAPP não sabe que "
-                            "parâmetros a operadora usou.", "Só para comparar com a sua avaliação."),
+                            "parâmetros a operadora usou.", "Só para comparar com a sua avaliação.", por=_OPERADORA),
     "av.media_siapp": _f("Média do SIAPP", CALCULADO, "Curva calculada nesta avaliação.",
                          "Média das leituras do intervalo inteiro. O φ e a Sw daqui não são os do net pay.",
                          "Só para comparar com a operadora.", aprox=True),
@@ -170,15 +173,17 @@ FICHAS: dict[str, dict] = {
     "agp.cota": _f("Cota altimétrica", MEDIDO, "Arquivo de dados gerais do poço (AGP) da ANP.", _LIDO, _FICHA),
     "agp.topo": _f("Topo da unidade", INTERPRETADO, "Arquivo de dados gerais do poço (AGP) da ANP.",
                    "Escolhido pelo geólogo da operadora. Em poço inclinado, o SIAPP mostra a profundidade medida, a mesma do perfil.",
-                   _TOPOS),
+                   _TOPOS, por=_OPERADORA),
     "agp.base": _f("Base da unidade", INTERPRETADO, "Arquivo de dados gerais do poço (AGP) da ANP.",
-                   "Escolhida pelo geólogo da operadora.", _TOPOS),
+                   "Escolhida pelo geólogo da operadora.", _TOPOS, por=_OPERADORA),
     # ------------------------------------------------------------ topos por fonte
     "topo.agp": _f("Topo pelo AGP", INTERPRETADO, "Arquivo de dados gerais do poço (AGP) da ANP.",
-                   "Escolhido pelo geólogo da operadora.", _TOPOS),
+                   "Escolhido pelo geólogo da operadora.", _TOPOS, por=_OPERADORA),
     "topo.transcrito": _f("Topo transcrito", INTERPRETADO, "Documento do poço, transcrito por você ou pela comunidade.",
-                          "O valor é o que a pessoa leu no documento. Confira na página indicada.", _TOPOS),
-    "topo.rfp": _f("Topo pelo formulário", INTERPRETADO, _RFP, "Topo constatado, informado pela operadora.", _TOPOS),
+                          "Quem escolheu o topo foi o autor do documento, em geral a operadora. Você ou alguém da comunidade só "
+                          "copiou o valor. Confira na página indicada.", _TOPOS, por="pelo autor do documento"),
+    "topo.rfp": _f("Topo pelo formulário", INTERPRETADO, _RFP, "Topo constatado, informado pela operadora.", _TOPOS,
+                      por=_OPERADORA),
     "topo.calha": _f("Topo pela calha", APROXIMADO, "Descrição das amostras de calha no acompanhamento geológico (PAG).",
                      "Primeira amostra descrita na formação. O topo real fica entre ela e a amostra de cima.", _TOPOS),
     "topo.diferenca": _f("Diferença entre as fontes", CALCULADO, "Topos da mesma unidade nas fontes ao lado.",
@@ -190,10 +195,13 @@ FICHAS: dict[str, dict] = {
     "form.prof_perfil": _f("Profundidade final (perfil)", MEDIDO, _RFP, "Medida pela perfilagem. " + _LIDO, _FICHA),
     "form.mesa": _f("Mesa rotativa", MEDIDO, _RFP, _LIDO, "Cotas da Correlação e do Modelo 3D quando não há AGP."),
     "form.elevacao": _f("Elevação do terreno", MEDIDO, _RFP, _LIDO, _FICHA),
-    "form.prevista": _f("Profundidade prevista", INTERPRETADO, _RFP, "Previsão da operadora antes de perfurar.", _FICHA),
+    "form.prevista": _f("Profundidade prevista", INTERPRETADO, _RFP, "Previsão da operadora antes de perfurar.", _FICHA,
+                      por=_OPERADORA),
     "form.coordenadas": _f("Coordenadas", MEDIDO, _RFP, _LIDO, _FICHA),
-    "form.topo_previsto": _f("Topo previsto", INTERPRETADO, _RFP, "Previsão da operadora antes de perfurar.", "Diferença ao lado."),
-    "form.topo_constatado": _f("Topo constatado", INTERPRETADO, _RFP, "Topo que a operadora escolheu depois de perfurar.", _TOPOS),
+    "form.topo_previsto": _f("Topo previsto", INTERPRETADO, _RFP, "Previsão da operadora antes de perfurar.", "Diferença ao lado.",
+                      por=_OPERADORA),
+    "form.topo_constatado": _f("Topo constatado", INTERPRETADO, _RFP, "Topo que a operadora escolheu depois de perfurar.", _TOPOS,
+                      por=_OPERADORA),
     "form.topo_cota": _f("Cota do topo", MEDIDO, _RFP, "Profundidade em relação ao nível do mar; negativa abaixo dele. " + _LIDO,
                          "Correlação e Modelo 3D, quando o RFP é a fonte do topo."),
     "form.topo_diferenca": _f("Diferença", CALCULADO, "Topo previsto e topo constatado do formulário.",
@@ -203,7 +211,7 @@ FICHAS: dict[str, dict] = {
                              "Gráfico de pressões × profundidade.", "psi = kgf/cm² × 14,2233"),
     "form.temperatura": _f("Temperatura", MEDIDO, _RFP, "Lida em °F; os °C ao lado são só conversão. A coluna ao lado diz se foi lida "
                            "no poço ou extrapolada.", "Referência para escolher o Rw na avaliação.", "°C = (°F − 32) × 5 / 9"),
-    "form.intervalo": _f("Intervalo", INTERPRETADO, _RFP, "Escolhido pela operadora.", _FICHA),
+    "form.intervalo": _f("Intervalo", INTERPRETADO, _RFP, "Escolhido pela operadora.", _FICHA, por=_OPERADORA),
     # ------------------------------------------------------------ pressões
     "pr.prof": _f("Profundidade do ponto", MEDIDO, "Teste a cabo, formulário da ANP ou TFR, conforme a coluna Origem.",
                   "Profundidade medida do registrador ou da sonda.", "Gráfico e gradiente."),
@@ -220,12 +228,13 @@ FICHAS: dict[str, dict] = {
     # ------------------------------------------------------------ teste de formação
     "tfr.estatica": _f("Pressão estática extrapolada", INTERPRETADO, _TFR,
                        "O intérprete do teste prolongou a curva de pressão até a formação em repouso.",
-                       "Gráfico de pressões × profundidade e gradiente."),
+                       "Gráfico de pressões × profundidade e gradiente.", por=_INTERPRETE),
     "tfr.medido": _f("Medida do teste", MEDIDO, _TFR, _LIDO, _FICHA),
     "tfr.interpretado": _f("Resultado da interpretação do teste", INTERPRETADO, _TFR,
-                           "Saiu do modelo que o intérprete ajustou à curva de pressão. O SIAPP não refaz esse ajuste.", _FICHA),
+                           "Saiu do modelo que o intérprete ajustou à curva de pressão. O SIAPP não refaz esse ajuste.", _FICHA,
+                      por=_INTERPRETE),
     "tfr.adotado": _f("Parâmetros adotados", INTERPRETADO, _TFR, "Espessura, φ e Sw que o intérprete usou no ajuste.",
-                      "Base da permeabilidade mostrada no relatório."),
+                      "Base da permeabilidade mostrada no relatório.", por=_INTERPRETE),
     # ------------------------------------------------------------ PVT
     "pvt.psat": _f("Pressão de saturação", CALCULADO, _PVT,
                    "É a pressão do estágio com o maior Bo da tabela: abaixo dela, o óleo começa a soltar gás.",
@@ -241,7 +250,8 @@ FICHAS: dict[str, dict] = {
                          "Primeira amostra descrita na formação. O topo real fica entre ela e a amostra de cima.", _TOPOS),
     "pag.acima": _f("Última amostra acima", MEDIDO, "Descrição das amostras de calha (PAG).",
                     "Última amostra ainda na formação de cima.", "Mostra a incerteza do topo pela calha."),
-    "pag.rfp": _f("Topo do formulário", INTERPRETADO, _RFP, "O topo constatado mais próximo, a até 10 m.", "Só para comparar com a calha."),
+    "pag.rfp": _f("Topo do formulário", INTERPRETADO, _RFP, "O topo constatado mais próximo, a até 10 m.", "Só para comparar com a calha.",
+                      por=_OPERADORA),
     "pag.gas": _f("Gás total máximo", MEDIDO, "Registro de gás na lama (PAG).", "Maior leitura de gás dentro da zona.", "Indício de "
                   "intervalo com gás ou óleo."),
     "pag.vezes_fundo": _f("Vezes acima do fundo", CALCULADO, "Registro de gás na lama (PAG).",
@@ -273,7 +283,7 @@ FICHAS: dict[str, dict] = {
                          "Tempo vertical e profundidade abaixo do datum."),
     # ------------------------------------------------------------ geoquímica e petrofísica
     "geo.valor": _f("Análise geoquímica", MEDIDO, "Planilha de geoquímica do laboratório.", _LIDO, _FICHA),
-    "geo.leitura": _f("Leitura da origem do gás", INTERPRETADO, "δ¹³C do metano, ao lado.",
+    "geo.leitura": _f("Leitura da origem do gás", CALCULADO, "δ¹³C do metano, ao lado.",
                       "O SIAPP aplica as faixas de Schoell (1983) e Whiticar (1999). É indício, não prova.", _FICHA),
     "plug.valor": _f("Ensaio em plug", MEDIDO, "Planilha de petrofísica básica do laboratório.", _LIDO,
                      "A porosidade é comparada com a da avaliação, em 3 Perfis."),
@@ -297,7 +307,7 @@ FICHAS: dict[str, dict] = {
     "prod.ultimo": _f("Último mês", MEDIDO, _PROD, "Valores do mês mais recente já baixado.", "Só mostrado aqui."),
     "prod.periodo": _f("Período", CALCULADO, _PROD, "Do primeiro ao último mês com registro.", "Diz a que meses a soma se refere."),
     "pd.in_place": _f("Volume in place", INTERPRETADO, _PD, "Estimativa da operadora para o volume original no reservatório. Não é o que dá "
-                      "para produzir.", "Viabilidade e fração já produzida."),
+                      "para produzir.", "Viabilidade e fração já produzida.", por=_OPERADORA),
     "pd.produzido": _f("Produção acumulada", MEDIDO, _PD, "Acumulado desde o início do campo até a data indicada. " + _LIDO,
                        "Viabilidade e fração já produzida."),
     "pd.valor": _f("Dado do Plano de Desenvolvimento", MEDIDO, _PD, _LIDO, "Só mostrado aqui."),
@@ -305,10 +315,12 @@ FICHAS: dict[str, dict] = {
     "sec.distancia": _f("Distância", CALCULADO, "Coordenadas dos poços.",
                         "Posição do poço ao longo da linha da seção, a partir da ponta. Na ordem da lista, soma a distância em linha reta "
                         "de um poço ao seguinte.", "Espaçamento dos poços na figura."),
-    "sec.topo": _f("Topo", INTERPRETADO, "Fonte indicada na última coluna.", "Profundidade medida do topo da unidade. A fonte segue a "
-                   "ordem do projeto ou a sua escolha na ficha do poço.", "Cota do topo e figura da seção."),
+    "sec.topo": _f("Topo", INTERPRETADO, "Fonte indicada na última coluna.", "Profundidade medida do topo da unidade. AGP e formulário: "
+                   "escolha da operadora. Transcrito: do autor do documento. Calha: aproximado pelas amostras. A fonte segue a "
+                   "ordem do projeto ou a sua escolha na ficha do poço.", "Cota do topo e figura da seção.",
+                      por="pela fonte da última coluna"),
     "sec.base": _f("Base", INTERPRETADO, "Fonte indicada na última coluna.", "Sem base na fonte, vale o topo da unidade seguinte ou, na "
-                   "última, o fundo do poço (não atingida).", "Espessura e figura da seção."),
+                   "última, o fundo do poço (não atingida).", "Espessura e figura da seção.", por="pela fonte da última coluna"),
     "sec.cota": _f("Cota do topo", CALCULADO, "Topo e altura da mesa rotativa.",
                    "Em relação ao nível do mar; negativa abaixo dele. Se a fonte já traz a cota (poço inclinado, por exemplo), vale a dela. "
                    "A mesa vem do AGP e, na falta, do cadastro da ANP.", "Posição vertical na seção e no Modelo 3D.",
@@ -391,10 +403,11 @@ FICHAS: dict[str, dict] = {
                          "Só mostrada aqui."),
     "zona.pocos": _f("Poços no reservatório", CALCULADO, "Intervalos usados neste reservatório.", "Poços diferentes com ao menos um intervalo.",
                      "Mostra se dá para montar a superfície."),
-    "zona.intervalo": _f("Topo e base do intervalo", INTERPRETADO, "Fonte e documento indicados na linha.", "Lidos do documento, às vezes por "
-                         "OCR. O que você corrige aqui vale no lugar.", "Topo e base do reservatório no Modelo 3D."),
-    "zona.siapp": _f("Intervalo escolhido pelo SIAPP", INTERPRETADO, "Outras fontes do projeto, sem a sua tabela.", "O SIAPP agrupa os "
-                     "intervalos pela profundidade.", "Só para comparar com a sua tabela."),
+    "zona.intervalo": _f("Topo e base do intervalo", INTERPRETADO, "Fonte e documento indicados na linha.",
+                         "Quem escolheu foi o autor do documento, em geral a operadora. O SIAPP só lê, às vezes por OCR. O que você corrige aqui vale no lugar.", "Topo e base do reservatório no Modelo 3D.",
+                      por="pelo autor do documento"),
+    "zona.siapp": _f("Intervalo escolhido pelo SIAPP", CALCULADO, "Outras fontes do projeto, sem a sua tabela.", "Escolhido por regra: o "
+                     "SIAPP agrupa os intervalos pela profundidade. Ninguém interpretou.", "Só para comparar com a sua tabela."),
     "zona.tabela": _f("Intervalo da sua tabela", INFORMADO, "Tabela que você importou.", "Como está no arquivo.",
                       "Topo e base do reservatório no Modelo 3D."),
     "zona.diferenca": _f("Diferença", CALCULADO, "Os dois intervalos ao lado.", "Positiva quando o SIAPP é mais fundo.", "Só para conferir.",

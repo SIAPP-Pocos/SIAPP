@@ -19,8 +19,7 @@ nível). De cada fonte vale o topo mais raso da unidade.
 
 ## Qual vale
 
-1. A **escolha do usuário** para aquela unidade naquele poço (Ficha do poço › "Topos de formação — compare as fontes e
-   escolha"): uma fonte, ou "não usar".
+1. A **escolha do usuário** para aquela unidade naquele poço (Ficha do poço › "Topos de formação", coluna Usar): uma fonte, ou "não usar".
 2. Sem escolha, a **ordem do projeto** (Dados › Dados consolidados › "Topos: qual fonte vale quando você não
    escolhe"). Padrão: **AGP → transcrito → RFP → calha** — onde há AGP, nada muda em relação às versões anteriores.
 

@@ -61,7 +61,7 @@ Leiaute conferido em 29/10/2026 em formulários de três poços: 1-AURI-12-RN e 
 
 | Dado | Onde aparece |
 |---|---|
-| Tudo | Ficha do poço › "Formulários da ANP — RFP, completação e perfuração" |
+| Tudo | Ficha do poço › "Formulários da ANP, testes e análises" |
 | Análise de perfis, canhoneados, testes com intervalo | Avaliação de formação: intervalos candidatos ("Dos formulários da ANP") |
 | Temperaturas; fluido e peso de cada fase | Avaliação de formação: referência para o Rw (o SIAPP não converte) |
 | Topos constatados | Perfis: linha marrom pontilhada; nome no eixo quando o poço não tem AGP |

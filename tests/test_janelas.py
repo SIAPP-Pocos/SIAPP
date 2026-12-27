@@ -249,6 +249,12 @@ def test_larguras_da_lateral():
     assert mpf.mesclar(p, {"larguras": {"docs": None}})["larguras"] == {"mapa": 260}
 
 
+def test_ficha_secoes():
+    assert mpf.normalizar({})["ficha_secoes"] == {}
+    assert mpf.normalizar({"ficha_secoes": {"agp": True, "topos": False, "x": "sim", 3: True}})["ficha_secoes"] == {"agp": True, "topos": False}
+    assert mpf.normalizar({"ficha_secoes": "lixo"})["ficha_secoes"] == {}
+
+
 def test_ficha_cheia():
     assert mpf.normalizar({})["ficha_cheia"] is False
     assert mpf.normalizar({"ficha_cheia": True})["ficha_cheia"] is True

@@ -189,7 +189,7 @@ function desenharListaCurvas() {
       cb.checked = marcadas.has(q.nome + "|" + c.mnemonico);
       cb.onchange = () => alternarCurva(q.nome, c, cb.checked);
       const nome = el("span", "mono", c.mnemonico);
-      if (c.familia && pf.familias[c.familia]) nome.style.color = pf.familias[c.familia].cor;
+      if (c.familia && pf.familias[c.familia]) nome.style.borderLeftColor = pf.familias[c.familia].cor;
       lab.append(cb, nome, el("span", "ajuda", [c.unidade, c.familia && pf.familias[c.familia] ? pf.familias[c.familia].nome : "", c.dimensao !== 1 ? `matriz ${c.dimensao}` : "", !c.n_validas ? "sem dados" : ""].filter(Boolean).join(" · ")));
       lab.title = [c.descricao, c.topo_m !== null ? `${numero(c.topo_m, 1)}–${numero(c.base_m, 1)} m` : ""].filter(Boolean).join("\n");
       li.appendChild(lab);
@@ -399,7 +399,6 @@ function desenharTrilhas() {
       const fam = pf.familias[c.familia] || {};
       if (fam.faixa !== undefined) {          // trilha de indicadores (reservatório, pay, QC)
         const linha = el("div", "pf-legenda");
-        linha.style.color = e.cor;
         linha.style.borderBottom = `6px solid ${e.cor}`;
         linha.append(el("strong", "", fam.nome));
         cab.appendChild(linha);

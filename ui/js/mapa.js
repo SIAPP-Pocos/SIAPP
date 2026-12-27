@@ -640,14 +640,65 @@ function desenharListaMapa() {
 }
 
 // -------------------------------------------------------------- ficha
-function linhaFicha(tabela, rotulo, valor) {
+// Uma linha da ficha: o valor em destaque e, em letra menor, o que vem entre parênteses no fim dele ou em `detalhe`.
+function linhaFicha(tabela, rotulo, valor, detalhe = "") {
   if (valor === null || valor === undefined || valor === "") return;
-  const tr = el("tr");
-  tr.append(el("th", "", rotulo), el("td", "", String(valor)));
+  const tr = el("tr"), td = el("td");
+  const m = /^(.*\S) (\([^()]*\))$/.exec(String(valor));
+  td.append(m ? m[1] : String(valor));
+  if (m) td.append(" ", el("span", "fi-det", m[2]));
+  if (detalhe) td.append(" ", el("span", "fi-det", detalhe));
+  tr.append(el("th", "", rotulo), td);
   tabela.appendChild(tr);
 }
 
 function profundidade(m) { return m === null || m === undefined ? "" : `${numero(m, 1)} m`; }
+
+// No cadastro da ANP, 0 (ou negativo) em profundidade, mesa ou cota quer dizer "sem o dado".
+function medidaCadastro(m) { return m > 0 ? m : null; }
+
+// A ANP escreve em maiúsculas: "SECO SEM INDÍCIOS" vira "Seco sem indícios".
+function semCaixaAlta(t) {
+  return t && t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t || "";
+}
+
+// Observação: letra menor e recuada, para não se confundir com o dado.
+function notaFicha(texto, classe = "") { return el("p", "fi-nota " + classe, texto); }
+
+// Explicação de como ler uma tabela: fechada, atrás de um link.
+function comoLer(texto, titulo = "Como ler") {
+  const d = el("details", "fi-como");
+  d.append(el("summary", "", titulo), el("p", "", texto));
+  return d;
+}
+
+// ------------------------------------------------ partes da ficha que abrem e fecham
+// Fechada, a parte mostra o título e um resumo do que tem. O que a pessoa abre ou fecha com um clique no título vale para os
+// próximos poços; ir pela etiqueta do topo abre só desta vez.
+function lembrarAberta(d, chave, padrao) {
+  const guardadas = (prefs && prefs.ficha_secoes) || {};
+  d.open = chave in guardadas ? guardadas[chave] : padrao;
+  d.dataset.secao = chave;
+  d.querySelector("summary").addEventListener("click", () => setTimeout(() =>
+    guardarPreferencias({ ficha_secoes: { ...((prefs && prefs.ficha_secoes) || {}), [chave]: d.open } })));
+  return d;
+}
+
+function secaoFicha(corpo, id, titulo, resumo, aberta = false) {
+  const d = el("details", "fi-secao"), sm = el("summary"), dentro = el("div", "fi-dentro");
+  d.id = id;
+  sm.append(el("h3", "", titulo), el("span", "fi-sec-resumo", resumo || ""));
+  d.append(sm, dentro);
+  corpo.appendChild(lembrarAberta(d, id.replace("fi-s-", ""), aberta));
+  return dentro;
+}
+
+function irParaSecaoFicha(id) {
+  const d = $(id);
+  if (!d) return;
+  d.open = true;
+  d.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 
 async function abrirFicha(id) {
   fichaAberta = id;
@@ -662,93 +713,146 @@ async function abrirFicha(id) {
                             (r.no_cadastro ? "" : "fora do cadastro da ANP");
   setTimeout(() => mapa && mapa.invalidateSize(), 50);
 
-  corpo.append(barraAcoesFicha(r, id), resumoFicha(r));
+  const topo = el("div", "fi-topo"), secoes = el("div", "fi-secoes");
+  topo.append(barraAcoesFicha(r, id));
+  if (r.no_cadastro) topo.append(destaquesFicha(p));
+  topo.append(resumoFicha(r), faltaFicha(r, id));
+  corpo.append(topo, secoes);
 
+  secaoToposFicha(secoes, r.topos, id);
+  if (r.producao && r.producao.situacao === "ok") secaoProducaoFicha(secoes, r.producao, id);
+  secaoDadosPocoFicha(secoes, r.dados_poco, id);
+  secaoAgpFicha(secoes, r.agp);
+  secaoFatosFicha(secoes, r.fatos);
+  secaoCurvasFicha(secoes, r.curvas);
+  secaoEsquemasFicha(secoes, r.esquemas, id);
+  secaoReateFicha(secoes, r);
+  secaoArquivosFicha(secoes, r.arquivos);
+  secaoCadastroFicha(secoes, r);
+}
+
+// O que mais se procura num poço: o resultado, a situação, a profundidade e a data.
+function destaquesFicha(p) {
+  const caixa = el("div", "fi-fatos");
+  caixa.id = "fi-fatos";
+  const fato = (rotulo, valor, detalhe, ficha) => {
+    if (!valor) return;
+    const d = el("div"), rot = el("span", "fi-rot", rotulo);
+    if (ficha) comOrigem(rot, ficha);
+    d.append(rot, el("b", "", valor));
+    if (detalhe) d.append(el("span", "fi-det", detalhe));
+    caixa.appendChild(d);
+  };
+  const prof = medidaCadastro(p.prof_sondador) || medidaCadastro(p.prof_medida), vert = medidaCadastro(p.prof_vertical);
+  const ambiente = p.terra_mar === "T" ? "em terra" : p.terra_mar === "M" ? "no mar" : p.terra_mar;
+  fato("Resultado", semCaixaAlta(p.reclassificacao));
+  fato("Situação", semCaixaAlta(p.situacao));
+  if (prof) {
+    fato("Profundidade final", profundidade(prof), vert && vert !== prof ? `${profundidade(vert)} na vertical` : "", "anp.prof_sondador");
+  } else fato("Profundidade vertical", profundidade(vert), "", "anp.prof_vertical");
+  fato("Perfuração", [p.inicio, p.termino].filter(Boolean).map(dataCurta).join(" → "));
+  fato("Tipo", semCaixaAlta(p.categoria), [semCaixaAlta(p.direcao).toLowerCase(), ambiente].filter(Boolean).join(" · "));
+  fato("Formação no fundo", semCaixaAlta(p.formacao_final));
+  return caixa;
+}
+
+const NOMES_REGISTRO_ANP = {
+  CDPE: "formulários", AGP: "AGP", PC: "perfil composto", PAG: "acompanhamento geológico", PERFIS_CONVENCIONAIS: "perfis convencionais",
+  DURANTE_PERFURACAO: "perfis durante a perfuração", PERFIS_DIGITAIS: "perfis digitais", PERFIS_PROCESSADOS: "perfis processados",
+  PERFIS_ESPECIAIS: "perfis especiais", AMOSTRA_LATERAL: "amostra lateral", SISMICA: "sísmica", TABELA_TEMPO_PROFUNDIDADE:
+  "tabela tempo × profundidade", DADOS_DIRECIONAIS: "dados direcionais", TESTE_A_CABO: "teste a cabo",
+  TESTE_DE_FORMACAO: "teste de formação", CANHONEIO: "canhoneio", TESTEMUNHO: "testemunho", GEOQUIMICA: "geoquímica",
+};
+
+function secaoCadastroFicha(secoes, r) {
+  const p = r.poco;
+  if (!r.no_cadastro && !r.apelidos.length) return;
+  const corpo = secaoFicha(secoes, "fi-s-cadastro", "Cadastro ANP", r.no_cadastro ? "coordenadas, cotas e códigos" : "outros nomes");
   if (r.no_cadastro) {
-    corpo.appendChild(el("h3", "", "Cadastro ANP"));
     const t = el("table", "tabela ficha");
     linhaFicha(t, "Categoria", [p.tipo, p.categoria].filter(Boolean).join(" · "));
-    linhaFicha(t, "Reclassificação", p.reclassificacao);
-    linhaFicha(t, "Situação", p.situacao);
-    linhaFicha(t, "Ambiente", p.terra_mar === "T" ? "terra" : p.terra_mar === "M" ? "mar" : p.terra_mar);
-    linhaFicha(t, "Perfuração", [p.inicio, p.termino].filter(Boolean).map(dataCurta).join(" → "));
-    linhaFicha(t, "Prof. sondador", profundidade(p.prof_sondador));
-    linhaFicha(t, "Prof. vertical", profundidade(p.prof_vertical));
-    linhaFicha(t, "Mesa rotativa", p.mesa_rotativa !== null ? `${numero(p.mesa_rotativa, 2)} m (acima do nível do mar)` : "");
-    linhaFicha(t, "Cota", profundidade(p.cota_altimetrica));
-    linhaFicha(t, "Direção", p.direcao);
-    linhaFicha(t, "Formação final", p.formacao_final);
-    linhaFicha(t, "Coordenadas", p.lat !== null ? `${numero(p.lat, 5)}, ${numero(p.lon, 5)} (${p.datum || "SIRGAS2000"})` : "");
+    linhaFicha(t, "Prof. sondador", profundidade(medidaCadastro(p.prof_sondador)));
+    linhaFicha(t, "Prof. vertical", profundidade(medidaCadastro(p.prof_vertical)));
+    linhaFicha(t, "Mesa rotativa", medidaCadastro(p.mesa_rotativa) ? `${numero(p.mesa_rotativa, 2)} m` : "", "acima do nível do mar");
+    linhaFicha(t, "Cota", profundidade(medidaCadastro(p.cota_altimetrica)));
+    linhaFicha(t, "Lâmina d'água", profundidade(medidaCadastro(p.lamina_agua)));
+    linhaFicha(t, "Coordenadas", p.lat !== null ? `${numero(p.lat, 5)}, ${numero(p.lon, 5)}` : "", p.datum || "SIRGAS2000");
     linhaFicha(t, "Nº de cadastro", p.cadastro);
-    const flags = Object.entries(p.dados_anp || {})
-      .filter(([k, v]) => v === "S" && /PERFI|CDPE|AGP|TESTE|TESTEMUNHO|AMOSTRA|SISMICA|DIRECION|GEOQUIM|CANHONEIO|PAG$|^PC$/.test(k))
-      .map(([k]) => k.toLowerCase().replaceAll("_", " "));
-    linhaFicha(t, "A ANP registra", flags.join(", "));
     corpo.appendChild(marcarOrigens(t, "cadastro"));
+    const tem = Object.entries(NOMES_REGISTRO_ANP).filter(([k]) => /^(s|existe)$/i.test((p.dados_anp || {})[k] || "")).map(([, n]) => n);
+    if (tem.length) corpo.appendChild(notaFicha(`A ANP registra que existem: ${tem.join(", ")}.`));
   }
-
-  corpo.appendChild(tituloFicha("fi-s-reate", "No portal REATE"));
-  if (!r.reate.length) corpo.appendChild(el("p", "ajuda", "Nenhuma pasta encontrada nas bacias já conectadas. Conecte a bacia do poço em Acervo › Catálogo do REATE: na primeira vez, o SIAPP lista as pastas de poço dela."));
-  for (const x of r.reate) {
-    const linha = el("div", "linha ficha-reate");
-    linha.append(el("span", "", `${x.bacia} · ${x.categoria}${x.parte ? " · " + x.parte : ""}`));
-    // pasta num compartilhamento de outra bacia: pode ser real, mas vale conferir
-    if (r.no_cadastro && r.poco.bacia && x.bacia !== r.poco.bacia)
-      linha.append(el("span", "ajuda", ` (o cadastro da ANP põe o poço na bacia ${r.poco.bacia})`));
-    const b = el("button", "btn secundario pequeno", "Ver arquivos");
-    b.onclick = () => abrirPocoNoCatalogo(x);
-    linha.appendChild(b);
-    corpo.appendChild(linha);
-  }
-
-  corpo.appendChild(tituloFicha("fi-s-arquivos", `Arquivos baixados (${r.arquivos.length})`));
-  if (!r.arquivos.length) corpo.appendChild(el("p", "ajuda", "Nenhum."));
-  const ul = el("ul", "dic-lista");
-  for (const a of r.arquivos) {
-    const li = el("li");
-    li.append(el("span", "", `${a.rel.split("/").slice(3).join("/")} · ${tamanho(a.bytes)}`), botaoAbrir(a.rel, a.tipo));
-    ul.appendChild(li);
-  }
-  corpo.appendChild(ul);
-
-  secaoAgpFicha(corpo, r.agp);
-  secaoToposFicha(corpo, r.topos, id);
-  secaoDadosPocoFicha(corpo, r.dados_poco, id);
-  secaoEsquemasFicha(corpo, r.esquemas, id);
-  secaoAcervoFicha(corpo, r.acervo, (r.esquemas || {}).perfis);
-
-  if (r.curvas.length) {
-    corpo.appendChild(tituloFicha("fi-s-curvas", "Curvas disponíveis"));
-    const t = el("table", "tabela");
-    for (const c of r.curvas) linhaFicha(t, c.familia, `${c.n} curva(s) · ${profundidade(c.topo)} a ${profundidade(c.base)}`);
-    for (const th of t.querySelectorAll("th")) comOrigem(th, "ficha.curvas");
-    corpo.appendChild(t);
-  }
-
-  secaoProducaoFicha(corpo, r.producao, p.campo, id);
-
-  const nCom = r.fatos.filter((f) => f.origem !== "local").length;
-  corpo.appendChild(tituloFicha("fi-s-fatos", `Dados transcritos (${r.fatos.length}${nCom ? `, ${nCom} da comunidade` : ""})`));
-  if (!r.fatos.length) corpo.appendChild(el("p", "ajuda", "Nenhum ainda. Transcreva na aba Documentos, a partir da página do documento."));
-  else corpo.appendChild(tabelaFatos(r.fatos));
-
   if (r.apelidos.length) {
     // de onde veio cada grafia (cadastro da ANP, formulários, PVT, teste, sísmica de poço, geoquímica…)
     const ORIGEM_APELIDO = { anp: "cadastro da ANP", cdpe: "formulários da ANP", pressoes: "teste de formação",
       pvt: "PVT", checkshot: "sísmica de poço", geoquimica: "geoquímica", pag: "PAG", local: "você", pacote: "comunidade", base: "comunidade" };
     const ap = r.apelidos_origem && r.apelidos_origem.length ? r.apelidos_origem.map((a) =>
       ORIGEM_APELIDO[a.origem] ? `${a.chave} (${ORIGEM_APELIDO[a.origem]})` : a.chave) : r.apelidos;
-    const pa = el("p", "ajuda", "Também escrito como: " + ap.join(", "));
+    const pa = notaFicha("Também escrito como: " + ap.join(", "));
     pa.id = "fi-apelidos";
     corpo.appendChild(pa);
   }
 }
 
-function tituloFicha(idTitulo, texto) {
-  const h = el("h3", "", texto);
-  h.id = idTitulo;
-  return h;
+function secaoReateFicha(secoes, r) {
+  const nPerfis = (r.acervo || []).length;
+  if (!r.reate.length && !nPerfis) return;
+  const corpo = secaoFicha(secoes, "fi-s-reate", "No portal REATE",
+    [contar(r.reate.length, "pasta", "pastas"), nPerfis && contar(nPerfis, "arquivo de perfil", "arquivos de perfil")].filter(Boolean).join(" · "));
+  for (const x of r.reate) {
+    const linha = el("div", "linha ficha-reate"), txt = el("div");
+    txt.append(el("span", "", `${x.bacia} · ${x.categoria}${x.parte ? " · " + x.parte : ""}`));
+    // pasta num compartilhamento de outra bacia: pode ser real, mas vale conferir
+    if (r.no_cadastro && r.poco.bacia && x.bacia !== r.poco.bacia)
+      txt.append(notaFicha(`O cadastro da ANP põe o poço na bacia ${r.poco.bacia}.`));
+    const b = el("button", "btn secundario pequeno", "Ver arquivos");
+    b.onclick = () => abrirPocoNoCatalogo(x);
+    linha.append(txt, b);
+    corpo.appendChild(linha);
+  }
+  secaoAcervoFicha(corpo, r.acervo, (r.esquemas || {}).perfis);
 }
+
+function secaoArquivosFicha(secoes, arquivos) {
+  if (!arquivos.length) return;
+  const corpo = secaoFicha(secoes, "fi-s-arquivos", "Arquivos baixados", contar(arquivos.length, "arquivo", "arquivos"));
+  const ul = el("ul", "dic-lista");
+  for (const a of arquivos) {
+    const li = el("li"), nome = el("span", "", a.rel.split("/").slice(3).join("/"));
+    nome.append(" ", el("span", "fi-det", tamanho(a.bytes)));
+    li.append(nome, botaoAbrir(a.rel, a.tipo));
+    ul.appendChild(li);
+  }
+  corpo.appendChild(ul);
+}
+
+function secaoCurvasFicha(secoes, curvas) {
+  if (!curvas.length) return;
+  const n = curvas.reduce((s, c) => s + c.n, 0);
+  const corpo = secaoFicha(secoes, "fi-s-curvas", "Curvas de perfil", `${contar(n, "curva", "curvas")} · ${curvas.map((c) => c.familia).join(", ")}`);
+  const t = el("table", "tabela ficha");
+  for (const c of curvas) linhaFicha(t, c.familia, `${profundidade(c.topo)} a ${profundidade(c.base)}`, contar(c.n, "curva", "curvas"));
+  for (const th of t.querySelectorAll("th")) comOrigem(th, "ficha.curvas");
+  corpo.appendChild(t);
+}
+
+// Os dados transcritos numa tabela; anotações e citações, que são texto, ficam embaixo, separadas.
+function secaoFatosFicha(secoes, fatos) {
+  if (!fatos.length) return;
+  const nCom = fatos.filter((f) => f.origem !== "local").length;
+  const corpo = secaoFicha(secoes, "fi-s-fatos", "Dados transcritos",
+    contar(fatos.length, "dado", "dados") + (nCom ? `, ${nCom} da comunidade` : ""));
+  const texto = (f) => f.tipo === "trecho" || (f.tipo === "observacao" && !f.valor);
+  const dados = fatos.filter((f) => !texto(f)), textos = fatos.filter(texto);
+  if (dados.length) corpo.appendChild(tabelaFatos(dados));
+  if (textos.length) {
+    const d = el("details", "dp-bloco fi-textos");
+    d.append(el("summary", "", `Anotações e trechos (${textos.length})`), tabelaFatos(textos));
+    corpo.appendChild(lembrarAberta(d, "trechos", !dados.length));
+  }
+}
+
+function contar(n, um, varios) { return `${numero(n, 0)} ${n === 1 ? um : varios}`; }
 
 function temToposFicha(r) { return !!(r.topos && (r.topos.unidades || []).length); }
 
@@ -780,27 +884,67 @@ function barraAcoesFicha(r, id) {
   return barra;
 }
 
-// O que o poço tem, num relance; cada item leva à parte da ficha (1.8).
+// O que o poço tem, num relance; cada item abre a parte da ficha (1.8).
 function resumoFicha(r) {
   const caixa = el("div", "fi-resumo");
   caixa.id = "fi-resumo";
+  const docs = ((r.dados_poco || {}).documentos || []).length;
   const itens = [
-    [r.reate.length ? `${r.reate.length} pasta(s) no REATE` : "sem pasta no REATE", "fi-s-reate", r.reate.length > 0],
-    [`${r.arquivos.length} arquivo(s) baixado(s)`, "fi-s-arquivos", r.arquivos.length > 0],
-    [temToposFicha(r) ? `topos de ${r.topos.unidades.length} unidade(s)` : "sem topos", "fi-topos", temToposFicha(r)],
-    [r.curvas.length ? `${r.curvas.reduce((s, c) => s + c.n, 0)} curva(s)` : "sem curvas", "fi-s-curvas", r.curvas.length > 0],
-    [r.producao && r.producao.situacao === "ok" ? "produção baixada" :
-       r.producao && r.producao.situacao === "campo_nao_baixado" ? "produção não baixada" : "sem produção", "fi-s-producao",
-     !!(r.producao && r.producao.situacao === "ok")],
-    [`${r.fatos.length} dado(s) transcrito(s)`, "fi-s-fatos", r.fatos.length > 0],
+    [temToposFicha(r) && `topos de ${contar(r.topos.unidades.length, "unidade", "unidades")}`, "fi-s-topos"],
+    [r.producao && r.producao.situacao === "ok" && "produção", "fi-s-producao"],
+    [docs && contar(docs, "formulário ou análise", "formulários e análises"), "fi-s-dados-poco"],
+    [r.fatos.length && contar(r.fatos.length, "dado transcrito", "dados transcritos"), "fi-s-fatos"],
+    [r.curvas.length && contar(r.curvas.reduce((s, c) => s + c.n, 0), "curva", "curvas"), "fi-s-curvas"],
+    [r.reate.length && contar(r.reate.length, "pasta no REATE", "pastas no REATE"), "fi-s-reate"],
+    [r.arquivos.length && contar(r.arquivos.length, "arquivo baixado", "arquivos baixados"), "fi-s-arquivos"],
   ];
-  for (const [txt, alvo, tem] of itens) {
-    const b = el("button", "fi-chip" + (tem ? " tem" : ""), txt);
+  for (const [txt, alvo] of itens) {
+    if (!txt) continue;
+    const b = el("button", "fi-chip", txt);
     b.type = "button";
-    b.onclick = () => { const h = $(alvo); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    b.onclick = () => irParaSecaoFicha(alvo);
     caixa.appendChild(b);
   }
+  caixa.hidden = !caixa.children.length;
   return caixa;
+}
+
+// O que ainda não há, numa linha só, com o que dá para fazer.
+function faltaFicha(r, id) {
+  const caixa = el("div", "fi-falta"), pr = r.producao;
+  caixa.id = "fi-falta";
+  const falta = [!temToposFicha(r) && "topos", !r.curvas.length && "curvas", !r.fatos.length && "dados transcritos",
+                 !r.arquivos.length && "arquivos baixados"].filter(Boolean);
+  if (falta.length) caixa.appendChild(notaFicha(`Ainda sem ${falta.join(", ").replace(/, ([^,]*)$/, " e $1")}.`));
+  if (!r.reate.length) {
+    caixa.appendChild(notaFicha("Nenhuma pasta nas bacias já conectadas do REATE. Conecte a bacia do poço em Acervo › Catálogo do REATE."));
+  }
+  if (pr && pr.situacao === "campo_nao_baixado" && pr.campo) {
+    // baixa ali mesmo (1.8): os últimos 5 anos do campo, com as zonas; depois a ficha se atualiza
+    const bb = el("button", "btn secundario pequeno", `Baixar a produção de ${pr.campo} (últimos 5 anos)`);
+    bb.id = "fi-baixar-producao";
+    bb.type = "button";
+    bb.title = "Dados abertos da ANP, por poço e por mês. Para outro período, use Acervo › Produção da ANP.";
+    bb.onclick = async () => {
+      const rr = await chamar(bb, "producao_baixar", pr.campo, "5", true);
+      if (rr.ok && fichaAberta === id) abrirFicha(id);
+    };
+    caixa.appendChild(bb);
+  } else if (pr && pr.situacao === "campo_sem_poco") {
+    const n = notaFicha(`Sem produção no período baixado do campo ${pr.campo}. `);
+    n.appendChild(linkProducaoCampo(pr.campo));
+    caixa.appendChild(n);
+  } else if (!pr || pr.situacao === "sem_campo") {
+    caixa.appendChild(notaFicha("O cadastro da ANP não liga este poço a um campo de produção."));
+  }
+  return caixa;
+}
+
+function linkProducaoCampo(campo) {
+  const b = el("button", "link", "Ver a produção do campo");
+  b.type = "button";
+  b.onclick = () => irPara("producao", "abrirProducaoCampo", campo);
+  return b;
 }
 
 // ------------------------------------------------ produção do poço (dados abertos da ANP)
@@ -843,41 +987,10 @@ function sparkProducao(meses, k, cor) {
 
 function mesAno(p) { return p ? `${p.slice(5, 7)}/${p.slice(0, 4)}` : "—"; }
 
-function secaoProducaoFicha(corpo, pr, campo, id) {
-  corpo.appendChild(tituloFicha("fi-s-producao", "Produção (ANP)"));
-  if (!pr || pr.situacao !== "ok") {
-    const txt = !pr || pr.situacao === "sem_campo"
-      ? "O cadastro da ANP não liga este poço a um campo de produção."
-      : pr.situacao === "campo_sem_poco"
-        ? `A produção do campo ${pr.campo} já foi baixada, mas este poço não aparece nela (não produziu no período baixado).`
-        : `A produção do campo ${pr.campo} ainda não foi baixada.`;
-    const p = el("p", "ajuda", txt + " ");
-    if (pr && pr.situacao === "campo_nao_baixado" && pr.campo) {
-      // baixa ali mesmo (1.8): os últimos 5 anos do campo, com as zonas; depois a ficha se atualiza
-      const bb = el("button", "btn pequeno", `Baixar a produção de ${pr.campo} (últimos 5 anos)`);
-      bb.id = "fi-baixar-producao";
-      bb.type = "button";
-      bb.title = "Dados abertos da ANP, por poço e por mês. Para outro período, use Acervo › Produção da ANP.";
-      bb.onclick = async () => {
-        const rr = await chamar(bb, "producao_baixar", pr.campo, "5", true);
-        if (rr.ok && fichaAberta === id) abrirFicha(id);
-      };
-      corpo.append(p, bb);
-      return;
-    }
-    if (pr && pr.campo) {
-      const b = el("button", "link", "Ver o campo em Acervo › Produção");
-      b.type = "button";
-      b.onclick = () => irPara("producao", "abrirProducaoCampo", pr.campo);
-      p.appendChild(b);
-    }
-    corpo.appendChild(p);
-    return;
-  }
+function secaoProducaoFicha(secoes, pr, id) {
+  const corpo = secaoFicha(secoes, "fi-s-producao", "Produção (ANP)", `${mesAno(pr.de)} a ${mesAno(pr.ate)}`, true);
   const a = pr.acumulado || {};
   const t = el("table", "tabela ficha");
-  linhaFicha(t, "Período baixado", `${mesAno(pr.de)} a ${mesAno(pr.ate)} (${pr.n_meses} meses com registro)`);
-  linhaFicha(t, "Produziu", pr.primeira_producao ? `de ${mesAno(pr.primeira_producao)} a ${mesAno(pr.ultima_producao)}` : "não (só injeção ou zeros)");
   linhaFicha(t, "Óleo acumulado", a.oleo_m3 != null ? `${numero(a.oleo_m3, 0)} m³` : "");
   linhaFicha(t, "Gás acumulado", a.gas_total_mil_m3 != null ? `${numero(a.gas_total_mil_m3, 1)} mil m³` : "");
   linhaFicha(t, "Água acumulada", a.agua_m3 != null ? `${numero(a.agua_m3, 0)} m³` : "");
@@ -894,6 +1007,8 @@ function secaoProducaoFicha(corpo, pr, campo, id) {
     return v != null ? `${n.toLowerCase()} ${numero(v, k === "gas" ? 1 : 0)} ${un}` : "";
   }).filter(Boolean).join(" · "));
   if (pr.zonas && pr.zonas.length) linhaFicha(t, "Zonas", pr.zonas.map((z) => z.zona).join(", "));
+  linhaFicha(t, "Produziu", pr.primeira_producao ? `de ${mesAno(pr.primeira_producao)} a ${mesAno(pr.ultima_producao)}` : "não (só injeção ou zeros)");
+  linhaFicha(t, "Período baixado", `${mesAno(pr.de)} a ${mesAno(pr.ate)} (${pr.n_meses} meses com registro)`);
   const memo = { tipo: "producao_poco", argumentos: { poco: id } };
   corpo.append(marcarOrigens(t, "producao_poco", { memorial: memo }), botaoMemorial(memo.tipo, memo.argumentos));
   const graf = el("div", "ficha-producao");
@@ -909,11 +1024,8 @@ function secaoProducaoFicha(corpo, pr, campo, id) {
     graf.appendChild(el("p", "ajuda", `Mensal, de ${mesAno(pr.de)} a ${mesAno(pr.ate)}. Fonte: dados abertos da ANP (produção por poço).`));
     corpo.appendChild(graf);
   }
-  const b = el("button", "link", `Ver o campo ${pr.campo} em Acervo › Produção`);
-  b.type = "button";
-  b.onclick = () => irPara("producao", "abrirProducaoCampo", pr.campo);
   const pp = el("p", "ajuda");
-  pp.appendChild(b);
+  pp.appendChild(linkProducaoCampo(pr.campo));
   corpo.appendChild(pp);
 }
 

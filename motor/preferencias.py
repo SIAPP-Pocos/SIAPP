@@ -50,6 +50,7 @@ PADRAO = {
     "versoes_de_teste": False,   # 1.5.0: também as versões de teste (pre-release no GitHub), para quem testa antes
     "larguras": {},            # {vista: px} largura da barra lateral escolhida arrastando a borda
     "ficha_cheia": False,      # a ficha do poço na largura toda, no lugar do mapa (0.60)
+    "ficha_secoes": {},        # {seção: True/False} partes da ficha do poço que a pessoa abriu ou fechou
     "tito": {"modo": "primeira", "abas": {}, "dicas": {}},   # 2.0: dicas do Tito: quando fala, abas em que já falou, já vistas
     "nomes_pocos": False,      # 2.0: o nome de cada poço escrito no mapa (de perto)
 }
@@ -154,6 +155,9 @@ def normalizar(d) -> dict:
                   "ficha_cheia", "nomes_pocos"):
         if isinstance(d.get(chave), bool):
             p[chave] = d[chave]
+    if isinstance(d.get("ficha_secoes"), dict):
+        p["ficha_secoes"] = {k: v for k, v in list(d["ficha_secoes"].items())[:80]
+                             if isinstance(k, str) and len(k) <= 60 and isinstance(v, bool)}
     if isinstance(d.get("recolhidas"), dict):
         p["recolhidas"] = {a: True for a, v in d["recolhidas"].items() if a in ABAS and v is True}
     lay = d.get("layout")

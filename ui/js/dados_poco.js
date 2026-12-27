@@ -25,33 +25,33 @@ function intervaloM(a, b) {
   return `${numero(a, 1)}–${numero(b, 1)}`;
 }
 
-function blocoDp(corpo, titulo, n, aberto, conteudo) {
-  const d = el("details", "dp-bloco");
-  d.open = aberto;
-  d.appendChild(el("summary", "", n == null ? titulo : `${titulo} (${n})`));
-  d.appendChild(conteudo);
-  corpo.appendChild(d);
+// Uma tabela da ficha, fechada: o título e quantas linhas tem. Fica como a pessoa deixou (lembrarAberta).
+function blocoDp(corpo, titulo, n, conteudo) {
+  const d = el("details", "dp-bloco"), sm = el("summary", "", titulo);
+  if (n != null) sm.append(" ", el("span", "fi-det", `(${n})`));
+  d.append(sm, conteudo);
+  corpo.appendChild(lembrarAberta(d, "dp " + titulo.replace(/ — .*| \(.*| TFR.*/, "").slice(0, 50), false));
 }
 
 function secaoDadosPocoFicha(corpo, dp, id) {
   if (!dp || !dp.documentos || !dp.documentos.length) return;
-  const caixa = el("div", "dp-secao");
+  const n = dp.documentos.reduce((k, d) => k + (d.n || 0), 0);
+  const caixa = secaoFicha(corpo, "fi-s-dados-poco", "Formulários da ANP, testes e análises",
+    [contar(dp.documentos.length, "documento", "documentos"), n && contar(n, "dado", "dados")].filter(Boolean).join(" · "));
   caixa.id = "fi-dados-poco";
-  corpo.appendChild(caixa);
   desenharDadosPoco(caixa, dp, id);
 }
 
 function desenharDadosPoco(caixa, dp, id) {
   limpar(caixa);
   const docs = dp.documentos;
-  caixa.appendChild(el("h3", "", "Formulários da ANP, testes e análises de laboratório"));
   const ul = el("ul", "dp-docs");
   for (const d of docs) {                       // já em ordem de prioridade (RFP primeiro)
     const li = el("li");
     const txt = el("div", "dp-doc-txt");
     txt.append(el("strong", "", d.titulo || d.documento || "documento"));
     if (d.erro) txt.append(el("span", "dp-erro", ` — não lido: ${d.erro}`));
-    else txt.append(el("span", "ajuda", ` — ${d.n} dado(s)`));
+    else txt.append(el("span", "fi-det", ` ${contar(d.n, "dado", "dados")}`));
     if (d.confere === 0)
       txt.append(el("div", "agp-aviso", `O formulário é do poço ${d.poco_documento}: não entra nos dados deste.`));
     txt.append(el("div", "dp-arquivo", d.rel.split("/").pop()));
@@ -59,7 +59,6 @@ function desenharDadosPoco(caixa, dp, id) {
     li.append(txt, botaoAbrir(d.rel, "documento"));
     ul.appendChild(li);
   }
-  caixa.appendChild(ul);
 
   const g = dp.gerais || {};
   const t = el("table", "tabela ficha");
@@ -101,23 +100,23 @@ function desenharDadosPoco(caixa, dp, id) {
                         numero(x.cota, 1),
                         x.extra.prev_medida != null ? (x.prof_topo - x.extra.prev_medida >= 0 ? "+" : "") +
                           numero(x.prof_topo - x.extra.prev_medida, 1) : ""])));
-    if (semNome) c.appendChild(el("p", "ajuda", "Este formulário não traz o nome das unidades, só as profundidades; " +
+    if (semNome) c.appendChild(comoLer("Este formulário não traz o nome das unidades, só as profundidades; " +
       (toposCalha.length ? "o nome ao lado é a formação que o geólogo de poço anotou na calha (PAG), quando fica a até 10 m."
         : "compare com os topos do AGP ou de um documento do poço.")));
-    blocoDp(caixa, "Topos estratigráficos", topos.length, true, c);
+    blocoDp(caixa, "Topos estratigráficos", topos.length, c);
   }
 
   const pr = dp.pressoes || {};
-  if ((pr.pontos || []).length) blocoDp(caixa, "Pressões × profundidade", pr.pontos.length, true, secaoPressoes(pr, id));
-  for (const t of pr.tfr || []) blocoDp(caixa, `Teste de formação ${t.nome || ""} — relatório`, null, true, secaoTfr(t, pr.series || []));
+  if ((pr.pontos || []).length) blocoDp(caixa, "Pressões × profundidade", pr.pontos.length, secaoPressoes(pr, id));
+  for (const t of pr.tfr || []) blocoDp(caixa, `Teste de formação ${t.nome || ""} — relatório`, null, secaoTfr(t, pr.series || []));
   for (const [k, v] of (dp.pvt || []).entries()) blocoDp(caixa, `Análise PVT — liberação diferencial (${intervaloM(v.amostra.topo, v.amostra.base)} m)`,
-                                        null, true, secaoPvt(v, { tipo: "pvt", argumentos: { poco: id, indice: k } }));
-  for (const c of dp.composicao || []) blocoDp(caixa, `Composição do fluido — liberação flash`, c.componentes.length, false,
+                                        null, secaoPvt(v, { tipo: "pvt", argumentos: { poco: id, indice: k } }));
+  for (const c of dp.composicao || []) blocoDp(caixa, `Composição do fluido — liberação flash`, c.componentes.length,
                                                secaoComposicao(c));
   const antesPag = caixa.children.length;
   secaoPag(caixa, it, topos);
   for (const n of [...caixa.children].slice(antesPag)) marcarOrigens(n, "pag");
-  for (const [k, ck] of (dp.checkshot || []).entries()) blocoDp(caixa, "Sísmica de poço — tempo × profundidade (checkshot)", ck.niveis.length, true,
+  for (const [k, ck] of (dp.checkshot || []).entries()) blocoDp(caixa, "Sísmica de poço — tempo × profundidade (checkshot)", ck.niveis.length,
                                                secaoCheckshot(ck, id, k));
   secaoGeoquimica(caixa, it);
   secaoPetrofisica(caixa, it);
@@ -129,14 +128,14 @@ function desenharDadosPoco(caixa, dp, id) {
       testes.map((x) => [x.nome, intervaloM(x.prof_topo, x.prof_base), x.texto, x.extra.api != null ? numero(x.extra.api, 1) : "",
                          x.extra.vazao_m3_dia != null ? numero(x.extra.vazao_m3_dia, 1) : "",
                          x.valor != null ? `${numero(x.valor, 1)} kgf/cm² (${numero(x.valor * KGF_PSI, 0)} psi)` : ""])));
-    c.appendChild(el("p", "ajuda", "Siglas como o formulário traz. Os testes com uma só profundidade (PT, TC, TCA…) são " +
+    c.appendChild(comoLer("Siglas como o formulário traz. Os testes com uma só profundidade (PT, TC, TCA…) são " +
       "medidas pontuais, como as do teste a cabo; o TFR tem intervalo e vazão. 1 kgf/cm² = 14,22 psi."));
-    blocoDp(caixa, "Testes de formação", testes.length, true, c);
+    blocoDp(caixa, "Testes de formação", testes.length, c);
   }
 
   const temps = it.temperatura || [];
   if (temps.length) {
-    blocoDp(caixa, "Temperaturas", temps.length, true, tabelaSimples(["Temperatura", "Prof. (m)", "Lida ou extrapolada", "Origem"],
+    blocoDp(caixa, "Temperaturas", temps.length, tabelaSimples(["Temperatura", "Prof. (m)", "Lida ou extrapolada", "Origem"],
       temps.map((x) => [x.unidade === "°F" ? `${numero(x.valor, 1)} °F (${numero(fCelsius(x.valor), 1)} °C)` : `${numero(x.valor, 1)} ${x.unidade || ""}`,
                         numero(x.prof_topo, 1), x.texto, x.nome])));
   }
@@ -144,7 +143,7 @@ function desenharDadosPoco(caixa, dp, id) {
   const intervalos = [...(it.analise_perfil || []).map((x) => ["análise de perfis", x, x.texto]),
                       ...(it.canhoneado || []).map((x) => ["canhoneado", x, [x.texto, x.valor != null ? `${numero(x.valor, 0)} tiros/pé` : ""].filter(Boolean).join(" · ")])];
   if (intervalos.length) {
-    blocoDp(caixa, "Intervalos de interesse", intervalos.length, true, tabelaSimples(["Origem", "Intervalo (m)", "Unidade", "Detalhe"],
+    blocoDp(caixa, "Intervalos de interesse", intervalos.length, tabelaSimples(["Origem", "Intervalo (m)", "Unidade", "Detalhe"],
       intervalos.map(([o, x, det]) => [o, intervaloM(x.prof_topo, x.prof_base), x.nome, det])));
   }
 
@@ -154,13 +153,13 @@ function desenharDadosPoco(caixa, dp, id) {
     c.appendChild(tabelaSimples(["Intervalo (m)", "Unidade", "Ocorr.", "Fluor.", "Corte", "Gás total"],
       ind.map((x) => [intervaloM(x.prof_topo, x.prof_base), x.nome, x.extra.ocorrencia, x.extra.fluorescencia,
                       x.extra.corte, x.extra.gas_total])));
-    c.appendChild(el("p", "ajuda", "Códigos como no formulário (ocorrência C/D, fluorescência e corte)."));
-    blocoDp(caixa, "Indícios de petróleo e gás", ind.length, ind.length <= 8, c);
+    c.appendChild(comoLer("Códigos como no formulário (ocorrência C/D, fluorescência e corte)."));
+    blocoDp(caixa, "Indícios de petróleo e gás", ind.length, c);
   }
 
   const fases = it.fase || [];
   if (fases.length) {
-    blocoDp(caixa, "Fases da perfuração e fluido", fases.length, false, tabelaSimples(
+    blocoDp(caixa, "Fases da perfuração e fluido", fases.length, tabelaSimples(
       ["Fase", "Até (m)", "Revestimento", "Fluido", "Peso (lb/gal)"],
       fases.map((x) => [x.nome, numero(x.prof_base, 1),
                         x.extra.rev_diametro ? `${x.extra.rev_diametro}" até ${numero(x.extra.rev_prof, 1)} m` : "",
@@ -168,58 +167,52 @@ function desenharDadosPoco(caixa, dp, id) {
   }
   const rev = it.revestimento || [];
   if (rev.length) {
-    blocoDp(caixa, "Revestimento de produção", rev.length, false, tabelaSimples(["Diâmetro (pol)", "Intervalo (m)", "Peso (lb/pé)", "Grau"],
+    blocoDp(caixa, "Revestimento de produção", rev.length, tabelaSimples(["Diâmetro (pol)", "Intervalo (m)", "Peso (lb/pé)", "Grau"],
       rev.map((x) => [x.nome, intervaloM(x.prof_topo, x.prof_base), numero(x.valor, 1), x.texto])));
   }
   const tc = it.teste_completacao || [];
   if (tc.length) {
-    blocoDp(caixa, "Teste na completação", tc.length, false, tabelaSimples(["Tipo", "Vazão (m³/d)", "°API", "BSW (%)", "Pressão de fluxo", "Prof. (m)"],
+    blocoDp(caixa, "Teste na completação", tc.length, tabelaSimples(["Tipo", "Vazão (m³/d)", "°API", "BSW (%)", "Pressão de fluxo", "Prof. (m)"],
       tc.map((x) => [x.nome, numero(x.valor, 1), numero(x.extra.api, 1), numero(x.extra.bsw_pct, 1),
                      x.extra.pressao_fluxo_kgf_cm2 != null ? `${numero(x.extra.pressao_fluxo_kgf_cm2, 1)} kgf/cm²` : "",
                      numero(x.prof_topo, 1)])));
   }
   const am = [...(it.testemunho || []).map((x) => ["testemunho", x]), ...(it.amostra_lateral || []).map((x) => ["amostra lateral", x])];
   if (am.length) {
-    blocoDp(caixa, "Testemunhos e amostras laterais", am.length, false, tabelaSimples(["Tipo", "Prof. (m)", "Unidade", "Litologia"],
+    blocoDp(caixa, "Testemunhos e amostras laterais", am.length, tabelaSimples(["Tipo", "Prof. (m)", "Unidade", "Litologia"],
       am.map(([tp, x]) => [tp, intervaloM(x.prof_topo, x.prof_base), x.nome, x.texto])));
   }
   const perf = it.perfilagem || [];
   if (perf.length) {
     const ord = [...perf].sort((a, b) => String(a.extra.data || "").split("/").reverse().join("")
       .localeCompare(String(b.extra.data || "").split("/").reverse().join("")) || (a.extra.n - b.extra.n));
-    blocoDp(caixa, "Perfilagens realizadas", perf.length, false, tabelaSimples(["Data", "Tipo", "Perfis", "Intervalo (m)", "Companhia"],
-      ord.map((x) => [x.extra.data, x.extra.tipo, x.nome, intervaloM(x.prof_topo, x.prof_base), x.texto])));
+    blocoDp(caixa, "Perfilagens realizadas", perf.length, tabelaSimples(["Data", "Tipo", "Perfis", "Intervalo (m)", "Companhia"],
+      ord.map((x) => [/\/1000$/.test(x.extra.data || "") ? "" : x.extra.data, x.extra.tipo, x.nome, intervaloM(x.prof_topo, x.prof_base), x.texto])));
   }
   const calha = it.calha || [];
   if (calha.length) {
-    blocoDp(caixa, "Amostragem de calha", calha.length, false, tabelaSimples(["Intervalo (m)", "Padrão"],
+    blocoDp(caixa, "Amostragem de calha", calha.length, tabelaSimples(["Intervalo (m)", "Padrão"],
       calha.map((x) => [intervaloM(x.prof_topo, x.prof_base), x.texto])));
   }
+  const textos = el("div");                       // observações e textos corridos: juntos, no fim, separados dos dados
+  let nTextos = 0;
+  const texto = (titulo, corpo) => { textos.append(el("p", "dp-sub", titulo), el("p", "dp-obs", corpo)); nTextos++; };
   for (const d of docs) {
     const campos = d.campos || {};
     const rotulos = { data_descoberta: "Data da descoberta", fluidos: "Fluido(s)", reentrada: "Reentrada nº",
                       inicio: "Início", fim: "Fim", prof_final: "Profundidade final (m)", sonda: "Sonda",
                       estado_atual: "Estado atual", conclusao_perfilagem: "Conclusão da perfilagem final" };
     const linhas = Object.entries(rotulos).filter(([k]) => campos[k] != null && campos[k] !== "");
-    if (linhas.length || (d.secoes_texto || []).length) {
-      const c = el("div");
-      if (linhas.length) {
-        const t2 = el("table", "tabela ficha");
-        for (const [k, rot] of linhas) linhaFicha(t2, rot, k === "prof_final" ? numero(campos[k], 2) : campos[k]);
-        c.appendChild(t2);
-      }
-      for (const sx of d.secoes_texto || []) {
-        c.appendChild(el("p", "dp-sub", sx.titulo));
-        c.appendChild(el("p", "dp-obs", sx.texto));
-      }
-      const titulo = d.documento === "reentrada" && campos.reentrada ? `${d.titulo} ${campos.reentrada}` : d.titulo;
-      blocoDp(caixa, titulo || d.documento, null, false, c);
+    const titulo = (d.documento === "reentrada" && campos.reentrada ? `${d.titulo} ${campos.reentrada}` : d.titulo) || d.documento;
+    if (linhas.length) {
+      const t2 = el("table", "tabela ficha");
+      for (const [k, rot] of linhas) linhaFicha(t2, rot, k === "prof_final" ? numero(campos[k], 2) : campos[k]);
+      blocoDp(caixa, titulo, null, t2);
     }
-    if (d.observacoes) {
-      const p = el("p", "dp-obs", d.observacoes);
-      blocoDp(caixa, `Observações — ${d.titulo || d.documento}`, null, false, p);
-    }
+    for (const sx of d.secoes_texto || []) texto(`${titulo}: ${sx.titulo}`, sx.texto);
+    if (d.observacoes) texto(titulo, d.observacoes);
   }
+  if (nTextos) blocoDp(caixa, "Observações dos documentos", nTextos, textos);
   marcarOrigens(caixa, "formularios");             // o que as seções acima não marcaram vem do formulário
   const b = el("button", "btn secundario pequeno", "Ler os formulários de novo");
   b.onclick = async () => {
@@ -229,7 +222,15 @@ function desenharDadosPoco(caixa, dp, id) {
       (r.erros.length ? `; ${r.erros.length} sem leitura.` : "."), r.erros.length ? "erro" : "ok");
     desenharDadosPoco(caixa, r.dados_poco, id);
   };
-  caixa.appendChild(b);
+  // documento sem leitura ou de outro poço aparece fora da lista fechada
+  for (const d of docs) {
+    if (d.erro) caixa.appendChild(el("p", "agp-aviso", `${d.titulo || d.documento || "Documento"}: não lido (${d.erro}).`));
+    if (d.confere === 0) caixa.appendChild(el("p", "agp-aviso", `${d.titulo || d.documento}: o formulário é do poço ${d.poco_documento} e não entra nos dados deste.`));
+  }
+  const lidos = el("div");
+  lidos.append(ul, b);
+  const comAviso = docs.filter((d) => (d.avisos || []).length).length;
+  blocoDp(caixa, "Documentos lidos", docs.length + (comAviso ? `, ${comAviso} com aviso` : ""), lidos);
 }
 
 
@@ -301,7 +302,7 @@ function graficoPressoes(svg, pontos, retas) {
 const ORIGEM_PRESSAO = {
   "teste a cabo": { origem: "calculado", vem: "Registro de pressão do teste a cabo (DLIS).",
     como: "Mediana dos últimos 20 segundos do patamar, antes de a sonda soltar. A qualidade ao lado diz se a pressão tinha estabilizado." },
-  TFR: { origem: "interpretado", vem: "Relatório do teste de formação (TFR).",
+  TFR: { origem: "interpretado", por: "pelo intérprete do teste", vem: "Relatório do teste de formação (TFR).",
     como: "Pressão estática que o intérprete extrapolou da curva do teste." },
 };
 
@@ -316,7 +317,7 @@ function secaoPressoes(pr, id) {
     '<span class="dp-lg dp-lg-lama"></span> lama (hidrostática)';
   c.appendChild(leg);
   if ((pr.lama || []).length)
-    c.appendChild(el("p", "ajuda", "Lama na perfilagem: " + pr.lama.map((l) => `${numero(l.peso_lb_gal, 1)} lb/gal` +
+    c.appendChild(notaFicha("Lama na perfilagem: " + pr.lama.map((l) => `${numero(l.peso_lb_gal, 1)} lb/gal` +
       (l.tipo ? ` (${l.tipo.toLowerCase()})` : "")).join(" · ") + "."));
   const t = el("table", "tabela dp-tabela dp-tab-pressoes");
   const cab = el("tr");
@@ -465,7 +466,7 @@ function secaoTfr(t, series) {
     c.appendChild(linha);
   }
   if ((t.outros_arquivos || []).length)
-    c.appendChild(el("p", "ajuda", `Também no ZIP: ${t.outros_arquivos.map((o) => o.arquivo.split("/").pop()).join(", ")}.`));
+    c.appendChild(notaFicha(`Também no ZIP: ${t.outros_arquivos.map((o) => o.arquivo.split("/").pop()).join(", ")}.`));
   return marcarOrigens(c, "tfr");
 }
 
@@ -526,7 +527,7 @@ function secaoPvt(v, memo) {
   c.appendChild(tabelaSimples(["p (kgf/cm²)", "Bo", "Rs", "Visc. óleo (cP)", "Massa esp. (g/cm³)", "Bg", "Z"],
     tab.map((r) => [numero(r.p_kgf_cm2, 1), numero(r.bo, 4), numero(r.rs, 2), numero(r.mu_o_cp, 2), numero(r.rho_o_g_cm3, 4),
                     r.bg != null ? numero(r.bg, 5) : "—", r.z != null ? numero(r.z, 3) : "—"]), "dp-tab-pvt"));
-  c.appendChild(el("p", "ajuda", "Linha tracejada: pressão de saturação (o maior Bo). A viabilidade usa esta tabela na pressão do reservatório."));
+  c.appendChild(comoLer("Linha tracejada: pressão de saturação (o maior Bo). A viabilidade usa esta tabela na pressão do reservatório."));
   for (const th of t.querySelectorAll("th")) {
     if (/^(Pressão de saturação|Compress)/.test(th.textContent)) marcarOrigens(th.parentElement, "pvt", { memorial: memo });
   }
@@ -553,21 +554,21 @@ function secaoPag(caixa, it, toposRfp) {
         return [t.nome, numero(t.prof_topo, 0), t.extra.acima != null ? numero(t.extra.acima, 0) : "",
                 r ? numero(r.prof_topo, 1) : ""];
       })));
-    c.appendChild(el("p", "ajuda", "A formação muda entre a última amostra de uma e a primeira da outra: o topo real está " +
+    c.appendChild(comoLer("A formação muda entre a última amostra de uma e a primeira da outra: o topo real está " +
       "nesse intervalo (9 m ou 3 m, conforme a amostragem)."));
-    blocoDp(caixa, "Topos pela descrição de calha (PAG)", tc.length, true, c);
+    blocoDp(caixa, "Topos pela descrição de calha (PAG)", tc.length, c);
   }
   if (gas.length) {
     const c = el("div");
     c.appendChild(tabelaSimples(["Intervalo (m)", "Gás total máx. (ppm)", "Acima do fundo", "Razões (Haworth)"],
       gas.map((z) => [intervaloM(z.prof_topo, z.prof_base), numero(z.valor, 0), z.texto,
                       z.extra.wh != null ? `Wh ${numero(z.extra.wh, 1)} · Bh ${numero(z.extra.bh, 1)} — ${z.nome || ""}` : "sem cromatografia"])));
-    c.appendChild(el("p", "ajuda", `Zona de gás: gás total acima de 3 × o fundo do poço (${numero((gas[0].extra || {}).fundo, 0)} ppm, ` +
+    c.appendChild(comoLer(`Zona de gás: gás total acima de 3 × o fundo do poço (${numero((gas[0].extra || {}).fundo, 0)} ppm, ` +
       "a mediana), com 2 m ou mais. É indício para escolher intervalos; o perfil e o teste confirmam."));
-    blocoDp(caixa, "Gás na lama (PAG)", gas.length, true, c);
+    blocoDp(caixa, "Gás na lama (PAG)", gas.length, c);
   }
   if (fl.length) {
-    blocoDp(caixa, "Fluorescência e corte na calha (PAG)", fl.length, fl.length <= 10, tabelaSimples(
+    blocoDp(caixa, "Fluorescência e corte na calha (PAG)", fl.length, tabelaSimples(
       ["Prof. (m)", "Formação", "Rocha", "Fluorescência", "Corte"],
       fl.map((x) => {
         const f = x.extra.fluorescencia || {}, k = x.extra.corte || {};
@@ -580,9 +581,9 @@ function secaoPag(caixa, it, toposRfp) {
     const c = el("div");
     c.appendChild(tabelaSimples(["Prof. (m)", "Salinidade (ppm)", "Rw de NaCl equivalente a 75 °F (Ω·m)"],
       sal.map((s) => [numero(s.prof_topo, 0), numero(s.valor, 0), s.extra.rw75 != null ? numero(s.extra.rw75, 4) : ""])));
-    c.appendChild(el("p", "ajuda", "Resistividade de uma solução de NaCl com essa salinidade (Bateman e Konen, 1977). " +
+    c.appendChild(comoLer("Resistividade de uma solução de NaCl com essa salinidade (Bateman e Konen, 1977). " +
       "Em lama base óleo, a salinidade é a da fase aquosa da emulsão e não há Rmf."));
-    blocoDp(caixa, "Salinidade da lama (PAG)", sal.length, false, c);
+    blocoDp(caixa, "Salinidade da lama (PAG)", sal.length, c);
   }
   if (lito.length) {
     const cont = new Map();
@@ -591,9 +592,9 @@ function secaoPag(caixa, it, toposRfp) {
       .map(([r, n]) => [r, n, `${numero(100 * n / lito.length, 0)}%`]);
     const c = el("div");
     c.appendChild(tabelaSimples(["Rocha principal", "Amostras", "Das amostras"], linhas));
-    c.appendChild(el("p", "ajuda", "Cada amostra de calha, com a rocha principal, vira a trilha de litologia na aba Perfis " +
+    c.appendChild(comoLer("Cada amostra de calha, com a rocha principal, vira a trilha de litologia na aba Perfis " +
       "quando o poço não tem a litologia do AGP."));
-    blocoDp(caixa, "Litologia da calha (PAG)", lito.length, false, c);
+    blocoDp(caixa, "Litologia da calha (PAG)", lito.length, c);
   }
 }
 
@@ -620,7 +621,7 @@ function secaoCheckshot(ck, id, indice) {
   c.appendChild(tabelaSimples(["MD (m)", "TVD abaixo do datum (m)", "Tempo vertical (s)", "TWT (ms)", "Vméd (m/s)", "Vint (m/s)"],
     n.map((x) => [numero(x.md, 1), numero(x.tvdsd, 1), numero(x.tcorr_s, 4), numero(x.twt_ms, 1), numero(x.vmed_m_s, 0),
                   x.vint_m_s != null ? numero(x.vint_m_s, 0) : "—"]), "dp-tab-pvt"));
-  c.appendChild(el("p", "ajuda", "Do cabeçalho de cada traço do SEG-Y: tempo vertical = tempo de chegada × componente " +
+  c.appendChild(comoLer("Do cabeçalho de cada traço do SEG-Y: tempo vertical = tempo de chegada × componente " +
     "vertical do raio + correção da fonte ao datum; TWT = 2 × o tempo vertical. Na aba Perfis, o mouse mostra o TWT " +
     "de cada profundidade."));
   const b = el("button", "btn secundario pequeno", "Exportar a tabela (CSV)");
@@ -642,12 +643,12 @@ function secaoGeoquimica(caixa, it) {
     c.appendChild(tabelaSimples(["Intervalo (m)", "Amostra", "δ¹³C metano (‰)", "δ¹³C etano (‰)", "δ¹³C propano (‰)", "Leitura"],
       iso.map((x) => [intervaloM(x.prof_topo, x.prof_base), x.texto, numero(x.extra.C1, 2), numero(x.extra.C2, 2),
                       numero(x.extra.C3, 2), x.nome])));
-    c.appendChild(el("p", "ajuda", "δ¹³C do metano mais pesado que −50 ‰: gás termogênico; mais leve que −60 ‰: biogênico " +
+    c.appendChild(comoLer("δ¹³C do metano mais pesado que −50 ‰: gás termogênico; mais leve que −60 ‰: biogênico " +
       "(Schoell, 1983; Whiticar, 1999). É indício da origem do gás, não prova."));
-    blocoDp(caixa, "Geoquímica — isótopos de carbono do gás", iso.length, true, marcarOrigens(c, "geoquimica"));
+    blocoDp(caixa, "Geoquímica — isótopos de carbono do gás", iso.length, marcarOrigens(c, "geoquimica"));
   }
   if (roc.length) {
-    blocoDp(caixa, "Geoquímica de rocha", roc.length, roc.length <= 10, marcarOrigens(tabelaSimples(
+    blocoDp(caixa, "Geoquímica de rocha", roc.length, marcarOrigens(tabelaSimples(
       ["Prof. (m)", "COT (%)", "S1", "S2", "S3", "Tmax (°C)", "IH", "IO", "Ro (%)"],
       roc.map((x) => [intervaloM(x.prof_topo, x.prof_base), numero(x.valor, 2), numero(x.extra.s1, 2), numero(x.extra.s2, 2),
                       numero(x.extra.s3, 2), numero(x.extra.tmax, 0), numero(x.extra.ih, 0), numero(x.extra.io, 0),
@@ -670,21 +671,21 @@ function secaoPetrofisica(caixa, it) {
     c.appendChild(tabelaSimples(["Prof. (m)", "Amostra", "Tipo", "Porosidade (%)", "Permeabilidade long. (mD)", "Densidade", "Pressão (psi)"],
       plugs.map((x) => [numero(x.prof_topo, 2), x.nome, x.texto, numero(x.valor, 1), numero(x.extra.permeabilidade, 2),
                         numero(x.extra.densidade, 2), numero(x.extra.pressao, 0)])));
-    c.appendChild(el("p", "ajuda", `${plugs.length} plug(s): porosidade ${faixaTexto(plugs.map((x) => x.valor), 1)} %; ` +
-      `permeabilidade ${faixaTexto(plugs.map((x) => x.extra.permeabilidade), 2)} mD. A planilha não diz a unidade da ` +
-      "densidade (valores perto de 2,65 sugerem densidade de grãos em g/cm³, mas confira com a operadora). " +
+    c.appendChild(notaFicha(`${contar(plugs.length, "plug", "plugs")}: porosidade ${faixaTexto(plugs.map((x) => x.valor), 1)} %; ` +
+      `permeabilidade ${faixaTexto(plugs.map((x) => x.extra.permeabilidade), 2)} mD.`));
+    c.appendChild(comoLer("A planilha não diz a unidade da densidade (valores perto de 2,65 sugerem densidade de grãos em g/cm³, mas confira com a operadora). " +
       "É medida em plug de testemunho, não perfil: serve de referência para a porosidade do perfil, não a substitui."));
-    blocoDp(caixa, "Petrofísica de testemunho — plugs", plugs.length, true, marcarOrigens(c, "petrofisica"));
+    blocoDp(caixa, "Petrofísica de testemunho — plugs", plugs.length, marcarOrigens(c, "petrofisica"));
   }
   if (gama.length) {
     const prof = gama.map((x) => x.prof_topo);
     const c = el("div");
-    c.appendChild(el("p", "ajuda", `${gama.length} pontos de gama do testemunho, de ${numero(Math.min(...prof), 1)} a ` +
-      `${numero(Math.max(...prof), 1)} m: ${faixaTexto(gama.map((x) => x.valor), 1)} API. Serve para casar a profundidade ` +
-      "do testemunho com a do perfil de raios gama (a diferença é o deslocamento do testemunho)."));
+    c.appendChild(notaFicha(`${gama.length} pontos de gama do testemunho, de ${numero(Math.min(...prof), 1)} a ` +
+      `${numero(Math.max(...prof), 1)} m: ${faixaTexto(gama.map((x) => x.valor), 1)} API.`));
+    c.appendChild(comoLer("Serve para casar a profundidade do testemunho com a do perfil de raios gama (a diferença é o deslocamento do testemunho)."));
     c.appendChild(tabelaSimples(["Testemunho", "Prof. (m)", "Gama (API)"],
       gama.map((x) => [x.nome, numero(x.prof_topo, 2), numero(x.valor, 1)])));
-    blocoDp(caixa, "Gama do testemunho (COREGAMA)", gama.length, gama.length <= 10, marcarOrigens(c, "petrofisica"));
+    blocoDp(caixa, "Gama do testemunho (COREGAMA)", gama.length, marcarOrigens(c, "petrofisica"));
   }
 }
 
@@ -692,9 +693,9 @@ function secaoPetrofisica(caixa, it) {
 // ------------------------------------------------ topos de várias fontes: comparar e escolher (0.45)
 function secaoToposFicha(corpo, tp, id) {
   if (!tp || !(tp.unidades || []).length) return;
-  const caixa = el("div", "tp-secao");
+  const caixa = secaoFicha(corpo, "fi-s-topos", "Topos de formação", contar(tp.unidades.length, "unidade", "unidades") +
+    (tp.divergentes ? ` · ${tp.divergentes} com fontes que divergem` : ""), true);
   caixa.id = "fi-topos";
-  corpo.appendChild(caixa);
   desenharToposFicha(caixa, tp, id);
 }
 
@@ -702,11 +703,6 @@ function desenharToposFicha(caixa, tp, id) {
   limpar(caixa);
   const fontes = Object.keys(tp.fontes);
   const presentes = fontes.filter((f) => tp.unidades.some((u) => u.fontes[f]));
-  caixa.appendChild(el("h3", "", "Topos de formação — compare as fontes e escolha"));
-  caixa.appendChild(el("p", "ajuda", "O topo usado na seção estratigráfica e no bloco 3D. Sem escolha, vale a primeira " +
-    `fonte da ordem do projeto: ${tp.precedencia.map((f) => tp.fontes[f]).join(" → ")}.` +
-    (tp.divergentes ? ` ${tp.divergentes} unidade(s) com fontes que diferem mais de ${numero(tp.tolerancia_m, 0)} m.` : "")));
-  caixa.lastChild.append(" ", botaoMudarFontes("topos"));
   const t = el("table", "tabela tp-tabela");
   const cab = el("tr");
   for (const h of ["Unidade", ...presentes.map((f) => tp.fontes[f]), "Diferença (m)", "Usar"]) cab.appendChild(el("th", "", h));
@@ -740,5 +736,10 @@ function desenharToposFicha(caixa, tp, id) {
     t.appendChild(tr);
   }
   caixa.appendChild(marcarOrigens(t, "topos"));
-  caixa.appendChild(el("p", "ajuda", "Em negrito, o topo usado. Passe o mouse num valor para ver de qual documento veio."));
+  if (tp.divergentes) caixa.appendChild(notaFicha(`${contar(tp.divergentes, "unidade tem", "unidades têm")} fontes que diferem mais de ${numero(tp.tolerancia_m, 0)} m.`));
+  const como = comoLer("Em negrito, o topo usado na Correlação e no Modelo 3D. Sem escolha sua, vale a primeira fonte da ordem do " +
+    `projeto: ${tp.precedencia.map((f) => tp.fontes[f]).join(" → ")}. Passe o mouse num valor para ver de qual documento veio.`);
+  const pe = el("div", "fi-pe");
+  pe.append(como, botaoMudarFontes("topos"));
+  caixa.appendChild(pe);
 }
