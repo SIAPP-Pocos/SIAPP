@@ -21,7 +21,7 @@ CAMINHO_ESTRATIGRAFIA = os.path.join(os.path.dirname(os.path.dirname(os.path.abs
 LIMITE_LISTA = 200
 MAX_COLUNAS = 200
 
-USO_TOPO = ("Linha do topo em 3 Perfis; unidades em 5 Correlação e 6 Modelo 3D; intervalo sugerido na avaliação de "
+USO_TOPO = ("Linha do topo em 3 Perfis; unidades em 5 Correlação e 6 Modelagem; intervalo sugerido na avaliação de "
             "formação. Vale a fonte escolhida em Fontes e prioridade.")
 USO_FICHA = "Só na ficha do poço e aqui."
 USO_RW = "Referência para escolher o Rw na avaliação de formação. O SIAPP não preenche o Rw sozinho."

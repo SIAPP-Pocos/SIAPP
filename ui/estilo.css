@@ -1809,7 +1809,7 @@ details.avancado > .etapa { border-bottom: 0; padding-top: 0; }
 .novidades h3 { font: 600 11.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--suave); margin: 10px 0 2px; }
 .novidades ul { margin: 2px 0 6px; }
 
-/* ================================================================ Modelo 3D em receita (0.59) */
+/* ================================================================ Modelagem em receita (0.59) */
 details.passo { border-bottom: 1px solid var(--linha); }
 details.passo > summary { display: flex; align-items: baseline; gap: 6px; padding: 12px 0; cursor: pointer; list-style: none;
   font: 600 14px var(--sans); color: var(--tinta); }
@@ -2303,7 +2303,7 @@ body.aguardando, body.aguardando * { cursor: progress !important; }
 .pg-edicao-estado { font-size: 12px; color: var(--suave); margin-right: auto; }
 .pg-edicao-estado.suja { color: var(--erro); font-weight: 600; }
 
-/* ---------- 1.8: filtros da aba Poços (Mostrar, Prontos para, Mais filtros) ---------- */
+/* ---------- 1.8: filtros da aba Mapa (Mostrar, Prontos para, Mais filtros) ---------- */
 .f-grupo { display: grid; gap: 4px; }
 .f-rotulo { font-size: 12px; font-weight: 600; color: var(--tinta); }
 .pilulas { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -2343,7 +2343,7 @@ body.aguardando, body.aguardando * { cursor: progress !important; }
 .sec-hist-acoes { display: flex; gap: 10px; font-size: 12px; }
 .sec-nome-box { display: grid; gap: 3px; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
 
-/* ---------- 1.8: Modelo 3D, validar em três passos e corte à vista ---------- */
+/* ---------- 1.8: Modelagem, validar em três passos e corte à vista ---------- */
 .bl-val-guia { flex: 1 1 100%; order: 10; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 6px 0; }
 .bl-val-card { border: 1px solid var(--linha); border-radius: 6px; padding: 8px 10px; background: var(--painel); display: grid;
   gap: 4px; align-content: start; }
@@ -2487,6 +2487,19 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 .ck-grade { stroke: var(--linha); }
 .ck-camada { stroke: var(--painel); stroke-width: .8; }
 .ck-camada.apagada { opacity: .35; }
+.ck-ligacao { opacity: .1; }
+.ck-ligacao.alvo { opacity: .35; }
+.pl { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.pl .ck-camada { cursor: pointer; }
+.pl h3 { font-size: 14px; margin: 16px 0 0; }
+.pl label { display: block; margin: 8px 0; font-size: 13px; }
+.pl select { width: 100%; }
+.pl-mapa { background: var(--painel); border: 1px solid var(--linha); border-radius: 8px; }
+.pl-mapa svg { display: block; width: 100%; }
+.pl-ponto { fill: var(--painel); stroke: var(--tinta); stroke-width: 1.3; cursor: pointer; }
+.pl-ponto.dentro { fill: var(--destaque); }
+.pl .linha { flex-wrap: wrap; }
+@media (max-width: 1050px) { .pl { grid-template-columns: minmax(0, 1fr); } }
 .ck-moldura { fill: none; stroke: var(--erro); stroke-width: 2; rx: 3; }
 .fb-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
 .fb h3 { font-size: 14px; margin: 16px 0 4px; }
@@ -2514,7 +2527,7 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 @media (max-width: 1050px) { .ck, .fb-corpo { grid-template-columns: minmax(0, 1fr); } }
 .ck-botoes { margin-top: 8px; }
 
-/* falhas no Modelo 3D */
+/* falhas na Modelagem */
 .fa-item { border-top: 1px solid var(--linha); padding: 6px 0; }
 .fa-item small { font-size: 12px; }
 .fa-rejeito { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 4px 0 2px 24px; font-size: 13px; }

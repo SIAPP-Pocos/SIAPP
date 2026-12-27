@@ -84,7 +84,7 @@ TABELAS: dict[str, dict] = {
                       ("prof_topo", "Topo (m)", "num"), ("prof_base", "Base (m)", "num"), ("valor", "Valor", "num"),
                       ("unidade", "Unidade", "texto"), ("texto", "Texto", "texto"), ("rel", "Arquivo", "arquivo")],
                      "poco_id"),
-    "direcionais": _t("Dados de poço", "Trajetórias dos poços", "Dados direcionais lidos, para o Modelo 3D.",
+    "direcionais": _t("Dados de poço", "Trajetórias dos poços", "Dados direcionais lidos, para a Modelagem.",
                       [("poco_id", "Poço", "poco"), ("nome", "Nome", "texto"), ("bacia", "Bacia", "texto"),
                        ("tamanho", "Tamanho", "bytes"), ("erro", "Problema", "texto"), ("lido_em", "Lido em", "data")],
                       "poco_id"),

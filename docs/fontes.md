@@ -5,12 +5,12 @@ Configurações › **Fontes e prioridade** reúne, numa tela do projeto, o que 
 | Lista | O que decide | Onde mudava antes | Guardada em |
 |---|---|---|---|
 | **Topos de formação** (AGP, transcrito, RFP, calha) | qual fonte vale para o topo de cada unidade, quando você não escolheu outra na ficha do poço | Acervo › Dados consolidados | banco do projeto (`meta.precedencia_topos`) |
-| **Zonas produtoras** (tabela sua, marcados, canhoneados, testes, análise de perfis, fluido, zonas do AGP) | a ordem e quais fontes o Modelo 3D usa para os intervalos de reservatório | painel do Modelo 3D (só na tela, perdida ao fechar) | banco do projeto (`meta.prioridade_zonas`) |
+| **Zonas produtoras** (tabela sua, marcados, canhoneados, testes, análise de perfis, fluido, zonas do AGP) | a ordem e quais fontes a Modelagem usa para os intervalos de reservatório | painel da Modelagem (só na tela, perdida ao fechar) | banco do projeto (`meta.prioridade_zonas`) |
 
 O cálculo continua separado — topo de formação e intervalo de reservatório são coisas diferentes (`motor/topos.py`,
 `motor/zonas.py`) —, mas os rótulos, a ordem e o que está ligado moram em `motor/fontes.py`. Cada mudança grava na hora e
 fica no histórico do projeto (`definiu_precedencia_topos`, `definiu_fontes_zonas`). Dados consolidados e o painel de zonas
-do Modelo 3D mostram o resumo e um botão para cá. Importar a sua tabela de zonas liga a fonte "tabela"; apagá-la desliga.
+da Modelagem mostram o resumo e um botão para cá. Importar a sua tabela de zonas liga a fonte "tabela"; apagá-la desliga.
 
 ## Como o SIAPP conta "perfil digital"
 

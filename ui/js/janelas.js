@@ -9,8 +9,8 @@
 
 const MODO_JANELA = new URLSearchParams(location.search).get("janela") || "";
 const ABAS_SIAPP = ["projeto", "dados", "mapa", "docs", "perfis", "interp", "viab", "comunidade"];
-const NOMES_ABAS = { projeto: "Início", dados: "Acervo", mapa: "Poços", docs: "Documentos", perfis: "Perfis",
-  interp: "Correlação e Modelo 3D", viab: "Viabilidade", comunidade: "Comunidade" };
+const NOMES_ABAS = { projeto: "Início", dados: "Acervo", mapa: "Mapa", docs: "Documentos", perfis: "Perfis",
+  interp: "Correlação e Modelagem", viab: "Viabilidade", comunidade: "Comunidade" };
 const PALETAS_SIAPP = [
   ["marinho", "Marinho e lima", "#1b2f5c", "#b6dd5a", "#141b2c", "Padrão do SIAPP. No claro o marinho é o destaque; no escuro, o lima."],
   ["petroleo", "Petróleo", "#0e6b70", "#e0f0f0", "#172026", "Verde-azulado sóbrio e técnico."],
@@ -157,7 +157,7 @@ function aplicarLayout(recarregar = new Set()) {
   $("divisor").hidden = !(ui.dividida && !MODO_JANELA);
   for (const b of document.querySelectorAll(".aba[data-vista]")) {
     const a = b.dataset.vista;
-    // Correlação e Modelo 3D são a mesma aba (interp), cada botão com a sua sub-aba
+    // Correlação e Modelagem são a mesma aba (interp), cada botão com a sua sub-aba
     const esta = !b.dataset.subInterp || b.dataset.subInterp === ui.subInterp;
     b.classList.toggle("ativa", a === visiveis[0] && esta);
     b.classList.toggle("direita", visiveis[1] === a && esta);

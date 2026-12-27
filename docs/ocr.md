@@ -290,7 +290,7 @@ mostra só os seus campos (`CAMPOS_FATO`, fatos.js) e diz onde o dado aparece:
 |---|---|
 | Anotação, Elevação da mesa rotativa | só no poço (ficha do poço); nenhuma ferramenta usa |
 | Topo de formação | Correlação (seção), trilhas de Perfis, comparação de topos do poço |
-| Intervalo-alvo | Perfis (avaliação por intervalo), zonas produtoras do Modelo 3D |
+| Intervalo-alvo | Perfis (avaliação por intervalo), zonas produtoras da Modelagem |
 | Propriedade de fluido | Viabilidade (fluidos do campo) |
 | Revestimento, Teste de formação, Canhoneio, Contato de fluido, Profundidade final | marca na trilha de Perfis |
 | Trecho do texto | no poço, como citação |

@@ -31,9 +31,9 @@ def test_rotulos_da_ajuda_existem_na_interface():
     js = _ler(os.path.join(UI, "js", "ajuda.js"))
     rotulos = set(re.findall(r"\*\*(.+?)\*\*", js))
     assert len(rotulos) > 40
-    assert not any(re.match(r"\d ", r) for r in rotulos), "abas com ponto depois do número: **4. Poços**"
+    assert not any(re.match(r"\d ", r) for r in rotulos), "abas com ponto depois do número: **4. Mapa**"
     tela = _texto_da_interface()
-    # "4. Poços" na ajuda = <span class="aba-num">4</span>Poços na tela
+    # "4. Mapa" na ajuda = <span class="aba-num">4</span>Mapa na tela
     faltando = sorted(r for r in rotulos if _sem_espacos(re.sub(r"^(\d)\.", r"\1", r)) not in tela)
     assert not faltando, f"rótulos do guia que não aparecem na tela: {faltando}"
 

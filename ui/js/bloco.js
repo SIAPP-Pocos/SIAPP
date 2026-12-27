@@ -362,6 +362,7 @@ function mostrarBloco(r) {
   limpar($("bl-unidades"));          // bloco novo: todas as unidades ligadas
   resumoBloco(m);
   desenharUnidadesBloco(m);
+  if ($("bl-aba-pocos").classList.contains("ativa")) desenharPocosLado();
   const temSolido = !!(m.solido && m.solido.ok);
   const ul = limpar($("bl-avisos"));
   for (const a of m.avisos || []) ul.appendChild(el("li", "", a));
@@ -1300,19 +1301,22 @@ function resumirPassosBloco() {
   $("bl-montar").textContent = bl.ultimo ? "Montar de novo" : "Montar o bloco";
 }
 
-// Abas do visor: Visualizar (só o bloco), Validar, Mapa 2D e Exportar mostram cada uma o seu grupo.
+// Abas do visor: Visualizar (só o bloco), Poços lado a lado (sem o bloco), Validar, Mapa 2D e Exportar mostram cada uma o seu grupo.
 function abaBloco(nome) {
   for (const b of document.querySelectorAll(".bl-aba")) {
     b.classList.toggle("ativa", b.dataset.blAba === nome);
     b.setAttribute("aria-selected", String(b.dataset.blAba === nome));
   }
   for (const e of document.querySelectorAll("[data-no-bl-aba]")) e.classList.toggle("fora-da-aba", e.dataset.noBlAba !== nome);
+  for (const e of document.querySelectorAll("[data-fora-bl-aba]")) e.classList.toggle("fora-da-aba", e.dataset.foraBlAba === nome);
+  if (nome === "pocos" && bl.modelo) desenharPocosLado();
   if (nome === "mapa2d" && !$("bl-m2d").open) $("bl-m2d").open = true;          // abrir já carrega
   if (nome === "exportar" && !$("bl-saidas").open) $("bl-saidas").open = true;
 }
 
 function ligarBloco() {
   for (const b of document.querySelectorAll(".bl-aba")) b.onclick = () => abaBloco(b.dataset.blAba);
+  ligarPocosLado();
   abaBloco("ver");
   for (const tipo of ["change", "input"]) $("vista-bloco").addEventListener(tipo, () => resumirPassosBloco(), true);
   new MutationObserver(() => resumirPassosBloco()).observe($("bl-n"), { childList: true, characterData: true, subtree: true });

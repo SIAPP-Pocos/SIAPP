@@ -27,9 +27,9 @@
       <button class="aba" id="aba-dados" data-vista="dados" role="tab" aria-selected="false"><span class="aba-num">1</span>Acervo</button>
       <button class="aba" id="aba-docs" data-vista="docs" role="tab" aria-selected="false"><span class="aba-num">2</span>Documentos</button>
       <button class="aba" id="aba-perfis" data-vista="perfis" role="tab" aria-selected="false"><span class="aba-num">3</span>Perfis</button>
-      <button class="aba" id="aba-mapa" data-vista="mapa" role="tab" aria-selected="false"><span class="aba-num">4</span>Poços</button>
+      <button class="aba" id="aba-mapa" data-vista="mapa" role="tab" aria-selected="false"><span class="aba-num">4</span>Mapa</button>
       <button class="aba" id="aba-interp" data-vista="interp" data-sub-interp="secao" role="tab" aria-selected="false"><span class="aba-num">5</span>Correlação</button>
-      <button class="aba" id="aba-modelo" data-vista="interp" data-sub-interp="bloco" role="tab" aria-selected="false"><span class="aba-num">6</span>Modelo 3D</button>
+      <button class="aba" id="aba-modelo" data-vista="interp" data-sub-interp="bloco" role="tab" aria-selected="false"><span class="aba-num">6</span>Modelagem</button>
       <button class="aba aba-com" id="aba-comunidade" data-vista="comunidade" data-titulo="Comunidade: contribuir, painel e biblioteca" role="tab" aria-selected="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="5.5" cy="5.5" r="2.2"></circle><circle cx="11" cy="6.3" r="1.8"></circle><path d="M1.5 13.5c.4-2.4 2-3.7 4-3.7s3.6 1.3 4 3.7M10 9.9c2 0 3.6.9 4.2 3.1"></path></svg><span class="aba-com-nome">Comunidade</span><span class="aba-aviso" id="aba-comunidade-aviso" hidden aria-label="(base nova)"></span></button>
       <div class="menu abas-mais">
         <button class="aba" id="aba-mais" type="button" aria-haspopup="menu" aria-expanded="false"><span id="aba-mais-nome">Mais</span> ▾</button>
@@ -1136,7 +1136,7 @@
           <section class="transcrever" id="tr-box" role="tabpanel" aria-labelledby="pg-aba-dados" hidden>
             <p class="ajuda tr-intro">Guarde aqui números e nomes do poço que estão escritos nesta página. Cada dado
               leva junto a página e o lugar na imagem, para qualquer pessoa conferir depois. Todo dado aparece na ficha
-              do poço (4. Poços) e vai na sua contribuição, se você enviar para a comunidade.</p>
+              do poço (4. Mapa) e vai na sua contribuição, se você enviar para a comunidade.</p>
             <form class="tr-form" id="tr-form">
               <div class="tr-passo largo"><span class="tr-num">1</span><div>
                 <strong>Marque na imagem</strong>
@@ -1528,7 +1528,7 @@
   </main>
 
   <main class="grade bloco" id="vista-bloco" hidden>
-    <aside class="lateral" data-titulo="Modelo 3D">
+    <aside class="lateral" data-titulo="Modelagem">
       <details class="passo" id="bl-passo-1" open>
       <summary><span class="bl-passo">1</span><span class="passo-nome">Poços</span><span class="passo-resumo" id="bl-resumo-1"></span></summary>
       <section class="etapa">
@@ -1725,11 +1725,12 @@
         <div class="sec-barra">
           <div class="bl-abas" role="tablist" aria-label="O que fazer com o bloco">
             <button class="bl-aba ativa" id="bl-aba-ver" data-bl-aba="ver" role="tab" aria-selected="true">Visualizar</button>
+            <button class="bl-aba" id="bl-aba-pocos" data-bl-aba="pocos" role="tab" aria-selected="false">Poços lado a lado</button>
             <button class="bl-aba" id="bl-aba-validar" data-bl-aba="validar" role="tab" aria-selected="false">Validar</button>
             <button class="bl-aba" id="bl-aba-mapa2d" data-bl-aba="mapa2d" role="tab" aria-selected="false">Mapa 2D</button>
             <button class="bl-aba" id="bl-aba-exportar" data-bl-aba="exportar" role="tab" aria-selected="false">Exportar</button>
           </div>
-          <div class="linha">
+          <div class="linha" data-fora-bl-aba="pocos">
             <span class="bl-modos" role="group" aria-label="Modo do bloco">
               <button class="btn secundario pequeno ativo" data-modo3d="superficies" aria-pressed="true"
                       title="Superfícies de topo, só onde há poços com a unidade">Superfícies</button>
@@ -1800,7 +1801,22 @@
           </details>
         </div>
         <p class="ajuda resultado" id="bl-exportado" data-no-bl-aba="exportar"></p>
-        <div class="bl-visor-box">
+        <section class="pl" id="bl-pl" data-no-bl-aba="pocos" aria-label="Poços lado a lado">
+          <div>
+            <p class="ajuda">Topos em cota (m, nível do mar = 0), de oeste para leste. A faixa clara liga a mesma formação em
+              poços vizinhos: é só guia para o olho, não a superfície do bloco.</p>
+            <div id="bl-pl-figura"></div>
+          </div>
+          <div class="pl-lado">
+            <label>Destacar <select id="bl-pl-unidade"></select></label>
+            <h3>Poços na figura</h3>
+            <p class="ajuda">Clique no mapa para pôr ou tirar. Até 8.</p>
+            <div class="pl-mapa" id="bl-pl-mapa"></div>
+            <label>Ou pela lista <select id="bl-pl-mais"></select></label>
+            <div class="linha" id="bl-pl-lista"></div>
+          </div>
+        </section>
+        <div class="bl-visor-box" data-fora-bl-aba="pocos">
           <div class="bl-visor" id="bl-visor"></div>
           <div class="bl-controles">
             <label>Exagero vertical <input type="range" id="bl-exagero" min="1" max="60" step="1" value="10">
@@ -1995,8 +2011,8 @@
             </div>
           </div>
         </details>
-        <p class="ajuda" id="bl-resumo"></p>
-        <div class="bl-unidades" id="bl-unidades"></div>
+        <p class="ajuda" id="bl-resumo" data-fora-bl-aba="pocos"></p>
+        <div class="bl-unidades" id="bl-unidades" data-fora-bl-aba="pocos"></div>
         <section class="fa-quadro" id="bl-rejeitos" hidden></section>
         <ul class="sec-avisos" id="bl-avisos"></ul>
       </div>
@@ -2384,6 +2400,7 @@
   <script src="js/secao.js"></script>
   <script src="js/bloco.js"></script>
   <script src="js/bloco_zonas.js"></script>
+  <script src="js/bloco_pocos.js"></script>
   <script src="js/checagem.js"></script>
   <script src="js/falhas.js"></script>
   <script src="js/origem.js"></script>

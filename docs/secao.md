@@ -40,7 +40,7 @@ cadastro da ANP no mapa (coordenadas e mesa rotativa).
 
 ## Ficha da bacia (2.0)
 
-O botão **Ficha da bacia** abre os ajustes da bacia (nomes juntados, ordem, formação para nivelar), os mesmos do Modelo 3D:
+O botão **Ficha da bacia** abre os ajustes da bacia (nomes juntados, ordem, formação para nivelar), os mesmos da Modelagem:
 ver `docs/bloco.md`. A formação para nivelar já vem escolhida na lista quando nada foi escolhido antes.
 
 ## Opções do desenho
