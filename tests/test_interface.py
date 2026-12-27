@@ -44,9 +44,11 @@ def ir(p, aba, sub=None):
         p.click(f".sub-nav [data-sub='{sub}']")
 
 
-def aba_bloco(p, nome):
-    """Aba sobre o visor da Modelagem: ver, validar, mapa2d ou exportar (0.59)."""
-    p.click(f"#bl-aba-{nome}")
+def aba_bloco(p, tela, visao=""):
+    """Tela da Modelagem (montar, bloco, camadas, validar, exportar) e, dentro dela, a visão (2.0)."""
+    p.click(f"#bl-aba-{tela}")
+    if visao:
+        p.click(f"[data-subvista='{tela}:{visao}']")
 
 
 def menu_janela(p):
@@ -895,6 +897,7 @@ def test_aba_bloco_3d(janela, tmp_path):
     janela.esperar("document.getElementById('bl-exportado').textContent.includes('_superficies.csv')")
     # reabrir do histórico
     janela.esperar("document.querySelectorAll('#bl-historico button').length === 1")
+    aba_bloco(p, "montar")
     p.click("#bl-limpar")
     p.click("#bl-historico button")
     janela.esperar("document.getElementById('bl-n').textContent === '5'")
@@ -949,8 +952,8 @@ def test_checagem_antes_de_montar(janela):
     assert "Fora do bloco por sua escolha na checagem: 1-CK-22-RN" in avisos and "Pela sua ficha da bacia" in avisos
     assert p.text_content("#bl-n") == "25"
     # poços lado a lado: a figura da checagem, agora no bloco montado
-    aba_bloco(p, "pocos")
-    assert p.is_hidden("#bl-visor") and p.is_hidden("#bl-unidades") and p.is_visible("#bl-pl-figura svg")
+    aba_bloco(p, "camadas", "pocos")
+    assert p.is_hidden("#bl-visor") and p.is_visible("#bl-unidades") and p.is_visible("#bl-pl-figura svg")
     assert p.locator("#bl-pl-lista button").count() == 6 and p.locator("#bl-pl-mapa circle").count() == 24
     fora = [c for c in p.eval_on_selector_all("#bl-pl-mais option", "os => os.map(o => o.value)") if c]
     assert len(fora) == 18 and "1-CK-22-RN" not in fora
@@ -960,18 +963,20 @@ def test_checagem_antes_de_montar(janela):
     p.locator(f"#bl-pl-mapa circle[data-poco='{fora[2]}']").click()                    # o 9º não entra
     assert p.locator("#bl-pl-lista button").count() == 8 and "Cabem até 8" in janela.status()
     p.locator("#bl-pl-figura rect[data-chave='ACU']").first.click()
-    assert p.input_value("#bl-pl-unidade") == "ACU" and p.locator("#bl-pl-figura .ck-ligacao.alvo").count() == 7
+    assert p.get_attribute("[data-camada='ACU']", "aria-pressed") == "true" and p.locator("#bl-pl-figura .ck-ligacao.alvo").count() == 7
     p.locator("#bl-pl-lista button").first.click()
     assert p.locator("#bl-pl-lista button").count() == 7
-    aba_bloco(p, "ver")
+    aba_bloco(p, "bloco")
     assert p.is_visible("#bl-visor") and p.is_hidden("#bl-pl")
+    aba_bloco(p, "montar")
     # montar de novo não pergunta outra vez
     p.click("#bl-montar")
     janela.esperar("document.getElementById('status').textContent.includes('Bloco com 24')", 30)
+    aba_bloco(p, "montar")
     p.click("#bl-checar")
     janela.esperar("!document.getElementById('bl-checagem').hidden", 30)
     p.click("#bl-checagem .ck-pe .btn.secundario")
-    assert p.is_visible("#bl-painel") and p.is_hidden("#bl-checagem")
+    assert p.is_visible("#bl-escolhidos") and p.is_hidden("#bl-checagem")
     assert not janela.erros_js, janela.erros_js
 
 
@@ -1011,6 +1016,7 @@ def test_falhas_no_modelo_3d(janela, tmp_path):
     p.click("#dlg-pe .btn:not(.secundario)")
     janela.esperar("document.getElementById('bl-exportado').textContent.includes('.csv')", 30)
     # informado por você, e o bloco reaberto volta com a mesma escolha
+    aba_bloco(p, "montar")
     p.fill("#bl-falhas .fa-rejeito input", "80")
     p.select_option("#bl-falhas .fa-rejeito select", label="lado leste mais alto")
     p.click("#bl-montar")
@@ -1197,6 +1203,7 @@ def test_bloco_fechado_corte_camadas_e_secao(janela, tmp_path):
     p.click("#bl-png")
     janela.esperar("document.getElementById('bl-exportado').textContent.includes('.png')", 30)
     # de volta às superfícies
+    aba_bloco(p, "bloco")
     p.click("[data-modo3d='superficies']")
     janela.esperar("window.BlocoVisor.estado().modo === 'superficies'")
     assert p.input_value("#bl-opacidade") == "0.85"
@@ -1227,20 +1234,16 @@ def test_bloco_validacao_e_prognostico(janela, tmp_path):
     assert "previstos sem o próprio poço" in p.text_content("#bl-val-resumo")
     assert "Açu" in p.text_content("#bl-val-tabela") or "ACU" in p.text_content("#bl-val-tabela")
     assert p.locator("#bl-val-faixas tbody tr").count() >= 1
-    # prognóstico pelo clique no bloco
-    aba_bloco(p, "validar")
-    p.click("#bl-prog-clique")
-    assert p.evaluate("window.BlocoVisor.estado().escolhendo")
-    p.click("[data-vista3d='cima']")
-    caixa = p.locator("#bl-visor canvas").bounding_box()
-    p.mouse.click(caixa["x"] + caixa["width"] / 2, caixa["y"] + caixa["height"] / 2)
+    # prognóstico pelo clique no mapa
+    aba_bloco(p, "validar", "ponto")
+    janela.esperar("document.querySelector('#bl-mapa-ponto svg') !== null", 30)
+    caixa = p.locator("#bl-mapa-ponto svg").bounding_box()
+    p.mouse.click(caixa["x"] + caixa["width"] * 0.45, caixa["y"] + caixa["height"] / 2)
     janela.esperar("!document.getElementById('bl-prog').hidden", 30)
     assert p.evaluate("window.BlocoVisor.estado().pino") >= 2
-    assert not p.evaluate("window.BlocoVisor.estado().escolhendo")
     assert "Prognóstico em" in p.text_content("#bl-prog-titulo")
     assert "±" in p.text_content("#bl-prog-tabela") and "interpolado" in p.text_content("#bl-prog-tabela")
     # por coordenadas
-    aba_bloco(p, "validar")
     p.fill("#bl-prog-latlon", "-5,02; -36,98")
     p.press("#bl-prog-latlon", "Enter")
     janela.esperar("document.getElementById('bl-prog-titulo').textContent.includes('-5,02')", 30)
@@ -1248,9 +1251,11 @@ def test_bloco_validacao_e_prognostico(janela, tmp_path):
     p.click("#bl-prog-ir")
     janela.esperar("document.getElementById('status').textContent.includes('graus decimais')")
     # exportações
+    aba_bloco(p, "validar", "erro")
     for f in ("csv", "svg"):
-        p.click(f"[data-validacao='{f}']")
+        p.locator(f"[data-validacao='{f}']").locator("visible=true").click()
         janela.esperar(f"document.getElementById('bl-exportado').textContent.includes('_validacao.{f}')", 30)
+    aba_bloco(p, "validar", "ponto")
     p.click("#bl-prog-csv")
     janela.esperar("document.getElementById('bl-exportado').textContent.includes('_prognostico_')", 30)
     pasta = tmp_path / "ambiente_teste" / "exportacoes" / "blocos"
@@ -1260,8 +1265,10 @@ def test_bloco_validacao_e_prognostico(janela, tmp_path):
     p.click("#bl-prog-limpar")
     assert p.evaluate("window.BlocoVisor.estado().pino") == 0
     # reabrir do histórico: a validação vem junto
+    aba_bloco(p, "montar")
     p.click("#bl-historico button")
-    janela.esperar("!document.getElementById('bl-val').hidden", 30)
+    janela.esperar("document.getElementById('status').textContent.includes('reaberto')", 30)
+    assert p.evaluate("document.getElementById('bl-val').hidden") is False
     assert not janela.erros_js, janela.erros_js
 
 
@@ -1284,7 +1291,7 @@ def test_bloco_no_mar(janela, tmp_path):
     p.click("#bl-cortar")
     janela.esperar("document.getElementById('bl-unidades').textContent.includes('água do mar')")
     assert "fundo do mar" in p.text_content("#bl-avisos")
-    aba_bloco(p, "validar")
+    aba_bloco(p, "validar", "ponto")
     p.fill("#bl-prog-latlon", "-4,98; -36,97")
     p.press("#bl-prog-latlon", "Enter")
     janela.esperar("!document.getElementById('bl-prog').hidden", 30)
@@ -1308,23 +1315,26 @@ def test_bloco_saidas(janela, tmp_path):
     janela.esperar("document.getElementById('bl-n').textContent === '5'")
     p.click("#bl-montar")
     janela.esperar("window.BlocoVisor && window.BlocoVisor.estado().superficies === 2", 30)
-    aba_bloco(p, "exportar")          # abre "Saídas do bloco" sozinho
+    aba_bloco(p, "exportar", "volumetria")
     janela.esperar("document.querySelectorAll('#bl-vol-tabela tbody tr').length >= 2", 30)
+    aba_bloco(p, "exportar", "simulador")
     janela.esperar("document.getElementById('bl-ecl-previa').textContent.includes('células')", 30)
-    assert p.locator("#bl-ecl-camadas input").count() >= 2
+    assert p.locator("#bl-unidades input").count() >= 2
     # menos camadas → a prévia muda
     p.fill("#bl-ecl-nz", "4")
     p.dispatch_event("#bl-ecl-nz", "change")
     janela.esperar("document.getElementById('bl-ecl-previa').textContent.includes('× 4 =')", 30)
     # volumetria com valores digitados
+    aba_bloco(p, "exportar", "volumetria")
     p.fill("#bl-vol-tabela input[data-chave='ACU'][data-par='ntg']", "0,5")
     p.fill("#bl-vol-tabela input[data-chave='ACU'][data-par='phi']", "0,2")
     p.fill("#bl-vol-tabela input[data-chave='ACU'][data-par='sw']", "0,3")
     p.click("#bl-vol-calc")
     janela.esperar("document.querySelector('#bl-vol-tabela tfoot').textContent.match(/\\d/)", 30)
     pasta = tmp_path / "ambiente_teste" / "exportacoes" / "blocos"
-    for botao, texto in (("#bl-mapas", "_mapas"), ("#bl-ecl", ".DATA"), ("#bl-vol-csv", "_volumetria.csv"),
-                         ("#bl-glb", ".glb")):
+    for visao, botao, texto in (("sig", "#bl-mapas", "_mapas"), ("simulador", "#bl-ecl", ".DATA"),
+                                ("volumetria", "#bl-vol-csv", "_volumetria.csv"), ("modelo", "#bl-glb", ".glb")):
+        aba_bloco(p, "exportar", visao)
         p.click(botao)
         janela.esperar(f"document.getElementById('bl-exportado').textContent.includes('{texto}')", 60)
     assert any(pasta.glob("*_mapas/terreno.tif")) and any(pasta.glob("*_eclipse/*.GRDECL"))
@@ -1394,7 +1404,7 @@ def test_bloco_escala_interpolacao_e_comparacao(janela, tmp_path):
     p.select_option("#bl-drape-unidade", "ACU")
     assert "sigma_m" in p.evaluate("[...document.getElementById('bl-drape-prop').options].map(o => o.value)")
     # comparar os métodos
-    aba_bloco(p, "validar")
+    aba_bloco(p, "validar", "metodos")
     p.click("#bl-comparar")
     janela.esperar("!document.getElementById('bl-cmp').hidden", 120)
     assert "Errou menos" in p.text_content("#bl-cmp-resumo")
@@ -1416,10 +1426,12 @@ def test_bloco_escala_interpolacao_e_comparacao(janela, tmp_path):
         janela.esperar(f"bl.ultimo && bl.ultimo !== '{antes}'", 60)
         assert p.input_value("#bl-m-estrutura") == melhor["interpolacao"]["estrutura"]["metodo"]
         assert p.input_value("#bl-m-propriedades") == "idw"            # a comparação não mexe nas propriedades
+    aba_bloco(p, "montar")
     # reabrir um bloco: o formulário volta com a interpolação dele
     p.select_option("#bl-m-estrutura", "idw")
     p.locator("#bl-historico button").last.click()
     janela.esperar("document.getElementById('bl-m-estrutura').value === 'krigagem'", 30)
+    aba_bloco(p, "validar", "metodos")
     janela.esperar("!document.getElementById('bl-cmp').hidden", 30)
     assert not janela.erros_js, janela.erros_js
 
@@ -1446,6 +1458,7 @@ def test_campo_um_clique_producao_e_camadas(janela, tmp_path, monkeypatch):
     p.click("#bl-montar-campo")
     janela.esperar("!document.getElementById('bl-painel').hidden", 60)
     assert p.input_value("#bl-titulo") == "Campo de Campo Teste" and p.text_content("#bl-n") == "5"
+    aba_bloco(p, "montar")
     p.select_option("#bl-modo", "raio")
     assert not p.locator("#bl-montar-campo").is_visible() and not p.locator("#bl-bacia-box").is_visible()
     # produção da ANP: o campo do bloco já vem preenchido
@@ -2248,7 +2261,7 @@ def test_bloco_aparencia_dos_pocos_vale_na_hora(janela, tmp_path):
     # ordem da receita (0.59): poços → método → unidades e grade, e Montar no pé
     passos = p.evaluate("[...document.querySelectorAll('#vista-bloco details.passo > summary')].map(h => h.textContent.trim())")
     assert [x[:1] for x in passos[:3]] == ["1", "2", "3"] and passos[0].startswith("1Poços")
-    assert p.evaluate("document.querySelector('#vista-bloco .lateral').lastElementChild.querySelector('#bl-montar') !== null")
+    assert p.evaluate("document.getElementById('bl-receita').lastElementChild.querySelector('#bl-montar') !== null")
     p.click("#bl-selecionar")
     janela.esperar("document.getElementById('bl-n').textContent === '5'")
     p.click("#bl-montar")
@@ -2284,6 +2297,7 @@ def test_bloco_aparencia_dos_pocos_vale_na_hora(janela, tmp_path):
     p.select_option("#bl-trilha", "nenhuma")
     janela.esperar("window.BlocoVisor.estado().trilhas === 0")
     antes = p.evaluate("bl.ultimo")
+    aba_bloco(p, "montar")
     p.click("#bl-montar")
     janela.esperar(f"bl.ultimo && bl.ultimo !== '{antes}'", 30)
     assert p.input_value("#bl-trilha") == "nenhuma"
@@ -3112,6 +3126,7 @@ def test_bloco_zonas_produtoras_reservatorios_ajustes_e_tabela(janela, tmp_path)
     assert chaves == ["ZP1", "ZP1_B"] and p.evaluate("bl.modelo.parametros.nivel") == "zonas"
     assert "Reservatório 1" in p.text_content("#bl-unidades")
     # a tabela sua: importar, usar como fonte e comparar
+    aba_bloco(p, "montar")
     tab = tmp_path / "manual.csv"
     linhas = ["Poço;Topo;Base;Reservatório"] + [f"{pid};{str(round(tz.topo_raso(pid) + 1, 2)).replace('.', ',')};"
                                                   f"{str(round(tz.topo_raso(pid) + 13, 2)).replace('.', ',')};Raso" for pid in ids]
@@ -3172,10 +3187,11 @@ def test_bloco_mapa_2d_com_curvas_de_nivel(janela, tmp_path):
     janela.esperar("document.getElementById('bl-n').textContent === '5'")
     p.click("#bl-montar")
     janela.esperar("window.BlocoVisor && window.BlocoVisor.estado().superficies === 2", 30)
-    aba_bloco(p, "mapa2d")            # abre o mapa 2D sozinho
+    aba_bloco(p, "camadas")
     janela.esperar("document.querySelector('#bl-m2d-fig svg') !== null", 30)
-    assert p.locator("#bl-m2d-mapa option").count() >= 2 and p.locator("#bl-m2d-fig circle").count() == 5
+    assert p.locator("#bl-unidades .bl-camada").count() >= 3 and p.locator("#bl-m2d-fig circle").count() == 5
     assert "curvas a cada" in p.inner_text("#bl-m2d-info")
+    p.locator(".bl-m2d-opcoes > summary").click()                               # opções menos usadas, recolhidas
     p.fill("#bl-m2d-int", "20")
     p.dispatch_event("#bl-m2d-int", "change")
     janela.esperar("document.getElementById('bl-m2d-info').textContent.includes('a cada 20')", 30)
@@ -3193,20 +3209,91 @@ def test_bloco_mapa_2d_com_curvas_de_nivel(janela, tmp_path):
     tx0 = p.evaluate("bl.m2d.vista.tx")
     p.mouse.down(); p.mouse.move(caixa["x"] + caixa["width"] / 2 + 60, caixa["y"] + caixa["height"] / 2); p.mouse.up()
     assert abs(p.evaluate("bl.m2d.vista.tx") - tx0 - 60) < 2
-    primeiro = p.input_value("#bl-m2d-mapa")
-    p.click("#bl-m2d-prox")
-    janela.esperar(f"document.getElementById('bl-m2d-mapa').value !== '{primeiro}'")
-    p.click("#bl-m2d-ant")
-    janela.esperar(f"document.getElementById('bl-m2d-mapa').value === '{primeiro}'")
-    p.locator(".bl-m2d-opcoes > summary").click()                               # opções menos usadas, recolhidas
+    # a coluna troca de mapa, com o mouse ou com as setas, e o zoom fica onde estava
+    p.click("[data-camada='JANDAI']")
+    janela.esperar("bl.m2d && document.getElementById('bl-m2d-fig').textContent.includes('Jandaíra')", 30)
+    assert abs(p.evaluate("bl.m2d.vista.tx") - tx0 - 60) < 2
+    p.keyboard.press("ArrowDown")
+    janela.esperar("bl.m2d && document.getElementById('bl-m2d-fig').textContent.includes('Açu')", 30)
+    p.click("#bl-qual-mapa [data-qual='isopaca']")
+    janela.esperar("document.getElementById('bl-m2d-titulo-mapa').textContent.includes('Espessura')", 30)
     p.uncheck("#bl-m2d-pocos")
     janela.esperar("document.querySelectorAll('#bl-m2d-fig circle').length === 0", 30)
     pasta = tmp_path / "ambiente_teste" / "exportacoes" / "blocos"
     for f in ("svg", "png", "pdf"):
-        p.click(f"#bl-m2d-{f}")
+        p.locator(f"[data-salva-mapa='{f}']").locator("visible=true").click()
         janela.esperar(f"document.getElementById('bl-exportado').textContent.includes('_mapa_') && "
                        f"document.getElementById('bl-exportado').textContent.includes('.{f}')", 60)
         assert any(pasta.glob(f"*_mapa_*.{f}"))
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_modelagem_em_cinco_telas(janela, tmp_path):
+    """2.0: as telas vão e voltam sem perder a formação escolhida, a caixa desligada e o aviso de bloco antigo."""
+    from test_secao import poco
+    p = janela.page
+    abrir_projeto(janela)
+    b = janela.api._banco
+    for pid, la, lo in [("1-AA-1-RN", -5.00, -37.00), ("1-AA-2-RN", -5.00, -36.96), ("1-AA-3-RN", -5.04, -37.00),
+                        ("1-AA-4-RN", -5.04, -36.96), ("1-AA-5-RN", -5.02, -36.98)]:
+        poco(b, pid, la, lo, 50.0, [("F", "JANDAI", 20, 300), ("F", "ACU", 300, 700)], prof_final=900)
+    ir(p, "interp", "bloco")
+    janela.esperar("document.getElementById('bl-disponiveis').textContent.includes('5 poço')")
+    for t in ("bloco", "camadas", "validar", "exportar"):
+        assert p.is_disabled(f"#bl-aba-{t}")                       # sem bloco, só Montar
+    assert p.is_visible("#bl-receita") and p.is_visible("#bl-vazio") and p.is_hidden("#bl-unidades")
+    p.click("#bl-selecionar")
+    janela.esperar("document.querySelectorAll('#bl-mapa-pocos circle').length === 5")
+    p.click("#bl-montar")
+    janela.esperar("window.BlocoVisor && window.BlocoVisor.estado().superficies === 2", 30)
+    assert p.is_visible("#bl-visor") and p.is_hidden("#bl-receita") and "5 poços" in p.text_content("#bl-qual")
+    # a formação clicada no bloco segue marcada nas outras telas, direto de uma para a outra
+    p.click("[data-camada='ACU']")
+    assert p.evaluate("window.BlocoVisor.estado().destaque") == "ACU"
+    p.uncheck("#bl-unidades input[data-chave='JANDAI']")
+    aba_bloco(p, "camadas")
+    janela.esperar("document.querySelector('#bl-m2d-fig svg') !== null", 30)
+    assert "Açu" in p.text_content("#bl-m2d-titulo-mapa") and p.is_hidden("#bl-visor")
+    # dois mapas: a escolha na coluna muda o mapa com contorno
+    aba_bloco(p, "camadas", "dois")
+    janela.esperar("document.querySelectorAll('#bl-dois svg').length === 2", 30)
+    p.click("[data-camada='JANDAI']")
+    janela.esperar("document.getElementById('bl-dois').textContent.includes('Jandaíra')", 30)
+    assert "Açu" in p.text_content("#bl-dois")
+    # clicar no outro mapa passa a coluna para a formação dele
+    p.locator("#bl-dois .bl-dois-nome").nth(1).click()
+    janela.esperar("document.querySelector(\"[data-camada='ACU']\").getAttribute('aria-pressed') === 'true'")
+    assert "Jandaíra" in p.text_content("#bl-dois")
+    # todos: terreno e duas formações; clicar abre grande
+    aba_bloco(p, "camadas", "todos")
+    p.click("#bl-qual-mapa [data-qual='topo']")
+    janela.esperar("document.querySelectorAll('#bl-todos button').length === 3", 30)
+    p.locator("#bl-todos button").last.click()
+    assert p.is_visible("#bl-m2d-vista") and p.get_attribute("[data-camada='ACU']", "aria-pressed") == "true"
+    aba_bloco(p, "validar")
+    assert p.is_visible("#bl-validar") and p.get_attribute("[data-camada='ACU']", "aria-pressed") == "true"
+    # a caixa desligada no bloco fica fora do arquivo
+    aba_bloco(p, "exportar", "sig")
+    assert not p.is_checked("#bl-unidades input[data-chave='JANDAI']") and "1 de 2" in p.text_content("#bl-marcadas")
+    p.click("#bl-mapas")
+    janela.esperar("document.getElementById('bl-exportado').textContent.includes('_mapas')", 60)
+    pasta = next((tmp_path / "ambiente_teste" / "exportacoes" / "blocos").glob("*_mapas"))
+    nomes = " ".join(x.name for x in pasta.glob("*.tif")).upper()
+    assert "TERRENO" in nomes and "JANDA" not in nomes and len(list(pasta.glob("*.tif"))) == 3
+    # receita mudada: avisa nas outras telas; voltar ao que era tira o aviso, e "Montar de novo" monta daqui
+    assert p.is_hidden("#bl-velho")
+    aba_bloco(p, "montar")
+    antes = p.input_value("#bl-celulas")
+    for valor, avisa in (("90", True), (antes, False), ("90", True)):
+        aba_bloco(p, "montar")
+        p.fill("#bl-celulas", valor)
+        p.dispatch_event("#bl-celulas", "change")
+        aba_bloco(p, "camadas")
+        assert p.is_visible("#bl-velho") is avisa
+    ultimo = p.evaluate("bl.ultimo")
+    p.click("#bl-remontar")
+    janela.esperar(f"bl.ultimo && bl.ultimo !== '{ultimo}'", 30)
+    janela.esperar("document.getElementById('bl-velho').hidden")
     assert not janela.erros_js, janela.erros_js
 
 

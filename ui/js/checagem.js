@@ -59,13 +59,13 @@ function proximoAviso() {
 
 function fecharChecagem() {
   $("bl-checagem").hidden = true;
-  $("bl-vazio").hidden = !!bl.ultimo;
-  $("bl-painel").hidden = !bl.ultimo;
+  $("bl-escolhidos").hidden = false;
 }
 
 function mostrarChecagem(foco = true) {
   const s = limpar($("bl-checagem")), r = ck.r;
-  $("bl-vazio").hidden = $("bl-painel").hidden = true;
+  irTela("montar");
+  $("bl-escolhidos").hidden = true;
   s.hidden = false;
   const esq = el("div", "ck-lista"), dir = el("div", "ck-figura");
   const tit = el("h2", "", "Antes de montar o bloco");
@@ -87,7 +87,7 @@ function mostrarChecagem(foco = true) {
   const linha = el("div", "linha ck-pe");
   const montar = botaoDialogo(faltam ? `Montar assim mesmo (${faltam} sem resposta)` : `Montar com ${r.n_pocos - fora} poços`, "btn", () => montarBloco());
   montar.id = "ck-montar";
-  linha.append(montar, botaoDialogo(bl.ultimo ? "Voltar ao bloco" : "Fechar", "btn secundario", fecharChecagem));
+  linha.append(montar, botaoDialogo("Fechar", "btn secundario", fecharChecagem));
   esq.appendChild(linha);
   figuraChecagem(dir);
   s.append(esq, dir);

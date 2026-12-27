@@ -40,9 +40,11 @@ def _num(v):
         raise ErroVolumetria(f"Valor inválido: {v}") from e
 
 
-def calcular(modelo: dict, informados: dict | None = None, co2: dict | None = None) -> dict:
+def calcular(modelo: dict, informados: dict | None = None, co2: dict | None = None,
+             camadas: list[str] | None = None) -> dict:
     """`informados`: {chave: {ntg, phi, sw, bo}} (o que o usuário digitou; vazio = da
-    avaliação). `co2`: {eficiencia (fração), densidade (kg/m³)}."""
+    avaliação). `co2`: {eficiencia (fração), densidade (kg/m³)}. `camadas`: só estas formações
+    entram na tabela e no total (None = todas)."""
     sol = modelo.get("solido") or {}
     if not sol.get("ok"):
         raise ErroVolumetria("A volumetria usa o bloco fechado, que este bloco não tem.")
@@ -52,9 +54,12 @@ def calcular(modelo: dict, informados: dict | None = None, co2: dict | None = No
     if eff is not None and not 0 < eff <= 1:
         raise ErroVolumetria("A eficiência de armazenamento é uma fração entre 0 e 1 (ex.: 0,02).")
     props = modelo.get("propriedades") or {}
-    linhas = []
+    linhas, fora = [], []
     for c in sol["camadas"]:
         if c["chave"] in mbs.SEM_UNIDADE:
+            continue
+        if camadas is not None and c["chave"] not in camadas:
+            fora.append(c["nome"])
             continue
         info = props.get(c["chave"]) or {}
         dig = informados.get(c["chave"]) or {}
@@ -88,6 +93,8 @@ def calcular(modelo: dict, informados: dict | None = None, co2: dict | None = No
     sem = [l["nome"] for l in linhas if l["vp_m3"] is None]
     if sem:
         notas.append(f"Sem N/G ou φ (nem avaliação, nem informado): {', '.join(sem)}.")
+    if fora:
+        notas.append(f"Fora da conta por sua escolha: {', '.join(fora)}.")
     return {"linhas": linhas, "total": {k: soma(k) for k in ("grv_m3", "vp_m3", "hc_m3", "voip_m3", "co2_t")},
             "co2": {"eficiencia": eff, "densidade": rho}, "notas": notas}
 

@@ -328,6 +328,13 @@ FICHAS: dict[str, dict] = {
     "sec.espessura": _f("Espessura", CALCULADO, "Topo e base ao lado.", "Em profundidade medida: em poço inclinado, é maior que a "
                         "espessura vertical.", "Só mostrada na tabela.", "espessura = base − topo"),
     # ------------------------------------------------------------ modelo 3D
+    "bl.coluna_bloco": _f("Números da formação no bloco", CALCULADO, "Superfícies do bloco, interpoladas dos topos dos poços.",
+                          "Área, cotas, espessura e volume dentro do bloco.", "Só mostrados aqui.", aprox=True),
+    "bl.coluna_media": _f("Cota e espessura médias", CALCULADO, "Mapas de topo e de espessura do bloco.",
+                          "Média de todos os pontos do mapa em que a formação existe.", "Só mostradas aqui.", aprox=True),
+    "bl.coluna_ponto": _f("Cota e espessura no ponto", CALCULADO, "Topos dos poços do bloco.",
+                          "Lidas na superfície interpolada, no ponto do mapa em que você está. Entre os poços é estimativa, não medida.",
+                          "Só mostradas aqui.", aprox=True),
     "bl.area_vol": _f("Área da formação", CALCULADO, "Bloco fechado da Modelagem.", "Área em que a camada existe dentro do bloco.",
                       "Espessura média.", aprox=True),
     "bl.espessura_vol": _f("Espessura média", CALCULADO, "Volume de rocha e área da camada.", "Volume dividido pela área.",

@@ -216,7 +216,7 @@ function ligarOrigens() {
   document.addEventListener("click", (ev) => {
     if (og.cartao && og.cartao.contains(ev.target)) return;
     const n = ev.target.closest ? ev.target.closest("[data-procedencia]") : null;
-    if (n && !/^(BUTTON|A)$/.test(n.tagName) && !(og.preso && og.alvo === n)) mostrarOrigem(alvoOrigem(n), true);
+    if (n && !n.closest("button, a") && !(og.preso && og.alvo === n)) mostrarOrigem(alvoOrigem(n), true);
     else esconderOrigem();
   });
   document.addEventListener("scroll", (ev) => { if (og.alvo && !og.cartao.contains(ev.target)) esconderOrigem(); }, true);

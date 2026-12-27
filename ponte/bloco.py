@@ -62,7 +62,8 @@ class BlocoAPI:
                 "GROUP BY bacia ORDER BY 2 DESC").fetchall()
         bacias = [r[0] for r in contagem]
         return {"bacias": bacias, "bacias_pocos": {r[0]: r[1] for r in contagem}, "campos": mbl.campos(self._banco),
-                "pocos": [{"id": p["id"], "campo": p["campo"], "n_unidades": p["n_unidades"]} for p in pocos],
+                "pocos": [{"id": p["id"], "campo": p["campo"], "n_unidades": p["n_unidades"], "lat": p["lat"], "lon": p["lon"]}
+                          for p in pocos],
                 "total": len(pocos), "interpolacao": self._info_interpolacao()}
 
     @staticmethod
@@ -431,6 +432,8 @@ class BlocoAPI:
     def _ponto(self, reg: dict, ponto: dict) -> tuple[float, float]:
         if ponto.get("x") is not None and ponto.get("y") is not None:
             return float(ponto["x"]), float(ponto["y"])
+        if ponto.get("leste") is not None and ponto.get("norte") is not None:      # metros dos eixos do mapa
+            return mm2.para_plano(reg, float(ponto["leste"]), float(ponto["norte"]))
         nums = re.findall(r"-?\d+(?:[.,]\d+)?", str(ponto.get("latlon") or ""))
         if len(nums) != 2:
             raise ErroUsuario("Escreva a latitude e a longitude em graus decimais, ex.: -5,02; -36,98")
@@ -442,15 +445,18 @@ class BlocoAPI:
 
     @resposta_segura
     def bloco_prognostico(self, ident: str, ponto: dict):
-        """Coluna prevista num ponto ({x, y} em km do bloco, ou {latlon: "lat, lon"})."""
+        """Coluna prevista num ponto ({x, y} em km do bloco, {leste, norte} em m do mapa, ou {latlon: "lat, lon"})."""
         self._exigir_projeto()
         ident = self._ident_bloco(ident)
         reg = self._registro_bloco(ident)
         x, y = self._ponto(reg, ponto or {})
         try:
-            return mbv.prognostico(reg, x, y, reg.get("validacao"), self._empilhamento(ident, reg))
+            p = mbv.prognostico(reg, x, y, reg.get("validacao"), self._empilhamento(ident, reg))
         except mbv.ErroValidacao as e:
             raise ErroUsuario(str(e)) from e
+
+        p["leste"], p["norte"] = mm2.do_plano(reg, x, y)
+        return p
 
     @resposta_segura
     def bloco_exportar_validacao(self, ident: str, formato: str = "csv"):
@@ -516,13 +522,13 @@ class BlocoAPI:
         return os.path.relpath(caminho, self._projeto.pasta).replace(os.sep, "/")
 
     @resposta_segura
-    def bloco_exportar_mapas(self, ident: str, passo_m=None):
+    def bloco_exportar_mapas(self, ident: str, passo_m=None, camadas: list | None = None):
         """GeoTIFF + XYZ em SIRGAS 2000 / UTM: terreno, topo e isópaca de cada camada."""
         self._exigir_projeto()
         ident = self._ident_bloco(ident)
         reg = self._registro_bloco(ident)
         try:
-            r = mbm.exportar(reg, os.path.join(self._projeto.pasta, PASTA_EXPORTACAO), ident, self._num(passo_m))
+            r = mbm.exportar(reg, os.path.join(self._projeto.pasta, PASTA_EXPORTACAO), ident, self._num(passo_m), camadas)
         except mbm.ErroMapa as e:
             raise ErroUsuario(str(e)) from e
         self._projeto.registrar("exportou_bloco", execucao=ident, formato="mapas", epsg=r["epsg"], passo_m=r["passo_m"])
@@ -531,11 +537,12 @@ class BlocoAPI:
 
     @resposta_segura
     def bloco_mapa2d_lista(self, ident: str):
-        """Os mapas que o bloco permite desenhar em 2D (terreno, topo e espessura de cada camada ou zona)."""
+        """Os mapas do bloco (terreno, topo e espessura de cada camada ou zona), com os valores da grade."""
         self._exigir_projeto()
         reg = self._registro_bloco(self._ident_bloco(ident))
         try:
-            return {"mapas": mm2.lista(reg), "paletas": [{"chave": k, "nome": v} for k, v in mm2.NOMES_PALETAS.items()]}
+            return {**mm2.panorama(reg), "paletas": [{"chave": k, "nome": v, "cores": mm2.PALETAS[k]}
+                                                     for k, v in mm2.NOMES_PALETAS.items()]}
         except mbm.ErroMapa as e:
             raise ErroUsuario(str(e)) from e
 
@@ -614,21 +621,23 @@ class BlocoAPI:
                 "camadas": r["camadas"], "notas": r["notas"], "epsg": r["epsg"]}
 
     @resposta_segura
-    def bloco_volumetria(self, ident: str, informados: dict | None = None, co2: dict | None = None):
+    def bloco_volumetria(self, ident: str, informados: dict | None = None, co2: dict | None = None,
+                         camadas: list | None = None):
         self._exigir_projeto()
         reg = self._registro_bloco(self._ident_bloco(ident))
         try:
-            return mbvol.calcular(reg, informados, co2)
+            return mbvol.calcular(reg, informados, co2, camadas)
         except mbvol.ErroVolumetria as e:
             raise ErroUsuario(str(e)) from e
 
     @resposta_segura
-    def bloco_exportar_volumetria(self, ident: str, informados: dict | None = None, co2: dict | None = None):
+    def bloco_exportar_volumetria(self, ident: str, informados: dict | None = None, co2: dict | None = None,
+                                  camadas: list | None = None):
         self._exigir_projeto()
         ident = self._ident_bloco(ident)
         reg = self._registro_bloco(ident)
         try:
-            v = mbvol.calcular(reg, informados, co2)
+            v = mbvol.calcular(reg, informados, co2, camadas)
         except mbvol.ErroVolumetria as e:
             raise ErroUsuario(str(e)) from e
         pasta = os.path.join(self._projeto.pasta, PASTA_EXPORTACAO)

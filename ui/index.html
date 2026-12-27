@@ -1523,7 +1523,51 @@
   </main>
 
   <main class="grade bloco" id="vista-bloco" hidden>
+    <header class="bl-cabeca">
+      <nav class="bl-abas" aria-label="Telas da Modelagem">
+        <button class="bl-aba" id="bl-aba-montar" data-tela="montar">Montar</button>
+        <span class="bl-abas-div" aria-hidden="true"></span>
+        <button class="bl-aba" id="bl-aba-bloco" data-tela="bloco">Bloco 3D</button>
+        <button class="bl-aba" id="bl-aba-camadas" data-tela="camadas">Camadas</button>
+        <button class="bl-aba" id="bl-aba-validar" data-tela="validar">Validar</button>
+        <button class="bl-aba" id="bl-aba-exportar" data-tela="exportar">Exportar</button>
+        <span class="bl-qual ajuda" id="bl-qual"></span>
+      </nav>
+      <div class="bl-velho" id="bl-velho" role="status" data-em="bloco camadas validar exportar" hidden>
+        <span>Você mudou a receita. As telas ainda mostram o bloco anterior.</span>
+        <button class="btn pequeno" id="bl-remontar">Montar de novo</button>
+      </div>
+      <div class="bl-vistas" id="bl-vistas" data-em="bloco camadas validar exportar" hidden>
+        <span class="bl-modos" role="group" aria-label="Modo do bloco" data-em="bloco">
+          <button class="btn secundario pequeno ativo" data-modo3d="superficies" aria-pressed="true"
+                  title="Superfícies de topo, só onde há poços com a unidade">Superfícies</button>
+          <button class="btn secundario pequeno" data-modo3d="fechado" aria-pressed="false"
+                  title="O volume inteiro, do terreno à base, fatiado nas unidades">Bloco fechado</button>
+          <button class="btn secundario pequeno" id="bl-cortar" aria-pressed="false"
+                  title="Mostra o bloco fechado sem um quadrante, para ver as camadas por dentro">Cortar o bloco</button>
+        </span>
+        <span class="bl-modos" role="group" aria-label="Como ver as camadas" data-em="camadas">
+          <button class="btn secundario pequeno" data-subvista="camadas:um">Um mapa</button>
+          <button class="btn secundario pequeno" data-subvista="camadas:dois">Comparar dois</button>
+          <button class="btn secundario pequeno" data-subvista="camadas:todos">Todos</button>
+          <button class="btn secundario pequeno" data-subvista="camadas:pocos">Poços lado a lado</button>
+        </span>
+        <span class="bl-modos" role="group" aria-label="O que validar" data-em="validar">
+          <button class="btn secundario pequeno" data-subvista="validar:erro">Quanto erra</button>
+          <button class="btn secundario pequeno" data-subvista="validar:metodos">Qual método erra menos</button>
+          <button class="btn secundario pequeno" data-subvista="validar:ponto">Um ponto sem poço</button>
+        </span>
+        <span class="bl-modos" role="group" aria-label="O que exportar" data-em="exportar">
+          <button class="btn secundario pequeno" data-subvista="exportar:figuras">Figuras e tabelas</button>
+          <button class="btn secundario pequeno" data-subvista="exportar:sig">Mapas para SIG</button>
+          <button class="btn secundario pequeno" data-subvista="exportar:simulador">Simulador</button>
+          <button class="btn secundario pequeno" data-subvista="exportar:volumetria">Volumetria</button>
+          <button class="btn secundario pequeno" data-subvista="exportar:modelo">Modelo 3D</button>
+        </span>
+      </div>
+    </header>
     <aside class="lateral" data-titulo="Modelagem">
+      <div id="bl-receita" data-em="montar">
       <details class="passo" id="bl-passo-1" open>
       <summary><span class="bl-passo">1</span><span class="passo-nome">Poços</span><span class="passo-resumo" id="bl-resumo-1"></span></summary>
       <section class="etapa">
@@ -1696,114 +1740,161 @@
           <button class="btn secundario pequeno" id="bl-direcionais" title="Baixa os dados direcionais que faltam (~5 KB por poço)">Ler as trajetórias</button>
           <span class="ajuda">poços desviados sem trajetória; monte de novo depois</span>
         </div>
-        <div class="linha ck-botoes">
-          <button class="btn secundario pequeno" id="bl-checar" title="Nomes repetidos, ordem trocada, topos fora do padrão">Checar os poços</button>
-          <button class="btn secundario pequeno" id="bl-ficha" title="Nomes, ordem das formações e anotações da bacia">Ficha da bacia</button>
-        </div>
-        <p class="ajuda">Depois de montar, <strong>Comparar métodos</strong> (acima do bloco) mostra qual erra menos
+        <p class="ajuda">Depois de montar, a tela <strong>Validar</strong> mostra qual erra menos
           nos seus poços — e a lista "Qual método usar?" passa a levar isso em conta.</p>
       </section>
+      </div>
+      <div class="bl-coluna" data-em="bloco camadas validar exportar" hidden>
+        <h2>Coluna do bloco</h2>
+        <p class="ajuda" id="bl-coluna-dica"></p>
+        <div id="bl-unidades"></div>
+      </div>
     </aside>
     <section class="principal">
-      <section class="ck" id="bl-checagem" aria-labelledby="ck-titulo" hidden></section>
-      <div class="vazio" id="bl-vazio">
-        <p class="vazio-titulo">Bloco 3D</p>
-        <p class="vazio-curto">Escolha os poços ao lado e monte o bloco.</p>
-        <details class="saiba-mais"><summary>Saiba mais</summary>
-          <p>Os poços no espaço e as superfícies de topo das formações, a partir dos topos que a operadora registrou
-          no AGP. É <strong>contexto espacial</strong>: entre poços, a superfície é interpolação — o resultado
-          quantitativo continua sendo a seção e a avaliação. Cada bloco fica registrado em
-          na pasta <code>execucoes</code> do projeto, com os poços e os parâmetros.</p>
-        </details>
-      </div>
+      <section class="ck" id="bl-checagem" aria-labelledby="ck-titulo" data-em="montar" hidden></section>
+      <section class="bl-tela-parte" id="bl-escolhidos" data-em="montar">
+        <div class="bl-parte-cab">
+          <h2>Poços do bloco</h2>
+          <span class="linha">
+            <button class="btn secundario pequeno" id="bl-checar" title="Nomes repetidos, ordem trocada, topos fora do padrão">Checar os poços</button>
+            <button class="btn secundario pequeno" id="bl-ficha" title="Nomes, ordem das formações e anotações da bacia">Ficha da bacia</button>
+          </span>
+        </div>
+        <p class="ajuda" id="bl-escolhidos-dica"></p>
+        <div class="vazio" id="bl-vazio">
+          <p class="vazio-titulo">Bloco 3D</p>
+          <p class="vazio-curto">Escolha os poços ao lado e monte o bloco.</p>
+          <details class="saiba-mais"><summary>Saiba mais</summary>
+            <p>Os poços no espaço e as superfícies de topo das formações, a partir dos topos que a operadora registrou
+            no AGP. É <strong>contexto espacial</strong>: entre poços, a superfície é interpolação — o resultado
+            quantitativo continua sendo a seção e a avaliação. Cada bloco fica registrado
+            na pasta <code>execucoes</code> do projeto, com os poços e os parâmetros.</p>
+          </details>
+        </div>
+        <div class="bl-mapa-pocos" id="bl-mapa-pocos"></div>
+      </section>
       <div id="bl-painel" hidden>
-        <div class="sec-barra">
-          <div class="bl-abas" role="tablist" aria-label="O que fazer com o bloco">
-            <button class="bl-aba ativa" id="bl-aba-ver" data-bl-aba="ver" role="tab" aria-selected="true">Visualizar</button>
-            <button class="bl-aba" id="bl-aba-pocos" data-bl-aba="pocos" role="tab" aria-selected="false">Poços lado a lado</button>
-            <button class="bl-aba" id="bl-aba-validar" data-bl-aba="validar" role="tab" aria-selected="false">Validar</button>
-            <button class="bl-aba" id="bl-aba-mapa2d" data-bl-aba="mapa2d" role="tab" aria-selected="false">Mapa 2D</button>
-            <button class="bl-aba" id="bl-aba-exportar" data-bl-aba="exportar" role="tab" aria-selected="false">Exportar</button>
-          </div>
-          <div class="linha" data-fora-bl-aba="pocos">
-            <span class="bl-modos" role="group" aria-label="Modo do bloco">
-              <button class="btn secundario pequeno ativo" data-modo3d="superficies" aria-pressed="true"
-                      title="Superfícies de topo, só onde há poços com a unidade">Superfícies</button>
-              <button class="btn secundario pequeno" data-modo3d="fechado" aria-pressed="false"
-                      title="O volume inteiro, do terreno à base, fatiado nas unidades">Bloco fechado</button>
-              <button class="btn secundario pequeno" id="bl-cortar" aria-pressed="false"
-                      title="Mostra o bloco fechado sem um quadrante, para ver as camadas por dentro">Cortar o bloco</button>
-            </span>
+        <p class="ajuda resultado" id="bl-exportado" data-em="camadas validar exportar"></p>
+        <section class="bl-tela-parte" data-em="bloco">
+          <div class="linha bl-vistas3d" role="group" aria-label="Vista do bloco">
             <button class="btn secundario pequeno" data-vista3d="obliqua" title="Vista inclinada (padrão)">Oblíqua</button>
             <button class="btn secundario pequeno" data-vista3d="cima" title="Vista de cima: mapa">De cima</button>
             <button class="btn secundario pequeno" data-vista3d="sul" title="Olhando para o norte">Do sul</button>
             <button class="btn secundario pequeno" data-vista3d="oeste" title="Olhando para o leste">Do oeste</button>
           </div>
-          <div class="linha" data-no-bl-aba="exportar">
-            <span class="ajuda">Figura (estilo artigo, vista atual):</span>
-            <button class="btn secundario pequeno" data-figura="svg" title="Vetorial, editável no Inkscape">SVG</button>
-            <button class="btn secundario pequeno" data-figura="pdf" title="Vetorial, para o artigo">PDF</button>
-            <button class="btn secundario pequeno" data-figura="png" title="300 ppp">PNG</button>
-            <span class="ajuda">· Tela:</span>
-            <button class="btn secundario pequeno" id="bl-png" title="A vista atual como está na tela, em alta resolução">PNG</button>
-            <button class="btn secundario pequeno" id="bl-csv" title="Topos e grade das superfícies, para o Excel">CSV</button>
-            <button class="btn secundario pequeno" id="bl-pasta">Abrir a pasta</button>
+          <div class="bl-visor-box">
+            <div class="bl-visor" id="bl-visor"></div>
+            <div class="bl-controles">
+              <label>Exagero vertical <input type="range" id="bl-exagero" min="1" max="60" step="1" value="10">
+                <span id="bl-exagero-v">10×</span></label>
+              <label>Opacidade <input type="range" id="bl-opacidade" min="0.2" max="1" step="0.05" value="0.85"></label>
+              <label>Nos poços
+                <select id="bl-trilha">
+                  <option value="nenhuma">só a linha</option>
+                  <option value="avaliacao">pay (avaliação de formação)</option>
+                  <option value="indicios">indícios de óleo e gás (AGP)</option>
+                </select></label>
+              <label>Colorir o topo de <select id="bl-drape-unidade"><option value="">—</option></select></label>
+              <label>por <select id="bl-drape-prop"></select></label>
+              <label class="opcao"><input type="checkbox" id="bl-nomes" checked> <span>Nomes dos poços</span></label>
+              <label class="opcao"><input type="checkbox" id="bl-caixa" checked> <span>Caixa e eixos</span></label>
+              <label class="opcao" id="bl-falhas-ctl" hidden><input type="checkbox" id="bl-ver-falhas" checked> <span>Falhas</span></label>
+              <span class="bl-fechado-ctl" id="bl-fechado-ctl" hidden>
+                <strong class="bl-fechado-tit">Bloco fechado</strong>
+                <label class="opcao"><input type="checkbox" id="bl-corte"> <span>Cortar (tirar um quadrante)</span></label>
+                <label>tirando o quadrante <select id="bl-corte-quad">
+                  <option value="SW">sudoeste</option><option value="SE">sudeste</option>
+                  <option value="NE">nordeste</option><option value="NW">noroeste</option></select></label>
+                <label>O–L <input type="range" id="bl-corte-x" min="0.05" max="0.95" step="0.01" value="0.5"></label>
+                <label>S–N <input type="range" id="bl-corte-y" min="0.05" max="0.95" step="0.01" value="0.5"></label>
+                <label>Afastar as camadas <input type="range" id="bl-afastar" min="0" max="1" step="0.02" value="0"></label>
+                <label class="opcao" title="Parede vertical ao longo dos poços da aba Seção, na ordem de lá">
+                  <input type="checkbox" id="bl-parede"> <span>Seção A–A′ (poços da aba Seção)</span></label>
+              </span>
+              <details class="bl-aparencia" id="bl-aparencia">
+                <summary>Aparência dos poços — marcador, cores, legenda</summary>
+                <div class="bl-ap-grade">
+                  <label>Marcador
+                    <select id="bl-ap-forma">
+                      <option value="esfera">bolinha</option><option value="cubo">cubo</option>
+                      <option value="losango">losango</option><option value="cone">cone (ponta para baixo)</option>
+                      <option value="cilindro">cilindro</option><option value="nenhum">nenhum</option>
+                    </select></label>
+                  <label>cor <input type="color" id="bl-ap-cor" value="#1c2227"></label>
+                  <label>tamanho <input type="range" id="bl-ap-tamanho" min="0.3" max="4" step="0.1" value="1"></label>
+                  <label>Linha do poço <input type="color" id="bl-ap-linha" value="#3a4148"></label>
+                  <label>Espessura da trilha <input type="range" id="bl-ap-espessura" min="0.3" max="5" step="0.1" value="1"></label>
+                  <label class="opcao"><input type="checkbox" id="bl-ap-topos" checked> <span>discos nos topos</span></label>
+                  <label class="opcao"><input type="checkbox" id="bl-ap-legenda" checked> <span>legenda</span></label>
+                  <label title="Desenha os poços e as trilhas por cima de tudo: aparecem mesmo dentro do bloco fechado">Poços por cima do bloco
+                    <select id="bl-ap-porcima">
+                      <option value="fechado">só no bloco fechado</option><option value="sempre">sempre</option>
+                      <option value="nunca">nunca</option>
+                    </select></label>
+                  <button type="button" class="btn secundario pequeno" id="bl-ap-padrao">Voltar ao padrão</button>
+                </div>
+                <div class="bl-ap-cores" id="bl-ap-cores"></div>
+              </details>
+            </div>
           </div>
-          <div class="bl-val-guia" data-no-bl-aba="validar">
-            <div class="bl-val-card">
-              <strong><span class="bl-passo">1</span> Quanto o bloco erra entre os poços?</strong>
-              <p class="ajuda">Tira cada poço, refaz o bloco sem ele e compara com o AGP. Resposta: o erro típico, em metros.</p>
-              <button class="btn pequeno" id="bl-validar"
-                      title="Tira cada poço, refaz o bloco sem ele e compara os topos previstos com os do AGP">Medir o erro (deixar um poço de fora)</button>
-            </div>
-            <div class="bl-val-card">
-              <strong><span class="bl-passo">2</span> Qual método erra menos aqui?</strong>
-              <p class="ajuda">A mesma medida com cada método de interpolação. Resposta: o melhor para estes poços.</p>
-              <button class="btn secundario pequeno" id="bl-comparar"
-                      title="A mesma validação com cada método de interpolação: qual erra menos nestes poços">Comparar os métodos</button>
-            </div>
-            <div class="bl-val-card">
-              <strong><span class="bl-passo">3</span> O que esperar num ponto sem poço?</strong>
-              <p class="ajuda">Os topos previstos naquele ponto, com a incerteza da medida do passo 1.</p>
-              <div class="linha">
-                <button class="btn secundario pequeno" id="bl-prog-clique" aria-pressed="false"
-                        title="Clique num ponto do bloco para ver a coluna prevista ali">Clicar no bloco</button>
-                <input type="text" id="bl-prog-latlon" class="bl-latlon" placeholder="ou lat, lon (ex.: -5,02; -36,98)"
-                       inputmode="decimal">
-                <button class="btn secundario pequeno" id="bl-prog-ir">Prever</button>
-              </div>
-            </div>
+          <p class="ajuda" id="bl-resumo"></p>
+          <section class="fa-quadro" id="bl-rejeitos" hidden></section>
+          <ul class="sec-avisos" id="bl-avisos"></ul>
+        </section>
+        <section class="bl-tela-parte" data-em="camadas:um camadas:dois camadas:todos">
+          <div class="bl-parte-cab">
+            <span class="bl-modos" id="bl-qual-mapa" role="group" aria-label="Topo ou espessura" data-em="camadas:um camadas:todos">
+              <button class="btn secundario pequeno" data-qual="topo">Topo</button>
+              <button class="btn secundario pequeno" data-qual="isopaca">Espessura</button>
+            </span>
+            <h2 id="bl-m2d-titulo-mapa" data-em="camadas:um"></h2>
+            <span class="ajuda" data-em="camadas:todos">Clique num mapa para abrir grande.</span>
+            <span class="ajuda" data-em="camadas:dois">O mapa com contorno é o que muda quando você clica na coluna. A cruz marca o mesmo ponto nos dois.</span>
+            <span class="linha bl-m2d-opc">
+              <label>Cores <select id="bl-m2d-paleta"></select></label>
+              <label class="opcao"><input type="checkbox" id="bl-m2d-curvas" checked> <span>Curvas</span></label>
+              <label class="opcao" data-em="camadas:um camadas:dois"><input type="checkbox" id="bl-m2d-nomes"> <span>Nomes dos poços</span></label>
+            </span>
+            <span class="linha" data-em="camadas:um camadas:dois"><span class="ajuda">Salvar</span> <button class="btn secundario pequeno" data-salva-mapa="svg">SVG</button><button class="btn secundario pequeno" data-salva-mapa="pdf">PDF</button><button class="btn secundario pequeno" data-salva-mapa="png">PNG</button></span>
           </div>
-          <details class="bl-explica" id="bl-explica" data-no-bl-aba="validar">
-            <summary>Como funciona, com um exemplo</summary>
-            <p><strong>Deixar um poço de fora</strong> (validação cruzada) mede quanto o bloco erra <em>entre</em> os
-              poços, onde não há dado. Para cada poço:</p>
-            <ol>
-              <li>o SIAPP tira o poço da lista;</li>
-              <li>refaz o bloco só com os outros, com o mesmo método;</li>
-              <li>lê, na posição do poço tirado, a cota prevista de cada topo;</li>
-              <li>compara com a cota que o AGP registrou: <strong>erro = previsto − AGP</strong>.</li>
-            </ol>
-            <p><em>Exemplo (números ilustrativos):</em> num campo de 14 poços, sem o poço A o bloco prevê o topo da
-              Formação Açu a −612 m; o AGP de A diz −605 m. Erro: −7 m (previu 7 m mais fundo). Repetido para os 14
-              poços, a <strong>mediana</strong> diz que metade dos erros é menor que ela, e o <strong>68%</strong>, que
-              dois terços são menores. O erro cresce com a distância ao poço mais próximo: a tabela por faixa mostra
-              isso, e o prognóstico num ponto usa essa faixa como incerteza.</p>
-            <p><strong>Comparar métodos</strong> faz a mesma validação com cada método (linear, IDW, spline, RBF,
-              krigagem, tendência + krigagem), nos mesmos poços. O que tem a menor mediana errou menos nos seus dados —
-              é o melhor argumento para escolher o método, mais forte que a regra do ambiente em "Qual método usar?".
-              Diferenças de poucos metros ficam dentro do ruído dos topos do AGP.</p>
+          <details class="bl-m2d-opcoes" data-em="camadas:um camadas:dois">
+            <summary>Mais opções do desenho</summary>
+            <div class="linha">
+              <label>Curvas a cada (m) <input type="text" id="bl-m2d-int" class="curto" inputmode="decimal" placeholder="auto"></label>
+              <label>Rotular 1 a cada <input type="text" id="bl-m2d-rot" class="curto" inputmode="numeric" value="1"
+                     title="1 = todas as curvas; 0 = sem rótulos"></label>
+              <label data-em="camadas:um">Título <input type="text" id="bl-m2d-titulo" class="largo" placeholder="automático"></label>
+            </div>
+            <div class="linha">
+              <label class="opcao"><input type="checkbox" id="bl-m2d-prof"> <span>topo em profundidade (positiva para baixo)</span></label>
+              <label class="opcao"><input type="checkbox" id="bl-m2d-mesa"> <span>contada da mesa rotativa (como nas tabelas de poço)</span></label>
+              <label class="opcao"><input type="checkbox" id="bl-m2d-inv"> <span>inverter as cores</span></label>
+              <label class="opcao"><input type="checkbox" id="bl-m2d-preencher" checked> <span>cores de fundo</span></label>
+              <label class="opcao"><input type="checkbox" id="bl-m2d-pocos" checked> <span>poços</span></label>
+            </div>
+            <p class="ajuda">Para o mapa cobrir mais área além dos poços, aumente a margem em Montar e monte de novo.</p>
           </details>
-        </div>
-        <p class="ajuda resultado" id="bl-exportado" data-no-bl-aba="exportar"></p>
-        <section class="pl" id="bl-pl" data-no-bl-aba="pocos" aria-label="Poços lado a lado">
+          <div data-em="camadas:um">
+            <div class="bl-m2d-barra">
+              <button class="btn secundario pequeno" id="bl-m2d-mais" title="Aproximar (Ctrl + roda no mapa)" aria-label="Aproximar">+</button>
+              <button class="btn secundario pequeno" id="bl-m2d-menos" title="Afastar" aria-label="Afastar">−</button>
+              <button class="btn secundario pequeno" id="bl-m2d-ajustar" title="Mapa inteiro (duplo clique com Shift)">Ajustar</button>
+              <span class="ajuda" id="bl-m2d-leitura"></span>
+            </div>
+            <p class="ajuda" id="bl-m2d-info"></p>
+            <div id="bl-m2d-vista" class="bl-m2d-vista" tabindex="0" aria-label="Mapa da camada"><div id="bl-m2d-fig" class="bl-m2d-fig"></div></div>
+          </div>
+          <div class="bl-dois" id="bl-dois" data-em="camadas:dois"></div>
+          <div class="bl-todos" id="bl-todos" data-em="camadas:todos"></div>
+        </section>
+        <section class="pl" id="bl-pl" data-em="camadas:pocos" aria-label="Poços lado a lado">
           <div>
             <p class="ajuda">Topos em cota (m, nível do mar = 0), de oeste para leste. A faixa clara liga a mesma formação em
-              poços vizinhos: é só guia para o olho, não a superfície do bloco.</p>
+              poços vizinhos: é só guia para o olho, não a superfície do bloco. Clique numa formação para
+              destacá-la.</p>
             <div id="bl-pl-figura"></div>
           </div>
           <div class="pl-lado">
-            <label>Destacar <select id="bl-pl-unidade"></select></label>
             <h3>Poços na figura</h3>
             <p class="ajuda">Clique no mapa para pôr ou tirar. Até 8.</p>
             <div class="pl-mapa" id="bl-pl-mapa"></div>
@@ -1811,205 +1902,156 @@
             <div class="linha" id="bl-pl-lista"></div>
           </div>
         </section>
-        <div class="bl-visor-box" data-fora-bl-aba="pocos">
-          <div class="bl-visor" id="bl-visor"></div>
-          <div class="bl-controles">
-            <label>Exagero vertical <input type="range" id="bl-exagero" min="1" max="60" step="1" value="10">
-              <span id="bl-exagero-v">10×</span></label>
-            <label>Opacidade <input type="range" id="bl-opacidade" min="0.2" max="1" step="0.05" value="0.85"></label>
-            <label>Nos poços
-              <select id="bl-trilha">
-                <option value="nenhuma">só a linha</option>
-                <option value="avaliacao">pay (avaliação de formação)</option>
-                <option value="indicios">indícios de óleo e gás (AGP)</option>
-              </select></label>
-            <label>Colorir o topo de <select id="bl-drape-unidade"><option value="">—</option></select></label>
-            <label>por <select id="bl-drape-prop"></select></label>
-            <label class="opcao"><input type="checkbox" id="bl-nomes" checked> <span>Nomes dos poços</span></label>
-            <label class="opcao"><input type="checkbox" id="bl-caixa" checked> <span>Caixa e eixos</span></label>
-            <label class="opcao" id="bl-falhas-ctl" hidden><input type="checkbox" id="bl-ver-falhas" checked> <span>Falhas</span></label>
-            <span class="bl-fechado-ctl" id="bl-fechado-ctl" hidden>
-              <strong class="bl-fechado-tit">Bloco fechado</strong>
-              <label class="opcao"><input type="checkbox" id="bl-corte"> <span>Cortar (tirar um quadrante)</span></label>
-              <label>tirando o quadrante <select id="bl-corte-quad">
-                <option value="SW">sudoeste</option><option value="SE">sudeste</option>
-                <option value="NE">nordeste</option><option value="NW">noroeste</option></select></label>
-              <label>O–L <input type="range" id="bl-corte-x" min="0.05" max="0.95" step="0.01" value="0.5"></label>
-              <label>S–N <input type="range" id="bl-corte-y" min="0.05" max="0.95" step="0.01" value="0.5"></label>
-              <label>Afastar as camadas <input type="range" id="bl-afastar" min="0" max="1" step="0.02" value="0"></label>
-              <label class="opcao" title="Parede vertical ao longo dos poços da aba Seção, na ordem de lá">
-                <input type="checkbox" id="bl-parede"> <span>Seção A–A′ (poços da aba Seção)</span></label>
-            </span>
-            <details class="bl-aparencia" id="bl-aparencia">
-              <summary>Aparência dos poços — marcador, cores, legenda</summary>
-              <div class="bl-ap-grade">
-                <label>Marcador
-                  <select id="bl-ap-forma">
-                    <option value="esfera">bolinha</option><option value="cubo">cubo</option>
-                    <option value="losango">losango</option><option value="cone">cone (ponta para baixo)</option>
-                    <option value="cilindro">cilindro</option><option value="nenhum">nenhum</option>
-                  </select></label>
-                <label>cor <input type="color" id="bl-ap-cor" value="#1c2227"></label>
-                <label>tamanho <input type="range" id="bl-ap-tamanho" min="0.3" max="4" step="0.1" value="1"></label>
-                <label>Linha do poço <input type="color" id="bl-ap-linha" value="#3a4148"></label>
-                <label>Espessura da trilha <input type="range" id="bl-ap-espessura" min="0.3" max="5" step="0.1" value="1"></label>
-                <label class="opcao"><input type="checkbox" id="bl-ap-topos" checked> <span>discos nos topos</span></label>
-                <label class="opcao"><input type="checkbox" id="bl-ap-legenda" checked> <span>legenda</span></label>
-                <label title="Desenha os poços e as trilhas por cima de tudo: aparecem mesmo dentro do bloco fechado">Poços por cima do bloco
-                  <select id="bl-ap-porcima">
-                    <option value="fechado">só no bloco fechado</option><option value="sempre">sempre</option>
-                    <option value="nunca">nunca</option>
-                  </select></label>
-                <button type="button" class="btn secundario pequeno" id="bl-ap-padrao">Voltar ao padrão</button>
-              </div>
-              <div class="bl-ap-cores" id="bl-ap-cores"></div>
-            </details>
+        <section class="bl-tela-parte" data-em="validar:erro">
+          <div class="bl-parte-cab"><h2>Quanto o bloco erra entre os poços?</h2>
+            <button class="btn pequeno" id="bl-validar" title="Tira cada poço, refaz o bloco sem ele e compara os topos previstos com os do AGP">Medir o erro</button></div>
+          <p class="ajuda">Tira cada poço, refaz o bloco sem ele e compara com o AGP. O erro típico sai em metros.</p>
+          <section class="bl-quadro" id="bl-val" hidden>
+            <div class="bl-quadro-cab">
+              <h3>Erro por formação</h3>
+              <span>
+                <button class="btn secundario pequeno" data-validacao="csv">CSV</button>
+                <button class="btn secundario pequeno" id="bl-val-memorial" title="Cada topo previsto e observado, com o erro">Memorial de cálculo</button>
+                <span class="ajuda">Figura:</span>
+                <button class="btn secundario pequeno" data-validacao="svg">SVG</button>
+                <button class="btn secundario pequeno" data-validacao="pdf">PDF</button>
+                <button class="btn secundario pequeno" data-validacao="png">PNG</button>
+              </span>
+            </div>
+            <p id="bl-val-resumo"></p>
+            <table class="bl-tabela" id="bl-val-tabela"></table>
+            <table class="bl-tabela estreita" id="bl-val-faixas"></table>
+            <ul class="sec-avisos" id="bl-val-avisos"></ul>
+          </section>
+          <details class="bl-explica" id="bl-explica">
+        <summary>Como funciona, com um exemplo</summary>
+        <p><strong>Deixar um poço de fora</strong> (validação cruzada) mede quanto o bloco erra <em>entre</em> os
+          poços, onde não há dado. Para cada poço:</p>
+        <ol>
+          <li>o SIAPP tira o poço da lista;</li>
+          <li>refaz o bloco só com os outros, com o mesmo método;</li>
+          <li>lê, na posição do poço tirado, a cota prevista de cada topo;</li>
+          <li>compara com a cota que o AGP registrou: <strong>erro = previsto − AGP</strong>.</li>
+        </ol>
+        <p><em>Exemplo (números ilustrativos):</em> num campo de 14 poços, sem o poço A o bloco prevê o topo da
+          Formação Açu a −612 m; o AGP de A diz −605 m. Erro: −7 m (previu 7 m mais fundo). Repetido para os 14
+          poços, a <strong>mediana</strong> diz que metade dos erros é menor que ela, e o <strong>68%</strong>, que
+          dois terços são menores. O erro cresce com a distância ao poço mais próximo: a tabela por faixa mostra
+          isso, e o prognóstico num ponto usa essa faixa como incerteza.</p>
+        <p><strong>Comparar métodos</strong> faz a mesma validação com cada método (linear, IDW, spline, RBF,
+          krigagem, tendência + krigagem), nos mesmos poços. O que tem a menor mediana errou menos nos seus dados —
+          é o melhor argumento para escolher o método, mais forte que a regra do ambiente em "Qual método usar?".
+          Diferenças de poucos metros ficam dentro do ruído dos topos do AGP.</p>
+      </details>
+        </section>
+        <section class="bl-tela-parte" data-em="validar:metodos">
+          <div class="bl-parte-cab"><h2>Qual método erra menos nestes poços?</h2>
+            <button class="btn pequeno" id="bl-comparar" title="A mesma validação com cada método de interpolação">Comparar os métodos</button></div>
+          <p class="ajuda">A mesma medida, repetida com cada método de interpolação. No bloco de uma bacia inteira, leva alguns minutos.</p>
+          <section class="bl-quadro" id="bl-cmp" hidden>
+            <div class="bl-quadro-cab">
+              <h3>Cada método nestes poços</h3>
+              <span>
+                <button class="btn pequeno" id="bl-cmp-usar">Usar o melhor e montar de novo</button>
+                <button class="btn secundario pequeno" data-comparacao="csv">CSV</button>
+                <span class="ajuda">Figura:</span>
+                <button class="btn secundario pequeno" data-comparacao="svg">SVG</button>
+                <button class="btn secundario pequeno" data-comparacao="pdf">PDF</button>
+                <button class="btn secundario pequeno" data-comparacao="png">PNG</button>
+              </span>
+            </div>
+            <p id="bl-cmp-resumo"></p>
+            <div class="bl-rolar"><table class="bl-tabela" id="bl-cmp-tabela"></table></div>
+            <p class="ajuda">Mediana do erro / 68% dos erros até (m), deixando cada poço de fora. Em negrito, o menor
+              erro de cada unidade. Diferenças de poucos metros entre métodos estão dentro do ruído dos topos do AGP.</p>
+          </section>
+        </section>
+        <section class="bl-tela-parte" data-em="validar:ponto">
+          <h2>O que esperar num ponto sem poço?</h2>
+          <div class="linha bl-ponto-linha">
+            <span class="ajuda">Clique no mapa ou escreva</span>
+            <input type="text" id="bl-prog-latlon" class="bl-latlon" placeholder="lat, lon (ex.: -5,02; -36,98)" aria-label="Latitude e longitude do ponto" inputmode="decimal">
+            <button class="btn secundario pequeno" id="bl-prog-ir">Prever</button>
+          </div>
+          <div class="bl-mapa-ponto" id="bl-mapa-ponto"></div>
+          <section class="bl-quadro" id="bl-prog" hidden>
+            <div class="bl-quadro-cab">
+              <h3 id="bl-prog-titulo">Prognóstico</h3>
+              <span>
+                <button class="btn secundario pequeno" id="bl-prog-csv">CSV</button>
+                <button class="btn secundario pequeno" id="bl-prog-limpar">Limpar</button>
+              </span>
+            </div>
+            <table class="bl-tabela" id="bl-prog-tabela"></table>
+            <p class="ajuda" id="bl-prog-notas"></p>
+          </section>
+        </section>
+        <section class="bl-tela-parte" data-em="exportar:figuras">
+          <div class="bl-parte-cab"><h2>Figuras e tabelas</h2><button class="btn secundario pequeno" id="bl-pasta">Abrir a pasta</button></div>
+          <ul class="bl-lista-saidas">
+            <li><div><strong>Figura do bloco</strong><p class="ajuda">A vista do Bloco 3D em estilo de artigo. SVG e PDF continuam nítidos em qualquer tamanho.</p></div>
+              <span class="linha"><button class="btn secundario pequeno" data-figura="svg">SVG</button><button class="btn secundario pequeno" data-figura="pdf">PDF</button><button class="btn secundario pequeno" data-figura="png">PNG</button></span></li>
+            <li><div><strong>Imagem da tela</strong><p class="ajuda">O Bloco 3D como você o deixou, em alta resolução.</p></div>
+              <span class="linha"><button class="btn secundario pequeno" id="bl-png">PNG</button></span></li>
+            <li><div><strong>Mapa aberto em Camadas</strong><p class="ajuda">Com as cores e as curvas que você escolheu lá.</p></div>
+              <span class="linha"><button class="btn secundario pequeno" data-salva-mapa="svg">SVG</button><button class="btn secundario pequeno" data-salva-mapa="pdf">PDF</button><button class="btn secundario pequeno" data-salva-mapa="png">PNG</button></span></li>
+            <li><div><strong>Topos e superfícies</strong><p class="ajuda">Os topos de cada poço e a grade das superfícies, para o Excel.</p></div>
+              <span class="linha"><button class="btn secundario pequeno" id="bl-csv">CSV</button></span></li>
+            <li><div><strong>Validação</strong><p class="ajuda">O erro de cada topo sem o próprio poço. Meça antes, em Validar.</p></div>
+              <span class="linha"><button class="btn secundario pequeno" data-validacao="csv">CSV</button><button class="btn secundario pequeno" data-validacao="svg">SVG</button><button class="btn secundario pequeno" data-validacao="pdf">PDF</button><button class="btn secundario pequeno" data-validacao="png">PNG</button></span></li>
+          </ul>
+        </section>
+        <p id="bl-sem-solido" data-em="exportar:simulador exportar:volumetria exportar:modelo" hidden>Este bloco não tem o bloco fechado, que esta saída usa. Os avisos na tela Bloco 3D dizem por quê.</p>
+        <p class="ajuda" id="bl-marcadas" data-em="exportar:sig exportar:simulador exportar:volumetria exportar:modelo"></p>
+        <div class="bl-tela-parte" data-em="exportar:sig">
+          <h2>Mapas para SIG</h2>
+          <p class="ajuda">Terreno, topo e espessura de cada camada em GeoTIFF (um por mapa) e um XYZ com todos,
+            em SIRGAS 2000 / UTM. Abre no QGIS, ArcGIS, Surfer, Petrel.</p>
+          <div class="linha">
+            <label>Pixel (m) <input type="text" id="bl-mapas-passo" class="curto" inputmode="numeric" placeholder="auto"></label>
+            <button class="btn secundario pequeno" id="bl-mapas">Exportar os mapas</button>
           </div>
         </div>
-        <section class="bl-quadro" id="bl-prog" data-no-bl-aba="validar" hidden>
-          <div class="bl-quadro-cab">
-            <h3 id="bl-prog-titulo">Prognóstico</h3>
-            <span>
-              <button class="btn secundario pequeno" id="bl-prog-csv">CSV</button>
-              <button class="btn secundario pequeno" id="bl-prog-limpar">Limpar</button>
-            </span>
-          </div>
-          <table class="bl-tabela" id="bl-prog-tabela"></table>
-          <p class="ajuda" id="bl-prog-notas"></p>
-        </section>
-        <section class="bl-quadro" id="bl-cmp" data-no-bl-aba="validar" hidden>
-          <div class="bl-quadro-cab">
-            <h3>Comparação dos métodos de interpolação</h3>
-            <span>
-              <button class="btn pequeno" id="bl-cmp-usar">Usar o melhor e montar de novo</button>
-              <button class="btn secundario pequeno" data-comparacao="csv">CSV</button>
-              <span class="ajuda">Figura:</span>
-              <button class="btn secundario pequeno" data-comparacao="svg">SVG</button>
-              <button class="btn secundario pequeno" data-comparacao="pdf">PDF</button>
-              <button class="btn secundario pequeno" data-comparacao="png">PNG</button>
-            </span>
-          </div>
-          <p id="bl-cmp-resumo"></p>
-          <div class="bl-rolar"><table class="bl-tabela" id="bl-cmp-tabela"></table></div>
-          <p class="ajuda">Mediana do erro / 68% dos erros até (m), deixando cada poço de fora. Em negrito, o menor
-            erro de cada unidade. Diferenças de poucos metros entre métodos estão dentro do ruído dos topos do AGP.</p>
-        </section>
-        <section class="bl-quadro" id="bl-val" data-no-bl-aba="validar" hidden>
-          <div class="bl-quadro-cab">
-            <h3>Validação cruzada (deixar um poço de fora)</h3>
-            <span>
-              <button class="btn secundario pequeno" data-validacao="csv">CSV</button>
-              <button class="btn secundario pequeno" id="bl-val-memorial" title="Cada topo previsto e observado, com o erro">Memorial de cálculo</button>
-              <span class="ajuda">Figura:</span>
-              <button class="btn secundario pequeno" data-validacao="svg">SVG</button>
-              <button class="btn secundario pequeno" data-validacao="pdf">PDF</button>
-              <button class="btn secundario pequeno" data-validacao="png">PNG</button>
-            </span>
-          </div>
-          <p id="bl-val-resumo"></p>
-          <table class="bl-tabela" id="bl-val-tabela"></table>
-          <table class="bl-tabela estreita" id="bl-val-faixas"></table>
-          <ul class="sec-avisos" id="bl-val-avisos"></ul>
-        </section>
-        <details class="bl-quadro" id="bl-m2d" data-no-bl-aba="mapa2d">
-          <summary><h3>Mapa 2D com curvas de nível</h3></summary>
-          <p class="ajuda">Vista de cima do terreno, do topo ou da espessura de cada camada ou zona produtora, com curvas de
-            nível rotuladas, poços e eixos em metros (a partir do centro do bloco). Para o mapa cobrir mais área além dos
-            poços, aumente a "margem além do contorno" e monte o bloco de novo.</p>
+        <div class="bl-tela-parte" data-em="exportar:simulador" id="bl-ecl-box">
+          <h2>Simulador (.DATA, formato ECLIPSE)</h2>
+          <p class="ajuda">Grade corner-point do bloco fechado para tNavigator, OPM, Petrel. Do dado: geometria, uma
+            região (FIPNUM) por formação, φ e N/G da avaliação de formação, poços (fechados). Permeabilidade, PVT,
+            curvas relativas e contatos saem <strong>provisórios</strong>, marcados, para trocar.</p>
           <div class="linha">
-            <button class="btn secundario pequeno" id="bl-m2d-ant" title="Mapa anterior (tecla [ )">◀</button>
-            <label>Mapa <select id="bl-m2d-mapa"></select></label>
-            <button class="btn secundario pequeno" id="bl-m2d-prox" title="Próximo mapa (tecla ] )">▶</button>
-            <label>Cores <select id="bl-m2d-paleta"></select></label>
-            <label>Curvas a cada (m) <input type="text" id="bl-m2d-int" class="curto" inputmode="decimal" placeholder="auto"></label>
-            <label class="opcao"><input type="checkbox" id="bl-m2d-nomes"> nomes dos poços</label>
+            <label>Camadas (NZ) <input type="text" id="bl-ecl-nz" class="curto" inputmode="numeric" placeholder="auto"></label>
+            <label>Célula (m) <input type="text" id="bl-ecl-dx" class="curto" inputmode="numeric" placeholder="auto"></label>
+            <label>Teto de células <input type="text" id="bl-ecl-max" class="medio" inputmode="numeric" value="275625"
+                   title="275.625: o teto da licença acadêmica do tNavigator"></label>
+            <label class="opcao" id="bl-ecl-emb-box" hidden><input type="checkbox" id="bl-ecl-emb"> <span>com o embasamento</span></label>
+            <button class="btn secundario pequeno" id="bl-ecl">Exportar o .DATA</button>
           </div>
-          <details class="bl-m2d-opcoes">
-            <summary>Mais opções do desenho</summary>
-            <div class="linha">
-              <label class="opcao"><input type="checkbox" id="bl-m2d-prof" checked> profundidade (positiva para baixo)</label>
-              <label class="opcao"><input type="checkbox" id="bl-m2d-mesa"> contada da mesa rotativa (como nas tabelas de poço)</label>
-              <label class="opcao"><input type="checkbox" id="bl-m2d-inv" checked> inverter as cores</label>
-              <label class="opcao"><input type="checkbox" id="bl-m2d-preencher" checked> cores de fundo</label>
-              <label class="opcao"><input type="checkbox" id="bl-m2d-curvas" checked> curvas</label>
-              <label class="opcao"><input type="checkbox" id="bl-m2d-pocos" checked> poços</label>
-            </div>
-            <div class="linha">
-              <label>Rotular 1 a cada <input type="text" id="bl-m2d-rot" class="curto" inputmode="numeric" value="1"
-                     title="1 = todas as curvas; 0 = sem rótulos"></label>
-              <label>Título <input type="text" id="bl-m2d-titulo" class="largo" placeholder="automático"></label>
-            </div>
-          </details>
-          <div class="bl-m2d-barra">
-            <button class="btn secundario pequeno" id="bl-m2d-mais" title="Aproximar (Ctrl + roda no mapa)">+</button>
-            <button class="btn secundario pequeno" id="bl-m2d-menos" title="Afastar">−</button>
-            <button class="btn secundario pequeno" id="bl-m2d-ajustar" title="Mapa inteiro (duplo clique com Shift)">Ajustar</button>
-            <span class="ajuda" id="bl-m2d-leitura">Passe o mouse no mapa para ler o valor. Arraste para mover; Ctrl + roda dá zoom.</span>
-            <span class="bl-m2d-salvar">
-              <button class="btn secundario pequeno" id="bl-m2d-svg">Salvar SVG</button>
-              <button class="btn secundario pequeno" id="bl-m2d-png">Salvar PNG</button>
-              <button class="btn secundario pequeno" id="bl-m2d-pdf">Salvar PDF</button>
-            </span>
+          <p class="ajuda" id="bl-ecl-previa"></p>
+        </div>
+        <div class="bl-tela-parte" data-em="exportar:volumetria" id="bl-vol-box">
+          <h2>Volumetria preliminar</h2>
+          <p class="ajuda">Volume de rocha do bloco × N/G × φ = volume poroso; × (1 − Sw) = hidrocarboneto (condições
+            de reservatório); ÷ Bo = óleo in place. Vazio = média da avaliação de formação; digite para usar outro
+            valor (frações: 0,25).</p>
+          <div class="bl-rolar"><table class="bl-tabela" id="bl-vol-tabela"></table></div>
+          <div class="linha">
+            <span class="ajuda">Capacidade teórica de CO₂ = volume poroso × E × ρ:</span>
+            <label>E <input type="text" id="bl-vol-e" class="curto" inputmode="decimal" placeholder="ex.: 0,02"></label>
+            <label>ρ CO₂ (kg/m³) <input type="text" id="bl-vol-rho" class="curto" inputmode="decimal" placeholder="ex.: 650"></label>
+            <button class="btn secundario pequeno" id="bl-vol-calc">Calcular</button>
+            <button class="btn secundario pequeno" id="bl-vol-csv">CSV</button>
+            <button class="btn secundario pequeno" id="bl-vol-memorial" title="A conta passo a passo, com os valores usados, as unidades e as fontes">Memorial de cálculo</button>
           </div>
-          <p class="ajuda" id="bl-m2d-info"></p>
-          <div id="bl-m2d-vista" class="bl-m2d-vista" tabindex="0"><div id="bl-m2d-fig" class="bl-m2d-fig"></div></div>
-        </details>
-        <details class="bl-quadro bl-saidas" id="bl-saidas" data-no-bl-aba="exportar">
-          <summary><h3>Saídas do bloco: mapas para SIG, simulador (.DATA), volumetria, modelo 3D</h3></summary>
-          <div class="bl-saida">
-            <h4>Mapas para SIG</h4>
-            <p class="ajuda">Terreno, topo e espessura de cada camada em GeoTIFF (um por mapa) e um XYZ com todos,
-              em SIRGAS 2000 / UTM. Abre no QGIS, ArcGIS, Surfer, Petrel.</p>
-            <div class="linha">
-              <label>Pixel (m) <input type="text" id="bl-mapas-passo" class="curto" inputmode="numeric" placeholder="auto"></label>
-              <button class="btn secundario pequeno" id="bl-mapas">Exportar os mapas</button>
-            </div>
+          <p class="ajuda" id="bl-vol-notas"></p>
+        </div>
+        <div class="bl-tela-parte" data-em="exportar:modelo" id="bl-glb-box">
+          <h2>Modelo 3D (.glb)</h2>
+          <p class="ajuda">O bloco fechado com as camadas ligadas e o exagero da tela, para girar no PowerPoint
+            (Inserir → Modelos 3D), no Visualizador 3D do Windows ou no Blender.</p>
+          <div class="linha">
+            <label class="opcao"><input type="checkbox" id="bl-glb-pocos" checked> <span>com os poços</span></label>
+            <button class="btn secundario pequeno" id="bl-glb">Exportar o .glb</button>
           </div>
-          <div class="bl-saida" id="bl-ecl-box">
-            <h4>Simulador (.DATA, formato ECLIPSE)</h4>
-            <p class="ajuda">Grade corner-point do bloco fechado para tNavigator, OPM, Petrel. Do dado: geometria, uma
-              região (FIPNUM) por formação, φ e N/G da avaliação de formação, poços (fechados). Permeabilidade, PVT,
-              curvas relativas e contatos saem <strong>provisórios</strong>, marcados, para trocar.</p>
-            <div class="bl-ecl-camadas" id="bl-ecl-camadas"></div>
-            <div class="linha">
-              <label>Camadas (NZ) <input type="text" id="bl-ecl-nz" class="curto" inputmode="numeric" placeholder="auto"></label>
-              <label>Célula (m) <input type="text" id="bl-ecl-dx" class="curto" inputmode="numeric" placeholder="auto"></label>
-              <label>Teto de células <input type="text" id="bl-ecl-max" class="medio" inputmode="numeric" value="275625"
-                     title="275.625: o teto da licença acadêmica do tNavigator"></label>
-              <button class="btn secundario pequeno" id="bl-ecl">Exportar o .DATA</button>
-            </div>
-            <p class="ajuda" id="bl-ecl-previa"></p>
-          </div>
-          <div class="bl-saida" id="bl-vol-box">
-            <h4>Volumetria preliminar</h4>
-            <p class="ajuda">Volume de rocha do bloco × N/G × φ = volume poroso; × (1 − Sw) = hidrocarboneto (condições
-              de reservatório); ÷ Bo = óleo in place. Vazio = média da avaliação de formação; digite para usar outro
-              valor (frações: 0,25).</p>
-            <table class="bl-tabela" id="bl-vol-tabela"></table>
-            <div class="linha">
-              <span class="ajuda">Capacidade teórica de CO₂ = volume poroso × E × ρ:</span>
-              <label>E <input type="text" id="bl-vol-e" class="curto" inputmode="decimal" placeholder="ex.: 0,02"></label>
-              <label>ρ CO₂ (kg/m³) <input type="text" id="bl-vol-rho" class="curto" inputmode="decimal" placeholder="ex.: 650"></label>
-              <button class="btn secundario pequeno" id="bl-vol-calc">Calcular</button>
-              <button class="btn secundario pequeno" id="bl-vol-csv">CSV</button>
-              <button class="btn secundario pequeno" id="bl-vol-memorial" title="A conta passo a passo, com os valores usados, as unidades e as fontes">Memorial de cálculo</button>
-            </div>
-            <p class="ajuda" id="bl-vol-notas"></p>
-          </div>
-          <div class="bl-saida" id="bl-glb-box">
-            <h4>Modelo 3D (.glb)</h4>
-            <p class="ajuda">O bloco fechado com as camadas ligadas e o exagero da tela, para girar no PowerPoint
-              (Inserir → Modelos 3D), no Visualizador 3D do Windows ou no Blender.</p>
-            <div class="linha">
-              <label class="opcao"><input type="checkbox" id="bl-glb-pocos" checked> <span>com os poços</span></label>
-              <button class="btn secundario pequeno" id="bl-glb">Exportar o .glb</button>
-            </div>
-          </div>
-        </details>
-        <p class="ajuda" id="bl-resumo" data-fora-bl-aba="pocos"></p>
-        <div class="bl-unidades" id="bl-unidades" data-fora-bl-aba="pocos"></div>
-        <section class="fa-quadro" id="bl-rejeitos" hidden></section>
-        <ul class="sec-avisos" id="bl-avisos"></ul>
+        </div>
       </div>
     </section>
   </main>
@@ -2396,6 +2438,8 @@
   <script src="js/bloco.js"></script>
   <script src="js/bloco_zonas.js"></script>
   <script src="js/bloco_pocos.js"></script>
+  <script src="js/bloco_telas.js"></script>
+  <script src="js/bloco_camadas.js"></script>
   <script src="js/checagem.js"></script>
   <script src="js/falhas.js"></script>
   <script src="js/origem.js"></script>

@@ -105,8 +105,8 @@ function mostrarRejeitos(m) {
 function pedirAntesDeExportar(ev) {
   const b = ev.target.closest("button");
   if (!b || !bl.modelo || !bl.modelo.falha_restrita || fa.liberado === bl.ultimo) return;
-  const exporta = b.matches("[data-figura], [data-validacao], [data-comparacao], #bl-png, #bl-csv, #bl-prog-csv, #bl-m2d-svg, #bl-m2d-png, " +
-    "#bl-m2d-pdf, #bl-mapas, #bl-ecl, #bl-vol-csv, #bl-glb");
+  const exporta = b.matches("[data-figura], [data-validacao], [data-comparacao], #bl-png, #bl-csv, #bl-prog-csv, [data-salva-mapa], " +
+    "#bl-mapas, #bl-ecl, #bl-vol-csv, #bl-glb");
   if (!exporta) return;
   ev.stopPropagation();
   ev.preventDefault();
