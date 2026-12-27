@@ -191,7 +191,7 @@ def test_glb_lido_pelo_trimesh(banco, tmp_path):
     assert len(cena.geometry) >= 4
 
 
-# ============================================================== coluna e formações escolhidas (2.0)
+# ============================================================== coluna e formações escolhidas (2.1)
 def test_panorama_e_ponto_no_plano(banco):
     m = mb.montar(banco, IDS)
     pan = mbm2.panorama(m, passo_m=100)

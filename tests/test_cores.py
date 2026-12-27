@@ -1,4 +1,4 @@
-"""Cores da interface: dá para ler o texto em todas as paletas, no claro e no escuro (2.0)."""
+"""Cores da interface: dá para ler o texto em todas as paletas, no claro e no escuro (2.1)."""
 import os
 import re
 

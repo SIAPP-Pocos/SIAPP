@@ -22,9 +22,9 @@ A lateral da Modelagem é uma receita de três passos recolhidos, cada um com um
 **Montar o bloco** (depois de montado, **Montar de novo**) e **Ler as trajetórias** ficam sempre à vista no pé da lateral;
 **Blocos anteriores** vem recolhido. As explicações longas ficam atrás de um "?".
 
-Desde a 2.0, a receita ocupa só a tela **Montar**, com o mapa dos poços escolhidos (e a checagem) ao lado.
+Desde a 2.1, a receita ocupa só a tela **Montar**, com o mapa dos poços escolhidos (e a checagem) ao lado.
 
-## As cinco telas (2.0)
+## As cinco telas (2.1)
 
 `ui/js/bloco_telas.js`. **Montar | Bloco 3D | Camadas | Validar | Exportar**; as quatro últimas pedem um bloco montado e se
 abrem em qualquer ordem. Em `ui/index.html`, `data-em="tela"` ou `data-em="tela:visão"` diz onde cada parte aparece, e `irTela`
@@ -40,7 +40,7 @@ mostra e esconde. Cada tela lembra a visão em que estava (`bl.vistas`).
 - **Bloco antigo**: ao montar, a receita (poços e opções que mudam o resultado) fica guardada em `bl.receita`. Se o formulário
   passa a ser outro, a faixa "Você mudou a receita" aparece nas quatro telas; voltar ao que era tira a faixa.
 
-**Poços lado a lado** (2.0, `ui/js/bloco_pocos.js`) usa a figura da checagem (`colunasLadoALado`) com as unidades guardadas no
+**Poços lado a lado** (2.1, `ui/js/bloco_pocos.js`) usa a figura da checagem (`colunasLadoALado`) com as unidades guardadas no
 registro do bloco, então vale também para blocos reabertos. Começa com até 6 poços espalhados de oeste para leste e aceita
 até 8, escolhidos no mapinha ou na lista. A faixa que liga a mesma unidade em poços vizinhos é reta, de topo a topo: não
 é a superfície interpolada.
@@ -476,7 +476,7 @@ interpolação bilinear; fora do contorno do bloco, sem dado.
 
 ### Mapa 2D com curvas de nível (0.56)
 
-Desde a 2.0, na tela **Camadas**: vista de cima do terreno, do topo ou da espessura de cada camada
+Desde a 2.1, na tela **Camadas**: vista de cima do terreno, do topo ou da espessura de cada camada
 ou zona produtora. Usa os mesmos valores dos mapas para SIG (grade UTM do bloco, só dentro do contorno dos poços mais a margem
 pedida na montagem) e desenha em SVG, sem biblioteca de gráficos: as curvas de nível saem de um *marching squares* próprio
 (`motor/bloco_mapa2d.py`). Cores por faixa (48 níveis), curvas rotuladas, poços em círculos brancos e eixos em metros a partir
