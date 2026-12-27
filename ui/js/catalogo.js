@@ -38,7 +38,7 @@ function liberarProjeto(r) {
   if (r.bacia_anterior) $("sel-bacia").value = r.bacia_anterior;
   if (primeiraVez) aplicarLayout(new Set(abasVisiveis()));
   if (r.do_acervo_comum) setTimeout(() => avisarAcervoComum(r.do_acervo_comum), 0);   // depois do aviso de quem abriu
-  atualizarMenuBases();
+  atualizarBasesAcervo();
   agendarBases();
 }
 
@@ -55,7 +55,7 @@ async function conferirBases() {
   let r;
   try { r = await api.bases_conferir(); } catch (e) { return; }
   if (!r || !r.ok) return;
-  atualizarMenuBases();
+  atualizarBasesAcervo();
   const partes = [];
   if (r.cadastro) partes.push(`cadastro (${numero(r.cadastro.pocos, 0)} poços)`);
   const n = (r.producao || []).length;
@@ -75,10 +75,10 @@ function basesAtualizando(d) {
   }
 }
 
-// Menu "Atualizar bases" (1.8): a data de cada base e um ponto quando falta baixar o cadastro ou alguma já passou
-// do prazo do SIAPP para lembrar de atualizar.
-async function atualizarMenuBases() {
-  if (!projetoAberto || !$("bases-aviso")) return;
+// Cadastro, produção e camadas: a data de cada base na tela dela e um ponto na opção do Acervo quando falta baixar o
+// cadastro ou quando a base já passou do prazo do SIAPP para lembrar de atualizar.
+async function atualizarBasesAcervo() {
+  if (!projetoAberto || !$("bases-cadastro")) return;
   const r = await api.bases_situacao();
   if (!r || !r.ok) return;
   const quando = (b) => b.estado === "nunca" ? "nunca baixado" : b.estado === "opcional" ? "nada baixado" :
@@ -94,15 +94,15 @@ async function atualizarMenuBases() {
     const s = $("bases-" + k);
     if (!s) continue;
     s.textContent = txt[k];
-    s.classList.toggle("atencao", r[k].estado === "nunca" || r[k].estado === "velha");
+    const atencao = r[k].estado === "nunca" || r[k].estado === "velha";
+    s.classList.toggle("atencao", atencao);
+    $("bases-aviso-" + k).hidden = !atencao;
+    document.querySelector(`.sub-base[data-sub="${k}"]`).title = (!atencao ? ""
+      : r[k].estado === "nunca" ? "Falta baixar o cadastro da ANP (o mapa depende dele). "
+      : k === "producao" && (r.producao.incompletos || []).length ? "A última atualização da produção não trouxe todos os arquivos. "
+      : `Tem mais de ${r.dias} dias: vale atualizar. `) + "Vale para todos os projetos deste computador." +
+      (r.automatica && k !== "camadas" ? " Atualiza sozinho quando os dados mudam." : "");
   }
-  $("bases-aviso").hidden = !r.atencao;
-  $("bases-btn").title = (r.atencao
-    ? (r.cadastro.estado === "nunca" ? "Falta baixar o cadastro da ANP (o mapa depende dele). "
-      : (r.producao.incompletos || []).length ? "A última atualização da produção não trouxe todos os arquivos. "
-                                     : `Uma base tem mais de ${r.dias} dias: vale atualizar. `)
-    : "Bases em dia. ") + "Valem para todos os projetos deste computador." +
-    (r.automatica ? " O cadastro e a produção se atualizam sozinhos quando os dados mudam." : "");
 }
 
 // 1.8: o que veio pronto de outro projeto do computador (cadastro, produção, camadas), sem baixar de novo

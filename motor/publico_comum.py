@@ -272,7 +272,7 @@ def sincronizar(projeto: Banco, pasta_projeto: str, pasta: str) -> dict:
     return usado
 
 
-# ===================================================================== situação (menu "Atualizar bases", 1.8)
+# ===================================================================== situação de cada base (mostrada no Acervo)
 # Prazo escolhido pelo SIAPP para lembrar de atualizar (não é um prazo da ANP): passado dele, o menu ganha um ponto.
 DIAS_PARA_ATUALIZAR = 90
 

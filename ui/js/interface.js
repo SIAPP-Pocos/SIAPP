@@ -234,7 +234,7 @@ function visivel(e) { return e && !e.hidden && e.offsetParent !== null; }
 function clicar(id) { const b = $(id); if (b && !b.disabled) b.click(); }
 
 const PRINCIPAL_POR_VISTA = {
-  dados: ["btn-conectar", "lv-iniciar", "tp-procurar"], docs: ["btn-processar"], perfis: ["av-calcular"],
+  dados: ["btn-conectar", "lv-iniciar", "tp-procurar"], docs: ["btn-ocr"], perfis: ["av-calcular"],
   secao: ["sec-montar"], bloco: ["bl-montar"], viab: ["vb-avaliar"],
 };
 function acaoPrincipal() {
@@ -406,7 +406,8 @@ function abrirAtalhos() {
 // Aparecem antes da ação em que o limite muda o que a pessoa faz. Sempre na primeira vez de cada
 // sessão; "Não mostrar de novo" grava nas preferências.
 const AVISOS_PRIMEIRA_VEZ = {
-  ocr: { botao: "btn-processar", quando: () => tipoDoc !== "formulario", titulo: "Antes de ler documentos escaneados", itens: [
+  // sem botão: quem chama é a leitura de documentos (documentos.js), que junta este aviso ao de "são muitos"
+  ocr: { titulo: "Antes de ler documentos escaneados", itens: [
     "O OCR serve para achar a página, não para fornecer números: num teste com documento real, 6 de 18 " +
       "profundidades vieram erradas.",
     "Um número só entra no banco quando você o transcreve e confere na imagem da página.",
@@ -423,34 +424,41 @@ const AVISOS_PRIMEIRA_VEZ = {
 const avisosNestaSessao = new Set();
 let passarAviso = "";
 
+function avisoDispensado(chave) { return Boolean(prefs && prefs.avisos_vistos && prefs.avisos_vistos[chave]); }
+function avisoVisto(chave) { return avisosNestaSessao.has(chave) || avisoDispensado(chave); }
+
+// Aviso antes de uma ação: `chaves` são os avisos que a pessoa pode dispensar de vez na caixinha.
+function pedirAviso(titulo, itens, chaves, continuar, cancelar = fecharDialogo) {
+  const corpo = el("div", "aviso-pv");
+  const ul = el("ul");
+  for (const t of itens) ul.appendChild(el("li", "", t));
+  const rot = el("label", "opcao");
+  const chk = el("input");
+  chk.type = "checkbox";
+  chk.id = "aviso-nao-mostrar";
+  rot.append(chk, el("span", "", "Não mostrar de novo"));
+  corpo.append(ul, rot);
+  abrirDialogo(titulo, corpo, [
+    botaoDialogo("Cancelar", "btn secundario", cancelar),
+    botaoDialogo("Entendi, continuar", "btn", () => {
+      for (const c of chaves) avisosNestaSessao.add(c);
+      if (chk.checked) guardarPreferencias({ avisos_vistos: Object.fromEntries(chaves.map((c) => [c, true])) });
+      fecharDialogo();
+      continuar();
+    }),
+  ]);
+}
+
 function ligarAvisosPrimeiraVez() {
   document.addEventListener("click", (e) => {
     for (const [chave, av] of Object.entries(AVISOS_PRIMEIRA_VEZ)) {
-      const alvo = e.target.closest && e.target.closest("#" + av.botao);
-      if (!alvo || alvo.disabled || (av.quando && !av.quando())) continue;
+      const alvo = av.botao && e.target.closest && e.target.closest("#" + av.botao);
+      if (!alvo || alvo.disabled) continue;
       if (passarAviso === chave) { passarAviso = ""; return; }
-      if (avisosNestaSessao.has(chave) || (prefs && prefs.avisos_vistos && prefs.avisos_vistos[chave])) return;
+      if (avisoVisto(chave)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      const corpo = el("div", "aviso-pv");
-      const ul = el("ul");
-      for (const t of av.itens) ul.appendChild(el("li", "", t));
-      const rot = el("label", "opcao");
-      const chk = el("input");
-      chk.type = "checkbox";
-      chk.id = "aviso-nao-mostrar";
-      rot.append(chk, el("span", "", "Não mostrar de novo"));
-      corpo.append(ul, rot);
-      abrirDialogo(av.titulo, corpo, [
-        botaoDialogo("Cancelar", "btn secundario", fecharDialogo),
-        botaoDialogo("Entendi, continuar", "btn", () => {
-          avisosNestaSessao.add(chave);
-          if (chk.checked) guardarPreferencias({ avisos_vistos: { [chave]: true } });
-          fecharDialogo();
-          passarAviso = chave;
-          alvo.click();
-        }),
-      ]);
+      pedirAviso(av.titulo, av.itens, [chave], () => { passarAviso = chave; alvo.click(); });
       return;
     }
   }, true);
@@ -531,9 +539,17 @@ function recolherExplicacoes() {
 // ---------------------------------------------------------------- ligações
 // 0.64: ao abrir uma caixa (details) numa coluna que rola, a coluna acompanha: mostra o que abriu inteiro, acima do pé
 // fixo (Montar), sem passar do título da caixa. Antes, a caixa abria escondida embaixo e era preciso caçar a rolagem.
+// Só quando foi a pessoa que abriu: uma lista redesenhada com as caixas já abertas também dispara "toggle", e a coluna
+// descia sozinha a cada ação.
+let caixaClicada = null;
+function anotarCaixaClicada(ev) {
+  const s = ev.target.closest && ev.target.closest("summary");        // Enter e espaço no título também chegam como clique
+  caixaClicada = s ? s.parentElement : null;
+}
 function acompanharAbertura(ev) {
   const d = ev.target;
-  if (!(d instanceof HTMLDetailsElement) || !d.open) return;
+  if (!(d instanceof HTMLDetailsElement) || !d.open || d !== caixaClicada) return;
+  caixaClicada = null;
   const col = d.closest(".lateral, .principal, .modal-corpo");
   if (!col) return;
   requestAnimationFrame(() => {
@@ -548,6 +564,7 @@ function acompanharAbertura(ev) {
 }
 
 function ligarInterface() {
+  document.addEventListener("click", anotarCaixaClicada, true);
   document.addEventListener("toggle", acompanharAbertura, true);
   ligarMenus();
   for (const b of document.querySelectorAll("[data-ajuda]")) b.onclick = () => AJUDA[b.dataset.ajuda]();

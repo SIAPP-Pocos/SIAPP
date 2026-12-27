@@ -79,7 +79,7 @@ def test_importar_kmz_lista_e_remove(tmp_path):
     # importar de novo o mesmo arquivo troca a camada (não duplica)
     mca.importar_minha(pasta, str(kmz))
     assert len([c for c in mca.catalogo_com_estado(pasta) if c["fonte"] == "Minhas"]) == 1
-    # não vai para o acervo comum nem conta em "Atualizar bases"
+    # não vai para o acervo comum nem conta no aviso das bases
     comum = str(tmp_path / "comum")
     assert mpc.publicar_camadas(pasta, comum) == []
     with pytest.raises(mca.ErroCamadas):

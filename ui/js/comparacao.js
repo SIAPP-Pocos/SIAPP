@@ -47,7 +47,7 @@ async function carregarComparacao() {
   $("cp-comparar").disabled = !r.tem_campos || !sel.value;
   if ($("cp-comparar").disabled) {
     limpar($("cp-resultado")).appendChild(el("p", "vb-nota", `Falta a camada ${r.tem_campos ? "da infraestrutura" : "Campos de produção"}. ` +
-      "Baixe em Acervo › Atualizar bases › Camadas geográficas."));
+      "Baixe em Acervo › Camadas geográficas."));
   } else if (!cp.resultado) {
     limpar($("cp-resultado")).appendChild(el("p", "ajuda", "Escolha o fluido e o destino ao lado e clique em Comparar os campos."));
   }

@@ -58,7 +58,7 @@ function marcarOcupado(ligar) {
   }
 }
 
-// Chamadas que mudam uma base pública: depois delas, o menu "Atualizar bases" relê as datas (1.8)
+// Chamadas que mudam uma base pública: depois delas, o Acervo relê as datas (1.8)
 const MUDAM_BASES = new Set(["atualizar_cadastro_anp", "importar_cadastro_arquivo", "producao_baixar", "camadas_baixar",
                              "camadas_importar"]);
 
@@ -68,7 +68,7 @@ async function chamar(botao, fn, ...args) {
   try {
     const r = await api[fn](...args);
     if (!r.ok) status(r.erro, "erro");
-    else if (MUDAM_BASES.has(fn) && typeof atualizarMenuBases === "function") atualizarMenuBases();
+    else if (MUDAM_BASES.has(fn) && typeof atualizarBasesAcervo === "function") atualizarBasesAcervo();
     return r;
   } catch (e) {
     status("Falha na comunicação com o motor: " + e, "erro");

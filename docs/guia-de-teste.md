@@ -170,7 +170,7 @@ A versão junta tudo o que mudou desde a 1.8.0. Comece pelo que mexe em resultad
 AGP e a viabilidade.
 
 **Viabilidade: antes de começar.** Os botões das seções antigas mudaram: **Medir as distâncias** e **Calcular a
-viabilidade** agora são um só. Em Acervo › Atualizar bases, baixe as camadas da EPE e da ANP e, de novo, a produção do
+viabilidade** agora são um só. Em Acervo › Camadas geográficas, baixe as camadas da EPE e da ANP e, de novo, a produção do
 campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, um em terra e um no mar.
 
 **Viabilidade: calcular**
@@ -332,17 +332,30 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 
 **Documentos por tipo** (2 Documentos)
 - [ ] Aba **Documentos**: os tipos aparecem no alto da lateral, com a quantidade de cada um. Escolher um tipo muda a lista.
-- [ ] **Pasta do poço**: nada vem marcado. Marque uma: aparecem as páginas e o tempo. Sem leituras anteriores, o tempo é uma
-      faixa e diz "aproximação"; depois de ler uma pasta, usa a velocidade do seu computador.
-- [ ] **Formulários da ANP** › **Ler**: termina em segundos. Uma pasta do poço só é lida se você marcar.
-- [ ] **Esquema de ferramentas** › **Ler**: abra um esquema lido; as ferramentas reconhecidas aparecem acima da página e
+- [ ] Desça a lateral até o meio e escolha um tipo, filtre, mude o agrupamento e clique em **↻**: a lateral não desce sozinha.
+      Feche um poço da lista e clique em **↻**: ele continua fechado.
+- [ ] **Pasta do poço** › **Reconhecer texto (OCR)…**: abre uma janela que explica o que é, com nada marcado. Marque uma pasta:
+      aparecem as páginas e o tempo. Sem leituras anteriores, o tempo é uma faixa e diz "aproximação"; depois de ler uma
+      pasta, usa a velocidade do seu computador.
+- [ ] Na mesma janela, filtre um poço e use **Marcar todos**: marca só o que o filtro mostra. Limpe o filtro e use **Marcar
+      todos** com mais de 50 pastas: um aviso diz quantas são. **Cancelar** volta para a janela sem perder o que estava marcado.
+- [ ] **Ler os N pendentes**: com muitos documentos, o aviso aparece antes. Marque **Não mostrar de novo** e repita (cancele a
+      leitura embaixo da tela): o aviso não volta.
+- [ ] **Formulários da ANP** › **Ler os pendentes**: termina em segundos, sem o aviso de muitos documentos.
+- [ ] **Esquema de ferramentas** › **Ler os pendentes**: abra um esquema lido; as ferramentas reconhecidas aparecem acima da página e
       na ficha do poço.
-- [ ] **Perfil composto e gráfico** › **Ler** num perfil bem comprido (ex.: 1-CF-2-BA, 3-PIR-13-AL): termina sem erro e avisa
+- [ ] **Perfil composto e gráfico** › **Reconhecer texto (OCR)…** num perfil bem comprido (ex.: 1-CF-2-BA, 3-PIR-13-AL): termina sem erro e avisa
       que só o cabeçalho foi lido. **Ampliar** mostra a folha inteira.
 - [ ] Abra um arquivo de **Outros e não identificados** e troque o **Tipo**: ele muda de grupo. **voltar ao automático**
       desfaz. Feche e abra o projeto: a escolha continua.
 - [ ] **Buscar** com um tipo escolhido: em "Buscar em", dá para procurar só nesse tipo. Cada resultado mostra o tipo.
 - [ ] Confira pelo menos um poço de cada bacia que você tem baixada.
+
+**Acervo: opções e Meus arquivos** (1 Acervo)
+- [ ] **Cadastro da ANP**, **Produção da ANP** e **Camadas geográficas** são opções da barra, como as outras. A tela de cada uma
+      diz, no alto, de quando são os dados neste computador.
+- [ ] **Meus arquivos**: os botões de cada linha, até o **Apagar**, aparecem inteiros, também com a janela mais estreita e com
+      arquivos de nome comprido.
 
 **Arquivos `.tif` que são perfil** (1 Acervo › Meus arquivos)
 - [ ] Acervo › **Meus arquivos**, busque `.tif`: um perfil ainda não aberto aparece como "LIS (em .tif)" ou
@@ -355,7 +368,7 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 
 **Banco do projeto** (1 Acervo, no projeto Tucano Sul)
 - [ ] Os dez indicadores aparecem. Confira dois: "Arquivos baixados" com o total de **Meus arquivos** e "Poços no
-      cadastro da ANP" com **Atualizar bases › Cadastro da ANP**.
+      cadastro da ANP" com **Cadastro da ANP**.
 - [ ] Clique em "Topos de formação": a tela desce até a tabela **Topos do AGP**.
 - [ ] Crescimento: troque **Mostrar** entre as quatro opções. Passe o mouse numa barra: aparece o total e o que entrou.
       **Ver os números** abre os mesmos valores numa tabela.
@@ -407,8 +420,8 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] No Início, **salvar cópia** avisa do dado restrito. Sem marcar "Incluir também o dado restrito", restaure a cópia: a camada
       não está nela.
 - [ ] Importe de novo o mesmo arquivo: a camada é trocada, não duplicada.
-- [ ] Acervo › Atualizar bases › Camadas geográficas: a camada aparece em **Minhas camadas**, com o número de feições e
-      a data; **Remover** tira do mapa e do projeto. O ponto de "hora de atualizar" do menu Atualizar bases não conta as
+- [ ] Acervo › Camadas geográficas: a camada aparece em **Minhas camadas**, com o número de feições e
+      a data; **Remover** tira do mapa e do projeto. O ponto de "hora de atualizar" das Camadas geográficas não conta as
       suas camadas, e outro projeto não as recebe.
 
 **Minhas marcações** (4 Poços › Minhas marcações)
@@ -434,10 +447,10 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
       lado do intervalo, e o resultado do cálculo não muda.
 - [ ] Um intervalo guardado antes desta versão continua aparecendo como antes.
 
-**Bases que se atualizam sozinhas** (1 Acervo › Atualizar bases)
-- [ ] Abra, com internet, um projeto que já tinha produção baixada em versão anterior. Em alguns segundos o menu mostra
+**Bases que se atualizam sozinhas** (1 Acervo)
+- [ ] Abra, com internet, um projeto que já tinha produção baixada em versão anterior. Em alguns segundos o Acervo mostra
       "Atualizando sozinho…" e, no fim, a barra de baixo diz o que foi atualizado e a data da cópia. Nenhum campo novo aparece.
-- [ ] Depois disso, o menu mostra "em dia (conferido em …)" no cadastro e na produção. Feche e abra: nada é baixado de novo.
+- [ ] Depois disso, as telas Cadastro da ANP e Produção da ANP mostram "em dia (conferido em …)". Feche e abra: nada é baixado de novo.
 - [ ] Crie um projeto novo: o cadastro da ANP chega sozinho e o mapa mostra os poços.
 - [ ] Com o mapa aproximado numa área, uma atualização do cadastro não tira o mapa do lugar.
 - [ ] Baixe a produção de um campo: a mensagem diz "da cópia de dd/mm/aaaa dos dados da ANP".
@@ -446,15 +459,15 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Em Configurações › Ao iniciar, desmarque "Atualizar sozinho o cadastro e a produção da ANP": ao abrir de novo, nada é
       conferido. Os botões de baixar continuam funcionando.
 
-**Produção completa** (Atualizar bases › Produção da ANP)
+**Produção completa** (1 Acervo › Produção da ANP)
 - [ ] Baixe de novo a produção de um campo em terra, com os últimos 5 anos: outubro, novembro e dezembro de 2025 aparecem,
       e a produção por zona tem meses de antes de 2026. Nenhum aviso de arquivo que não pôde ser lido.
 
-**Produção entre projetos** (Atualizar bases › Produção)
+**Produção entre projetos** (1 Acervo › Produção da ANP)
 - [ ] No projeto A, baixe a produção de um campo com **10 anos**. No projeto B, baixe o mesmo campo com o **último ano**.
       Abra o A de novo: o período do campo continua o de 10 anos.
 - [ ] Ainda no B, baixe outro campo da mesma bacia com o último ano: termina rápido (usa os arquivos já baixados).
-- [ ] Desligue a internet no meio de um download da produção: **Atualizar bases** mostra "incompleta" naquele campo
+- [ ] Desligue a internet no meio de um download da produção: a tela **Produção da ANP** mostra "incompleta" naquele campo
       ou o download para com um aviso. Baixe de novo com a internet ligada: volta a mostrar a data.
 
 **Cópia de segurança** (Início)
@@ -565,11 +578,11 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] No passo 3 (Unidades e grade), a linha "Topos usados…" com **Mudar a ordem…**. O mesmo na aba 5 Correlação,
       embaixo de Desenho.
 
-**Atualizar bases, compartilhadas entre projetos** (dois projetos)
-- [ ] No 1 Acervo, as subabas são Catálogo, Levantamento, Buscar por tipo, Meus arquivos, Dados consolidados e
-      **Atualizar bases ▾** (Cadastro da ANP, Produção da ANP, Camadas geográficas).
-- [ ] Num projeto novo, sem cadastro: o menu tem um ponto, e Cadastro da ANP diz "nunca baixado". Depois de baixar, o
-      ponto some e o item diz "de" e a data. Produção e camadas dizem quantos campos e camadas há e de quando é a mais
+**Cadastro, produção e camadas compartilhados entre projetos** (dois projetos)
+- [ ] No 1 Acervo, as subabas são Catálogo, Levantamento, Buscar por tipo, Meus arquivos, Dados consolidados,
+      Banco do projeto, Cadastro da ANP, Produção da ANP e Camadas geográficas.
+- [ ] Num projeto novo, sem cadastro: Cadastro da ANP tem um ponto, e a tela dele diz "nunca baixado". Depois de baixar, o
+      ponto some e a tela diz "de" e a data. Produção e camadas dizem quantos campos e camadas há e de quando é a mais
       antiga.
 - [ ] No projeto Tucano Sul, importe o cadastro da ANP (ou baixe a produção de um campo, ou uma camada). Abra outro
       projeto: a barra de status diz "Do acervo comum do computador, sem baixar de novo: …" e o mapa já mostra os poços.
@@ -927,7 +940,7 @@ to create and approve pull requests** (o robô precisa abrir o pull request).
       de volta).
 
 **OCR**
-- [ ] **Documentos › (escolha o tipo) › Ler** num PDF escaneado de muitas páginas. Enquanto roda, troque de aba, abra a ficha
+- [ ] **Documentos › Reconhecer texto (OCR)… › Ler** num PDF escaneado de muitas páginas. Enquanto roda, troque de aba, abra a ficha
       de um poço, role a lista: a janela responde (antes: "Não respondendo").
 - [ ] **Cancelar** no rodapé: para na hora. No Gerenciador de Tarefas, um segundo "Python" aparece durante o OCR e some
       quando a fila termina.
@@ -976,7 +989,7 @@ Esta é a última vez que você precisa do `git pull`: a partir dela, o atalho t
 - [ ] **Ctrl+3** vai a Perfis, **Ctrl+0** ao Início, **Ctrl+Enter** em Acervo › Catálogo conecta à bacia.
 - [ ] **Ajuda › Atalhos de teclado**: mude "3 · Perfis" para outra tecla e use; dê a uma ação a tecla de outra (as duas trocam);
       **Restaurar os padrões**.
-- [ ] **Documentos › (escolha o tipo) › Ler**: aparece "Antes de ler documentos escaneados". **Cancelar** não processa. De novo,
+- [ ] **Documentos › Reconhecer texto (OCR)… › Ler**: aparece "Antes de ler documentos escaneados". **Cancelar** não processa. De novo,
       marque **Não mostrar de novo** e **Entendi**: processa, e não aparece mais (nem depois de fechar e abrir o SIAPP).
 - [ ] O mesmo em **Perfis › Calcular** e **Modelo 3D › Montar o bloco**.
 - [ ] **Ajuda › Guia do REATE** e **Limites e confiabilidade** abrem numa janela; **Esc** fecha. **Sobre** mostra a versão 0.57.0.

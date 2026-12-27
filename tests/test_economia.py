@@ -114,7 +114,7 @@ def test_acumulados_serie_completa_tem_agua_e_injecao(tmp_path):
 
 def test_acumulados_serie_parcial_e_sem_nada(tmp_path):
     b = _banco(tmp_path, pd=False)
-    with pytest.raises(mec.ErroEconomia, match="Atualizar bases"):
+    with pytest.raises(mec.ErroEconomia, match="Acervo › Produção da ANP"):
         mec.acumulados(b, "Campo Teste")
     _mes(b, "2020-01", oleo=100)
     ac = mec.acumulados(b, "Campo Teste")

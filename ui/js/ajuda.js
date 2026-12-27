@@ -46,7 +46,7 @@ const COMO_USAR = [
       "__Para achar uma informação dentro dos documentos__ (por exemplo, perda de circulação ou cimentação): baixe os " +
         "documentos do poço e use a busca de **2. Documentos**.",
       "__Para rever o que já baixou__: **Meus arquivos** lista tudo o que está no projeto, de qualquer formato.",
-      "__Para cadastro, produção e mapas da ANP__: em **Atualizar bases**, use **Cadastro da ANP**, **Produção da ANP** e " +
+      "__Para cadastro, produção e mapas da ANP__: use **Cadastro da ANP**, **Produção da ANP** e " +
         "**Camadas geográficas** (baixados uma vez, valem para todos os projetos do computador).",
       "__Para ver tudo de um poço junto, com a fonte de cada dado__: **Dados consolidados**.",
       "__Para ver os números do projeto e consultar ou exportar cada tabela__: **Banco do projeto**.",
@@ -60,8 +60,9 @@ const COMO_USAR = [
     intro: "Relatórios, boletins e perfis escaneados abrem em **2. Documentos**.",
     passos: [
       "Os PDFs e as imagens baixados aparecem separados por **tipo**: formulários da ANP, pasta do poço, esquema de " +
-        "ferramentas, perfil composto e gráfico, acompanhamento geológico, rocha e fluidos. Escolha um tipo e clique em **Ler**.",
-      "As **pastas do poço** são escaneadas e demoram: marque só as que quer ler. O tempo aparece antes de começar.",
+        "ferramentas, perfil composto e gráfico, acompanhamento geológico, rocha e fluidos. Escolha um tipo para ver só os dele.",
+      "**Reconhecer texto (OCR)** transforma as páginas escaneadas em texto, para a busca achar palavras dentro delas. Marque os " +
+        "documentos ou use **Marcar todos**; o tempo aparece antes de começar. **Ler os pendentes** lê tudo o que falta de uma vez.",
       'Se um arquivo caiu no grupo errado ou em "Outros e não identificados", abra-o e troque o **Tipo**. Ele muda de ' +
         "grupo, mas continua na mesma pasta do projeto.",
       "A opção **Segunda leitura das páginas ruins (mais lento)** vem marcada: as páginas escaneadas que saíram ruins " +
@@ -108,7 +109,7 @@ const COMO_USAR = [
     fala: "Clique num poço: a ficha junta tudo o que já se sabe dele.",
     intro: "A aba **4. Poços** mostra os poços no mapa, com cores pelo que há no acervo.",
     passos: [
-      "O mapa usa o cadastro de poços da ANP. Baixe uma vez em **1. Acervo** › **Atualizar bases** › **Cadastro da ANP**, no " +
+      "O mapa usa o cadastro de poços da ANP. Baixe uma vez em **1. Acervo** › **Cadastro da ANP**, no " +
         "botão **Baixar o cadastro**. Depois disso, ele se atualiza sozinho quando a ANP muda a tabela.",
       "Use os **Filtros** para ver só os poços que interessam.",
       "Clique num poço para abrir a ficha: cadastro, pastas no REATE, arquivos baixados, curvas, AGP e esquemas de " +
@@ -164,7 +165,7 @@ const COMO_USAR = [
         "Baixe uma vez a produção de todos os campos, filtre por bacia e clique num campo para abrir a conta completa.",
       "Em **Blocos e campos**, **Medir todas** mede todas as áreas de uma vez.",
     ],
-    dica: "Antes, baixe as camadas em **1. Acervo** › **Atualizar bases** › **Camadas geográficas**.",
+    dica: "Antes, baixe as camadas em **1. Acervo** › **Camadas geográficas**.",
     ir: ["Ir a Viabilidade", "viab"],
   },
   {

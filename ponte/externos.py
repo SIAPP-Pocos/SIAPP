@@ -115,7 +115,7 @@ class ExternosAPI:
 
     @resposta_segura
     def bases_situacao(self):
-        """Menu "Atualizar bases" (1.8): quando cada base foi baixada e se já é hora de atualizar."""
+        """Cadastro, produção e camadas no Acervo: quando cada base foi baixada e se já é hora de atualizar."""
         self._exigir_projeto()
         return {**mpc.situacao(self._banco, self._projeto.pasta, copia=self._copia_anp().guardado()),
                 "automatica": bool(self._preferencias().ler().get("bases_automaticas"))}

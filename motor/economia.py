@@ -683,7 +683,7 @@ def acumulados(banco: Banco, campo: str) -> dict:
         avisos.append(f"Produção incompleta ({motivo}): a capacidade fica subestimada. "
                       + _como_completar(serie, inicio, lacunas, lidos))
     else:
-        raise ErroEconomia(f"Nada da produção de {campo} guardado: baixe em Acervo › Atualizar bases › "
+        raise ErroEconomia(f"Nada da produção de {campo} guardado: baixe em Acervo › "
                            "Produção da ANP.")
     out["avisos"] = avisos
     return out
@@ -733,7 +733,7 @@ def _n_meses(n: int) -> str:
 
 
 def _como_completar(serie: dict | None, inicio: int | None, lacunas: list[str], lidos: list | None = None) -> str:
-    onde = "em Acervo › Atualizar bases › Produção da ANP"
+    onde = "em Acervo › Produção da ANP"
     if serie and inicio and int(serie["de"][:4]) <= inicio and lacunas:
         return (f"Baixe de novo a produção com \"todo o histórico\" {onde}: com todos os arquivos lidos, o SIAPP sabe se "
                 "esses meses faltam na ANP ou só no projeto.")
