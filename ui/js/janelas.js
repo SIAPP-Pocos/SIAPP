@@ -15,7 +15,7 @@ const PALETAS_SIAPP = [
   ["marinho", "Marinho e lima", "#1b2f5c", "#b6dd5a", "#141b2c", "Padrão do SIAPP. No claro o marinho é o destaque; no escuro, o lima."],
   ["petroleo", "Petróleo", "#0e6b70", "#e0f0f0", "#172026", "Verde-azulado sóbrio e técnico."],
   ["oceano", "Oceano", "#1d5fb0", "#e3edf9", "#161e2d", "Azul institucional, o mais neutro para apresentar."],
-  ["arenito", "Arenito", "#9a5b13", "#f6e8d4", "#1f1b15", "Areia e ocre, quente; puxa para geologia."],
+  ["arenito", "Arenito", "#965810", "#f6e8d4", "#1f1b15", "Areia e ocre, quente; puxa para geologia."],
   ["grafite", "Grafite", "#4146b8", "#e8e9fa", "#1a1b1f", "Cinza neutro com índigo: o que tem cor de verdade aparece mais."],
   ["floresta", "Floresta", "#2d6a38", "#e2efe2", "#182019", "Verde calmo."],
   ["contraste", "Alto contraste", "#0040a8", "#ffd23f", "#000000", "Para projetor, sol na tela ou baixa visão."],

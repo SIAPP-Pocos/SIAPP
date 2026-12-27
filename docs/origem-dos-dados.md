@@ -10,7 +10,8 @@ num cartão, ao passar o mouse; a conta inteira fica no memorial de cálculo.
   mostra o valor com a unidade. Esc fecha.
 - **Selo.** Medido, Interpretado, Calculado, Aproximado, Informado por você ou Constante, com os mesmos sentidos da
   Viabilidade (ver [Viabilidade](viabilidade.md)). "Calculado, com aproximação" quer dizer que pelo menos um valor da conta
-  é típico ou estimado. O selo segue o caso: um Rw digitado é Informado por você, o de partida do SIAPP é Aproximado.
+  é típico ou estimado. "Interpretado" é sempre escolha de uma pessoa, e o cartão diz de quem (pela operadora, pelo intérprete
+  do teste, pelo autor do documento); o que o SIAPP escolhe por regra é "Calculado". O selo segue o caso: um Rw digitado é Informado por você, o de partida do SIAPP é Aproximado.
 - **Memorial de cálculo.** Botão na tela ou link no cartão. Traz os dados de entrada (valor, unidade, selo e fonte), cada
   passo com a fórmula, a mesma fórmula com os números, e o resultado. **Salvar e abrir para imprimir** grava uma página em
   `exportacoes/memoriais/` do projeto e a abre no navegador.
@@ -41,7 +42,7 @@ A Viabilidade continua com a memória dela, que tem fórmulas editáveis.
 ## No código
 
 - `motor/origem.py`: as categorias. `motor/procedencia.py`: a ficha de cada número (`av.net_pay`, `bl.grv`…), com título,
-  selo, os três textos e as fórmulas.
+  selo, os três textos e as fórmulas. Ficha com selo Interpretado leva `por=`, quem interpretou.
 - `motor/memorial.py`: uma função por memorial. Recebe o resultado já calculado e devolve um dicionário (`entradas`,
   `secoes` com `passos`, `notas`); `pagina()` faz o HTML.
 - `ponte/memorial.py`: `memorial(tipo, argumentos)` e `memorial_salvar(tipo, argumentos)`.

@@ -161,7 +161,7 @@ function marcarLinhaAgp() {
 function desenharDetalheAgp() {
   const s = secaoAtualAgp(), ln = s.linhas[ag.linha], p = limpar($("ag-detalhe"));
   p.hidden = false;
-  p.append(el("p", "ajuda", ln.celulas[0]), el("h3", "ag-valor", ln.valor));
+  p.append(el("p", "ajuda", ln.celulas[0]), el("h3", "ag-valor", ln.valor), seloOrigem(ln.origem, ln.com_aproximacao, "pela operadora"));
   const dl = el("dl");
   for (const [r, v] of [["De onde vem", ln.vem], ["Como foi obtido", ln.como], ["Onde é usado", ln.usado]]) {
     dl.append(el("dt", "", r), el("dd", "", v));

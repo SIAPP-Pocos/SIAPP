@@ -169,7 +169,7 @@ Acrescentar uma unidade é editar o JSON (sigla, código, nome, nível, bacias, 
 
 ## Onde aparece
 
-- **Ficha do poço** (Mapa): seção *AGP — dados gerais do poço* com cabeçalho, tabela de
+- **Ficha do poço** (Mapa): parte *AGP: dados gerais do poço* com cabeçalho, tabela de
   unidades (topo, base, fonte; o mouse mostra qualidade e método), corridas com Rm/Rmf/BHT,
   testes com salinidade e o botão **Abrir o AGP** (abre a cópia local).
 - **Leitor de AGP** (2 Documentos, 2.0.0): ver abaixo.

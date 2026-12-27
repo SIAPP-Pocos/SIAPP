@@ -124,6 +124,25 @@ Ajuda › **Novidades desta versão** mostra as três últimas versões do `CHAN
 Arraste a borda direita de qualquer barra lateral (o cursor vira ↔) para alargar ou estreitar, de 240 a 720 px. Fica
 guardado por aba (preferência `larguras`); dois cliques na borda voltam ao padrão.
 
+## Ficha do poço: três níveis (2.0)
+
+1. **O principal** (`destaquesFicha`): resultado, situação, profundidade final, perfuração e tipo, em letra maior.
+2. **O dado**: tabelas com o rótulo claro e o valor em negrito (`linhaFicha`; o que vem entre parênteses sai em letra menor).
+3. **A observação**: `notaFicha` (pequena e recuada) e `comoLer` (explicação fechada atrás de um link). Observação nunca vai
+   numa linha de tabela nem num título de parte.
+
+As partes são criadas por `secaoFicha` (título e resumo do conteúdo) e, dentro delas, as tabelas por `blocoDp`. Abrir ou fechar
+pelo título fica na preferência `ficha_secoes`; ir pela etiqueta do alto abre só daquela vez. Parte sem dados não aparece: o que
+falta sai numa linha só (`faltaFicha`).
+
+No cadastro da ANP, 0 em profundidade, mesa ou cota quer dizer "sem o dado" (`medidaCadastro`).
+
+## Cores que mudam no modo escuro (2.0)
+
+Etiqueta ou aviso colorido usa as variáveis `--verde-fundo`, `--verde-letra` e `--verde-linha` (e azul, roxo, rosa, ambar,
+laranja, vermelho, cinza), definidas para os dois temas no alto de `ui/estilo.css`. Fundo claro fixo com letra do tema fica
+ilegível no escuro. `tests/test_cores.py` confere o contraste (4,5 para 1) nas sete paletas e recusa variável que não existe.
+
 ## Ficha do poço em página inteira (0.60)
 
 Na ficha (aba Mapa), **Página inteira** põe a ficha no lugar do mapa, com as seções em colunas de ~460 px; **Ao lado do

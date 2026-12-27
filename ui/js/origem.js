@@ -20,13 +20,13 @@ function rotuloOrigem(categoria, comAproximacao) {
   return (origemDados.categorias[categoria] || {}).rotulo || "";
 }
 
-// O selo de um valor. `comAproximacao`: a conta depende de algum valor aproximado.
-function seloOrigem(categoria, comAproximacao) {
+// O selo de um valor. `comAproximacao`: a conta depende de algum valor aproximado. `por`: quem interpretou ("pela operadora").
+function seloOrigem(categoria, comAproximacao, por = "") {
   const s = el("span", "selo-origem");
   if (!origemDados || !origemDados.categorias[categoria]) { s.hidden = true; return s; }
   s.dataset.origem = categoria;
   if (categoria === "calculado" && comAproximacao) s.dataset.aprox = "1";
-  s.textContent = rotuloOrigem(categoria, comAproximacao);
+  s.textContent = rotuloOrigem(categoria, comAproximacao) + (categoria === "interpretado" && por ? ` ${por}` : "");
   s.title = origemDados.categorias[categoria].explicacao +
     (s.dataset.aprox ? " Esta conta usa também pelo menos um valor aproximado." : "");
   return s;
@@ -134,7 +134,7 @@ async function mostrarOrigem(alvo, preso = false) {
   const x = { ...ficha, ...(origemExtras.get(alvo.de) || {}) };
   const c = limpar(cartaoOrigem());
   const cab = el("div", "do-cab");
-  cab.append(el("strong", "", x.titulo), seloOrigem(x.origem, x.com_aproximacao));
+  cab.append(el("strong", "", x.titulo), seloOrigem(x.origem, x.com_aproximacao, x.por));
   c.appendChild(cab);
   if (alvo.valor && alvo.valor.length <= 60) c.appendChild(el("div", "do-valor", alvo.valor));
   const dl = el("dl");

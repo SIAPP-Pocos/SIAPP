@@ -4,6 +4,9 @@ Cada valor mostrado ganha uma categoria (o "selo") e três respostas: de onde ve
 resultado calculado que depende, direta ou indiretamente, de um valor aproximado diz isso no próprio selo
 ("Calculado, com aproximação"), para ninguém tomar a conta por medida.
 
+"Interpretado" é sempre escolha de uma pessoa, e a ficha diz de quem (`por`: "pela operadora", "pelo intérprete do teste").
+O que o programa escolhe por regra é "Calculado".
+
 A tela desenha os selos com `ui/js/origem.js`, que recebe esta mesma lista. O que está por trás de cada número de cada tela
 (o texto dos tooltips) fica em `motor/procedencia.py`, e a conta aberta com os valores usados, em `motor/memorial.py`.
 """
@@ -16,9 +19,11 @@ APROXIMADO, INFORMADO, CONSTANTE = "aproximado", "informado", "constante"
 CATEGORIAS = {
     MEDIDO: {"rotulo": "Medido", "explicacao": "Lido de um documento, de um perfil ou de um registro oficial (ANP, EPE, "
                                                "laboratório). O SIAPP não mudou o valor."},
-    INTERPRETADO: {"rotulo": "Interpretado", "explicacao": "Escolhido por uma pessoa a partir dos dados, como o topo de uma "
-                                                           "formação. Outra pessoa pode chegar a outro valor."},
-    CALCULADO: {"rotulo": "Calculado", "explicacao": "Resultado de uma conta do SIAPP. A conta aparece junto."},
+    INTERPRETADO: {"rotulo": "Interpretado", "explicacao": "Escolhido por uma pessoa a partir dos dados, como o geólogo da "
+                                                           "operadora que marca o topo de uma formação. Nunca é o SIAPP que "
+                                                           "interpreta. Outra pessoa pode chegar a outro valor."},
+    CALCULADO: {"rotulo": "Calculado", "explicacao": "Resultado de uma conta ou de uma regra do SIAPP. A conta ou a regra "
+                                                     "aparece junto."},
     APROXIMADO: {"rotulo": "Aproximado", "explicacao": "Valor típico, correlação ou substituto usado porque o dado do campo "
                                                        "não está disponível. Troque pelo valor real quando tiver."},
     INFORMADO: {"rotulo": "Informado por você", "explicacao": "Digitado ou escolhido por você nesta tela."},

@@ -309,7 +309,7 @@ window.eventoLevantamento = function (ev) {
 // ------------------------------------------------ ficha do poço: o que há no portal
 function secaoAcervoFicha(corpo, acervo, corridas) {
   if (!acervo || !acervo.length) return;
-  corpo.appendChild(el("h3", "", `No acervo do REATE (${acervo.length} arquivo(s) de perfil)`));
+  corpo.appendChild(el("p", "dp-sub", `Arquivos de perfil no acervo (${acervo.length})`));
   const ul = el("ul", "dic-lista acervo-lista");
   for (const a of acervo) {
     const li = el("li");
@@ -349,10 +349,13 @@ const REFERENCIA_AGP = {
   vertical: "Atenção: profundidade vertical; faltam dados para passar à medida",
 };
 
-function secaoAgpFicha(corpo, agps) {
+function secaoAgpFicha(secoes, agps) {
   if (!agps || !agps.length) return;
   const g = agps[0];
-  corpo.appendChild(el("h3", "", "AGP — dados gerais do poço (ANP)"));
+  const n = (g.unidades || []).filter((u) => u.tip === "L").length;
+  const corpo = secaoFicha(secoes, "fi-s-agp", "AGP: dados gerais do poço", [g.confere === 0 && "confira o poço", n && contar(n, "unidade", "unidades"),
+    (g.testes || []).length && contar(g.testes.length, "teste", "testes"),
+    (g.indicios || []).length && contar(g.indicios.length, "indício", "indícios")].filter(Boolean).join(" · "));
   if (g.confere === 0) {
     corpo.appendChild(el("p", "agp-aviso", `Este AGP (${g.cabecalho.poco_agp}) estava na pasta de ${g.poco_pasta} no portal.`));
   }
@@ -388,15 +391,15 @@ function secaoAgpFicha(corpo, agps) {
                 el("td", u.qualidade === "questionável" ? "ql-questionavel" : "", u.qualidade || "—"));
       tu.appendChild(tr);
     }
-    corpo.appendChild(marcarOrigens(tu, "agp"));
+    const quadro = el("div");
     const nota = el("details", "nota-agp");
     nota.append(el("summary", "", "O que são \"fonte\" e \"qualidade\"?"), notaFonteAgp(el("div", "nota-agp-texto")));
-    corpo.appendChild(nota);
+    quadro.append(marcarOrigens(tu, "agp"), nota);
+    blocoDp(corpo, "Unidades, com fonte e qualidade", us.length, quadro);
   }
   const extras = [];
   if ((g.zonas || []).length) extras.push(`${g.zonas.length} zona(s)-reservatório`);
   if ((g.indicios || []).length) extras.push(`${g.indicios.length} indício(s) de hidrocarboneto`);
-  if ((g.testes || []).length) extras.push(`${g.testes.length} teste(s) de formação`);
   if ((g.testemunhos || []).length) {
     extras.push(`${g.testemunhos.length} testemunho(s): ${g.testemunhos.slice(0, 6)
       .map((x) => `${numero(x.topo, 1)}–${numero(x.base, 1)} m`).join(", ")}${g.testemunhos.length > 6 ? "…" : ""}`);
@@ -411,36 +414,48 @@ function secaoAgpFicha(corpo, agps) {
     if (cr.bht != null) partes.push(`BHT ${numero(cr.bht, 0)} °F`);
     if (partes.length) extras.push(`corrida ${cr.corrida}: ${partes.join(", ")}`);
   }
-  if (extras.length) corpo.appendChild(el("p", "ajuda", extras.join(" · ")));
+  // testes e amostras: o que é e onde em destaque, o resto em letra menor
+  const ensaios = el("ul", "fi-lista");
+  const ensaio = (titulo, detalhe, dica = "") => {
+    const li = el("li");
+    li.append(el("b", "", titulo), " ", el("span", "fi-det", detalhe));
+    li.title = dica;
+    ensaios.appendChild(li);
+  };
   for (const ts of (g.testes || []).slice(0, 5)) {
-    const p = el("p", "ajuda", `Teste ${ts.numero} (${ts.data}) ${numero(ts.topo, 1)}–${numero(ts.base, 1)} m: ${ts.resultado || "—"}` +
-      ((ts.fluidos || []).length ? ` · recuperado: ${ts.fluidos.join(", ").toLowerCase()}` : "") +
-      (ts.pressao_estatica ? ` · pressão estática ${numero(ts.pressao_estatica, 1)} ${ts.pressao_unidade}` : "") +
-      (ts.salinidade_mg_l ? ` · salinidade ${numero(ts.salinidade_mg_l, 0)} mg/L de NaCl`
-        : ts.salinidade_ppm ? ` · salinidade ${numero(ts.salinidade_ppm, 0)} ppm` : ""));
-    p.title = ts.observacoes || "";
-    corpo.appendChild(p);
+    ensaio(`Teste ${ts.numero}, ${numero(ts.topo, 1)}–${numero(ts.base, 1)} m: ${semCaixaAlta(ts.resultado) || "—"}`,
+      [ts.data, (ts.fluidos || []).length && `recuperado: ${ts.fluidos.join(", ").toLowerCase()}`,
+       ts.pressao_estatica && `pressão estática ${numero(ts.pressao_estatica, 1)} ${ts.pressao_unidade}`,
+       ts.salinidade_mg_l ? `salinidade ${numero(ts.salinidade_mg_l, 0)} mg/L de NaCl`
+         : ts.salinidade_ppm && `salinidade ${numero(ts.salinidade_ppm, 0)} ppm`].filter(Boolean).join(" · "), ts.observacoes || "");
   }
   for (const a of g.amostras_cabo || []) {
-    corpo.appendChild(el("p", "ajuda", `Amostra a cabo a ${numero(a.prof, 1)} m: ${(a.fluidos || []).join(", ").toLowerCase() || "—"}` +
-      (a.salinidade_mg_l ? ` · salinidade ${numero(a.salinidade_mg_l, 0)} mg/L de NaCl`
-        : a.salinidade_arquivo ? ` · salinidade ${numero(a.salinidade_arquivo, 1)} (o AGP não diz a unidade)` : "")));
+    ensaio(`Amostra a cabo a ${numero(a.prof, 1)} m: ${(a.fluidos || []).join(", ").toLowerCase() || "—"}`,
+      a.salinidade_mg_l ? `salinidade ${numero(a.salinidade_mg_l, 0)} mg/L de NaCl`
+        : a.salinidade_arquivo ? `salinidade ${numero(a.salinidade_arquivo, 1)} (o AGP não diz a unidade)` : "");
+  }
+  if (ensaios.children.length) blocoDp(corpo, "Testes e amostras", (g.testes || []).length + (g.amostras_cabo || []).length, ensaios);
+  if ((g.testes || []).length > 5) extras.unshift(`mostrados 5 de ${g.testes.length} testes; os outros estão no Leitor de AGP`);
+  if (extras.length) {
+    const ul = el("ul", "fi-lista");
+    for (const x of extras) ul.appendChild(el("li", "", x));
+    blocoDp(corpo, "O que mais há neste AGP", null, ul);
   }
   const fora = [...(g.nao_lidas || []), ...(g.desconhecidas || []).map((x) => `"${x}" (seção nova para o SIAPP)`)];
-  if (fora.length) {
-    corpo.appendChild(el("p", "ajuda", `Este AGP também traz, e o SIAPP ainda não lê: ${fora.join(", ")}. Está no texto completo.`));
-  }
+  if (fora.length) corpo.appendChild(notaFicha(`Está no texto completo, mas o SIAPP ainda não lê: ${fora.join(", ")}.`));
+  const pe = el("div", "fi-pe");
+  corpo.appendChild(pe);
   const bl = el("button", "btn secundario pequeno", "Ver no Leitor de AGP");
   bl.type = "button";
   bl.title = "Cada valor do AGP com a origem e a linha do arquivo";
   bl.onclick = () => irPara("docs", "abrirLeitorAgp", g.poco, g.caminho);
-  corpo.appendChild(bl);
+  pe.appendChild(bl);
   if (g.arquivo_local) {
-    const b = el("button", "btn-abrir", "Abrir o AGP");
+    const b = el("button", "btn secundario pequeno", "Abrir o AGP");
     b.type = "button";
     b.title = "Abrir o texto completo no programa do computador";
     b.onclick = () => chamar(b, "abrir_agp", g.arquivo_local);
-    corpo.appendChild(b);
+    pe.appendChild(b);
   }
 }
 
