@@ -127,7 +127,7 @@ const DICAS_TITO = {
   ],
   viab: [
     { id: "viab-camadas", tipo: "Próximo passo", pose: "mapa",
-      texto: "Baixe antes as **Camadas geográficas**, em Acervo › **Atualizar bases**. As distâncias são medidas com elas.",
+      texto: "Baixe antes as **Camadas geográficas**, no Acervo. As distâncias são medidas com elas.",
       quando: () => ext.camadas.length > 0 && !ext.camadas.some((c) => c.baixada && c.fonte !== "Minhas"),
       alvo: () => naTela("#aba-dados") },
     { id: "viab-faixa", tipo: "Confira", pose: "calculadora",

@@ -49,7 +49,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - **CSV dos campos no filtro** guarda a tabela com as fontes e as contas.
 - **Cadastro e produção da ANP se atualizam sozinhos.** Ao abrir um projeto, no máximo uma vez por dia, o SIAPP confere se
   os dados da ANP mudaram e traz só o que mudou: o cadastro de poços e a produção dos campos que você já baixou. Uma
-  mensagem diz o que foi atualizado, e o menu Atualizar bases mostra **em dia** e a data da conferência. Nenhum campo novo é
+  mensagem diz o que foi atualizado, e as telas Cadastro da ANP e Produção da ANP mostram **em dia** e a data da conferência. Nenhum campo novo é
   baixado sem você pedir. Para desligar: Configurações › Ao iniciar.
 - **Tito, o guaxinim do SIAPP, agora ajuda em todas as abas.** Ele fica no rodapé, ao lado de Histórico, e na primeira vez
   em cada aba dá uma dica curta: o próximo passo, um atalho ou o que conferir. A dica depende do que você já fez no projeto.
@@ -86,9 +86,12 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   e o mapa mudam na hora. O mapa mostra a rede inteira do destino escolhido.
 - **Documentos separados por tipo.** A aba Documentos agora tem um grupo para cada tipo: formulários da ANP, pasta do poço,
   esquema de ferramentas, perfil composto e gráfico, acompanhamento geológico, rocha e fluidos, e outros. A lista, a busca
-  e o botão **Ler** valem para o tipo escolhido. Os arquivos continuam nas mesmas pastas do projeto.
-  - **Pasta do poço**: marque só as pastas que quer ler e veja, antes de começar, quantas páginas são e quanto tempo deve
-    levar.
+  e a leitura valem para o tipo escolhido. Os arquivos continuam nas mesmas pastas do projeto.
+  - **Reconhecer texto (OCR)**: transforma as páginas escaneadas em texto, para a busca achar palavras dentro delas. O botão
+    abre uma janela para marcar os documentos, um a um ou todos, e mostra antes de começar quantas páginas são e quanto tempo
+    deve levar.
+  - **Ler os pendentes**: lê de uma vez tudo o que ainda não tem texto. Quando são muitos documentos, o SIAPP avisa antes; dá
+    para não mostrar o aviso de novo.
   - **Esquema de ferramentas**: é lido pelo leitor de ferramentas, e o resultado aparece na ficha do poço e na aba Perfis.
   - **Trocar o tipo**: se um arquivo caiu no grupo errado, abra-o e escolha o **Tipo**. O que o SIAPP não reconhece fica em
     **Outros e não identificados**.
@@ -96,7 +99,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   nome de cada poço aparece escrito ao lado do marcador, como no Google Earth. Para o mapa não travar, os nomes só
   aparecem com o mapa aproximado e com até 600 poços na tela; mais longe, a barra lateral pede para aproximar. A escolha
   fica guardada para a próxima vez.
-- **Arquivos seus no mapa, de qualquer tema.** Em 4 Poços › Camadas no mapa (ou em Acervo › Atualizar bases › Camadas
+- **Arquivos seus no mapa, de qualquer tema.** Em 4 Poços › Camadas no mapa (ou em Acervo › Camadas
   geográficas), **Importar arquivo seu…** traz dutos, blocos, falhas, estradas, locações ou o que você tiver, de um
   arquivo do **Google Earth (.kml ou .kmz)**, de um **shapefile (.shp ou .zip)** ou de um GeoJSON. Coordenadas em metros
   (UTM, em SIRGAS 2000, WGS 84 ou SAD 69) são convertidas; se o arquivo não disser o sistema, o SIAPP pergunta o fuso.
@@ -155,6 +158,8 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   Comunidade, eles vão escritos na observação do intervalo.
 
 ### Mudou
+- **Acervo sem menu escondido.** Cadastro da ANP, Produção da ANP e Camadas geográficas são opções da barra do Acervo, como as
+  outras. A data dos dados fica no alto de cada tela, e um ponto na opção avisa quando falta baixar ou atualizar.
 - **Só entra o que já existe.** A distância agora vai até o duto ou a UPGN mais próxima **em operação**. Antes, um gasoduto
   que ainda é só plano contava como se existisse. A tela diz quantos ficaram de fora, e em Ajustes avançados dá para
   incluir os planejados. **Um campo que você já mediu pode mudar de distância e de custo.**
@@ -162,6 +167,9 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   Agora a tela explica que não há duto novo a pagar.
 
 ### Corrigido
+- **Documentos não rola mais sozinho.** Escolher um tipo, filtrar, agrupar ou atualizar a lista levava a barra lateral para
+  baixo. Agora ela fica onde você deixou, e os poços que você abriu ou fechou continuam assim.
+- **Meus arquivos**: o botão **Apagar** aparece inteiro, também com nomes de arquivo compridos.
 - **Ordem das formações no Modelo 3D e na Correlação.** Em áreas com muitos poços rasos, uma formação podia aparecer
   abaixo de outra que, nos próprios poços, está embaixo dela. No bloco, a formação trocada perdia espessura ou sumia, e o
   volume, o prognóstico e o arquivo do simulador saíam errados. Agora a ordem é a que a maioria dos poços mostra, e o
@@ -192,7 +200,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Atualizar a produção traz as correções da ANP.** O SIAPP agora confere se um arquivo já baixado mudou na ANP, mesmo
   quando o nome é o mesmo.
 - **Os arquivos de produção são baixados uma vez só** e servem para todos os projetos do computador.
-- Quando um arquivo da ANP falha no download, **Atualizar bases** diz que a produção daquele campo está incompleta, em
+- Quando um arquivo da ANP falha no download, a tela **Produção da ANP** diz que a daquele campo está incompleta, em
   vez de mostrar a data de hoje.
 - **Medir as distâncias ficou muito mais rápido**: de mais de um minuto para poucos segundos.
 - **Meses sem registro na ANP.** Um campo que passou meses sem produzir era tratado como se faltasse arquivo, e a água e a

@@ -8,17 +8,18 @@ let paginaAtual = null;        // resposta de ver_pagina da página aberta
 let achados = [];              // resultados da última busca, na ordem mostrada
 let achadoAtual = -1;          // índice em `achados` da página aberta (-1: nenhum)
 let verTexto = "final";        // "final" (arrumado) | "ocr" (como o OCR leu)
-const gruposFechados = new Set();   // grupos da lista que o usuário fechou
+const gruposMexidos = new Map();   // grupos que o usuário abriu ou fechou: {chave: aberto}
 
 // Tipos de documento (motor/tipos_documento.py): cada um tem a sua leitura. "" = todos.
 let tipoDoc = "";
 let tiposDoc = {};                  // {chave: rótulo}, na ordem da tela
-const pastasMarcadas = new Set();   // pastas de poço escolhidas para ler (nada vem marcado)
+const marcadosLer = new Set();      // documentos escolhidos na janela "Reconhecer texto" (nada vem marcado)
 let estimativa = { paginas: {}, segundos_por_pagina: null, medida: false };
 const ORIGEM_TIPO = { voce: "Escolhido por você.", nome: "Reconhecido pelo nome do arquivo.",
   pasta: "Reconhecido pela pasta do portal." };
 // [singular, plural, o que a leitura faz]
 const LEITURA_TIPO = {
+  pasta_poco: ["pasta", "pastas", "Costumam ter muitas páginas escaneadas: é a leitura mais demorada. O tempo aparece ao marcar."],
   formulario: ["formulário", "formulários", "Quase todos têm texto próprio: levam segundos."],
   esquema: ["esquema", "esquemas", "Usa o leitor de ferramentas (OCR em inglês) e liga as ferramentas às corridas na aba Perfis."],
   folha_perfil: ["folha", "folhas", "Nas folhas compridas escaneadas, lê só o cabeçalho. As curvas ficam para ver."],
@@ -95,18 +96,20 @@ function filtroPreenchido() {
 
 function filtroAtivo() { return Boolean(tipoDoc) || filtroPreenchido(); }
 
+// Só os campos do filtro, sem o tipo
+function passaFiltroDocs(d, f = filtroDocs()) {
+  if (f.bacia && d.bacia !== f.bacia) return false;
+  if (f.campo && d.campo !== f.campo) return false;
+  if (f.situacao === "revisado" ? !d.revisadas
+      : f.situacao === "pendente" ? !faltaLer(d)
+      : f.situacao && d.situacao !== f.situacao) return false;
+  if (f.texto && !norm(`${d.nome} ${d.poco} ${d.pasta} ${d.campo}`).includes(f.texto)) return false;
+  return true;
+}
+
 function docsFiltrados() {
   const f = filtroDocs();
-  return docs.filter((d) => {
-    if (tipoDoc && d.tipo !== tipoDoc) return false;
-    if (f.bacia && d.bacia !== f.bacia) return false;
-    if (f.campo && d.campo !== f.campo) return false;
-    if (f.situacao === "revisado" ? !d.revisadas
-        : f.situacao === "pendente" ? !faltaLer(d)
-        : f.situacao && d.situacao !== f.situacao) return false;
-    if (f.texto && !norm(`${d.nome} ${d.poco} ${d.pasta} ${d.campo}`).includes(f.texto)) return false;
-    return true;
-  });
+  return docs.filter((d) => (!tipoDoc || d.tipo === tipoDoc) && passaFiltroDocs(d, f));
 }
 
 function botaoDoc(d) {
@@ -131,19 +134,26 @@ function botaoDoc(d) {
 function grupoDocs(chave, classe, rotulo, sub, n, abertoPadrao) {
   const g = el("details", "grupo-docs " + classe);
   g.dataset.chave = chave;
-  g.open = filtroPreenchido() || (gruposFechados.has(chave) ? false : abertoPadrao);
+  // com filtro, tudo começa aberto; o que a pessoa abriu ou fechou fica assim quando a lista é redesenhada
+  const guarda = (filtroPreenchido() ? "filtro:" : "") + chave;
+  g.open = gruposMexidos.has(guarda) ? gruposMexidos.get(guarda) : filtroPreenchido() || abertoPadrao;
   const s = el("summary");
   s.append(el("span", "g-nome", rotulo));
   if (sub) s.append(el("span", "g-campo", sub));
   s.append(el("span", "contagem", String(n)));
   g.appendChild(s);
-  g.addEventListener("toggle", () => {
-    if (g.open) gruposFechados.delete(chave); else gruposFechados.add(chave);
-  });
+  s.onclick = () => gruposMexidos.set(guarda, !g.open);
   return g;
 }
 
+// Redesenha a lista sem mexer na rolagem: a coluna inteira rola junto, e esvaziar a lista a levaria a outro ponto.
 function desenharDocs() {
+  const coluna = $("vista-docs").querySelector(".lateral"), rolagem = coluna.scrollTop;
+  montarListaDocs();
+  coluna.scrollTop = rolagem;
+}
+
+function montarListaDocs() {
   const caixa = limpar($("lista-docs"));
   const lista = docsFiltrados();
   const agrupar = $("df-agrupar").value;
@@ -243,93 +253,227 @@ function textoTempo(paginas) {
   return `${de === ate ? `cerca de ${de}` : `entre ${de} e ${ate}`} (aproximação: ${a} a ${b} s por página)`;
 }
 
-// O que o botão Ler vai ler: as pastas marcadas, ou tudo o que falta no tipo (e no filtro)
-function docsParaLer() {
-  const falta = docsFiltrados().filter(faltaLer);
-  return tipoDoc === "pasta_poco" ? falta.filter((d) => pastasMarcadas.has(d.rel)) : tipoDoc ? falta : [];
-}
-
 let idiomaPronto = true;       // o idioma português do OCR já está no computador
 function desenharLeitura() {
   const falta = docsFiltrados().filter(faltaLer);
   // o esquema tem OCR próprio, em inglês; os formulários já trazem o texto
   $("aviso-idioma").hidden = idiomaPronto || !falta.length || ["esquema", "formulario"].includes(tipoDoc);
   $("doc-segunda").parentElement.hidden = tipoDoc === "esquema";
-  const texto = limpar($("ler-texto")), botao = $("btn-processar");
-  const pastas = tipoDoc === "pasta_poco" && falta.length > 0;
   $("docs-ler").hidden = !docs.length;
-  $("ler-pastas").hidden = $("ler-tempo").hidden = !pastas;
-  botao.hidden = !tipoDoc || !falta.length;
-  botao.disabled = false;
-  if (!tipoDoc) {
-    texto.append("Escolha um tipo para ler: cada um tem a sua leitura e o seu tempo.");
-  } else if (!falta.length) {
-    texto.append(docs.some((d) => d.tipo === tipoDoc) ? "Nada por ler aqui." : "Nenhum documento deste tipo baixado ainda.");
-  } else if (pastas) {
-    texto.append(el("strong", "", "Pastas escaneadas demoram. "), "Marque quais ler.");
-    desenharPastasParaLer(falta);
-  } else {
-    const [um, varios, explica] = LEITURA_TIPO[tipoDoc];
-    const rotulo = `${numero(falta.length, 0)} ${falta.length === 1 ? um : varios}`;
-    texto.append(el("strong", "", `${rotulo} por ler. `), explica);
-    botao.textContent = `Ler ${rotulo}`;
+  const n = numero(falta.length, 0), onde = filtroAtivo() ? " nesta lista" : "";
+  $("ler-texto").textContent = falta.length
+    ? `${n} ${falta.length === 1 ? "documento ainda sem texto" : "documentos ainda sem texto"}${onde}: a busca não procura dentro ${falta.length === 1 ? "dele" : "deles"}.`
+    : docsFiltrados().length ? `Nada por ler${onde}.` : "Nenhum documento deste tipo baixado ainda.";
+  $("btn-ocr").disabled = !docs.some(faltaLer);
+  $("btn-ler-pendentes").hidden = !falta.length;
+  $("btn-ler-pendentes").textContent = falta.length === 1 ? "Ler o pendente" : `Ler os ${n} pendentes`;
+}
+
+// ------------------------------------------------- janela "Reconhecer texto (OCR)": escolher o que ler
+const MAX_LISTADOS = 300;             // linhas desenhadas; "Marcar todos" vale também para as que não aparecem
+const MUITOS_DOCS = 50, MUITAS_PAGINAS = 500;      // acima disto, avisa antes (os formulários não contam: levam segundos)
+const TIPOS_POR_PAGINA = new Set(["pasta_poco", "pag", "rocha_fluidos", "outro"]);   // lidos página a página
+let janelaLer = null;                 // {tipo, texto, aceito, contando} enquanto a janela está aberta
+
+function docsMarcados() { return docs.filter((d) => marcadosLer.has(d.rel) && faltaLer(d)); }
+
+function paginasPorLer(lista) {
+  return lista.reduce((n, d) => n + (TIPOS_POR_PAGINA.has(d.tipo) ? estimativa.paginas[d.rel] || 0 : 0), 0);
+}
+
+function semContagem(lista) {
+  return lista.filter((d) => TIPOS_POR_PAGINA.has(d.tipo) && !(d.rel in estimativa.paginas));
+}
+
+function saoMuitos(lista) {
+  return lista.filter((d) => d.tipo !== "formulario").length > MUITOS_DOCS || paginasPorLer(lista) > MUITAS_PAGINAS;
+}
+
+// Conta as páginas aos poucos, para a janela responder enquanto isso. `quais` é relida a cada volta.
+async function contarPaginas(quais, continua = () => true, aoAndar = () => {}) {
+  for (;;) {
+    const rels = semContagem(quais()).slice(0, 25).map((d) => d.rel);
+    if (!rels.length || !continua()) return;
+    const r = await chamar(null, "estimar_leitura", rels);
+    if (!r.ok) return;
+    const vazias = Object.fromEntries(rels.map((x) => [x, null]));
+    estimativa = { ...r, paginas: { ...estimativa.paginas, ...vazias, ...r.paginas } };
+    aoAndar();
   }
 }
 
-let pedidoEstimativa = 0;
-const MAX_PASTAS_LISTADAS = 100;
-async function desenharPastasParaLer(falta) {
-  const mostradas = falta.slice(0, MAX_PASTAS_LISTADAS);
-  const caixa = $("ler-pastas"), rolagem = caixa.scrollTop;
-  limpar(caixa);
-  for (const d of mostradas) {
-    const l = el("label");
-    const c = el("input");
-    c.type = "checkbox";
-    c.checked = pastasMarcadas.has(d.rel);
-    c.dataset.rel = d.rel;
-    c.onchange = () => { if (c.checked) pastasMarcadas.add(d.rel); else pastasMarcadas.delete(d.rel); resumirPastas(); };
-    const n = estimativa.paginas[d.rel];
-    const pag = el("span", "ajuda", n ? `${numero(n, 0)} pág` : tamanho(d.tamanho));
-    l.title = d.nome;
-    l.append(c, el("span", "lp-nome", d.poco || d.nome), pag);
-    if (/secreta/i.test(d.nome)) l.querySelector(".lp-nome").append(" (secreta)");
-    caixa.appendChild(l);
+function itensAvisoMuitos(lista) {
+  const n = lista.length, paginas = paginasPorLer(lista), [a, b] = estimativa.segundos_por_pagina || [9, 35];
+  const quantos = `${numero(n, 0)} ${n === 1 ? "documento" : "documentos"}`;
+  const contou = !semContagem(lista).length;
+  return [
+    paginas && contou ? `${quantos}, com ${numero(paginas, 0)} páginas: ${textoTempo(paginas)}.`
+      : `${quantos}. O SIAPP ainda não contou as páginas de todos. Cada página escaneada leva ` +
+        (estimativa.medida ? `cerca de ${numero(a, 0)} s, pela velocidade das leituras já feitas neste projeto.`
+          : `de ${a} a ${b} s (aproximação).`),
+    "A leitura segue enquanto você usa o SIAPP, um documento por vez. Dá para cancelar a qualquer momento: o que já foi lido fica guardado.",
+    "Para esperar menos, escolha só os poços de que precisa agora.",
+  ];
+}
+
+function abrirReconhecer(manter = false) {
+  if (!manter) marcadosLer.clear();
+  const j = manter && janelaLer ? janelaLer : { tipo: tipoDoc, texto: "", aceito: false };
+  janelaLer = j;
+  const corpo = el("div", "ocr-dlg");
+  corpo.append(el("p", "", "O SIAPP olha a imagem de cada página escaneada e escreve o texto que está nela. Depois disso, a busca "
+    + "acha palavras dentro do documento. O arquivo original não muda."));
+  const base = () => docs.filter((d) => faltaLer(d) && passaFiltroDocs(d));
+  const tipo = el("select");
+  tipo.id = "ler-tipo-sel";
+  tipo.setAttribute("aria-label", "Tipo de documento");
+  const pendentes = base();
+  tipo.appendChild(new Option(`Todos os tipos (${numero(pendentes.length, 0)})`, ""));
+  for (const [chave, rotulo] of Object.entries(tiposDoc)) {
+    const n = pendentes.filter((d) => d.tipo === chave).length;
+    if (n) tipo.appendChild(new Option(`${rotulo} (${numero(n, 0)})`, chave));
   }
-  if (falta.length > mostradas.length)
-    caixa.appendChild(el("p", "ajuda", `Mais ${numero(falta.length - mostradas.length, 0)}: use o filtro abaixo para achar o poço.`));
-  caixa.scrollTop = rolagem;
-  resumirPastas();
-  const novas = mostradas.map((d) => d.rel).filter((rel) => !(rel in estimativa.paginas));
-  if (!novas.length) return;
-  const meu = ++pedidoEstimativa;
-  const r = await chamar(null, "estimar_leitura", novas);
-  if (!r.ok) return;
-  estimativa = { ...r, paginas: { ...estimativa.paginas, ...r.paginas } };
-  if (meu === pedidoEstimativa && tipoDoc === "pasta_poco") desenharLeitura();
+  tipo.value = j.tipo;
+  if (tipo.selectedIndex < 0) tipo.value = j.tipo = "";
+  const texto = el("input");
+  texto.id = "ler-filtro";
+  texto.type = "search";
+  texto.placeholder = "Filtrar: nome, poço ou pasta";
+  texto.autocomplete = "off";
+  texto.value = j.texto;
+  const campos = el("div", "ocr-campos");
+  campos.append(tipo, texto);
+  corpo.appendChild(campos);
+  if (filtroPreenchido()) corpo.appendChild(el("p", "ajuda", "Só aparecem os documentos do filtro que está na lista ao lado."));
+  const explica = el("p", "ajuda ocr-explica");
+  const marcar = botaoDialogo("", "btn secundario pequeno", marcarTodos);
+  marcar.id = "ler-marcar";
+  const desmarcar = botaoDialogo("Desmarcar todos", "btn secundario pequeno", () => { marcadosLer.clear(); j.aceito = false; listar(); });
+  desmarcar.id = "ler-desmarcar";
+  const acoes = el("div", "linha ocr-acoes");
+  acoes.append(marcar, desmarcar);
+  const lista = el("div", "ler-pastas");
+  lista.id = "ler-pastas";
+  const tempo = el("p", "ocr-tempo");
+  tempo.id = "ler-tempo";
+  tempo.setAttribute("role", "status");
+  corpo.append(explica, acoes, lista, tempo);
+  const ler = botaoDialogo("Ler", "btn", () => lerDocumentos(docsMarcados(), j.aceito, () => abrirReconhecer(true)));
+  ler.id = "btn-processar";
+
+  let mostrados = [];
+  const visiveis = () => {
+    const t = norm(j.texto.trim());
+    return base().filter((d) => (!j.tipo || d.tipo === j.tipo) && (!t || norm(`${d.nome} ${d.poco} ${d.pasta} ${d.campo}`).includes(t)))
+      .sort((a, b) => (a.poco || a.nome).localeCompare(b.poco || b.nome, "pt-BR", { numeric: true }));
+  };
+  const medida = (d) => { const n = estimativa.paginas[d.rel]; return n ? `${numero(n, 0)} pág` : tamanho(d.tamanho); };
+
+  function resumir() {
+    const m = docsMarcados(), paginas = paginasPorLer(m), faltam = semContagem(m).length;
+    ler.disabled = !m.length;
+    ler.textContent = m.length ? `Ler ${numero(m.length, 0)} ${m.length === 1 ? "documento" : "documentos"}` : "Ler";
+    desmarcar.disabled = !m.length;
+    tempo.textContent = !m.length ? "Nenhum marcado."
+      : faltam ? `Contando as páginas… faltam ${numero(faltam, 0)} ${faltam === 1 ? "documento" : "documentos"}.`
+      : paginas ? `${numero(paginas, 0)} ${paginas === 1 ? "página" : "páginas"}: ${textoTempo(paginas)}. Páginas que já têm texto levam segundos.`
+      : "";
+    for (const l of lista.querySelectorAll("label")) l.lastChild.textContent = medida(l.doc);
+  }
+
+  async function contar() {
+    if (j.contando) return;
+    j.contando = true;
+    await contarPaginas(() => [...docsMarcados(), ...mostrados.slice(0, 100)], () => corpo.isConnected, resumir);
+    j.contando = false;
+    if (corpo.isConnected) resumir();
+  }
+
+  function listar() {
+    const todos = visiveis(), rolagem = lista.scrollTop;
+    mostrados = todos.slice(0, MAX_LISTADOS);
+    explica.textContent = j.tipo ? LEITURA_TIPO[j.tipo][2] : "";
+    explica.hidden = !explica.textContent;
+    marcar.textContent = `Marcar todos (${numero(todos.length, 0)})`;
+    marcar.disabled = !todos.length || todos.every((d) => marcadosLer.has(d.rel));
+    limpar(lista);
+    for (const d of mostrados) {
+      const l = el("label"), c = el("input"), nome = el("span", "lp-nome", d.poco || d.nome);
+      c.type = "checkbox";
+      c.checked = marcadosLer.has(d.rel);
+      c.dataset.rel = d.rel;
+      c.onchange = () => {
+        if (c.checked) marcadosLer.add(d.rel); else marcadosLer.delete(d.rel);
+        marcar.disabled = todos.every((x) => marcadosLer.has(x.rel));
+        resumir();
+        contar();
+      };
+      if (d.poco) nome.append(" ", el("span", "ajuda", d.nome));
+      l.title = d.rel;
+      l.doc = d;
+      l.append(c, nome);
+      if (!j.tipo) l.append(el("span", "ajuda", tiposDoc[d.tipo] || ""));
+      l.append(el("span", "ajuda", medida(d)));
+      lista.appendChild(l);
+    }
+    if (!todos.length) lista.appendChild(el("p", "ajuda", "Nenhum documento sem texto aqui."));
+    if (todos.length > mostrados.length)
+      lista.appendChild(el("p", "ajuda", `Mais ${numero(todos.length - mostrados.length, 0)} não cabem na lista: filtre pelo nome ou pelo poço. “Marcar todos” inclui estes também.`));
+    lista.scrollTop = rolagem;
+    resumir();
+    contar();
+  }
+
+  function marcarTodos() {
+    const novos = visiveis();
+    const marcarJa = () => { for (const d of novos) marcadosLer.add(d.rel); };
+    const juntos = [...new Set([...docsMarcados(), ...novos])];
+    if (j.aceito || avisoDispensado("ocr_muitos") || !saoMuitos(juntos)) { marcarJa(); listar(); return; }
+    pedirAviso("São muitos documentos de uma vez", itensAvisoMuitos(juntos), ["ocr_muitos"],
+      () => { marcarJa(); j.aceito = true; abrirReconhecer(true); }, () => abrirReconhecer(true));
+  }
+
+  tipo.onchange = () => { j.tipo = tipo.value; lista.scrollTop = 0; listar(); };
+  texto.oninput = () => { j.texto = texto.value; lista.scrollTop = 0; listar(); };
+  j.contando = false;
+  abrirDialogo("Reconhecer texto (OCR)", corpo, [botaoDialogo("Cancelar", "btn secundario", fecharDialogo), ler], "largo");
+  listar();
 }
 
-function resumirPastas() {
-  const lista = docsParaLer(), botao = $("btn-processar");
-  const paginas = lista.reduce((n, d) => n + (estimativa.paginas[d.rel] || 0), 0);
-  botao.disabled = !lista.length;
-  botao.textContent = lista.length ? `Ler ${lista.length} pasta${lista.length === 1 ? "" : "s"}` : "Ler";
-  const contando = lista.some((d) => !(d.rel in estimativa.paginas));
-  $("ler-tempo").textContent = !lista.length ? "Nenhuma marcada."
-    : contando ? "Contando as páginas…"
-    : paginas ? `${numero(paginas, 0)} ${paginas === 1 ? "página" : "páginas"}: ${textoTempo(paginas)}.`
-    : "Não deu para contar as páginas.";
+// Ler: avisa antes quando é a primeira leitura com OCR ou quando são muitos (`aceito`: já avisado ao marcar)
+async function lerDocumentos(lista, aceito = false, voltar = fecharDialogo) {
+  if (!lista.length) return;
+  const demorados = lista.filter((d) => d.tipo !== "formulario");
+  const itens = [], chaves = [];
+  let titulo = "";
+  if (!aceito && !avisoDispensado("ocr_muitos")) {
+    if (demorados.length <= MUITOS_DOCS) await contarPaginas(() => demorados);
+    if (saoMuitos(lista)) {
+      titulo = "São muitos documentos de uma vez";
+      itens.push(...itensAvisoMuitos(lista));
+      chaves.push("ocr_muitos");
+    }
+  }
+  if (demorados.length && !avisoVisto("ocr")) {
+    titulo = titulo || AVISOS_PRIMEIRA_VEZ.ocr.titulo;
+    itens.push(...AVISOS_PRIMEIRA_VEZ.ocr.itens);
+    chaves.push("ocr");
+  }
+  const rels = lista.map((d) => d.rel);
+  if (itens.length) pedirAviso(titulo, itens, chaves, () => enfileirarLeitura(rels), voltar);
+  else enfileirarLeitura(rels);
 }
 
-async function lerDoTipo() {
-  const rels = docsParaLer().map((d) => d.rel);
-  if (!rels.length) return;
-  const r = await chamar($("btn-processar"), "processar_documentos", rels, segundaPassadaOcr());
+async function enfileirarLeitura(rels) {
+  fecharDialogo();
+  const r = await chamar($("btn-ler-pendentes"), "processar_documentos", rels, segundaPassadaOcr());
   if (!r.ok) return;
-  pastasMarcadas.clear();
+  marcadosLer.clear();
   desenharLeitura();
-  status(`${r.enfileirados} documento(s) na fila de leitura.`, "trab");
+  status(`${numero(r.enfileirados, 0)} documento(s) na fila de leitura.`, "trab");
 }
+
+function lerPendentes() { lerDocumentos(docsFiltrados().filter(faltaLer)); }
 
 // Tipo do documento aberto: mostra de onde veio e deixa corrigir
 function desenharTipoPagina(r) {
@@ -356,7 +500,6 @@ async function mudarTipoPagina(tipo) {
   const novo = { tipo: r.tipo, tipo_origem: r.tipo_origem, tipo_detalhe: r.tipo_detalhe, so_ver: r.so_ver };
   const d = docs.find((x) => x.rel === rel);
   if (d) Object.assign(d, novo, r.tipo === "esquema" ? {} : { ferramentas_lidas: false });
-  pastasMarcadas.delete(rel);
   if (paginaAtual && paginaAtual.rel === rel) {
     Object.assign(paginaAtual, novo, r.tipo === "esquema" ? {} : { esquema: null });
     desenharTipoPagina(paginaAtual);

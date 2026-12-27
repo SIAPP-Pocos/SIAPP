@@ -188,7 +188,7 @@ imagens desses levantamentos; as outras bacias ainda não foram levantadas.
 | Tipo | Leitura |
 |---|---|
 | Formulários da ANP | texto embutido (OCR só se faltar) |
-| Pasta do poço | OCR em português, só das pastas que o usuário marcar |
+| Pasta do poço | OCR em português |
 | Esquema de ferramentas | leitor próprio, OCR em inglês ([ferramentas.md](ferramentas.md)); vale também na ficha e na aba Perfis |
 | Perfil composto e gráfico | texto embutido; na folha comprida escaneada, OCR **só do cabeçalho** |
 | Acompanhamento geológico, rocha e fluidos | texto embutido ou OCR; fotos e lâminas ficam só para ver |
@@ -198,7 +198,11 @@ e gráficos reais de cinco bacias, o cabeçalho com a legenda acaba antes disso.
 alta demais para o Tesseract (mais de 32 mil pontos a 300 dpi) antes dava erro; agora, em qualquer tipo, lê o cabeçalho.
 Medido em três perfis compostos reais, dois deles altos demais: 27 a 31 s cada.
 
-**Tempo estimado das pastas**: páginas × segundos por página. Com leituras feitas no projeto (5 páginas ou mais por OCR), usa a
+**Escolher o que ler**: **Reconhecer texto (OCR)…** abre uma janela com tudo o que ainda não tem texto, por tipo e com filtro;
+nada vem marcado, e "Marcar todos" vale para o que o filtro mostra. **Ler os pendentes** põe na fila tudo o que falta no tipo e no
+filtro da lista. As duas avisam antes quando são muitos ([interface.md](interface.md), "Avisos de primeira vez").
+
+**Tempo estimado**: páginas × segundos por página. Com leituras feitas no projeto (5 páginas ou mais por OCR), usa a
 mediana delas. Sem elas, mostra a faixa de 9 a 35 s por página, observada em pastas reais, e avisa que é aproximação.
 
 ### Como funcionaria no SIAPP
