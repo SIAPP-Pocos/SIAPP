@@ -3611,6 +3611,12 @@ def test_ficha_em_pagina_inteira(janela):
     p.keyboard.press("Enter")
     janela.esperar("document.getElementById('fi-titulo').textContent === '7-GMR-13-RN' && "
                    "!document.getElementById('fi-sub').textContent.includes('carregando')")
+    # o título traz o campo por extenso; o que é sigla ou código fica como a ANP escreve
+    assert p.text_content("#fi-campo") == "Campo de Guamaré"
+    assert p.evaluate("['FAZENDA SANTA ROSA', 'FOZ DO VAZA-BARRIS', \"DIAS D'ÁVILA\", 'FAZENDA BELÉM CE', 'ÁREA DO BAS-48', "
+                      "'PA-1POT1RN_POT-T-702', 'Rio Joanes', null].map(campoPorExtenso)") == [
+        "Campo de Fazenda Santa Rosa", "Campo de Foz do Vaza-Barris", "Campo de Dias d'Ávila", "Campo de Fazenda Belém CE",
+        "Área do BAS-48", "PA-1POT1RN_POT-T-702", "Campo de Rio Joanes", ""]
     assert p.is_visible("#mapa")
     largura_lado = p.locator("#ficha").bounding_box()["width"]
     p.click("#fi-cheia")

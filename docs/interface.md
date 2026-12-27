@@ -126,7 +126,8 @@ guardado por aba (preferência `larguras`); dois cliques na borda voltam ao padr
 
 ## Ficha do poço: três níveis (2.0)
 
-1. **O principal** (`destaquesFicha`): resultado, situação, profundidade final, perfuração e tipo, em letra maior.
+1. **O principal** (`destaquesFicha`): resultado, situação, profundidade final, perfuração e tipo, em letra maior. O título traz o código do
+   poço e o campo por extenso (`campoPorExtenso`).
 2. **O dado**: tabelas com o rótulo claro e o valor em negrito (`linhaFicha`; o que vem entre parênteses sai em letra menor).
 3. **A observação**: `notaFicha` (pequena e recuada) e `comoLer` (explicação fechada atrás de um link). Observação nunca vai
    numa linha de tabela nem num título de parte.
