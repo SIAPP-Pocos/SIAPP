@@ -124,7 +124,7 @@ Ajuda › **Novidades desta versão** mostra as três últimas versões do `CHAN
 Arraste a borda direita de qualquer barra lateral (o cursor vira ↔) para alargar ou estreitar, de 240 a 720 px. Fica
 guardado por aba (preferência `larguras`); dois cliques na borda voltam ao padrão.
 
-## Ficha do poço: três níveis (2.0)
+## Ficha do poço: três níveis (2.1)
 
 1. **O principal** (`destaquesFicha`): resultado, situação, profundidade final, perfuração e tipo, em letra maior. O título traz o código do
    poço e o campo por extenso (`campoPorExtenso`).
@@ -138,7 +138,7 @@ falta sai numa linha só (`faltaFicha`).
 
 No cadastro da ANP, 0 em profundidade, mesa ou cota quer dizer "sem o dado" (`medidaCadastro`).
 
-## Cores que mudam no modo escuro (2.0)
+## Cores que mudam no modo escuro (2.1)
 
 Etiqueta ou aviso colorido usa as variáveis `--verde-fundo`, `--verde-letra` e `--verde-linha` (e azul, roxo, rosa, ambar,
 laranja, vermelho, cinza), definidas para os dois temas no alto de `ui/estilo.css`. Fundo claro fixo com letra do tema fica

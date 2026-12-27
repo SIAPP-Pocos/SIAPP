@@ -164,10 +164,12 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 2.0.0 — Viabilidade, Leitor de AGP, Documentos por tipo, mapa, banco do projeto e avaliação de vários poços
+## 2.1.0 — ficha do poço, Modelagem em cinco telas, reconhecimento de texto e modo escuro
 
-A versão junta tudo o que mudou desde a 1.8.0. Comece pelo que mexe em resultados que você já tem: a produção, os topos do
-AGP e a viabilidade.
+Instale por cima da 2.0.0. Depois desta seção, siga na 2.0.0 o que ainda não testou: os nomes das telas de lá já são os da 2.1.0.
+
+**Nomes das abas**
+- [ ] No alto aparecem **4 Mapa** e **6 Modelagem**. As ajudas, as dicas do Tito e o Ctrl+K falam das abas por esses nomes.
 
 **Ficha do poço, origem dos dados e modo escuro**
 - [ ] Mapa › abra a ficha de um poço com AGP e formulários: resultado, situação, profundidade e datas aparecem no alto, sem
@@ -182,6 +184,49 @@ AGP e a viabilidade.
 - [ ] Passe o mouse num topo do AGP: o cartão diz "Interpretado pela operadora". Num teste de formação, "pelo intérprete do teste".
 - [ ] Configurações › modo escuro: confira etiquetas e avisos na ficha, no Acervo, em Documentos, em Perfis e na Comunidade.
       Repita com outra paleta.
+
+**Modelagem: as cinco telas** (com uns 10 poços)
+- [ ] Sem bloco, só **Montar** está ligada. Traga os poços: eles aparecem no mapa ao lado da receita.
+- [ ] Monte o bloco: abre **Bloco 3D**, com a **Coluna do bloco** à esquerda. Clique numa formação: ela fica forte e as outras
+      apagadas. Clique de novo para voltar.
+- [ ] Vá para **Camadas**, **Validar** e **Exportar** em qualquer ordem: a formação escolhida continua marcada, e cada tela
+      volta como você a deixou.
+- [ ] Mude o método em **Montar** e volte a Camadas: aparece **Você mudou a receita**. **Montar de novo** refaz o bloco.
+- [ ] Abra um bloco em **Blocos anteriores**: as telas passam a mostrar esse bloco, sem o aviso.
+- [ ] Camadas › **Um mapa**: troque de formação na coluna e com as setas ↑ e ↓. Dê zoom (Ctrl + roda), arraste e troque de mapa: o
+      zoom fica onde estava. Passe o mouse: a coluna mostra a cota e a espessura de todas as formações naquele ponto.
+- [ ] Camadas › **Comparar dois**: clique num dos mapas e depois numa formação. Só o mapa com contorno muda. A cruz marca o
+      mesmo ponto nos dois.
+- [ ] Camadas › **Todos**: clique numa miniatura para abri-la grande. Compare com o que você conhece da área.
+- [ ] Camadas › **Poços lado a lado**: ponha e tire poços pelo mapa pequeno. O 9º poço não entra, e uma mensagem explica.
+- [ ] Validar: **Quanto erra** mostra o erro de cada formação também na coluna. Em **Um ponto sem poço**, clique no mapa e confira
+      a tabela.
+- [ ] Exportar: desmarque uma formação na coluna e exporte os **Mapas para SIG**. Ela não sai na pasta. Em **Volumetria**, ela sai
+      da tabela e do total.
+- [ ] Repita com a janela estreita e no modo escuro. Anote o que ficar apertado ou difícil de ler.
+- [ ] Os pontos que não pedem decisão ficam embaixo de **Resumo**.
+
+**Reconhecer texto (OCR)** (2 Documentos)
+- [ ] Desça a lateral até o meio e escolha um tipo, filtre, mude o agrupamento e clique em **↻**: a lateral não desce sozinha.
+      Feche um poço da lista e clique em **↻**: ele continua fechado.
+- [ ] **Pasta do poço** › **Reconhecer texto (OCR)…**: abre uma janela que explica o que é, com nada marcado. Marque uma pasta:
+      aparecem as páginas e o tempo. Sem leituras anteriores, o tempo é uma faixa e diz "aproximação"; depois de ler uma
+      pasta, usa a velocidade do seu computador.
+- [ ] Na mesma janela, filtre um poço e use **Marcar todos**: marca só o que o filtro mostra. Limpe o filtro e use **Marcar
+      todos** com mais de 50 pastas: um aviso diz quantas são. **Cancelar** volta para a janela sem perder o que estava marcado.
+- [ ] **Ler os N pendentes**: com muitos documentos, o aviso aparece antes. Marque **Não mostrar de novo** e repita (cancele a
+      leitura embaixo da tela): o aviso não volta.
+
+**Acervo: opções e Meus arquivos** (1 Acervo)
+- [ ] **Cadastro da ANP**, **Produção da ANP** e **Camadas geográficas** são opções da barra, como as outras. A tela de cada uma
+      diz, no alto, de quando são os dados neste computador.
+- [ ] **Meus arquivos**: os botões de cada linha, até o **Apagar**, aparecem inteiros, também com a janela mais estreita e com
+      arquivos de nome comprido.
+
+## 2.0.0 — Viabilidade, Leitor de AGP, Documentos por tipo, mapa, banco do projeto e avaliação de vários poços
+
+A versão junta tudo o que mudou desde a 1.8.0. Comece pelo que mexe em resultados que você já tem: a produção, os topos do
+AGP e a viabilidade.
 
 **Viabilidade: antes de começar.** Os botões das seções antigas mudaram: **Medir as distâncias** e **Calcular a
 viabilidade** agora são um só. Em Acervo › Camadas geográficas, baixe as camadas da EPE e da ANP e, de novo, a produção do
@@ -283,31 +328,7 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Clique em **Tirar o poço** e depois em **Montar com N poços**: nos avisos do bloco aparece quem ficou fora por sua escolha.
 - [ ] Numa formação que **falta** num poço, compare os blocos com **Ela some ali** e com **Só não foi descrita**.
 - [ ] Clique em **Montar o bloco** de novo com os mesmos poços: ele não pergunta outra vez. **Checar os poços** reabre a checagem.
-- [ ] Os pontos que não pedem decisão ficam embaixo de **Resumo**.
 - [ ] Anote avisos que não fazem sentido para a geologia da área: servem para ajustar quando o SIAPP avisa.
-
-**Modelagem: as cinco telas** (com uns 10 poços)
-- [ ] Sem bloco, só **Montar** está ligada. Traga os poços: eles aparecem no mapa ao lado da receita.
-- [ ] Monte o bloco: abre **Bloco 3D**, com a **Coluna do bloco** à esquerda. Clique numa formação: ela fica forte e as outras
-      apagadas. Clique de novo para voltar.
-- [ ] Vá para **Camadas**, **Validar** e **Exportar** em qualquer ordem: a formação escolhida continua marcada, e cada tela
-      volta como você a deixou.
-- [ ] Mude o método em **Montar** e volte a Camadas: aparece **Você mudou a receita**. **Montar de novo** refaz o bloco.
-- [ ] Abra um bloco em **Blocos anteriores**: as telas passam a mostrar esse bloco, sem o aviso.
-- [ ] Camadas › **Um mapa**: troque de formação na coluna e com as setas ↑ e ↓. Dê zoom (Ctrl + roda), arraste e troque de mapa: o
-      zoom fica onde estava. Passe o mouse: a coluna mostra a cota e a espessura de todas as formações naquele ponto.
-- [ ] Camadas › **Comparar dois**: clique num dos mapas e depois numa formação. Só o mapa com contorno muda. A cruz marca o
-      mesmo ponto nos dois.
-- [ ] Camadas › **Todos**: clique numa miniatura para abri-la grande. Compare com o que você conhece da área.
-- [ ] Camadas › **Poços lado a lado**: ponha e tire poços pelo mapa pequeno. O 9º poço não entra, e uma mensagem explica.
-- [ ] Validar: **Quanto erra** mostra o erro de cada formação também na coluna. Em **Um ponto sem poço**, clique no mapa e confira
-      a tabela.
-- [ ] Exportar: desmarque uma formação na coluna e exporte os **Mapas para SIG**. Ela não sai na pasta. Em **Volumetria**, ela sai
-      da tabela e do total.
-- [ ] Repita com a janela estreita e no modo escuro. Anote o que ficar apertado ou difícil de ler.
-
-**Nomes das abas**
-- [ ] No alto aparecem **4 Mapa** e **6 Modelagem**. As ajudas, as dicas do Tito e o Ctrl+K falam das abas por esses nomes.
 
 **Nomes das formações** (num projeto com AGPs já lidos, de preferência de Sergipe ou Alagoas)
 - [ ] Abra o projeto: na ficha de um poço, as unidades do AGP aparecem com o nome por extenso, sem refazer o levantamento.
@@ -370,15 +391,6 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 
 **Documentos por tipo** (2 Documentos)
 - [ ] Aba **Documentos**: os tipos aparecem no alto da lateral, com a quantidade de cada um. Escolher um tipo muda a lista.
-- [ ] Desça a lateral até o meio e escolha um tipo, filtre, mude o agrupamento e clique em **↻**: a lateral não desce sozinha.
-      Feche um poço da lista e clique em **↻**: ele continua fechado.
-- [ ] **Pasta do poço** › **Reconhecer texto (OCR)…**: abre uma janela que explica o que é, com nada marcado. Marque uma pasta:
-      aparecem as páginas e o tempo. Sem leituras anteriores, o tempo é uma faixa e diz "aproximação"; depois de ler uma
-      pasta, usa a velocidade do seu computador.
-- [ ] Na mesma janela, filtre um poço e use **Marcar todos**: marca só o que o filtro mostra. Limpe o filtro e use **Marcar
-      todos** com mais de 50 pastas: um aviso diz quantas são. **Cancelar** volta para a janela sem perder o que estava marcado.
-- [ ] **Ler os N pendentes**: com muitos documentos, o aviso aparece antes. Marque **Não mostrar de novo** e repita (cancele a
-      leitura embaixo da tela): o aviso não volta.
 - [ ] **Formulários da ANP** › **Ler os pendentes**: termina em segundos, sem o aviso de muitos documentos.
 - [ ] **Esquema de ferramentas** › **Ler os pendentes**: abra um esquema lido; as ferramentas reconhecidas aparecem acima da página e
       na ficha do poço.
@@ -388,12 +400,6 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
       desfaz. Feche e abra o projeto: a escolha continua.
 - [ ] **Buscar** com um tipo escolhido: em "Buscar em", dá para procurar só nesse tipo. Cada resultado mostra o tipo.
 - [ ] Confira pelo menos um poço de cada bacia que você tem baixada.
-
-**Acervo: opções e Meus arquivos** (1 Acervo)
-- [ ] **Cadastro da ANP**, **Produção da ANP** e **Camadas geográficas** são opções da barra, como as outras. A tela de cada uma
-      diz, no alto, de quando são os dados neste computador.
-- [ ] **Meus arquivos**: os botões de cada linha, até o **Apagar**, aparecem inteiros, também com a janela mais estreita e com
-      arquivos de nome comprido.
 
 **Arquivos `.tif` que são perfil** (1 Acervo › Meus arquivos)
 - [ ] Acervo › **Meus arquivos**, busque `.tif`: um perfil ainda não aberto aparece como "LIS (em .tif)" ou

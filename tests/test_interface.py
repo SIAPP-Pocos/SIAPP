@@ -15,7 +15,7 @@ def abrir_projeto(janela):
 
 
 def abrir_partes(p):
-    """2.0: as partes da ficha do poço começam fechadas; abre todas."""
+    """2.1: as partes da ficha do poço começam fechadas; abre todas."""
     p.evaluate("document.querySelectorAll('#fi-corpo details').forEach((d) => { d.open = true; })")
 
 
@@ -45,7 +45,7 @@ def ir(p, aba, sub=None):
 
 
 def aba_bloco(p, tela, visao=""):
-    """Tela da Modelagem (montar, bloco, camadas, validar, exportar) e, dentro dela, a visão (2.0)."""
+    """Tela da Modelagem (montar, bloco, camadas, validar, exportar) e, dentro dela, a visão (2.1)."""
     p.click(f"#bl-aba-{tela}")
     if visao:
         p.click(f"[data-subvista='{tela}:{visao}']")
@@ -2916,7 +2916,7 @@ def test_ficha_acoes_no_topo_resumo_e_correlacao(janela, tmp_path):
     p.evaluate("abrirFicha('9-VAZIO-1-RN')")
     janela.esperar("document.getElementById('fi-resumo') !== null && fichaAberta === '9-VAZIO-1-RN'")
     assert p.locator("#fi-correlacao").count() == 0
-    # sem campo no cadastro: o título diz, e o cartão explica (2.0)
+    # sem campo no cadastro: o título diz, e o cartão explica (2.1)
     assert p.text_content("#fi-campo") == "Sem campo no cadastro"
     p.locator("#fi-campo [data-procedencia='anp.sem_campo']").hover()
     janela.esperar("!!document.querySelector('#dica-origem:not([hidden])')")
@@ -3234,7 +3234,7 @@ def test_bloco_mapa_2d_com_curvas_de_nivel(janela, tmp_path):
 
 
 def test_modelagem_em_cinco_telas(janela, tmp_path):
-    """2.0: as telas vão e voltam sem perder a formação escolhida, a caixa desligada e o aviso de bloco antigo."""
+    """2.1: as telas vão e voltam sem perder a formação escolhida, a caixa desligada e o aviso de bloco antigo."""
     from test_secao import poco
     p = janela.page
     abrir_projeto(janela)
@@ -3722,7 +3722,7 @@ def test_ficha_em_pagina_inteira(janela):
 
 
 def test_ficha_mostra_o_principal_e_guarda_o_que_a_pessoa_abre(janela):
-    """2.0: resultado, situação e profundidade em destaque; o resto em partes fechadas, que ficam como a pessoa deixou.
+    """2.1: resultado, situação e profundidade em destaque; o resto em partes fechadas, que ficam como a pessoa deixou.
     O 0 do cadastro da ANP é falta de dado, não uma medida."""
     p = janela.page
     abrir_projeto(janela)
