@@ -662,6 +662,26 @@ function semCaixaAlta(t) {
   return t && t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t || "";
 }
 
+// O nome do campo por extenso, para títulos: "FAZENDA SANTA ROSA" vira "Campo de Fazenda Santa Rosa". Siglas de estado no fim
+// ("FAZENDA BELÉM CE"), códigos com número ("ÁREA DO BAS-48") e nomes de plano de avaliação ("PA-1…") ficam como a ANP escreve.
+const LIGACOES_NOME = new Set(["de", "da", "do", "das", "dos", "e"]);
+function campoPorExtenso(campo) {
+  const t = String(campo || "").trim();
+  if (!t || /^(PA|PRJ)-/.test(t)) return t;
+  const parte = (x, i) => {
+    const m = x.toLocaleLowerCase("pt-BR");
+    if (i && LIGACOES_NOME.has(m)) return m;
+    return m.replace(/^(d['’])?(\p{L})/u, (_, d, l) => (d || "") + l.toLocaleUpperCase("pt-BR"));
+  };
+  const palavras = t.split(/\s+/);
+  const nome = palavras.map((x, i) => {
+    if (/[\d_(]/.test(x) || x !== x.toLocaleUpperCase("pt-BR")) return x;
+    if (i && i === palavras.length - 1 && /^(AL|AM|BA|CE|ES|MA|RJ|RN|SE|SP)$/.test(x)) return x;
+    return x.split("-").map((y, j) => parte(y, i + j)).join("-");
+  }).join(" ");
+  return /^[ÁA]rea /i.test(nome) ? nome : `Campo de ${nome}`;
+}
+
 // Observação: letra menor e recuada, para não se confundir com o dado.
 function notaFicha(texto, classe = "") { return el("p", "fi-nota " + classe, texto); }
 
@@ -704,12 +724,15 @@ async function abrirFicha(id) {
   fichaAberta = id;
   $("ficha").hidden = false;
   $("fi-titulo").textContent = id;
+  limpar($("fi-campo"));
   $("fi-sub").textContent = "carregando…";
   const corpo = limpar($("fi-corpo"));
   const r = await chamar(null, "ficha_poco", id);
   if (!r.ok || fichaAberta !== id) return;
   const p = r.poco;
-  $("fi-sub").textContent = [p.bacia, p.campo, p.operador].filter(Boolean).join(" · ") ||
+  if (p.campo) $("fi-campo").textContent = campoPorExtenso(p.campo);
+  else if (r.no_cadastro) $("fi-campo").appendChild(comOrigem(el("span", "fi-sem-campo", "Sem campo no cadastro"), "anp.sem_campo", { origem: "" }));
+  $("fi-sub").textContent = [p.bacia, p.operador].filter(Boolean).join(" · ") ||
                             (r.no_cadastro ? "" : "fora do cadastro da ANP");
   setTimeout(() => mapa && mapa.invalidateSize(), 50);
 
@@ -934,8 +957,6 @@ function faltaFicha(r, id) {
     const n = notaFicha(`Sem produção no período baixado do campo ${pr.campo}. `);
     n.appendChild(linkProducaoCampo(pr.campo));
     caixa.appendChild(n);
-  } else if (!pr || pr.situacao === "sem_campo") {
-    caixa.appendChild(notaFicha("O cadastro da ANP não liga este poço a um campo de produção."));
   }
   return caixa;
 }
@@ -1021,7 +1042,9 @@ function secaoProducaoFicha(secoes, pr, id) {
     graf.appendChild(linha);
   }
   if (graf.children.length) {
-    graf.appendChild(el("p", "ajuda", `Mensal, de ${mesAno(pr.de)} a ${mesAno(pr.ate)}. Fonte: dados abertos da ANP (produção por poço).`));
+    const p = el("p", "ajuda");
+    p.appendChild(comOrigem(el("span", "", `Mensal, de ${mesAno(pr.de)} a ${mesAno(pr.ate)}`), "prod.mensal"));
+    graf.appendChild(p);
     corpo.appendChild(graf);
   }
   const pp = el("p", "ajuda");

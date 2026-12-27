@@ -2902,6 +2902,11 @@ def test_ficha_acoes_no_topo_resumo_e_correlacao(janela, tmp_path):
     p.evaluate("abrirFicha('9-VAZIO-1-RN')")
     janela.esperar("document.getElementById('fi-resumo') !== null && fichaAberta === '9-VAZIO-1-RN'")
     assert p.locator("#fi-correlacao").count() == 0
+    # sem campo no cadastro: o título diz, e o cartão explica (2.0)
+    assert p.text_content("#fi-campo") == "Sem campo no cadastro"
+    p.locator("#fi-campo [data-procedencia='anp.sem_campo']").hover()
+    janela.esperar("!!document.querySelector('#dica-origem:not([hidden])')")
+    assert "não liga este poço a um campo" in p.text_content("#dica-origem")
     assert not janela.erros_js, janela.erros_js
 
 
@@ -3611,6 +3616,12 @@ def test_ficha_em_pagina_inteira(janela):
     p.keyboard.press("Enter")
     janela.esperar("document.getElementById('fi-titulo').textContent === '7-GMR-13-RN' && "
                    "!document.getElementById('fi-sub').textContent.includes('carregando')")
+    # o título traz o campo por extenso; o que é sigla ou código fica como a ANP escreve
+    assert p.text_content("#fi-campo") == "Campo de Guamaré"
+    assert p.evaluate("['FAZENDA SANTA ROSA', 'FOZ DO VAZA-BARRIS', \"DIAS D'ÁVILA\", 'FAZENDA BELÉM CE', 'ÁREA DO BAS-48', "
+                      "'PA-1POT1RN_POT-T-702', 'Rio Joanes', null].map(campoPorExtenso)") == [
+        "Campo de Fazenda Santa Rosa", "Campo de Foz do Vaza-Barris", "Campo de Dias d'Ávila", "Campo de Fazenda Belém CE",
+        "Área do BAS-48", "PA-1POT1RN_POT-T-702", "Campo de Rio Joanes", ""]
     assert p.is_visible("#mapa")
     largura_lado = p.locator("#ficha").bounding_box()["width"]
     p.click("#fi-cheia")

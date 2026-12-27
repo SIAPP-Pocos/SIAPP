@@ -15,7 +15,7 @@ const ORIGENS_TELA = {
   cadastro: { "Prof. sondador": "anp.prof_sondador", "Prof. vertical": "anp.prof_vertical", "Mesa rotativa": "anp.mesa", Cota: "anp.cota",
     Coordenadas: "anp.coordenadas" },
   agp: { "Prof. final (sondador)": "agp.prof_final", "Mesa rotativa": "agp.mesa", "Cota altimétrica": "agp.cota",
-    "Topo medido (m)": "agp.topo", "Base medida (m)": "agp.base" },
+    "Topo medido (m)": "agp.topo", "Base medida (m)": "agp.base", Fonte: "agp.fonte", Qualidade: "agp.qualidade" },
   marcacao: { Coordenadas: "mk.coordenadas", "Comprimento*": "mk.comprimento", "Área*": "mk.area", "Poço mais perto": "mk.poco_perto",
     "Poços dentro": "mk.pocos_dentro" },
   topos: { AGP: "topo.agp", Transcrito: "topo.transcrito", RFP: "topo.rfp", "Calha (PAG)": "topo.calha", "Diferença (m)": "topo.diferenca" },

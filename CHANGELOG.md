@@ -164,7 +164,8 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Ficha do poço mais fácil de ler.** No alto ficam o resultado, a situação, a profundidade e as datas do poço, em letra
   maior. O resto vira partes que abrem e fecham, cada uma com um resumo do que tem dentro. Só os topos e a produção começam
   abertos, e o que você abre ou fecha fica assim nos próximos poços. As etiquetas do alto mostram só o que o poço tem e
-  levam direto à parte. Observações e explicações ficam em letra menor, separadas dos dados.
+  levam direto à parte. Observações e explicações ficam em letra menor, separadas dos dados. O título traz também o nome do
+  campo por extenso. O que são "fonte" e "qualidade" de um topo do AGP aparece ao passar o mouse no nome da coluna.
 - **"Interpretado" agora diz por quem.** O cartão de origem mostra "Interpretado pela operadora", "pelo intérprete do teste"
   ou "pelo autor do documento". O que o SIAPP escolhe por regra aparece como Calculado: ele nunca interpreta.
 - **Abas com nomes novos.** **4 Poços** agora é **4 Mapa**, e **6 Modelo 3D** agora é **6 Modelagem**. O que há dentro delas

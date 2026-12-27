@@ -391,11 +391,7 @@ function secaoAgpFicha(secoes, agps) {
                 el("td", u.qualidade === "questionável" ? "ql-questionavel" : "", u.qualidade || "—"));
       tu.appendChild(tr);
     }
-    const quadro = el("div");
-    const nota = el("details", "nota-agp");
-    nota.append(el("summary", "", "O que são \"fonte\" e \"qualidade\"?"), notaFonteAgp(el("div", "nota-agp-texto")));
-    quadro.append(marcarOrigens(tu, "agp"), nota);
-    blocoDp(corpo, "Unidades, com fonte e qualidade", us.length, quadro);
+    blocoDp(corpo, "Unidades, com fonte e qualidade", us.length, marcarOrigens(tu, "agp"));
   }
   const extras = [];
   if ((g.zonas || []).length) extras.push(`${g.zonas.length} zona(s)-reservatório`);
