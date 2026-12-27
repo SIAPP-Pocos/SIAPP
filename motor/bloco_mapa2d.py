@@ -34,6 +34,7 @@ NOMES_PALETAS = {"viridis": "viridis", "plasma": "plasma", "azuis": "azuis (padr
                  "cinza": "tons de cinza"}
 NIVEIS_COR = 48
 MAX_LADO = 200                # células por lado na grade do desenho
+MAX_LEITURA = 160             # células por lado na grade que a tela lê sob o mouse
 
 
 class ErroMapa2D(Exception):
@@ -139,15 +140,68 @@ def _grade(modelo: dict, passo_m: float | None):
     return gu
 
 
-def lista(modelo: dict, passo_m: float | None = None) -> list[dict]:
-    """Os mapas que dá para desenhar: [{nome, titulo, min, max, cota}]."""
+def _centro(modelo: dict, gu: dict) -> tuple[float, float]:
+    """O centro do bloco em UTM: a origem dos metros locais dos mapas."""
+    o = modelo["origem"]
+    e, n = utm.para_utm(np.array([o["lat"]]), np.array([o["lon"]]), gu["fuso"], gu["sul"])
+    return float(e[0]), float(n[0])
+
+
+def _reduzida(z: np.ndarray) -> tuple[int, np.ndarray]:
+    """A grade que vai para a tela ler o valor sob o mouse: 1 a cada `k` células, no máximo MAX_LEITURA por lado."""
+    k = max(1, math.ceil(max(z.shape) / MAX_LEITURA))
+    return k, z[::k, ::k]
+
+
+def panorama(modelo: dict, passo_m: float | None = None) -> dict:
+    """Todos os mapas com os valores, para a janela ler a coluna inteira num ponto e desenhar as miniaturas:
+    {mapas: [{nome, chave, tipo, titulo, min, max, media, cota, z}], grade: {nx, ny, passo_m, xmin, ymax}, pocos}.
+    Os metros são os mesmos eixos de `desenhar`."""
     gu = _grade(modelo, passo_m)
-    out = []
+    e0, n0 = _centro(modelo, gu)
+    out, grade = [], None
     for m in mbm.mapas(modelo, gu):
         z = m["z"]
-        out.append({"nome": m["nome"], "titulo": m["titulo"], "min": float(np.nanmin(z)), "max": float(np.nanmax(z)),
-                    "cota": "cota" in m["titulo"]})
-    return out
+        k, zr = _reduzida(z)
+        grade = {"nx": int(zr.shape[1]), "ny": int(zr.shape[0]), "passo_m": float(gu["passo"] * k),
+                 "xmin": float(gu["E"][0, 0] - e0 - gu["passo"] / 2), "ymax": float(gu["N"][0, 0] - n0 + gu["passo"] / 2)}
+        out.append({"nome": m["nome"], "chave": m["chave"], "tipo": m["tipo"], "titulo": m["titulo"],
+                    "min": float(np.nanmin(z)), "max": float(np.nanmax(z)), "media": float(np.nanmean(z)),
+                    "cota": "cota" in m["titulo"],
+                    "z": [None if not np.isfinite(v) else round(float(v), 2) for v in zr.ravel()]})
+    pe, pn = utm.para_utm(np.array([q["lat"] for q in modelo["pocos"]], float),
+                          np.array([q["lon"] for q in modelo["pocos"]], float), gu["fuso"], gu["sul"])
+    return {"mapas": out, "grade": grade,
+            "pocos": [{"nome": q["id"], "x": round(float(e - e0), 1), "y": round(float(n - n0), 1)}
+                      for q, e, n in zip(modelo["pocos"], pe, pn)]}
+
+
+def lista(modelo: dict, passo_m: float | None = None) -> list[dict]:
+    """Os mapas que dá para desenhar: [{nome, chave, tipo, titulo, min, max, media, cota}]."""
+    return [{k: v for k, v in m.items() if k != "z"} for m in panorama(modelo, passo_m)["mapas"]]
+
+
+def _fuso_do_bloco(modelo: dict) -> dict:
+    o = modelo["origem"]
+    return {"fuso": utm.fuso(float(o["lon"])), "sul": float(o["lat"]) < 0}
+
+
+def para_plano(modelo: dict, leste: float, norte: float) -> tuple[float, float]:
+    """Metros dos eixos do mapa → (x, y) em km do plano do bloco."""
+    gu, o = _fuso_do_bloco(modelo), modelo["origem"]
+    e0, n0 = _centro(modelo, gu)
+    lat, lon = utm.de_utm(np.array([e0 + leste]), np.array([n0 + norte]), gu["fuso"], gu["sul"])
+    x, y, _, _ = mbl.plano(lat, lon, o["lat"], o["lon"])
+    return float(x[0]), float(y[0])
+
+
+def do_plano(modelo: dict, x: float, y: float) -> tuple[float, float]:
+    """O inverso de `para_plano`."""
+    gu, o = _fuso_do_bloco(modelo), modelo["origem"]
+    e0, n0 = _centro(modelo, gu)
+    lat, lon = mbl.para_geo(np.array([x]), np.array([y]), o["lat"], o["lon"])
+    e, n = utm.para_utm(lat, lon, gu["fuso"], gu["sul"])
+    return float(e[0]) - e0, float(n[0]) - n0
 
 
 def _niveis(zmin: float, zmax: float, intervalo: float | None) -> tuple[float, list[float]]:
@@ -199,7 +253,7 @@ def desenhar(modelo: dict, nome: str, *, intervalo_m: float | None = None, rotul
 
     # coordenadas locais em metros, a partir do centro do bloco
     o = modelo["origem"]
-    e0, n0 = (float(v[0]) for v in utm.para_utm(np.array([o["lat"]]), np.array([o["lon"]]), gu["fuso"], gu["sul"]))
+    e0, n0 = _centro(modelo, gu)
     p = gu["passo"]
     xs = gu["E"][0, :] - e0
     ys = gu["N"][:, 0] - n0
@@ -350,9 +404,8 @@ def desenhar_grade(z: np.ndarray, xs: np.ndarray, ys: np.ndarray, p: float, poco
     s.append(t(x0, H - 14, f"Curvas de nível a cada {mbf._fmt(intervalo, 0 if intervalo >= 1 else 1)} m · coordenadas em metros "
                            f"a partir do centro do bloco · pixel de {p:g} m · SIAPP {__version__}", 9.5, mbf.TINTA2))
     s.append("</svg>")
-    # 0.64: para a janela ler o valor sob o mouse: onde fica a área do mapa no SVG e a grade (reduzida a ≤ 160 × 160)
-    passo_l = max(1, math.ceil(max(nx, ny) / 160))
-    zr = z[::passo_l, ::passo_l]
+    # 0.64: para a janela ler o valor sob o mouse: onde fica a área do mapa no SVG e a grade reduzida
+    passo_l, zr = _reduzida(z)
     leitura = {"x0": x0, "y0": y0, "esc": esc, "xmin": float(xmin), "ymax": float(ymax), "larg": larg_plot, "alt": alt_plot,
                "passo_m": float(p * passo_l), "nx": int(zr.shape[1]), "ny": int(zr.shape[0]),
                "z": [None if not np.isfinite(v) else round(float(v), 2) for v in zr.ravel()],

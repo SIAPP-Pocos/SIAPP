@@ -198,7 +198,7 @@ da comunidade) só são explicados na legenda; o filtro deles foi para "Mais fil
 - **Caixas que abrem** (`acompanharAbertura`, interface.js): numa coluna que rola, a coluna desce até mostrar a caixa
   inteira, acima do pé fixo, sem passar do título dela. Só vale para a caixa que a pessoa clicou: uma lista redesenhada com as
   caixas já abertas também dispara `toggle`, e a coluna descia sozinha. `desenharDocs` também guarda a rolagem da coluna.
-- **Mapa 2D do bloco** (`ui/js/bloco.js`): o SVG do motor é ampliado e arrastado por CSS (sem refazer o desenho); o
+- **Mapas do bloco** (Modelagem › Camadas, `ui/js/bloco_camadas.js`): o SVG do motor é ampliado e arrastado por CSS (sem refazer o desenho); o
   motor manda junto a posição da área do mapa e a grade reduzida (≤ 160 × 160) para a leitura sob o mouse.
 
 ## "Ver arquivos" da ficha (0.65)

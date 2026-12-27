@@ -23,7 +23,7 @@ const v = {
   parede: null,         // seção A–A′: {linha: [[x, y]], pocos: [ids]}
   validacao: null,      // "poço|unidade" → linha da validação cruzada (para a dica nos topos)
   pino: null,           // prognóstico num ponto: {grupo, marcas, dados}
-  escolher: null,       // clique no bloco: função que recebe {x, y}
+  destaque: "",         // camada em destaque: as outras ficam translúcidas
 };
 const ESP_MIN = 0.5;    // m: camada mais fina que isso não é desenhada (acunhamento)
 
@@ -142,14 +142,14 @@ function iniciar(container) {
   v.raio = new THREE.Raycaster();
   v.renderer.domElement.addEventListener("mousemove", passarMouse);
   v.renderer.domElement.addEventListener("mouseleave", () => { v.dica.hidden = true; });
-  v.renderer.domElement.addEventListener("pointerdown", (ev) => { v.apertou = [ev.clientX, ev.clientY]; });
-  v.renderer.domElement.addEventListener("pointerup", soltou);
   new ResizeObserver(() => redimensionar()).observe(container);
 }
 
 function redimensionar() {
   const c = v.renderer && v.renderer.domElement.parentElement;
   if (!c) return;
+  if (!c.clientWidth && v.dimensionado) return;       // tela escondida: guarda o tamanho, para a imagem sair como estava
+  v.dimensionado = c.clientWidth > 0;
   const w = c.clientWidth || 800, h = c.clientHeight || 520;
   v.renderer.setSize(w, h, false);
   v.renderer.domElement.style.width = w + "px";
@@ -759,12 +759,13 @@ function aplicarOpacidade(destaque) {
     mat.needsUpdate = true;
   };
   for (const [chave, m] of Object.entries(v.superficies)) {
-    por(m.material, destaque && chave !== destaque ? Math.min(v.opacidade, 0.22) : v.opacidade);
+    const alvo = v.destaque || destaque;
+    por(m.material, alvo && chave !== alvo ? Math.min(v.opacidade, 0.22) : v.opacidade);
   }
   // bloco fechado: com a seção A–A′, o bloco fica translúcido e a parede, opaca
   const comParede = !!(v.parede && v.parede.linha.length >= 2);
-  for (const cam of Object.values(v.camadas)) {
-    const o = comParede ? Math.min(v.opacidade, 0.1) : v.opacidade;
+  for (const [chave, cam] of Object.entries(v.camadas)) {
+    const o = comParede || (v.destaque && chave !== v.destaque) ? Math.min(v.opacidade, 0.1) : v.opacidade;
     por(cam.corpo.material, o);
     if (cam.tampa) por(cam.tampa.material, o);
     if (cam.parede) por(cam.parede.material, 1);
@@ -841,7 +842,7 @@ function projetar(x, cota, z, w, h) {
 }
 
 function atualizarRotulos() {
-  const c = v.renderer.domElement, w = c.clientWidth, h = c.clientHeight;
+  const c = v.renderer.domElement, w = parseFloat(c.style.width), h = parseFloat(c.style.height);  // valem com a tela escondida
   for (const r of v.rotulos) {
     const oculto = r.tipo === "pino" ? false : r.tipo === "secao" ? v.modo !== "fechado"
       : (r.tipo === "poco" && (!v.mostrarNomes || (v.modo === "fechado" && v.afastar > 0))) ||
@@ -954,31 +955,7 @@ function noCorte(pt) {
 
 function sinal(n) { return (n > 0 ? "+" : "") + fmt(n, 0); }
 
-// ------------------------------------------------ clique no bloco e pino do prognóstico
-function soltou(ev) {
-  if (!v.escolher || !v.apertou) return;
-  if (Math.hypot(ev.clientX - v.apertou[0], ev.clientY - v.apertou[1]) > 5) return;   // foi giro, não clique
-  const c = v.renderer.domElement, rc = c.getBoundingClientRect();
-  const mouse = new THREE.Vector2(((ev.clientX - rc.left) / rc.width) * 2 - 1, -((ev.clientY - rc.top) / rc.height) * 2 + 1);
-  v.raio.setFromCamera(mouse, v.camera);
-  const alvos = [];
-  if (v.modo === "fechado") {
-    for (const cam of Object.values(v.camadas)) if (cam.grupo.visible) for (const o of [cam.corpo, cam.tampa]) if (o) alvos.push(o);
-  } else {
-    for (const m of Object.values(v.superficies)) if (m.visible) alvos.push(m);
-  }
-  const hit = v.raio.intersectObjects(alvos, false).find((h) => !(h.object.userData.camada &&
-    h.object === v.camadas[h.object.userData.camada.chave].corpo && noCorte(h.point)));
-  let pt = hit && hit.point;
-  if (!pt) {        // fora do bloco desenhado: o plano horizontal na cota do topo
-    const plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -cenaDeY(v.cotaMax));
-    pt = v.raio.ray.intersectPlane(plano, new THREE.Vector3());
-  }
-  if (!pt) return;
-  const f = v.escolher;
-  f({ x: pt.x + v.centro.x, y: v.centro.y - pt.z });
-}
-
+// ------------------------------------------------ pino do prognóstico
 function limparPino() {
   if (!v.pino) return;
   v.mundo.remove(v.pino.linha);
@@ -1027,7 +1004,7 @@ function dicaCamada(c, pt, deslocY) {
 
 // Imagem para exportar: a vista atual em ~2,5× a resolução, com rótulos, norte, legenda e carimbo.
 function imagem(meta = {}) {
-  const c = v.renderer.domElement, w = c.clientWidth, h = c.clientHeight;
+  const c = v.renderer.domElement, w = parseFloat(c.style.width), h = parseFloat(c.style.height);  // valem com a tela escondida
   const fator = 2.5, antes = v.renderer.getPixelRatio();
   v.renderer.setPixelRatio(fator);
   v.renderer.setSize(w, h, false);
@@ -1145,6 +1122,7 @@ window.BlocoVisor = {
     v.afastar = op.afastar || 0;
     v.parede = null;
     v.visivel = {};
+    v.destaque = "";
     montarCena(modelo);
     aplicarPorCima();
     if (v.afastar) aplicarAfastar();
@@ -1185,11 +1163,8 @@ window.BlocoVisor = {
     v.validacao = val ? Object.fromEntries(val.linhas.map((l) => [`${l.poco}|${l.chave}`, l])) : null;
   },
   pino: desenharPino,
-  // modo clique: chama f({x, y}) no próximo clique (sem arrastar) sobre o bloco; null desliga
-  escolherPonto(f) {
-    v.escolher = f || null;
-    if (v.renderer) v.renderer.domElement.classList.toggle("escolhendo", !!f);
-  },
+  // clarear as outras camadas, para achar uma no meio do bloco; "" volta ao normal
+  destacar(chave) { v.destaque = chave; if (v.modelo) { aplicarOpacidade(v.drape && v.drape.chave); desenhar(); } },
   vistaAtual() {
     const visiveis = v.modelo.legenda.map((u) => u.chave).filter((k) => v.visivel[k] !== false);
     return { azimute: v.controls.getAzimuthalAngle(), elevacao: Math.PI / 2 - v.controls.getPolarAngle(),
@@ -1222,7 +1197,7 @@ window.BlocoVisor = {
              camadas: Object.keys(v.camadas).length,
              tampas: Object.values(v.camadas).filter((c) => c.tampa).length,
              paredes: Object.values(v.camadas).filter((c) => c.parede).length,
-             pino: v.pino ? v.pino.marcas.length : 0, escolhendo: !!v.escolher,
+             pino: v.pino ? v.pino.marcas.length : 0, destaque: v.destaque,
              escala: v.escala && !v.escala.hidden ? v.escala.textContent : "" };
   },
 };

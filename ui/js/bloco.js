@@ -3,7 +3,9 @@
 "use strict";
 
 // opacidade guardada por modo: o bloco fechado fica opaco de saída (translúcido, as camadas se embaralham)
-const bl = { pocos: [], ultimo: null, modelo: null, isolado: false, modo: "superficies",
+// sel e qual: a formação e o mapa (topo ou isopaca) escolhidos, os mesmos em todas as telas; fora: camadas desligadas
+const bl = { pocos: [], ultimo: null, modelo: null, isolado: false, modo: "superficies", onde: new Map(), receita: "",
+             tela: "montar", vistas: { camadas: "um", validar: "erro", exportar: "figuras" }, sel: "", qual: "topo", fora: new Set(), destaque: "",
              opacidade: { superficies: 0.85, fechado: 1 } };
 
 async function carregarBloco() {
@@ -17,6 +19,7 @@ async function carregarBloco() {
       o.value = p.id;
       o.label = [p.campo, `${p.n_unidades} unidade(s)`].filter(Boolean).join(" · ");
       dl.appendChild(o);
+      bl.onde.set(p.id, [p.lat, p.lon]);
     }
     const sc = $("bl-campo"), atualC = sc.value;
     limpar(sc);
@@ -129,6 +132,7 @@ function desenharListaBloco() {
   const mostrar = bl.pocos.slice(0, 60);
   p.textContent = mostrar.join(", ") + (bl.pocos.length > 60 ? ` … e mais ${bl.pocos.length - 60}` : "");
   pocosMudaramFalhas();
+  desenharPocosEscolhidos();
 }
 
 function opcoesBloco() {
@@ -299,7 +303,7 @@ function desenharGuia(r) {
   const partes = [];
   if (d.n) partes.push(`${d.n} poço(s)`);
   if (d.espacamento_km != null) partes.push(`espaçamento típico ${numero(d.espacamento_km, 1)} km`);
-  partes.push(r.com_comparacao ? "com a comparação dos métodos" : "sem comparação ainda (monte e use Comparar métodos)");
+  partes.push(r.com_comparacao ? "com a comparação dos métodos" : "sem comparação ainda (monte e use Validar › Qual método erra menos)");
   $("bl-guia-fontes").textContent = "Pesa: " + partes.join(" · ") + ".";
   const ind = r.indicado;
   const curto = { linear: "linear", idw: "IDW", spline: "spline", rbf: "RBF", krigagem: "krigagem",
@@ -340,29 +344,30 @@ async function montarBloco() {
   if (bl.pocos.length < 3) { status("Escolha ao menos três poços.", "erro"); return; }
   if (!(await podeMontarBloco())) return;
   status("Montando o bloco…", "trab");
+  const receita = receitaDoBloco();
   const r = await chamar($("bl-montar"), "bloco_montar", bl.pocos, opcoesBloco());
   if (!r.ok) return;
-  mostrarBloco(r);
+  mostrarBloco(r, receita);
   status(`Bloco com ${r.modelo.pocos.length} poço(s), contorno de ${numero(r.modelo.area_km2, 1)} km² — ` +
          `registrado em execucoes/${r.id}.json`, "ok");
   carregarHistoricoBloco();
 }
 
-function mostrarBloco(r) {
+function mostrarBloco(r, receita = receitaDoBloco()) {
   bl.ultimo = r.id;
   bl.modelo = r.modelo;
   bl.autor = r.autor || "";
   fecharChecagem();
-  $("bl-vazio").hidden = true;
-  $("bl-painel").hidden = false;
+  bl.receita = receita;
+  bl.fora = new Set();               // bloco novo: todas as camadas ligadas
+  bl.prog = null;
+  escolherInicial(r.modelo);
+  irTela("bloco");
   resumirPassosBloco();
   $("bl-exportado").textContent = "";
   const m = r.modelo;
   mostrarRejeitos(m);
-  limpar($("bl-unidades"));          // bloco novo: todas as unidades ligadas
   resumoBloco(m);
-  desenharUnidadesBloco(m);
-  if ($("bl-aba-pocos").classList.contains("ativa")) desenharPocosLado();
   const temSolido = !!(m.solido && m.solido.ok);
   const ul = limpar($("bl-avisos"));
   for (const a of m.avisos || []) ul.appendChild(el("li", "", a));
@@ -381,10 +386,8 @@ function mostrarBloco(r) {
   $("bl-afastar").value = "0";
   $("bl-parede").checked = false;
   // validação (guardada no registro) e prognóstico
-  bl.prog = null;
   $("bl-prog").hidden = true;
-  ligarEscolha(false);
-  for (const id of ["bl-prog-clique", "bl-prog-ir", "bl-prog-latlon"]) {
+  for (const id of ["bl-prog-ir", "bl-prog-latlon"]) {
     if ($(id).dataset.titulo == null) $(id).dataset.titulo = $(id).title;
     $(id).disabled = !temSolido;
     $(id).title = temSolido ? $(id).dataset.titulo : "O prognóstico usa o bloco fechado, que este bloco não tem.";
@@ -496,51 +499,43 @@ function ligarAparencia() {
 
 // ------------------------------------------------ saídas: mapas, simulador, volumetria, 3D
 function prepararSaidas(temSolido) {
-  bl.saidasDe = null;
-  bl.mapa2dDe = null;
-  limpar($("bl-m2d-fig"));
-  $("bl-m2d-info").textContent = "";
-  if ($("bl-m2d").open) carregarMapa2d();
+  bl.saidas = {};
   for (const id of ["bl-ecl-box", "bl-vol-box", "bl-glb-box"]) {
-    $(id).classList.toggle("desligado", !temSolido);
     for (const c of $(id).querySelectorAll("button, input")) c.disabled = !temSolido;
   }
-  limpar($("bl-ecl-camadas"));
+  $("bl-sem-solido").hidden = temSolido;
+  $("bl-ecl-emb-box").hidden = !temSolido || !bl.modelo.solido.camadas.some((c) => ehEmbasamento(c.chave));
   limpar($("bl-vol-tabela"));
-  $("bl-ecl-previa").textContent = temSolido ? "" : "Sem bloco fechado neste bloco (veja os avisos): só os mapas.";
+  $("bl-ecl-previa").textContent = "";
   $("bl-vol-notas").textContent = "";
-  if ($("bl-saidas").open) carregarSaidas();
 }
 
-async function carregarSaidas() {
-  if (!bl.ultimo || bl.saidasDe === bl.ultimo || !(bl.modelo.solido && bl.modelo.solido.ok)) return;
-  bl.saidasDe = bl.ultimo;
-  await previaEcl(true);
-  await calcularVolumetria();
+// As formações marcadas na coluna: valem para os mapas, o simulador, a volumetria e o modelo 3D.
+function camadasMarcadas() {
+  return colunaDoBloco().filter((c) => c.u && !bl.fora.has(c.chave)).map((c) => c.chave);
+}
+const ehEmbasamento = (chave) => chave.toUpperCase().startsWith("EMBAS");
+
+// Ao abrir Simulador ou Volumetria, ou ao mudar as marcadas: refaz só a conta que está na tela.
+function atualizarSaidas() {
+  const marcadas = camadasMarcadas(), total = colunaDoBloco().filter((c) => c.u).length;
+  $("bl-marcadas").textContent = `${marcadas.length} de ${total} formações marcadas na coluna entram no arquivo.`;
+  if (!(bl.modelo.solido && bl.modelo.solido.ok)) return;
+  const qual = bl.vistas.exportar, chave = [bl.ultimo, ...marcadas].join("|");
+  if (bl.saidas[qual] === chave) return;
+  bl.saidas[qual] = chave;
+  if (qual === "simulador") previaEcl();
+  if (qual === "volumetria") calcularVolumetria();
 }
 
-function opcoesEcl(inicial) {
-  const caixas = [...document.querySelectorAll("#bl-ecl-camadas input")];
-  return { camadas: inicial || !caixas.length ? null : caixas.filter((c) => c.checked).map((c) => c.value),
+function opcoesEcl() {
+  return { camadas: camadasMarcadas().filter((k) => $("bl-ecl-emb").checked || !ehEmbasamento(k)),
            nz: $("bl-ecl-nz").value, dx: $("bl-ecl-dx").value, max_celulas: $("bl-ecl-max").value };
 }
 
-async function previaEcl(inicial = false) {
-  const r = await chamar(null, "bloco_eclipse_previa", bl.ultimo, opcoesEcl(inicial));
+async function previaEcl() {
+  const r = await chamar(null, "bloco_eclipse_previa", bl.ultimo, opcoesEcl());
   if (!r.ok) return;
-  if (inicial || !$("bl-ecl-camadas").children.length) {
-    const box = limpar($("bl-ecl-camadas"));
-    for (const c of r.camadas) {
-      const lab = el("label");
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.value = c.chave;
-      cb.checked = !!c.marcada;
-      cb.onchange = () => previaEcl();
-      lab.append(cb, document.createTextNode(c.nome));
-      box.appendChild(lab);
-    }
-  }
   if (r.erro) { $("bl-ecl-previa").textContent = r.erro; return; }
   const nk = r.camadas.filter((c) => c.marcada).map((c) => `${c.nome} ${c.nk}`).join(", ");
   $("bl-ecl-previa").textContent = `Sairia: ${r.nx} × ${r.ny} × ${r.nz} = ${numero(r.celulas, 0)} células ` +
@@ -549,7 +544,7 @@ async function previaEcl(inicial = false) {
 
 async function exportarEcl() {
   status("Gerando o deck do simulador…", "trab");
-  const r = await chamar($("bl-ecl"), "bloco_exportar_eclipse", bl.ultimo, opcoesEcl(false));
+  const r = await chamar($("bl-ecl"), "bloco_exportar_eclipse", bl.ultimo, opcoesEcl());
   if (!r.ok) return;
   $("bl-exportado").textContent = `Salvo na pasta do projeto: ${r.pasta}/${r.deck}`;
   $("bl-ecl-previa").textContent = `${r.deck}: ${r.nx} × ${r.ny} × ${r.nz} = ${numero(r.celulas, 0)} células ` +
@@ -558,170 +553,9 @@ async function exportarEcl() {
   status(`Deck exportado: ${r.pasta}/${r.deck}`, "ok");
 }
 
-// ------------------------------------------------ mapa 2D com curvas de nível (0.56)
-async function carregarMapa2d() {
-  if (!bl.ultimo || bl.mapa2dDe === bl.ultimo) return;
-  const r = await chamar(null, "bloco_mapa2d_lista", bl.ultimo);
-  if (!r.ok) return;
-  bl.mapa2dDe = bl.ultimo;
-  const sm = limpar($("bl-m2d-mapa"));
-  for (const m of r.mapas) {
-    const o = document.createElement("option");
-    o.value = m.nome;
-    o.textContent = m.titulo;
-    sm.appendChild(o);
-  }
-  const sp = limpar($("bl-m2d-paleta"));
-  for (const p of r.paletas) {
-    const o = document.createElement("option");
-    o.value = p.chave;
-    o.textContent = p.nome;
-    sp.appendChild(o);
-  }
-  // o primeiro topo (ou o terreno, se não houver) já aparece desenhado
-  const primeiro = r.mapas.find((m) => m.nome.startsWith("topo_")) || r.mapas[0];
-  if (primeiro) sm.value = primeiro.nome;
-  desenharMapa2d();
-}
-
-function opcoesMapa2d() {
-  return { intervalo: $("bl-m2d-int").value.replace(",", "."), rotulo_cada: $("bl-m2d-rot").value, paleta: $("bl-m2d-paleta").value,
-           inverter: $("bl-m2d-inv").checked, profundidade: $("bl-m2d-prof").checked, desde_mesa: $("bl-m2d-mesa").checked, preencher: $("bl-m2d-preencher").checked,
-           curvas: $("bl-m2d-curvas").checked, pocos: $("bl-m2d-pocos").checked, nomes_pocos: $("bl-m2d-nomes").checked,
-           titulo: $("bl-m2d-titulo").value };
-}
-
-async function desenharMapa2d(formato) {
-  const nome = $("bl-m2d-mapa").value;
-  if (!bl.ultimo || !nome) return;
-  const r = await chamar(formato ? $(`bl-m2d-${formato}`) : null, "bloco_mapa2d", bl.ultimo, nome, opcoesMapa2d(), formato || "");
-  if (!r.ok) return;
-  if (formato) {
-    $("bl-exportado").textContent = `Salvo na pasta do projeto: ${r.arquivo}`;
-    status(`Mapa salvo: ${r.arquivo}`, "ok");
-    return;
-  }
-  const mesmoMapa = bl.m2d && bl.m2d.nome === nome && bl.m2d.ident === bl.ultimo;
-  colocarSvg($("bl-m2d-fig"), r.svg);
-  bl.m2d = { nome, ident: bl.ultimo, leitura: r.leitura, min: r.min, max: r.max,
-             vista: mesmoMapa ? bl.m2d.vista : null };          // trocar cor ou opção mantém o zoom; outro mapa, ajusta
-  $("bl-m2d-info").textContent = `${r.titulo}: de ${numero(r.min, 1)} a ${numero(r.max, 1)} m, ${r.n_curvas} curvas a cada ${numero(r.intervalo_m, 1)} m.`;
-  const sm = $("bl-m2d-mapa");
-  $("bl-m2d-ant").disabled = sm.selectedIndex <= 0;
-  $("bl-m2d-prox").disabled = sm.selectedIndex >= sm.options.length - 1;
-  if (bl.m2d.vista) aplicarVistaM2d(); else ajustarM2d();
-}
-
-// ---------------------------------------------------------------- mapa 2D: zoom, arraste e leitura (0.64)
-function tamanhoSvgM2d() {
-  const svg = $("bl-m2d-fig").querySelector("svg");
-  if (!svg) return null;
-  const vb = svg.viewBox.baseVal;
-  return { w: vb.width || svg.width.baseVal.value, h: vb.height || svg.height.baseVal.value, svg };
-}
-
-function aplicarVistaM2d() {
-  const t = tamanhoSvgM2d(), v = bl.m2d && bl.m2d.vista;
-  if (!t || !v) return;
-  t.svg.setAttribute("width", t.w);
-  t.svg.setAttribute("height", t.h);
-  $("bl-m2d-fig").style.transform = `translate(${v.tx}px, ${v.ty}px) scale(${v.s})`;
-}
-
-function ajustarM2d() {
-  const t = tamanhoSvgM2d(), caixa = $("bl-m2d-vista");
-  if (!t || !bl.m2d) return;
-  const W = caixa.clientWidth, H = caixa.clientHeight;
-  const s = Math.min(W / t.w, H / t.h);
-  bl.m2d.vista = { s, tx: (W - t.w * s) / 2, ty: (H - t.h * s) / 2 };
-  aplicarVistaM2d();
-}
-
-function zoomM2d(fator, px, py) {
-  const v = bl.m2d && bl.m2d.vista, caixa = $("bl-m2d-vista");
-  if (!v) return;
-  if (px === undefined) { px = caixa.clientWidth / 2; py = caixa.clientHeight / 2; }
-  const s = Math.max(0.2, Math.min(40, v.s * fator)), k = s / v.s;
-  v.tx = px - (px - v.tx) * k;
-  v.ty = py - (py - v.ty) * k;
-  v.s = s;
-  aplicarVistaM2d();
-}
-
-function lerM2d(ev) {
-  const L = bl.m2d && bl.m2d.leitura, v = bl.m2d && bl.m2d.vista, caixa = $("bl-m2d-vista");
-  if (!L || !v) return;
-  const r = caixa.getBoundingClientRect();
-  const sx = (ev.clientX - r.left - v.tx) / v.s, sy = (ev.clientY - r.top - v.ty) / v.s;   // coordenadas do SVG
-  const saida = $("bl-m2d-leitura");
-  if (sx < L.x0 || sy < L.y0 || sx > L.x0 + L.larg || sy > L.y0 + L.alt) {
-    saida.textContent = "Fora do mapa. Arraste para mover; Ctrl + roda dá zoom.";
-    return;
-  }
-  const x = L.xmin + (sx - L.x0) / L.esc, y = L.ymax - (sy - L.y0) / L.esc;
-  const j = Math.min(L.nx - 1, Math.floor((x - L.xmin) / L.passo_m)), i = Math.min(L.ny - 1, Math.floor((L.ymax - y) / L.passo_m));
-  const z = L.z[i * L.nx + j];
-  const perto = L.pocos.find((p) => Math.hypot((p.x - x) * L.esc * v.s, (p.y - y) * L.esc * v.s) < 9);
-  saida.textContent = `Leste ${numero(x, 0)} m · Norte ${numero(y, 0)} m · ` +
-    (z === null || z === undefined ? "sem valor" : `${numero(z, 1)} m`) + (perto ? ` · poço ${perto.nome}` : "");
-}
-
-function trocarMapaM2d(passo) {
-  const sm = $("bl-m2d-mapa"), k = sm.selectedIndex + passo;
-  if (k < 0 || k >= sm.options.length) return;
-  sm.selectedIndex = k;
-  desenharMapa2d();
-}
-
-function ligarMapa2dVista() {
-  const caixa = $("bl-m2d-vista");
-  let arraste = null;
-  caixa.onwheel = (ev) => {
-    if (!(ev.ctrlKey || ev.metaKey)) return;                 // sem Ctrl, a página rola
-    ev.preventDefault();
-    const r = caixa.getBoundingClientRect();
-    zoomM2d(ev.deltaY > 0 ? 0.8 : 1.25, ev.clientX - r.left, ev.clientY - r.top);
-  };
-  caixa.onmousedown = (ev) => {
-    if (!bl.m2d || !bl.m2d.vista) return;
-    ev.preventDefault();
-    caixa.focus({ preventScroll: true });
-    arraste = { x: ev.clientX, y: ev.clientY, tx: bl.m2d.vista.tx, ty: bl.m2d.vista.ty };
-    caixa.classList.add("arrastando");
-  };
-  window.addEventListener("mousemove", (ev) => {
-    if (!arraste) return;
-    bl.m2d.vista.tx = arraste.tx + ev.clientX - arraste.x;
-    bl.m2d.vista.ty = arraste.ty + ev.clientY - arraste.y;
-    aplicarVistaM2d();
-  });
-  window.addEventListener("mouseup", () => { arraste = null; caixa.classList.remove("arrastando"); });
-  caixa.onmousemove = lerM2d;
-  caixa.ondblclick = (ev) => {
-    const r = caixa.getBoundingClientRect();
-    if (ev.shiftKey) ajustarM2d(); else zoomM2d(2, ev.clientX - r.left, ev.clientY - r.top);
-  };
-  caixa.onkeydown = (ev) => {
-    const k = ev.key;
-    if (k === "+" || k === "=") zoomM2d(1.25);
-    else if (k === "-") zoomM2d(0.8);
-    else if (k === "0") ajustarM2d();
-    else if (k === "[") trocarMapaM2d(-1);
-    else if (k === "]") trocarMapaM2d(1);
-    else return;
-    ev.preventDefault();
-  };
-  ligar("bl-m2d-mais", "onclick", () => zoomM2d(1.5));
-  ligar("bl-m2d-menos", "onclick", () => zoomM2d(1 / 1.5));
-  ligar("bl-m2d-ajustar", "onclick", ajustarM2d);
-  ligar("bl-m2d-ant", "onclick", () => trocarMapaM2d(-1));
-  ligar("bl-m2d-prox", "onclick", () => trocarMapaM2d(1));
-  window.addEventListener("resize", () => { if (bl.m2d && $("bl-m2d").open) ajustarM2d(); });
-}
-
 async function exportarMapas() {
   status("Gerando os mapas…", "trab");
-  const r = await chamar($("bl-mapas"), "bloco_exportar_mapas", bl.ultimo, $("bl-mapas-passo").value);
+  const r = await chamar($("bl-mapas"), "bloco_exportar_mapas", bl.ultimo, $("bl-mapas-passo").value, camadasMarcadas());
   if (!r.ok) return;
   $("bl-exportado").textContent = `Salvo na pasta do projeto: ${r.pasta}/ (${r.mapas.length} mapas, ${r.nx} × ${r.ny} ` +
     `pixels de ${numero(r.passo_m, 0)} m, EPSG:${r.epsg})`;
@@ -743,12 +577,12 @@ const fr = (v) => (v == null ? "" : numero(v, 3));
 
 async function calcularVolumetria() {
   const inf = informadosVol();
-  const r = await chamar($("bl-vol-calc"), "bloco_volumetria", bl.ultimo, inf, co2Vol());
+  const r = await chamar($("bl-vol-calc"), "bloco_volumetria", bl.ultimo, inf, co2Vol(), camadasMarcadas());
   if (!r.ok) return;
   mostrarVolumetria(r, inf);
 }
 
-const memorialVol = () => ({ tipo: "volumetria", argumentos: { id: bl.ultimo, informados: informadosVol(), co2: co2Vol() } });
+const memorialVol = () => ({ tipo: "volumetria", argumentos: { id: bl.ultimo, informados: informadosVol(), co2: co2Vol(), camadas: camadasMarcadas() } });
 
 function mostrarVolumetria(v, inf) {
   const t = limpar($("bl-vol-tabela"));
@@ -772,11 +606,13 @@ function mostrarVolumetria(v, inf) {
   };
   marcarOrigens(cab, "volumetria", { memorial: memorialVol });
   for (const l of v.linhas) {
-    linhaTabela(corpo, [chipUnidade(l.nome, l.cor), numero(l.area_km2, 1), l.espessura_media_m == null ? "—" : numero(l.espessura_media_m, 0),
+    const tr = linhaTabela(corpo, [chipUnidade(l.nome, l.cor), numero(l.area_km2, 1), l.espessura_media_m == null ? "—" : numero(l.espessura_media_m, 0),
                         mi(l.grv_m3, 0), campo(l, "ntg", l.ntg, l.fonte.ntg), campo(l, "phi", l.phi, l.fonte.phi),
                         campo(l, "sw", l.sw, l.fonte.sw), campo(l, "bo", l.bo, ""), mi(l.vp_m3), mi(l.hc_m3),
                         mi(l.voip_m3), l.co2_t == null ? "—" : numero(l.co2_t / 1e6, 2)]);
+    tr.dataset.camada = l.chave;
   }
+  marcarLinhasDaCamada();
   const pe = document.createElement("tfoot");
   t.appendChild(pe);
   const T = v.total;
@@ -787,7 +623,7 @@ function mostrarVolumetria(v, inf) {
 }
 
 async function exportarVolumetria() {
-  const r = await chamar($("bl-vol-csv"), "bloco_exportar_volumetria", bl.ultimo, informadosVol(), co2Vol());
+  const r = await chamar($("bl-vol-csv"), "bloco_exportar_volumetria", bl.ultimo, informadosVol(), co2Vol(), camadasMarcadas());
   if (r.ok) {
     $("bl-exportado").textContent = `Salvo na pasta do projeto: ${r.arquivo}`;
     status(`Volumetria exportada: ${r.arquivo}`, "ok");
@@ -815,6 +651,7 @@ async function validarBloco() {
   if (!r.ok) return;
   bl.modelo.validacao = r.validacao;
   mostrarValidacao(r.validacao);
+  desenharColuna();
   if (window.BlocoVisor) window.BlocoVisor.validacao(r.validacao);
   if (bl.prog) preverBloco({ x: bl.prog.x, y: bl.prog.y });     // ganha a incerteza
   const g = r.validacao.global.fechado.n ? r.validacao.global.fechado : r.validacao.global.superficie;
@@ -873,7 +710,7 @@ function mostrarComparacao(c) {
   };
   const linha = (rotulo, n, f) => {
     const m = melhorDe(f);
-    linhaTabela(corpo, [rotulo, n, ...cand.map((x) => ({ nos: [document.createTextNode(celula(f(x)))],
+    return linhaTabela(corpo, [rotulo, n, ...cand.map((x) => ({ nos: [document.createTextNode(celula(f(x)))],
                                                           cls: x.id === m ? "melhor" : "" }))]);
   };
   linha({ nos: [el("strong", "", `todas (${nomeCrit.replace("no ", "").replace("nas ", "")})`)] },
@@ -881,8 +718,9 @@ function mostrarComparacao(c) {
   if (crit === "fechado") linha("todas (superfícies)", String(b.global.superficie.n || ""), (x) => x.global.superficie);
   for (const [k, u] of Object.entries(cand[0].unidades)) {
     if (!u.n) continue;
-    linha(chipUnidade(u.nome, u.cor), String(u.n), (x) => x.unidades[k][crit]);
+    linha(chipUnidade(u.nome, u.cor), String(u.n), (x) => x.unidades[k][crit]).dataset.camada = k;
   }
+  marcarLinhasDaCamada();
 }
 
 function usarMelhorMetodo() {
@@ -950,11 +788,13 @@ function mostrarValidacao(val) {
   t.appendChild(corpo);
   for (const u of val.unidades) {
     const a = u.fechado, b = u.superficie;
-    linhaTabela(corpo, [chipUnidade(u.nome, u.cor), String(u.n), a.n ? m1(a.vies) : "—", a.n ? m1(a.mediana) : "—",
+    const tr = linhaTabela(corpo, [chipUnidade(u.nome, u.cor), String(u.n), a.n ? m1(a.vies) : "—", a.n ? m1(a.mediana) : "—",
                         a.n ? m1(a.p68) : "—", a.n ? numero(a.max, 0) : "—", { nos: [document.createTextNode(a.max_poco || "")], cls: "texto" },
                         String(b.n || 0), b.n ? m1(b.mediana) : "—", b.n ? m1(b.p68) : "—",
                         u.espessura.n ? m1(u.espessura.ema) : "—"]);
+    tr.dataset.camada = u.chave;
   }
+  marcarLinhasDaCamada();
   const fx = limpar($("bl-val-faixas"));
   const cab2 = document.createElement("thead");
   fx.appendChild(cab2);
@@ -983,13 +823,6 @@ async function exportarValidacao(botao) {
 }
 
 // ------------------------------------------------ prognóstico num ponto
-function ligarEscolha(sim) {
-  const b = $("bl-prog-clique");
-  b.setAttribute("aria-pressed", String(sim));
-  if (!window.BlocoVisor) return;
-  window.BlocoVisor.escolherPonto(sim ? (pt) => { ligarEscolha(false); preverBloco(pt); } : null);
-}
-
 async function preverBloco(ponto) {
   if (!bl.ultimo) return;
   const r = await chamar($("bl-prog-ir"), "bloco_prognostico", bl.ultimo, ponto);
@@ -997,6 +830,8 @@ async function preverBloco(ponto) {
   bl.prog = r;
   mostrarPrognostico(r);
   if (window.BlocoVisor) window.BlocoVisor.pino(r);
+  valoresDaColuna();
+  desenharMapaDoPonto();
 }
 
 function mostrarPrognostico(p) {
@@ -1018,7 +853,9 @@ function mostrarPrognostico(p) {
                                    { nos: [document.createTextNode(c.presente ? (c.interpolado ? "interpolado" : "extrapolado") : "")], cls: "texto" },
                                    c.dist_km != null ? `${numero(c.dist_km, 1)} km` : "—"]);
     if (!c.presente) tr.className = "ausente";
+    tr.dataset.camada = c.chave;
   }
+  marcarLinhasDaCamada();
   const notas = [`Poços mais próximos: ${p.proximos.map((q) => `${q.poco} (${numero(q.dist_km, 1)} km)`).join(", ")}.`,
                  p.lamina_agua ? `Profundidade a partir do fundo do mar. Lâmina d'água: ${numero(p.lamina_agua, 0)} m.`
                    : "Profundidade a partir do terreno (a mesa rotativa fica alguns metros acima).",
@@ -1090,7 +927,7 @@ function trocarModo3d(modo) {
     window.BlocoVisor.modo(modo);
   }
   resumoBloco(m);
-  desenharUnidadesBloco(m);
+  desenharColuna();
 }
 
 function resumoBloco(m) {
@@ -1162,46 +999,6 @@ function propsDrapeBloco() {
 
 function drapeEscolhido() {
   return $("bl-drape-unidade").value ? { chave: $("bl-drape-unidade").value, prop: $("bl-drape-prop").value } : null;
-}
-
-function desenharUnidadesBloco(m) {
-  const box = limpar($("bl-unidades"));
-  const desligadas = new Set([...document.querySelectorAll("#bl-unidades input:not(:checked)")].map((c) => c.dataset.chave));
-  if (bl.modo === "fechado" && m.solido && m.solido.ok) {
-    for (const c of m.solido.camadas) {
-      const lab = el("label", "bl-unidade");
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.checked = !desligadas.has(c.chave);
-      cb.dataset.chave = c.chave;
-      cb.onchange = () => window.BlocoVisor && window.BlocoVisor.unidade(c.chave, cb.checked);
-      const cor = el("i", "bl-cor");
-      cor.style.background = c.cor;
-      const extra = c.fracao_extrapolada > 0.005 ? ` · ${numero(c.fracao_extrapolada * 100, 0)}% extrapolada` : "";
-      const info = el("small", "", `${numero(c.area_km2, 1)} km² · espessura máx. ${numero(c.espessura_max_m, 0)} m · ` +
-        `${numero(c.volume_km3, c.volume_km3 < 1 ? 3 : 1)} km³` + (c.chave.startsWith("_") ? "" : ` · ${c.n_espessuras} poço(s)`) + extra);
-      lab.append(cb, cor, el("span", "", c.nome), info);
-      box.appendChild(lab);
-    }
-    return;
-  }
-  for (const u of m.legenda) {
-    const s = m.superficies.find((x) => x.chave === u.chave);
-    const lab = el("label", "bl-unidade");
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = !desligadas.has(u.chave);
-    cb.dataset.chave = u.chave;
-    cb.onchange = () => window.BlocoVisor && window.BlocoVisor.unidade(u.chave, cb.checked);
-    const cor = el("i", "bl-cor");
-    cor.style.background = u.cor;
-    const txt = el("span", "", u.nome);
-    const info = el("small", "", s && s.z
-      ? `${u.n_pocos} poços · ${numero(s.area_km2, 1)} km² · cota ${numero(s.cota_max, 0)} a ${numero(s.cota_min, 0)} m`
-      : `${u.n_pocos} poço(s) · só nos poços`);
-    lab.append(cb, cor, txt, info);
-    box.appendChild(lab);
-  }
 }
 
 async function carregarHistoricoBloco() {
@@ -1299,25 +1096,13 @@ function resumirPassosBloco() {
   $("bl-resumo-2").textContent = `${metodo} · escala ${textoOpcao("bl-escala").split("(")[0].trim()}`;
   $("bl-resumo-3").textContent = `${textoOpcao("bl-nivel").split("(")[0].trim()} · ${$("bl-celulas").value || "160"} células`;
   $("bl-montar").textContent = bl.ultimo ? "Montar de novo" : "Montar o bloco";
-}
-
-// Abas do visor: Visualizar (só o bloco), Poços lado a lado (sem o bloco), Validar, Mapa 2D e Exportar mostram cada uma o seu grupo.
-function abaBloco(nome) {
-  for (const b of document.querySelectorAll(".bl-aba")) {
-    b.classList.toggle("ativa", b.dataset.blAba === nome);
-    b.setAttribute("aria-selected", String(b.dataset.blAba === nome));
-  }
-  for (const e of document.querySelectorAll("[data-no-bl-aba]")) e.classList.toggle("fora-da-aba", e.dataset.noBlAba !== nome);
-  for (const e of document.querySelectorAll("[data-fora-bl-aba]")) e.classList.toggle("fora-da-aba", e.dataset.foraBlAba === nome);
-  if (nome === "pocos" && bl.modelo) desenharPocosLado();
-  if (nome === "mapa2d" && !$("bl-m2d").open) $("bl-m2d").open = true;          // abrir já carrega
-  if (nome === "exportar" && !$("bl-saidas").open) $("bl-saidas").open = true;
+  conferirReceita();
 }
 
 function ligarBloco() {
-  for (const b of document.querySelectorAll(".bl-aba")) b.onclick = () => abaBloco(b.dataset.blAba);
+  ligarTelasBloco();
+  ligarMapasDoBloco();
   ligarPocosLado();
-  abaBloco("ver");
   for (const tipo of ["change", "input"]) $("vista-bloco").addEventListener(tipo, () => resumirPassosBloco(), true);
   new MutationObserver(() => resumirPassosBloco()).observe($("bl-n"), { childList: true, characterData: true, subtree: true });
   resumirPassosBloco();
@@ -1364,7 +1149,13 @@ function ligarBloco() {
   ligar("bl-drape-prop", "onchange", drape);
   ligar("bl-nomes", "onchange", () => window.BlocoVisor && window.BlocoVisor.nomes($("bl-nomes").checked));
   ligar("bl-caixa", "onchange", () => window.BlocoVisor && window.BlocoVisor.caixa($("bl-caixa").checked));
-  for (const b of document.querySelectorAll("[data-modo3d]")) b.onclick = () => trocarModo3d(b.dataset.modo3d);
+  for (const b of document.querySelectorAll("[data-modo3d]")) {
+    b.onclick = () => {                            // Superfícies, Bloco fechado e Cortar são três jeitos de ver: um tira o outro
+      $("bl-corte").checked = false;
+      if (window.BlocoVisor) window.BlocoVisor.corte(opcoesCorte());
+      trocarModo3d(b.dataset.modo3d);
+    };
+  }
   const corte = () => { marcarCortar(); if (window.BlocoVisor) window.BlocoVisor.corte(opcoesCorte()); };
   ligar("bl-cortar", "onclick", cortarBloco);
   for (const id of ["bl-corte", "bl-corte-quad"]) ligar(id, "onchange", corte);
@@ -1389,30 +1180,18 @@ function ligarBloco() {
     lab.addEventListener("mouseenter", () => { $("bl-param-ajuda").textContent = lab.title; });
   }
   for (const id of ["bl-margem", "bl-celulas", "bl-distmax"]) ligar(id, "onchange", interpolacaoMudou);
-  ligar("bl-saidas", "ontoggle", () => { if ($("bl-saidas").open) carregarSaidas(); });
   ligar("bl-mapas", "onclick", exportarMapas);
-  ligar("bl-m2d", "ontoggle", () => { if ($("bl-m2d").open) carregarMapa2d(); });
-  ligarMapa2dVista();
-  ligar("bl-m2d-mapa", "onchange", () => desenharMapa2d());
-  for (const id of ["bl-m2d-int", "bl-m2d-rot", "bl-m2d-paleta", "bl-m2d-prof", "bl-m2d-mesa", "bl-m2d-inv", "bl-m2d-preencher",
-                    "bl-m2d-curvas", "bl-m2d-pocos", "bl-m2d-nomes", "bl-m2d-titulo"]) ligar(id, "onchange", () => desenharMapa2d());
-  for (const f of ["svg", "png", "pdf"]) ligar(`bl-m2d-${f}`, "onclick", () => desenharMapa2d(f));
   ligar("bl-ecl", "onclick", exportarEcl);
-  for (const id of ["bl-ecl-nz", "bl-ecl-dx", "bl-ecl-max"]) ligar(id, "onchange", () => previaEcl());
+  for (const id of ["bl-ecl-nz", "bl-ecl-dx", "bl-ecl-max", "bl-ecl-emb"]) ligar(id, "onchange", previaEcl);
   ligar("bl-vol-calc", "onclick", calcularVolumetria);
   ligar("bl-vol-csv", "onclick", exportarVolumetria);
   ligar("bl-vol-memorial", "onclick", () => { const m = memorialVol(); abrirMemorial(m.tipo, m.argumentos, $("bl-vol-memorial")); });
   ligar("bl-val-memorial", "onclick", () => abrirMemorial("validacao", { id: bl.ultimo }, $("bl-val-memorial")));
   ligar("bl-glb", "onclick", exportarGlb);
   for (const b of document.querySelectorAll("[data-validacao]")) b.onclick = () => exportarValidacao(b);
-  ligar("bl-prog-clique", "onclick", () => {
-    const sim = $("bl-prog-clique").getAttribute("aria-pressed") !== "true";
-    ligarEscolha(sim);
-    if (sim) status("Clique num ponto do bloco (sem arrastar).");
-  });
   ligar("bl-prog-ir", "onclick", () => {
     if ($("bl-prog-latlon").value.trim()) preverBloco({ latlon: $("bl-prog-latlon").value });
-    else status("Escreva lat, lon ou use \"Clicar no bloco\".", "erro");
+    else status("Escreva a latitude e a longitude, ou clique no mapa.", "erro");
   });
   ligar("bl-prog-csv", "onclick", exportarPrognostico);
   ligar("bl-prog-latlon", "onkeydown", (ev) => { if (ev.key === "Enter") $("bl-prog-ir").click(); });
@@ -1420,6 +1199,8 @@ function ligarBloco() {
     bl.prog = null;
     $("bl-prog").hidden = true;
     if (window.BlocoVisor) window.BlocoVisor.pino(null);
+    valoresDaColuna();
+    desenharMapaDoPonto();
   });
   for (const b of document.querySelectorAll("[data-vista3d]")) {
     b.onclick = () => window.BlocoVisor && window.BlocoVisor.vista(b.dataset.vista3d);

@@ -22,10 +22,23 @@ A lateral da Modelagem é uma receita de três passos recolhidos, cada um com um
 **Montar o bloco** (depois de montado, **Montar de novo**) e **Ler as trajetórias** ficam sempre à vista no pé da lateral;
 **Blocos anteriores** vem recolhido. As explicações longas ficam atrás de um "?".
 
-Sobre o visor, cinco abas: **Visualizar** (só o bloco e os controles da vista), **Poços lado a lado**, **Validar** (deixar um poço de fora,
-comparar métodos, prognóstico num ponto), **Mapa 2D** (abre e desenha o mapa com curvas de nível) e **Exportar** (figura
-estilo artigo, PNG, CSV e as saídas para SIG, simulador, volumetria e .glb). Os modos (superfícies, bloco fechado) e as
-vistas (oblíqua, de cima, do sul, do oeste) ficam à vista em todas, menos em Poços lado a lado, que ocupa o lugar do bloco.
+Desde a 2.0, a receita ocupa só a tela **Montar**, com o mapa dos poços escolhidos (e a checagem) ao lado.
+
+## As cinco telas (2.0)
+
+`ui/js/bloco_telas.js`. **Montar | Bloco 3D | Camadas | Validar | Exportar**; as quatro últimas pedem um bloco montado e se
+abrem em qualquer ordem. Em `ui/index.html`, `data-em="tela"` ou `data-em="tela:visão"` diz onde cada parte aparece, e `irTela`
+mostra e esconde. Cada tela lembra a visão em que estava (`bl.vistas`).
+
+- **Coluna do bloco**: a mesma nas quatro telas, de cima para baixo, com a água e o trecho sem descrição quando há bloco
+  fechado. A formação escolhida (`bl.sel`) e as desligadas (`bl.fora`) valem em todas. O número embaixo do nome muda com a tela:
+  área e cotas no Bloco 3D, médias ou valor sob o mouse em Camadas, erro ou previsão em Validar, volume em Exportar.
+- **Camadas** (`ui/js/bloco_camadas.js`): Um mapa, Comparar dois, Todos e Poços lado a lado.
+- **Validar**: Quanto erra, Qual método erra menos, Um ponto sem poço.
+- **Exportar**: Figuras e tabelas, Mapas para SIG, Simulador, Volumetria, Modelo 3D. As caixas da coluna escolhem as formações
+  dos arquivos; o simulador deixa o embasamento de fora, a menos que se marque **com o embasamento**.
+- **Bloco antigo**: ao montar, a receita (poços e opções que mudam o resultado) fica guardada em `bl.receita`. Se o formulário
+  passa a ser outro, a faixa "Você mudou a receita" aparece nas quatro telas; voltar ao que era tira a faixa.
 
 **Poços lado a lado** (2.0, `ui/js/bloco_pocos.js`) usa a figura da checagem (`colunasLadoALado`) com as unidades guardadas no
 registro do bloco, então vale também para blocos reabertos. Começa com até 6 poços espalhados de oeste para leste e aceita
@@ -306,7 +319,7 @@ da área a tendência + krigagem (grau 2) pode errar menos — a comparação di
 
 ### Comparar métodos
 
-Botão **Comparar os métodos** (aba Validar, cartão "Qual método erra menos aqui?", num bloco montado): a validação cruzada com oito combinações —
+Botão **Comparar os métodos** (Validar › **Qual método erra menos**, num bloco montado): a validação cruzada com oito combinações —
 linear por espessuras, linear, IDW, spline, RBF multiquádrica, RBF multiquádrica inversa,
 krigagem e tendência + krigagem topo a topo —, com
 os parâmetros avançados do bloco. Tabela por unidade (mediana / 68% do erro, o menor de cada
@@ -370,7 +383,7 @@ Guia rápido por tipo de reservatório (ponto de partida, a comparação decide)
 
 ## Validação cruzada (0.21)
 
-`motor/bloco_validacao.py`, botão **Medir o erro (deixar um poço de fora)**, no cartão "Quanto o bloco erra entre os poços?" da aba Validar. Cada poço sai do bloco, um de
+`motor/bloco_validacao.py`, botão **Medir o erro (deixar um poço de fora)**, em Validar › **Quanto erra**. Cada poço sai do bloco, um de
 cada vez; o bloco é refeito sem ele e prevê a cota de cada topo daquele poço, que se compara
 com a do AGP (erro = previsto − AGP). É o número que diz quanto o bloco erra a uma certa
 distância do poço mais próximo — o que transforma o "contexto espacial" em algo medido.
@@ -414,7 +427,7 @@ maiores erros.
 
 ## Prognóstico num ponto (0.21)
 
-**Clicar no bloco** (o botão liga o modo; arrastar continua girando) ou escrever **lat, lon**
+Validar › **Um ponto sem poço**: clicar no mapa da formação escolhida ou escrever **lat, lon**
 em graus decimais. O SIAPP calcula, no ponto, a coluna do bloco fechado com as mesmas regras
 da montagem (sem a grade):
 
@@ -435,7 +448,7 @@ da montagem (sem a grade):
 
 ## Saídas do bloco (0.22)
 
-O quadro **Saídas do bloco**, embaixo do visor, leva o bloco para outros programas. Tudo vai
+A tela **Exportar** leva o bloco para outros programas. Tudo vai
 para `exportacoes/blocos/`.
 
 ### Coordenadas: SIRGAS 2000 / UTM
@@ -459,15 +472,18 @@ interpolação bilinear; fora do contorno do bloco, sem dado.
 - **XYZ**: um CSV com leste, norte, lat, lon e todos os mapas em colunas (`;`, vírgula
   decimal), mais o `.prj`. Abre no Excel, Surfer, Petrel, QGIS (texto delimitado).
 - Sem bloco fechado, saem os topos das superfícies.
+- Só entram o terreno e as formações marcadas na coluna do bloco.
 
 ### Mapa 2D com curvas de nível (0.56)
 
-Quadro "Mapa 2D com curvas de nível" (abaixo da validação): vista de cima do terreno, do topo ou da espessura de cada camada
+Desde a 2.0, na tela **Camadas**: vista de cima do terreno, do topo ou da espessura de cada camada
 ou zona produtora. Usa os mesmos valores dos mapas para SIG (grade UTM do bloco, só dentro do contorno dos poços mais a margem
 pedida na montagem) e desenha em SVG, sem biblioteca de gráficos: as curvas de nível saem de um *marching squares* próprio
 (`motor/bloco_mapa2d.py`). Cores por faixa (48 níveis), curvas rotuladas, poços em círculos brancos e eixos em metros a partir
 do centro do bloco. O intervalo das curvas é automático (cerca de 12 curvas) ou o que se digitar. "Profundidade" troca a cota
 (negativa abaixo do mar) pela profundidade positiva; com "inverter as cores", o raso fica claro. Salva em SVG, PNG (300 ppp) e PDF.
+A leitura sob o mouse, a coluna e as miniaturas usam a grade reduzida que `panorama` devolve (no máximo 160 pontos por lado).
+Por padrão o topo sai em cota, sem inverter as cores.
 Limites: não extrapola além do contorno (use a margem do bloco); o pixel segue o passo da grade do bloco (no máximo 200 células
 por lado).
 
@@ -488,7 +504,7 @@ por lado).
   SIAPP escolhe as camadas (≥ 1 por formação, proporcionais à espessura média) e a célula
   (múltiplo de 10 m) para caber; a **prévia** mostra a grade antes de exportar. Dá para fixar
   camadas, célula e teto.
-- **Formações**: todas menos o embasamento, de saída; marque e desmarque.
+- **Formações**: as marcadas na coluna do bloco; o embasamento só entra com **com o embasamento**.
 - **Arquivos**: `<NOME>.DATA` (o deck), `.GRDECL` (geometria), `_PORO_NTG.inc`,
   `_PERM.inc`, `_FIPNUM.inc`, `_PVT.inc`, `_SCAL.inc`, `_SOLUCAO.inc`, `_POCOS.inc` e o
   `LEIA-ME.txt` (o que é dado, o que é provisório, a lista de poços, o volume poroso).

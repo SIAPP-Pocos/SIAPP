@@ -26,7 +26,7 @@ def test_rotulos_das_dicas_existem_na_interface():
 
 def test_dicas_curtas_com_pose_que_existe():
     ids = re.findall(r'\{ id: "([\w-]+)", tipo: "([^"]+)", pose: "(\w+)"', JS)
-    assert len(ids) == 25 and len({i for i, _, _ in ids}) == 25
+    assert len(ids) == 26 and len({i for i, _, _ in ids}) == 26
     assert {t for _, t, _ in ids} == {"Próximo passo", "Atalho", "Confira"}
     for pose in {p for _, _, p in ids} | set(re.findall(r'pose: "(\w+)"', JS)) | {"espiando"}:
         caminho = os.path.join(UI, "img", "mascote", f"{pose}.png")
@@ -172,7 +172,7 @@ def test_tito_configuracoes_e_passo_a_passo(janela):
 def test_tito_varias_dicas_e_segunda_visita(janela):
     p = janela.page
     _abrir_projeto(janela)
-    p.evaluate("bl.modelo = {}; trocarAba('bloco')")
+    p.evaluate("bl.modelo = {}; bl.tela = 'bloco'; trocarAba('bloco')")
     janela.esperar("tito.vista === 'bloco'")
     p.click("#tito")
     assert _dica(janela) == "bloco-validar" and not p.is_visible("#tito-contador")

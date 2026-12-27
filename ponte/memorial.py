@@ -39,7 +39,7 @@ class MemorialAPI:
     def _memorial_volumetria(self, a: dict) -> dict:
         reg = self._registro_bloco(self._ident_bloco(a.get("id")))
         try:
-            return mme.volumetria(mbvol.calcular(reg, a.get("informados"), a.get("co2")))
+            return mme.volumetria(mbvol.calcular(reg, a.get("informados"), a.get("co2"), a.get("camadas")))
         except mbvol.ErroVolumetria as e:
             raise ErroUsuario(str(e)) from e
 

@@ -65,7 +65,7 @@ def grade_utm(modelo: dict, passo_m: float | None = None) -> dict:
 
 
 def mapas(modelo: dict, gu: dict) -> list[dict]:
-    """[{nome, titulo, unidade, z (ny × nx, NaN fora)}]: terreno, topo e isópaca de cada camada."""
+    """[{nome, chave, tipo, titulo, z (ny × nx, NaN fora)}]: terreno, topo e isópaca de cada camada."""
     g = modelo["grade"]
     x, y, fora = gu["x"], gu["y"], ~gu["dentro"]
     out = []
@@ -78,24 +78,24 @@ def mapas(modelo: dict, gu: dict) -> list[dict]:
         ter = None if k_ter is None else lims[k_ter]
         com_agua = camadas[0]["chave"] == mbs.CHAVE_AGUA
         terreno = _terreno(modelo, gu) if ter is None else ter
-        out.append({"nome": "terreno", "z": terreno,
+        out.append({"nome": "terreno", "chave": "terreno", "tipo": "terreno", "z": terreno,
                     "titulo": "terreno e fundo do mar (cota, m)" if com_agua else "terreno (cota, m)"})
         for k, c in enumerate(camadas):
             if c["chave"] in mbs.SEM_UNIDADE:
                 continue
             esp = np.maximum(lims[k] - lims[k + 1], 0.0)
             topo = np.where(esp >= mbs.ESPESSURA_MIN_M, lims[k], np.nan)
-            out.append({"nome": f"topo_{_seguro(c['chave'])}", "titulo": f"topo de {c['nome']} (cota, m)",
-                        "z": topo})
-            out.append({"nome": f"isopaca_{_seguro(c['chave'])}", "titulo": f"espessura de {c['nome']} (m)",
-                        "z": esp})
+            out.append({"nome": f"topo_{_seguro(c['chave'])}", "chave": c["chave"], "tipo": "topo",
+                        "titulo": f"topo de {c['nome']} (cota, m)", "z": topo})
+            out.append({"nome": f"isopaca_{_seguro(c['chave'])}", "chave": c["chave"], "tipo": "isopaca",
+                        "titulo": f"espessura de {c['nome']} (m)", "z": esp})
     else:
         for s in modelo["superficies"]:
             if not s.get("z"):
                 continue
             z = np.array([[np.nan if v is None else v for v in linha] for linha in s["z"]], float)
-            out.append({"nome": f"topo_{_seguro(s['chave'])}", "titulo": f"topo de {s['nome']} (cota, m)",
-                        "z": mbs.bilinear(z, g, x, y)})
+            out.append({"nome": f"topo_{_seguro(s['chave'])}", "chave": s["chave"], "tipo": "topo",
+                        "titulo": f"topo de {s['nome']} (cota, m)", "z": mbs.bilinear(z, g, x, y)})
     for m in out:
         m["z"] = np.where(fora, np.nan, m["z"]).astype(float)
     return [m for m in out if np.isfinite(m["z"]).any()]
@@ -174,14 +174,20 @@ def geotiff(caminho: str, z, e0: float, n1: float, passo: float, codigo_epsg: in
 
 
 # ============================================================== exportação
-def exportar(modelo: dict, pasta: str, ident: str, passo_m: float | None = None) -> dict:
-    """Pasta `<ident>_mapas/` com um GeoTIFF por mapa, o XYZ e um LEIA-ME."""
+def exportar(modelo: dict, pasta: str, ident: str, passo_m: float | None = None, camadas: list[str] | None = None) -> dict:
+    """Pasta `<ident>_mapas/` com um GeoTIFF por mapa, o XYZ e um LEIA-ME. `camadas`: só o terreno e estas formações."""
     gu = grade_utm(modelo, passo_m)
-    ms = mapas(modelo, gu)
+    todos = mapas(modelo, gu)
+    ms = [m for m in todos if camadas is None or m["tipo"] == "terreno" or m["chave"] in camadas]
     if not ms:
         raise ErroMapa("Nada para exportar: o bloco não tem superfícies.")
     destino = os.path.join(pasta, f"{ident}_mapas")
     os.makedirs(destino, exist_ok=True)
+    nomes = {m["nome"] for m in ms}
+    for m in todos:                                 # um mapa da exportação anterior que agora ficou de fora
+        antigo = os.path.join(destino, m["nome"] + ".tif")
+        if m["nome"] not in nomes and os.path.exists(antigo):
+            os.remove(antigo)
     arquivos = []
     for m in ms:
         arquivos.append(geotiff(os.path.join(destino, m["nome"] + ".tif"), m["z"], gu["e0"], gu["n1"], gu["passo"],

@@ -286,11 +286,25 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Os pontos que não pedem decisão ficam embaixo de **Resumo**.
 - [ ] Anote avisos que não fazem sentido para a geologia da área: servem para ajustar quando o SIAPP avisa.
 
-**Modelagem: poços lado a lado** (com um bloco montado)
-- [ ] Aba **Poços lado a lado**: o bloco sai da tela e entram as colunas de até 6 poços, de oeste para leste.
-- [ ] Clique no mapa pequeno para tirar e pôr poços. O 9º poço não entra, e uma mensagem explica.
-- [ ] Clique numa formação, ou escolha em **Destacar**: ela fica forte em todos os poços. Passe o mouse para ver topo e cota.
-- [ ] Volte a **Visualizar**: o bloco está como você deixou. Abra um bloco anterior: a figura mostra os poços dele.
+**Modelagem: as cinco telas** (com uns 10 poços)
+- [ ] Sem bloco, só **Montar** está ligada. Traga os poços: eles aparecem no mapa ao lado da receita.
+- [ ] Monte o bloco: abre **Bloco 3D**, com a **Coluna do bloco** à esquerda. Clique numa formação: ela fica forte e as outras
+      apagadas. Clique de novo para voltar.
+- [ ] Vá para **Camadas**, **Validar** e **Exportar** em qualquer ordem: a formação escolhida continua marcada, e cada tela
+      volta como você a deixou.
+- [ ] Mude o método em **Montar** e volte a Camadas: aparece **Você mudou a receita**. **Montar de novo** refaz o bloco.
+- [ ] Abra um bloco em **Blocos anteriores**: as telas passam a mostrar esse bloco, sem o aviso.
+- [ ] Camadas › **Um mapa**: troque de formação na coluna e com as setas ↑ e ↓. Dê zoom (Ctrl + roda), arraste e troque de mapa: o
+      zoom fica onde estava. Passe o mouse: a coluna mostra a cota e a espessura de todas as formações naquele ponto.
+- [ ] Camadas › **Comparar dois**: clique num dos mapas e depois numa formação. Só o mapa com contorno muda. A cruz marca o
+      mesmo ponto nos dois.
+- [ ] Camadas › **Todos**: clique numa miniatura para abri-la grande. Compare com o que você conhece da área.
+- [ ] Camadas › **Poços lado a lado**: ponha e tire poços pelo mapa pequeno. O 9º poço não entra, e uma mensagem explica.
+- [ ] Validar: **Quanto erra** mostra o erro de cada formação também na coluna. Em **Um ponto sem poço**, clique no mapa e confira
+      a tabela.
+- [ ] Exportar: desmarque uma formação na coluna e exporte os **Mapas para SIG**. Ela não sai na pasta. Em **Volumetria**, ela sai
+      da tabela e do total.
+- [ ] Repita com a janela estreita e no modo escuro. Anote o que ficar apertado ou difícil de ler.
 
 **Nomes das abas**
 - [ ] No alto aparecem **4 Mapa** e **6 Modelagem**. As ajudas, as dicas do Tito e o Ctrl+K falam das abas por esses nomes.
@@ -320,7 +334,7 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
       conhece da área? Marque e desmarque **Falhas** para esconder o plano vermelho.
 - [ ] Informe um rejeito e o lado mais alto, monte de novo e confira na tabela: **informado por você**.
 - [ ] **Validar**: compare o erro do bloco com e sem a falha.
-- [ ] Mapa 2D: a falha aparece como uma linha vermelha.
+- [ ] Camadas: a falha aparece como uma linha vermelha no mapa.
 - [ ] Com uma falha de dado restrito, exportar pede confirmação.
 
 **Modelagem: no mar** (precisa de pelo menos 3 poços de mar com AGP lido)

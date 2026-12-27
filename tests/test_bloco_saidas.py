@@ -11,6 +11,7 @@ import pytest
 from motor import bloco as mb
 from motor import bloco_eclipse as mbe
 from motor import bloco_glb as mbg
+from motor import bloco_mapa2d as mbm2
 from motor import bloco_mapas as mbm
 from motor import bloco_volumetria as mbvol
 from motor import utm
@@ -188,3 +189,32 @@ def test_glb_lido_pelo_trimesh(banco, tmp_path):
     r = mbg.exportar(m, str(tmp_path / "b.glb"))
     cena = trimesh.load(r["arquivo"])
     assert len(cena.geometry) >= 4
+
+
+# ============================================================== coluna e formações escolhidas (2.0)
+def test_panorama_e_ponto_no_plano(banco):
+    m = mb.montar(banco, IDS)
+    pan = mbm2.panorama(m, passo_m=100)
+    g = pan["grade"]
+    acu = next(x for x in pan["mapas"] if x["chave"] == "ACU" and x["tipo"] == "topo")
+    assert {x["tipo"] for x in pan["mapas"]} == {"terreno", "topo", "isopaca"} and len(acu["z"]) == g["nx"] * g["ny"]
+    assert acu["min"] <= acu["media"] <= acu["max"] and len(pan["pocos"]) == len(IDS)
+    # o valor lido na grade, no poço do meio, é o topo do Açu no AGP
+    p = next(q for q in m["pocos"] if q["id"] == "1-AA-5-RN")
+    q = next(x for x in pan["pocos"] if x["nome"] == "1-AA-5-RN")
+    i, j = int((q["x"] - g["xmin"]) // g["passo_m"]), int((g["ymax"] - q["y"]) // g["passo_m"])
+    assert acu["z"][j * g["nx"] + i] == pytest.approx(50 - (300 + 10 * (p["lon"] + 37.0) * 111.0), abs=3.0)
+    # metros do mapa → quilômetros do bloco → metros do mapa
+    x, y = mbm2.para_plano(m, q["x"], q["y"])
+    assert mbm2.do_plano(m, x, y) == pytest.approx((q["x"], q["y"]), abs=0.1)
+
+
+def test_so_as_formacoes_escolhidas(banco, tmp_path):
+    m = mb.montar(banco, IDS)
+    mbm.exportar(m, str(tmp_path), "bloco_x", passo_m=100)
+    r = mbm.exportar(m, str(tmp_path), "bloco_x", passo_m=100, camadas=["ACU"])
+    assert "topo_jandai" not in r["mapas"] and {"terreno", "topo_acu"} <= set(r["mapas"])
+    assert not os.path.exists(os.path.join(r["pasta"], "topo_jandai.tif"))      # o da exportação anterior sai da pasta
+    tudo, v = mbvol.calcular(m), mbvol.calcular(m, camadas=["ACU"])
+    assert [x["chave"] for x in v["linhas"]] == ["ACU"] and v["total"]["grv_m3"] < tudo["total"]["grv_m3"]
+    assert any("Fora da conta por sua escolha" in n for n in v["notas"])

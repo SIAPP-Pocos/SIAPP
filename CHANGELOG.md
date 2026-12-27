@@ -67,9 +67,21 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - Em cada ponto você escolhe: juntar os nomes, tirar o poço, manter como está ou abrir o arquivo do poço. Nada muda sem
     a sua escolha, e os topos guardados ficam como estavam.
   - Se não houver nada para decidir, o bloco é montado direto. O botão **Checar os poços** abre a checagem quando quiser.
-- **Poços lado a lado no bloco montado.** Em 6 Modelagem, a aba **Poços lado a lado** mostra as colunas de formações dos poços
-  na mesma régua de cota, com uma faixa ligando a mesma formação de um poço ao outro. Escolha até 8 poços no mapa pequeno ou
-  na lista, e clique numa formação para destacá-la.
+- **Modelagem em cinco telas.** No alto de 6 Modelagem ficam **Montar**, **Bloco 3D**, **Camadas**, **Validar** e
+  **Exportar**. Com o bloco montado, você vai de qualquer uma para qualquer outra, e cada tela volta como você a deixou.
+  - A escolha dos poços e do método fica só em **Montar**, com um mapa dos poços escolhidos.
+  - Nas outras telas, a **Coluna do bloco**, à esquerda, mostra as formações de cima para baixo. A formação em que você clica
+    continua escolhida quando você troca de tela. No Bloco 3D ela fica em destaque; em Validar, a linha dela é marcada.
+  - Se você mudar algo em Montar, um aviso diz que as telas ainda mostram o bloco anterior, com o botão **Montar de novo**.
+- **Camadas: os mapas do bloco numa tela só deles.** Substitui o Mapa 2D. Clique numa formação da coluna, ou use as setas do
+  teclado, para trocar de mapa, e escolha entre **Topo** e **Espessura**. O zoom fica onde estava.
+  - **Comparar dois** põe dois mapas lado a lado, com uma cruz no mesmo ponto dos dois. **Todos** mostra as miniaturas.
+  - Passe o mouse no mapa: a coluna mostra a cota e a espessura de todas as formações naquele ponto.
+  - **Poços lado a lado** mostra as colunas dos poços na mesma régua de cota, com uma faixa ligando a mesma formação de um
+    poço ao outro. Escolha até 8 poços no mapa pequeno ou na lista.
+- **Validar e Exportar divididos.** Validar tem três partes: **Quanto erra**, **Qual método erra menos** e **Um ponto sem
+  poço**, em que você clica no mapa. Exportar tem uma parte para cada saída. As caixas da coluna dizem quais formações entram
+  nos mapas para SIG, no arquivo do simulador, na volumetria e no modelo 3D.
 - **Ficha da bacia.** Em 6 Modelagem e em 5 Correlação, o botão **Ficha da bacia** mostra a coluna de formações que os seus
   poços registram, com quantos poços têm cada uma. Ali você junta nomes repetidos, tira o que não é formação, escolhe a
   ordem das formações, a formação para nivelar a seção e guarda anotações. Vale para todos os blocos e seções da bacia
