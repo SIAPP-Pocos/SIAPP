@@ -67,7 +67,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - Em cada ponto você escolhe: juntar os nomes, tirar o poço, manter como está ou abrir o arquivo do poço. Nada muda sem
     a sua escolha, e os topos guardados ficam como estavam.
   - Se não houver nada para decidir, o bloco é montado direto. O botão **Checar os poços** abre a checagem quando quiser.
-- **Poços lado a lado no bloco montado.** Em 6 Modelagem, a aba **Mapa lado a lado** mostra as colunas de formações dos poços
+- **Poços lado a lado no bloco montado.** Em 6 Modelagem, a aba **Poços lado a lado** mostra as colunas de formações dos poços
   na mesma régua de cota, com uma faixa ligando a mesma formação de um poço ao outro. Escolha até 8 poços no mapa pequeno ou
   na lista, e clique numa formação para destacá-la.
 - **Ficha da bacia.** Em 6 Modelagem e em 5 Correlação, o botão **Ficha da bacia** mostra a coluna de formações que os seus
