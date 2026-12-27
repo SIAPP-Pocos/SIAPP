@@ -237,9 +237,19 @@ main[hidden] { display: none; }
 .tipo-doc.ativo { background: var(--destaque-claro); color: var(--destaque); font-weight: 600; }
 .tipo-doc.avisa .contagem { background: var(--aviso-fundo); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--aviso-linha); }
 .ler-tipo { border: 1px solid var(--linha); border-radius: 8px; background: var(--painel2); padding: 10px 12px; margin-bottom: 8px; }
-.ler-tipo p { margin: 0 0 8px; font-size: 13px; }
-.ler-pastas { max-height: 190px; overflow-y: auto; margin: 0 0 8px; }
-.ler-pastas label { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 13px; cursor: pointer; }
+.ler-tipo p { margin: 8px 0; font-size: 13px; }
+.ler-tipo > .btn { width: 100%; }
+.ler-tipo .linha > .btn:first-child { flex: 1; }
+/* janela "Reconhecer texto (OCR)" */
+.ocr-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 10px 0 8px; }
+.ocr-campos > * { min-width: 0; font: 13px var(--sans); padding: 7px 10px; border: 1px solid var(--linha); border-radius: 6px;
+  background: var(--campo); color: var(--tinta); }
+.ocr-dlg p { margin: 0 0 8px; }
+.ocr-acoes { margin: 0 0 8px; }
+.ocr-tempo { min-height: 1.5em; font-weight: 600; }
+.ler-pastas { height: min(300px, 38vh); overflow-y: auto; margin: 0 0 8px; padding: 6px 10px; border: 1px solid var(--linha);
+  border-radius: 6px; }
+.ler-pastas label { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 13px; cursor: pointer; }
 .ler-pastas .lp-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ler-pastas .ajuda { margin: 0; white-space: nowrap; }
 .lista-docs .d-tipo { color: var(--tinta); }
@@ -1534,7 +1544,7 @@ td.tp-diverge { color: var(--erro); font-weight: 600; }
 .tp-confirmar { margin: 8px 0; }
 
 /* Dados › Arquivos baixados (0.54) */
-.ab-grade { display: grid; grid-template-columns: minmax(230px, 300px) 1fr; gap: 14px; align-items: start; margin-top: 8px; }
+.ab-grade { display: grid; grid-template-columns: clamp(200px, 22%, 300px) minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 8px; }
 .ab-arvore { max-height: 70vh; overflow: auto; border: 1px solid var(--linha); border-radius: 6px; padding: 6px; background: var(--painel); font-size: 12.5px; }
 .ab-arvore ul { list-style: none; margin: 0; padding-left: 14px; }
 .ab-arvore > ul { padding-left: 0; }
@@ -1548,16 +1558,17 @@ td.tp-diverge { color: var(--erro); font-weight: 600; }
 .ab-lista { overflow-x: auto; }
 .ab-lista table { width: 100%; }
 .ab-lista td, .ab-lista th { vertical-align: top; }
-.ab-nome { word-break: break-word; }
+.tabela td.ab-nome { white-space: normal; word-break: break-word; min-width: 150px; }   /* o nome comprido quebra e não empurra os botões para fora */
 .ab-pasta { display: block; color: var(--suave); font-size: 11.5px; }
-.ab-acoes { white-space: nowrap; }
+.ab-acoes { min-width: 176px; }              /* os quatro botões quebram em duas linhas em vez de passar da margem */
+.ab-acoes .btn { white-space: nowrap; }
 .ab-acoes .btn { margin: 1px 2px 1px 0; }
 .ab-estado { display: inline-block; font-size: 11.5px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--linha); background: var(--painel2); }
 .ab-estado.lido, .ab-estado.texto, .ab-estado.perfil { color: var(--ok); border-color: var(--ok); }
 .ab-estado.pendente { color: var(--suave); }
 .ab-estado.erro, .ab-estado.incompleto { color: var(--erro); border-color: var(--erro); }
 .ab-confirmar td { background: var(--aviso-fundo); }
-@media (max-width: 900px) { .ab-grade { grid-template-columns: 1fr; } }
+@media (max-width: 1050px) { .ab-grade { grid-template-columns: 1fr; } }
 
 /* Bloco 3D › Zonas produtoras (0.55) */
 .bz-fonte { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
@@ -1642,10 +1653,6 @@ td.tp-diverge { color: var(--erro); font-weight: 600; }
 .sub-topo .sub-btn { border-left: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; padding: 9px 14px;
   text-align: center; }
 .sub-topo .sub-btn.ativa { border-bottom-color: var(--destaque); background: none; }
-.sub-topo .sub-mais { margin-left: auto; }
-.sub-topo .sub-mais .menu-pop { top: 100%; }
-.sub-topo .sub-mais .sub-btn.menu-item { text-align: left; border-bottom: 0; border-radius: 5px; padding: 8px 10px; }
-.sub-topo .sub-mais:has(.menu-item.ativa) > .sub-btn { color: var(--destaque); font-weight: 600; }
 .grade.sem-lateral { grid-template-columns: minmax(0, 1fr) auto !important; }
 .grade.sem-lateral > .lateral { display: none; }
 .sub-painel.cartoes > .etapa { max-width: none; }
@@ -2366,11 +2373,12 @@ body.aguardando, body.aguardando * { cursor: progress !important; }
 #fi-corpo h3 { scroll-margin-top: 8px; }
 .bl-val-card > * { min-width: 0; }
 .bl-val-card input { min-width: 0; flex: 1 1 80px; width: auto; }
-/* menu "Atualizar bases" (1.8): data de cada base e ponto de aviso */
-#bases-btn { position: relative; }
-.menu-item .bases-data { display: block; font-size: 11.5px; color: var(--suave); }
-.menu-item .bases-data.atencao { color: var(--erro); }
-.bases-andamento { margin: 4px 10px 6px; font-size: 11.5px; color: var(--suave); max-width: 260px; }
+/* cadastro, produção e camadas no Acervo: data na tela de cada base e ponto de aviso na opção */
+.sub-base { position: relative; }
+.bases-data { margin: 0 0 8px; font-size: 12.5px; color: var(--suave); }
+.bases-data:has(span:empty) { display: none; }
+.bases-data .atencao { color: var(--erro); }
+.bases-andamento { margin: -10px 0 14px; font-size: 12.5px; color: var(--suave); }
 /* ---------- Acervo › Banco do projeto ---------- */
 #bd { zoom: var(--zoom); }
 #bd-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }

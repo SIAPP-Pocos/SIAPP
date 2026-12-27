@@ -158,18 +158,11 @@
         <button class="sub-btn" data-sub="baixados">Meus arquivos</button>
         <button class="sub-btn" data-sub="consolidado">Dados consolidados</button>
         <button class="sub-btn" data-sub="banco">Banco do projeto</button>
-        <div class="menu sub-mais">
-          <button class="sub-btn" type="button" aria-haspopup="menu" aria-expanded="false"
-                  id="bases-btn"
-                  title="Cadastro, produção e camadas da ANP e de outros órgãos. Baixe no primeiro uso e atualize de tempos em tempos; valem para todos os projetos deste computador"><span id="sub-mais-nome">Atualizar bases</span><span class="aba-aviso" id="bases-aviso" hidden aria-label="(falta baixar ou atualizar)"></span> ▾</button>
-          <div class="menu-pop" role="menu" hidden>
-            <button class="sub-btn menu-item" data-sub="cadastro" role="menuitem"><span class="sub-nome">Cadastro da ANP</span><span class="bases-data" id="bases-cadastro"></span></button>
-            <button class="sub-btn menu-item" data-sub="producao" role="menuitem"><span class="sub-nome">Produção da ANP</span><span class="bases-data" id="bases-producao"></span></button>
-            <button class="sub-btn menu-item" data-sub="camadas" role="menuitem"><span class="sub-nome">Camadas geográficas</span><span class="bases-data" id="bases-camadas"></span></button>
-            <p class="bases-data bases-andamento" id="bases-andamento" role="status" hidden></p>
-          </div>
-        </div>
+        <button class="sub-btn sub-base" data-sub="cadastro">Cadastro da ANP<span class="aba-aviso" id="bases-aviso-cadastro" hidden aria-label="(falta baixar ou atualizar)"></span></button>
+        <button class="sub-btn sub-base" data-sub="producao">Produção da ANP<span class="aba-aviso" id="bases-aviso-producao" hidden aria-label="(falta baixar ou atualizar)"></span></button>
+        <button class="sub-btn sub-base" data-sub="camadas">Camadas geográficas<span class="aba-aviso" id="bases-aviso-camadas" hidden aria-label="(falta baixar ou atualizar)"></span></button>
       </nav>
+      <p class="bases-andamento" id="bases-andamento" role="status" hidden></p>
       <div class="sub-painel" data-sub-painel="catalogo">
       <div class="vazio" id="vazio">
         <p class="vazio-titulo">Catálogo de poços</p>
@@ -194,6 +187,7 @@
       <div class="sub-painel cartoes" data-sub-painel="cadastro" hidden>
       <section class="etapa">
         <h2>Cadastro da ANP</h2>
+        <p class="bases-data">Neste computador: <span id="bases-cadastro"></span></p>
         <p class="ajuda" id="cad-info">Tabela de Poços dos dados abertos da ANP: coordenadas, campo,
           operador, profundidade e situação de cada poço.</p>
         <p class="ajuda">Quando a ANP muda a tabela, o SIAPP traz a versão nova sozinho (dá para desligar em
@@ -348,6 +342,7 @@
       <div class="sub-painel cartoes" data-sub-painel="producao" hidden>
       <section class="etapa" id="pr-etapa">
         <h2>Produção do campo (ANP)</h2>
+        <p class="bases-data">Neste computador: <span id="bases-producao"></span></p>
         <p class="ajuda">Dados abertos da ANP (fora do REATE): produção e injeção <strong>mês a mês, por poço</strong>
           (1941 até ~2 meses atrás), <strong>por zona produtora</strong> (2014 em diante), a ficha e o polígono do campo
           e o <strong>sumário do Plano de Desenvolvimento</strong> (volume in place e produção acumulada). Os arquivos
@@ -377,6 +372,7 @@
       <div class="sub-painel cartoes" data-sub-painel="camadas" hidden>
       <section class="etapa" id="cm-etapa">
         <h2>Camadas geográficas</h2>
+        <p class="bases-data">Neste computador: <span id="bases-camadas"></span></p>
         <p class="ajuda">Gasodutos, campos, blocos exploratórios, unidades de hidrogênio verde, termelétricas, portos… de fontes oficiais, em SIRGAS
           2000. Ficam na pasta <code>sig</code> do projeto (GeoJSON e o shapefile original, para o QGIS) e ligam
           e desligam no Mapa (barra lateral, “Camadas no mapa”).</p>
@@ -530,7 +526,7 @@
       </section>
       <section class="etapa">
         <h2>Camadas no mapa</h2>
-        <p class="ajuda">As camadas baixadas em Acervo › Atualizar bases › Camadas geográficas e as que você importou
+        <p class="ajuda">As camadas baixadas em Acervo › Camadas geográficas e as que você importou
           (dutos, blocos, falhas, estradas ou qualquer outro tema, de um arquivo do Google Earth, shapefile ou GeoJSON).</p>
         <div class="cm-mapa" id="cm-mapa"></div>
         <button type="button" class="btn secundario pequeno" id="cm-importar-minha-mapa" title="Arquivo do Google Earth (.kml ou .kmz), shapefile (.shp ou .zip) ou GeoJSON, em graus ou em UTM">Importar arquivo seu…</button>
@@ -607,7 +603,7 @@
         <p class="vazio-curto">Baixe o cadastro da ANP para ver os poços no mapa.</p>
         <div class="vazio-acoes"><button class="btn" type="button" data-ir="cadastro">Ir ao cadastro</button></div>
         <details class="saiba-mais"><summary>Saiba mais</summary>
-          <p>Baixe o cadastro da ANP (Acervo › Atualizar bases › Cadastro da ANP) para ver os poços com coordenadas, campo, operador e
+          <p>Baixe o cadastro da ANP (Acervo › Cadastro da ANP) para ver os poços com coordenadas, campo, operador e
           profundidade. É um arquivo público de ~12 MB, atualizado todo mês.</p>
         </details>
       </div>
@@ -803,7 +799,7 @@
           <details class="saiba-mais"><summary>Saiba mais</summary>
             <p>O SIAPP mede a distância do campo até o gasoduto, a UPGN, o projeto de hidrogênio, a termelétrica e o porto
               mais próximos, estima o custo do duto e divide pelo que o campo comporta. Usa as camadas geográficas e a
-              produção baixadas em Acervo › Atualizar bases. É uma triagem para comparar campos: pressão e injetividade só a
+              produção baixadas no Acervo. É uma triagem para comparar campos: pressão e injetividade só a
               simulação responde.</p>
           </details>
         </div>
@@ -898,12 +894,11 @@
         <p class="ajuda" id="docs-resumo">PDFs e imagens (TIF) na pasta bruto do projeto.</p>
         <div class="tipos-doc" id="docs-tipos" role="group" aria-label="Tipo de documento"></div>
         <div class="ler-tipo" id="docs-ler">
+          <button id="btn-ocr" class="btn" type="button" title="Escolher os documentos escaneados para transformar em texto">Reconhecer texto (OCR)…</button>
           <p id="ler-texto"></p>
-          <div class="ler-pastas" id="ler-pastas" hidden></div>
-          <p class="ajuda" id="ler-tempo" hidden></p>
           <div class="linha">
-            <button id="btn-processar" class="btn" disabled>Ler</button>
-            <button id="btn-atualizar-docs" class="btn secundario" title="Atualizar a lista">↻</button>
+            <button id="btn-ler-pendentes" class="btn secundario" type="button" title="Lê tudo o que ainda não tem texto, no tipo e no filtro escolhidos">Ler os pendentes</button>
+            <button id="btn-atualizar-docs" class="btn secundario" title="Atualizar a lista" aria-label="Atualizar a lista">↻</button>
           </div>
         </div>
         <button id="btn-reler-filtro" class="btn secundario pequeno" hidden

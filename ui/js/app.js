@@ -96,7 +96,8 @@ async function iniciar() {
   ligar("btn-baixar", "onclick", baixarSelecionados);
   ligar("dl-cancelar", "onclick", cancelarDownloads);
   // documentos
-  ligar("btn-processar", "onclick", lerDoTipo);
+  ligar("btn-ocr", "onclick", () => abrirReconhecer());
+  ligar("btn-ler-pendentes", "onclick", lerPendentes);
   ligar("btn-atualizar-docs", "onclick", carregarDocumentos);
   ligar("form-busca", "onsubmit", buscar);
   ligar("pg-fechar", "onclick", fecharPagina);

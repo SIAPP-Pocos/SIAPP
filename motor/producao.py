@@ -912,7 +912,7 @@ def baixar(banco: Banco, pasta_projeto: str, campo: str, *, ano_ini: int | None 
         poco_falhou = _baixar_da_anp(banco, campo, bx, ambiente, restam, feito, faltaram, prog)
     feito["mb_baixados"] = round((bx.baixados_bytes + (copia.baixados_bytes if copia else 0)) / 1e6, 1)
     feito["faltaram"] = faltaram
-    # com arquivo faltando, a data da última vez que veio tudo não muda (o menu Atualizar bases pede de novo)
+    # com arquivo faltando, a data da última vez que veio tudo não muda (o Acervo pede de novo)
     if not poco_falhou and pedidos["poco"] and feito["arquivos"]:
         lidos = (campo_guardado(banco, campo) or {}).get("anos_lidos")
         guardar_campo(banco, campo, anos_lidos=_juntar_anos(lidos, [ano_ini, ano_fim]))

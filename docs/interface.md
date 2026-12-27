@@ -8,7 +8,7 @@ layout) e `ui/estilo.css` (seção "interface (0.57)").
 | Aba | O que tem | Antes da 0.57 |
 |---|---|---|
 | Início | abrir o projeto, números, últimas mensagens | Projeto |
-| 1 Acervo | catálogo e levantamento do REATE, busca por tipo, meus arquivos, dados consolidados, banco do projeto; em **Atualizar bases** (1.8, antes "Mais"): cadastro e produção da ANP, camadas | Dados |
+| 1 Acervo | catálogo e levantamento do REATE, busca por tipo, meus arquivos, dados consolidados, banco do projeto, cadastro da ANP, produção da ANP, camadas geográficas | Dados |
 | 2 Documentos | ler (imagem e texto lado a lado), buscar, corrigir e ensinar palavras, guardar dados do poço | Documentos |
 | 3 Perfis | curvas, intervalo-alvo, avaliação | Perfis |
 | 4 Mapa | mapa, filtros, ficha do poço | Mapa |
@@ -62,9 +62,13 @@ Antes de três ações em que o limite muda o que você faz, aparece um aviso cu
 
 | Ação | Botão | O aviso |
 |---|---|---|
-| Processar documentos (OCR) | `btn-processar` | OCR acha a página, não fornece números (6 de 18 profundidades erradas num teste real); número só entra transcrito e conferido |
+| Reconhecer texto (OCR) | `btn-processar` e `btn-ler-pendentes` | OCR acha a página, não fornece números (6 de 18 profundidades erradas num teste real); número só entra transcrito e conferido |
 | Calcular a avaliação | `av-calcular` | Rw sem estimativa automática (0,05 é ponto de partida; **Ajudar a escolher o Rw…** abre o gráfico de Pickett); comparar com o referencial teórico e com a operadora; caliper e DRHO ruins ficam marcados |
 | Montar o modelo 3D | `bl-montar` | Entre os poços é interpolação; conferir o erro em Validar; com menos de 8 poços a krigagem vira linear |
+
+O aviso do OCR é chamado por `lerDocumentos` (documentos.js), que o junta, quando for o caso, ao de **muitos documentos de uma
+vez** (`ocr_muitos`): mais de 50 documentos, sem contar os formulários, ou mais de 500 páginas já contadas. Os dois limites são
+uma escolha do SIAPP. Esse segundo aviso aparece sempre, também ao clicar em **Marcar todos**, até ser dispensado.
 
 Aparece uma vez por sessão até você marcar **Não mostrar de novo** (preferência `avisos_vistos`). Para ver de novo, apague a
 chave em `preferencias.json`. Os mesmos limites ficam sempre em Ajuda › Limites e confiabilidade.
@@ -172,7 +176,8 @@ da comunidade) só são explicados na legenda; o filtro deles foi para "Mais fil
   buscada 3× maior que a vista (`pf.buf`; `grafico_perfil` aceita `max_pontos`), altura das trilhas pela janela,
   escala vertical (96 ppp), teclado com o perfil ativo.
 - **Caixas que abrem** (`acompanharAbertura`, interface.js): numa coluna que rola, a coluna desce até mostrar a caixa
-  inteira, acima do pé fixo, sem passar do título dela.
+  inteira, acima do pé fixo, sem passar do título dela. Só vale para a caixa que a pessoa clicou: uma lista redesenhada com as
+  caixas já abertas também dispara `toggle`, e a coluna descia sozinha. `desenharDocs` também guarda a rolagem da coluna.
 - **Mapa 2D do bloco** (`ui/js/bloco.js`): o SVG do motor é ampliado e arrastado por CSS (sem refazer o desenho); o
   motor manda junto a posição da área do mapa e a grade reduzida (≤ 160 × 160) para a leitura sob o mouse.
 

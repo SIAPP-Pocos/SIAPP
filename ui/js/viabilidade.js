@@ -175,7 +175,7 @@ async function desenharResultadoVb() {
   cab.appendChild(el("p", "ajuda", `${rel.ambiente ? `Campo ${{ terra: "em terra", mar: "no mar" }[rel.ambiente] || "em terra e no mar"}. ` : ""}Limite do campo: ${rel.fonte_poligono}.`));
   const box = limpar($("vb-eco-resultado"));
   if (!d) {
-    box.appendChild(el("p", "vb-nota", "Nenhuma infraestrutura medida. Baixe as camadas em Acervo › Atualizar bases › Camadas geográficas."));
+    box.appendChild(el("p", "vb-nota", "Nenhuma infraestrutura medida. Baixe as camadas em Acervo › Camadas geográficas."));
   } else {
     const passo = linha && linha.memoria.find((s) => s.id === "custo_duto");
     const m = av && av.metodos[vbEco.metodo];
@@ -301,7 +301,7 @@ function desenharTabelaVb() {
   for (const x of fora) box.appendChild(el("p", "ajuda", x));
   const faltam = rel.distancias.filter((d) => !d.baixada).map((d) => d.rotulo);
   if (faltam.length) {
-    box.appendChild(el("p", "ajuda", `Sem a camada: ${faltam.join(", ")}. Baixe em Acervo › Atualizar bases › Camadas geográficas.`));
+    box.appendChild(el("p", "ajuda", `Sem a camada: ${faltam.join(", ")}. Baixe em Acervo › Camadas geográficas.`));
   }
 }
 
@@ -309,7 +309,7 @@ function desenharDeplecaoVb(rel) {
   const box = limpar($("vb-deplecao"));
   const dep = rel.deplecao;
   if (!dep) {
-    box.appendChild(el("p", "ajuda", "Baixe a produção do campo em Acervo › Atualizar bases › Produção da ANP para ter o sumário do " +
+    box.appendChild(el("p", "ajuda", "Baixe a produção do campo em Acervo › Produção da ANP para ter o sumário do " +
       "Plano de Desenvolvimento, que traz o volume in place."));
     return;
   }
@@ -433,7 +433,7 @@ async function restricoesViabilidade() {
   const faltam = r.camadas.filter((c) => !r.linhas.length || !(r.linhas[0].camadas.find((x) => x.id === c.id) || {}).baixada);
   if (faltam.length) {
     box.appendChild(el("p", "vb-nota", `Camada(s) não baixada(s): ${faltam.map((c) => c.rotulo).join(", ")}. ` +
-      "Baixe as UCs em Acervo › Atualizar bases › Camadas geográficas; as terras indígenas, importe o arquivo da FUNAI. Sem a camada, ela não entra na conta."));
+      "Baixe as UCs em Acervo › Camadas geográficas; as terras indígenas, importe o arquivo da FUNAI. Sem a camada, ela não entra na conta."));
   }
   box.appendChild(el("p", r.no_campo.length ? "vb-nota" : "ajuda", r.no_campo.length
     ? `Dentro do próprio campo: ${r.no_campo.map((a) => `${a.nome} (${a.rotulo}, cerca de ${numero(a.fracao * 100, 0)}% do campo)`).join("; ")}.`

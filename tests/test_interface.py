@@ -36,10 +36,7 @@ def ir(p, aba, sub=None):
         p.click("#aba-mais")
     p.click(f"#aba-{aba}")
     if sub and aba == "dados":
-        item = p.locator(f".sub-nav [data-sub='{sub}']")
-        if not item.is_visible():
-            p.click(".sub-mais > .sub-btn")        # Cadastro, Produção, Camadas: em "Atualizar bases"
-        item.click()
+        p.click(f".sub-nav [data-sub='{sub}']")
 
 
 def aba_bloco(p, nome):
@@ -367,23 +364,23 @@ def test_levantamento_de_outro_projeto_vale_aqui(janela, tmp_path, monkeypatch):
     assert not janela.erros_js, janela.erros_js
 
 
-def test_menu_atualizar_bases_mostra_datas_e_aviso(janela):
-    """1.8: o menu "Atualizar bases" diz quando cada base foi baixada e ganha um ponto quando falta o cadastro."""
+def test_acervo_mostra_data_e_aviso_de_cada_base(janela):
+    """Cadastro, produção e camadas são opções do Acervo; cada tela diz a data, e a opção ganha um ponto quando falta."""
     from motor import pocos as mpo
     from test_pocos import csv_exemplo
     p = janela.page
     abrir_projeto(janela)
     ir(p, "dados", "catalogo")
     janela.esperar("document.getElementById('bases-cadastro').textContent === 'nunca baixado'")
-    assert p.is_visible("#bases-aviso") and "Falta baixar o cadastro" in p.get_attribute("#bases-btn", "title")
+    assert p.is_visible("#bases-aviso-cadastro") and p.is_hidden("#bases-aviso-producao")
+    assert "Falta baixar o cadastro" in p.get_attribute(".sub-nav [data-sub='cadastro']", "title")
     assert p.text_content("#bases-producao") == "nada baixado"
     mpo.importar_cadastro(janela.api._banco, mpo.ler_cadastro(csv_exemplo()), "anp:teste")
-    p.evaluate("atualizarMenuBases()")
-    janela.esperar("document.getElementById('bases-aviso').hidden")
+    p.evaluate("atualizarBasesAcervo()")
+    janela.esperar("document.getElementById('bases-aviso-cadastro').hidden")
     assert p.text_content("#bases-cadastro").startswith("de ")
-    p.click(".sub-mais > .sub-btn")
-    p.click(".sub-mais [data-sub='cadastro']")
-    assert p.text_content("#sub-mais-nome") == "Cadastro da ANP"
+    ir(p, "dados", "cadastro")
+    assert p.is_visible("#bases-cadastro") and "ativa" in p.get_attribute(".sub-nav [data-sub='cadastro']", "class")
     assert not janela.erros_js, janela.erros_js
 
 
@@ -1895,18 +1892,22 @@ def test_documentos_por_tipo_ler_corrigir_e_buscar(janela):
     ttd.montar(janela.api)
     p.click("#aba-docs")
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 5")
-    assert p.is_hidden("#btn-processar") and "Escolha um tipo" in p.text_content("#ler-texto")
-    # pasta do poço: nada marcado; ao marcar, o tempo aparece como aproximação
+    # reconhecer texto: a janela abre no tipo da lista, com nada marcado; ao marcar, o tempo aparece como aproximação
     p.click("[data-tipo=pasta_poco]")
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 1")
+    p.click("#btn-ocr")
+    assert p.input_value("#ler-tipo-sel") == "pasta_poco"
     assert p.is_disabled("#btn-processar") and not p.is_checked("#ler-pastas input")
     p.check("#ler-pastas input")
     janela.esperar("document.getElementById('ler-tempo').textContent.includes('aproximação')")
-    assert p.text_content("#btn-processar") == "Ler 1 pasta"
+    assert p.text_content("#btn-processar") == "Ler 1 documento"
+    p.click("#ler-desmarcar")
+    assert p.is_disabled("#btn-processar")
+    p.keyboard.press("Escape")
     # formulários: leem na hora, sem o aviso do OCR
     p.click("[data-tipo=formulario]")
-    assert p.text_content("#btn-processar") == "Ler 1 formulário"
-    p.click("#btn-processar")
+    assert p.text_content("#btn-ler-pendentes") == "Ler o pendente"
+    p.click("#btn-ler-pendentes")
     janela.esperar("document.getElementById('ler-texto').textContent.includes('Nada por ler')")
     # busca só no tipo escolhido; o resultado diz o tipo
     p.select_option("#busca-escopo", "filtrados")
@@ -1926,6 +1927,116 @@ def test_documentos_por_tipo_ler_corrigir_e_buscar(janela):
     p.click("#pg-tipo-auto")
     janela.esperar("document.querySelector('[data-tipo=outro]').classList.contains('ativo')")
     assert p.is_hidden("#pg-tipo-auto")
+    assert not janela.erros_js, janela.erros_js
+
+
+def _muitos_documentos(janela, n=80):
+    """`n` poços, cada um com uma pasta de poço e um formulário, todos sem texto."""
+    import pymupdf
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 100), "texto")
+    conteudo = doc.tobytes()
+    for i in range(n):
+        for pasta, nome in (("Pasta de Poco", f"pasta_{i}.pdf"), ("Formularios", f"RFP_{i}.pdf")):
+            destino = os.path.join(janela.api._projeto.pasta, "bruto", "Potiguar", f"1-TST-{i:03d}-RN", pasta)
+            os.makedirs(destino, exist_ok=True)
+            with open(os.path.join(destino, nome), "wb") as f:
+                f.write(conteudo)
+
+
+def test_documentos_nao_rolam_sozinhos(janela):
+    """Escolher tipo, filtrar, agrupar ou atualizar redesenha a lista sem tirar a coluna do lugar."""
+    p = janela.page
+    abrir_projeto(janela)
+    _muitos_documentos(janela)
+    p.click("#aba-docs")
+    janela.esperar("document.querySelectorAll('.tipo-doc').length > 3")
+    coluna = "document.querySelector('#vista-docs > .lateral')"
+
+    def rolagem():
+        p.wait_for_timeout(600)              # a coluna descia com animação
+        return p.evaluate(coluna + ".scrollTop")
+
+    assert rolagem() == 0
+    for tipo in ("pasta_poco", "formulario", ""):
+        p.click(f".tipo-doc[data-tipo='{tipo}']")
+        assert rolagem() == 0, tipo
+    p.click("#btn-atualizar-docs")
+    assert rolagem() == 0
+    p.fill("#df-texto", "1-TST-0")
+    assert rolagem() == 0
+    p.select_option("#df-agrupar", "pasta")
+    assert rolagem() == 0
+    # no meio da lista, atualizar deixa a pessoa onde estava
+    p.evaluate(coluna + ".scrollTop = 600")
+    p.evaluate("carregarDocumentos()")
+    assert rolagem() == 600
+    # o poço que a pessoa fechou continua fechado
+    p.click("#df-limpar")
+    grupo = ".grupo-docs.bacia[data-chave='b:Potiguar']"
+    p.click(f"{grupo} > summary")
+    p.click(".tipo-doc[data-tipo='formulario']")
+    assert not p.evaluate(f"document.querySelector(\"{grupo}\").open")
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_reconhecer_texto_marcar_todos_avisa_quando_sao_muitos(janela):
+    p = janela.page
+    abrir_projeto(janela)
+    _muitos_documentos(janela)
+    pedidos = []
+    janela.api.processar_documentos = lambda rels, segunda=True: pedidos.append(rels) or {"ok": True, "enfileirados": len(rels)}
+    p.click("#aba-docs")
+    janela.esperar("document.querySelectorAll('.tipo-doc').length > 3")
+    p.click(".tipo-doc[data-tipo='pasta_poco']")
+    p.click("#btn-ocr")
+    # poucos: marca direto
+    p.fill("#ler-filtro", "1-TST-00")
+    assert p.text_content("#ler-marcar") == "Marcar todos (10)"
+    p.click("#ler-marcar")
+    assert p.text_content("#btn-processar") == "Ler 10 documentos"
+    # muitos: avisa; cancelar volta para a janela com o que já estava marcado
+    p.fill("#ler-filtro", "")
+    p.click("#ler-marcar")
+    assert p.text_content("#dlg-titulo") == "São muitos documentos de uma vez"
+    assert "80 documentos" in p.text_content("#dlg-corpo")
+    p.click("#dlg-pe .btn.secundario")
+    assert p.text_content("#btn-processar") == "Ler 10 documentos"
+    p.click("#ler-marcar")
+    p.click("#dlg-pe .btn:not(.secundario)")
+    assert p.text_content("#btn-processar") == "Ler 80 documentos"
+    janela.esperar("document.getElementById('ler-tempo').textContent.startsWith('80 páginas')")
+    p.click("#btn-processar")                         # já avisou ao marcar: não pergunta de novo
+    janela.esperar("document.getElementById('dialogo').hidden")
+    assert len(pedidos) == 1 and len(pedidos[0]) == 80
+    # ler os pendentes de uma vez: avisa, e dá para não mostrar de novo
+    assert p.text_content("#btn-ler-pendentes") == "Ler os 80 pendentes"
+    p.click("#btn-ler-pendentes")
+    assert p.text_content("#dlg-titulo") == "São muitos documentos de uma vez" and len(pedidos) == 1
+    p.check("#aviso-nao-mostrar")
+    p.click("#dlg-pe .btn:not(.secundario)")
+    janela.esperar("prefs.avisos_vistos.ocr_muitos === true")
+    p.click("#btn-ler-pendentes")
+    janela.esperar("document.getElementById('dialogo').hidden")
+    assert [len(x) for x in pedidos] == [80, 80, 80]
+    # os formulários têm texto próprio: não contam como muitos
+    p.evaluate("prefs.avisos_vistos = {ocr: true}")
+    p.click(".tipo-doc[data-tipo='formulario']")
+    p.click("#btn-ler-pendentes")
+    assert p.is_hidden("#dialogo")
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_meus_arquivos_botoes_cabem_na_tela(janela):
+    p = janela.page
+    abrir_projeto(janela)
+    _muitos_documentos(janela, 2)
+    for largura, fonte in ((960, "M"), (1100, "M"), (1280, "M"), (1400, "M"), (1366, "G")):
+        p.set_viewport_size({"width": largura, "height": 760})
+        p.evaluate("(f) => { document.documentElement.dataset.fonte = f; }", fonte)
+        ir(p, "dados", "baixados")
+        janela.esperar("document.querySelectorAll('#ab-lista .ab-acoes').length === 4")
+        assert p.evaluate("(c => c.scrollWidth - c.clientWidth)(document.getElementById('ab-lista'))") <= 0, (largura, fonte)
     assert not janela.erros_js, janela.erros_js
 
 
@@ -3108,12 +3219,11 @@ def test_abas_pelo_fluxo_menus_e_ajuda(janela):
     ir(p, "viab")
     assert p.is_visible("#vista-viab") and p.text_content("#aba-mais-nome") == "Viabilidade"
     assert p.is_hidden("#aba-viab")                       # o menu fechou
-    # Acervo: subabas no topo; as menos usadas em "Mais"; sem lateral vazia
+    # Acervo: subabas no topo; sem lateral vazia
     ir(p, "dados", "cadastro")
-    assert p.text_content("#sub-mais-nome") == "Cadastro da ANP"
     assert "sem-lateral" in p.get_attribute("#vista-dados", "class") and p.is_hidden("#vista-dados > .lateral")
     ir(p, "dados", "catalogo")
-    assert p.is_visible("#vista-dados > .lateral") and p.text_content("#sub-mais-nome") == "Atualizar bases"
+    assert p.is_visible("#vista-dados > .lateral")
     # Ajuda: guia, limites, sobre; Esc fecha
     p.click("#btn-ajuda")
     p.click("[data-ajuda='guia']")
@@ -4199,7 +4309,7 @@ def test_nomes_dos_pocos_e_kml_do_google_earth(janela, tmp_path):
                       ".options.fillColor") == "#00ff00"
     assert p.evaluate("sig.camadas.minha_campo_teste.getLayers().find(l => l.feature.geometry.type === 'LineString')"
                       ".getTooltip().getContent()") == "Linha 7-TST-1 → estação"
-    # some ao desligar; e sai do projeto pelo botão Remover (Acervo › Atualizar bases › Camadas geográficas)
+    # some ao desligar; e sai do projeto pelo botão Remover (Acervo › Camadas geográficas)
     p.uncheck("#cm-mapa input[data-camada='minha_campo_teste']")
     janela.esperar("!sig.camadas.minha_campo_teste && document.querySelectorAll('#mapa .rot-poco').length === 0")
     ir(p, "dados", "camadas")

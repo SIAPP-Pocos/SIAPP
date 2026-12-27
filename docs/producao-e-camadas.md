@@ -108,7 +108,7 @@ do `.cpg` ou do byte de idioma do `.dbf`) — sem GDAL.
 
 ## Suas camadas: Google Earth, shapefile e GeoJSON (2.0)
 
-**Importar arquivo seu…** (aba Mapa › Camadas no mapa, ou Acervo › Atualizar bases › Camadas geográficas) guarda um
+**Importar arquivo seu…** (aba Mapa › Camadas no mapa, ou Acervo › Camadas geográficas) guarda um
 arquivo seu como camada em `sig\minhas\minha_<nome do arquivo>.geojson`, com `fonte: "Minhas"` no `sig\camadas.json`.
 Aceita:
 
@@ -392,16 +392,16 @@ levantamento compartilhado, e a pasta `sig\` ao lado dele):
 - O projeto guarda sempre a própria cópia: apagar o Acervo comum não tira nada de nenhum projeto.
 
 A ficha do poço baixa a produção do campo ali mesmo (últimos 5 anos, com as zonas): é a mesma chamada de Acervo ›
-Atualizar bases › Produção da ANP com o período padrão.
+Produção da ANP com o período padrão.
 
-## Menu "Atualizar bases" (1.8)
+## Data e aviso de cada base no Acervo
 
 `publico_comum.situacao` (API `bases_situacao`) diz, para cada base, quando foi baixada e o estado: `nunca` (só o
 cadastro, que o mapa exige), `opcional` (produção ou camadas nunca baixadas), `velha` (mais de
 `DIAS_PARA_ATUALIZAR` = 90 dias) ou `ok`. Para a produção e as camadas vale a data da mais antiga. Os 90 dias são um
 prazo do SIAPP para lembrar de atualizar, não um prazo de publicação da ANP. A produção também fica `velha` quando a
-última atualização de algum campo não trouxe todos os arquivos (`incompletos`). O menu ganha um ponto quando algum item
-está `nunca` ou `velha`, e relê as datas ao abrir o projeto e depois de cada download ou importação de base.
+última atualização de algum campo não trouxe todos os arquivos (`incompletos`). A data aparece no alto da tela de cada base, e a opção
+dela no Acervo ganha um ponto quando está `nunca` ou `velha`. O SIAPP relê as datas ao abrir o projeto e depois de cada download ou importação de base.
 
 Desde a 2.0, o cadastro e a produção iguais à cópia da Comunidade ficam `ok`, com `conferido_em`, mesmo que tenham sido
 baixados há mais de 90 dias (se a cópia e a conferência não tiverem passado desse prazo).
