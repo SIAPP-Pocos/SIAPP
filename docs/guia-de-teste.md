@@ -173,6 +173,8 @@ AGP e a viabilidade.
 - [ ] Mapa › abra a ficha de um poço com AGP e formulários: resultado, situação, profundidade e datas aparecem no alto, sem
       rolar. As outras partes estão fechadas, menos Topos de formação e Produção.
 - [ ] O título da ficha traz o código do poço e o nome do campo por extenso ("7-FSR-3D-BA Campo de Fazenda Santa Rosa").
+      Num poço sem campo, aparece "Sem campo no cadastro"; passe o mouse para ver por quê.
+- [ ] No AGP, passe o mouse em **Fonte** e **Qualidade**, no alto da tabela de unidades: o cartão explica cada uma.
 - [ ] Abra **Cadastro ANP** e vá para outro poço: a parte continua aberta. Feche e troque de novo: continua fechada.
 - [ ] Clique numa etiqueta do alto (por exemplo, "17 curvas"): a parte abre e a ficha vai até ela.
 - [ ] Observações dos formulários estão juntas, em **Observações dos documentos**, separadas dos dados.

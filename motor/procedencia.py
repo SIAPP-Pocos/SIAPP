@@ -163,6 +163,8 @@ FICHAS: dict[str, dict] = {
     "anp.mesa": _f("Mesa rotativa", MEDIDO, _CADASTRO, "Altura da mesa acima do nível do mar. " + _LIDO,
                    "Cotas da Correlação e da Modelagem, quando o AGP não traz a mesa."),
     "anp.cota": _f("Cota do terreno", MEDIDO, _CADASTRO, _LIDO, _FICHA),
+    "anp.sem_campo": _f("Sem campo no cadastro", MEDIDO, _CADASTRO, "O cadastro não liga este poço a um campo de produção. É comum em "
+                        "poço exploratório.", "Sem o campo, o SIAPP não tem como buscar a produção do poço."),
     "anp.coordenadas": _f("Coordenadas", MEDIDO, _CADASTRO, "Latitude e longitude como a ANP publica, no datum indicado.",
                           "Mapa, distâncias da Correlação e posição na Modelagem."),
     # ------------------------------------------------------------ AGP
@@ -176,6 +178,13 @@ FICHAS: dict[str, dict] = {
                    _TOPOS, por=_OPERADORA),
     "agp.base": _f("Base da unidade", INTERPRETADO, "Arquivo de dados gerais do poço (AGP) da ANP.",
                    "Escolhida pelo geólogo da operadora.", _TOPOS, por=_OPERADORA),
+    "agp.fonte": _f("Fonte do topo", MEDIDO, "Arquivo de dados gerais do poço (AGP) da ANP.",
+                    "Diz de onde veio o topo, como o AGP registra: perfil, amostra de calha. \"AGP antigo\" é o arquivo de texto da "
+                    "época da Petrobras: os topos são os mesmos, só o registro muda.", _FICHA),
+    "agp.qualidade": _f("Qualidade do topo", INTERPRETADO, "Arquivo de dados gerais do poço (AGP) da ANP.",
+                        "É a nota de confiança no topo. Bom: o intérprete confia. Regular: alguma dúvida. Questionável: confira no perfil "
+                        "antes de usar. Inferido: deduzido, não observado. Dado não revisto: a ANP ainda não revisou.", _FICHA,
+                        por="pelo intérprete do AGP"),
     # ------------------------------------------------------------ topos por fonte
     "topo.agp": _f("Topo pelo AGP", INTERPRETADO, "Arquivo de dados gerais do poço (AGP) da ANP.",
                    "Escolhido pelo geólogo da operadora.", _TOPOS, por=_OPERADORA),
@@ -305,6 +314,7 @@ FICHAS: dict[str, dict] = {
     "prod.injecao": _f("Volume injetado", CALCULADO, _PROD, _SOMA, "Viabilidade, no espaço poroso liberado."),
     "prod.pocos": _f("Contagem de poços", CALCULADO, _PROD, "Poços diferentes com ao menos um registro no período.", "Só mostrado aqui."),
     "prod.ultimo": _f("Último mês", MEDIDO, _PROD, "Valores do mês mais recente já baixado.", "Só mostrado aqui."),
+    "prod.mensal": _f("Produção de cada mês", MEDIDO, _PROD, "Um ponto por mês, como a ANP publica para o poço.", _FICHA),
     "prod.periodo": _f("Período", CALCULADO, _PROD, "Do primeiro ao último mês com registro.", "Diz a que meses a soma se refere."),
     "pd.in_place": _f("Volume in place", INTERPRETADO, _PD, "Estimativa da operadora para o volume original no reservatório. Não é o que dá "
                       "para produzir.", "Viabilidade e fração já produzida.", por=_OPERADORA),

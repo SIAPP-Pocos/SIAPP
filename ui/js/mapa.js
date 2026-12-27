@@ -724,13 +724,14 @@ async function abrirFicha(id) {
   fichaAberta = id;
   $("ficha").hidden = false;
   $("fi-titulo").textContent = id;
-  $("fi-campo").textContent = "";
+  limpar($("fi-campo"));
   $("fi-sub").textContent = "carregando…";
   const corpo = limpar($("fi-corpo"));
   const r = await chamar(null, "ficha_poco", id);
   if (!r.ok || fichaAberta !== id) return;
   const p = r.poco;
-  $("fi-campo").textContent = campoPorExtenso(p.campo);
+  if (p.campo) $("fi-campo").textContent = campoPorExtenso(p.campo);
+  else if (r.no_cadastro) $("fi-campo").appendChild(comOrigem(el("span", "fi-sem-campo", "Sem campo no cadastro"), "anp.sem_campo", { origem: "" }));
   $("fi-sub").textContent = [p.bacia, p.operador].filter(Boolean).join(" · ") ||
                             (r.no_cadastro ? "" : "fora do cadastro da ANP");
   setTimeout(() => mapa && mapa.invalidateSize(), 50);
@@ -956,8 +957,6 @@ function faltaFicha(r, id) {
     const n = notaFicha(`Sem produção no período baixado do campo ${pr.campo}. `);
     n.appendChild(linkProducaoCampo(pr.campo));
     caixa.appendChild(n);
-  } else if (!pr || pr.situacao === "sem_campo") {
-    caixa.appendChild(notaFicha("O cadastro da ANP não liga este poço a um campo de produção."));
   }
   return caixa;
 }
@@ -1043,7 +1042,9 @@ function secaoProducaoFicha(secoes, pr, id) {
     graf.appendChild(linha);
   }
   if (graf.children.length) {
-    graf.appendChild(el("p", "ajuda", `Mensal, de ${mesAno(pr.de)} a ${mesAno(pr.ate)}. Fonte: dados abertos da ANP (produção por poço).`));
+    const p = el("p", "ajuda");
+    p.appendChild(comOrigem(el("span", "", `Mensal, de ${mesAno(pr.de)} a ${mesAno(pr.ate)}`), "prod.mensal"));
+    graf.appendChild(p);
     corpo.appendChild(graf);
   }
   const pp = el("p", "ajuda");

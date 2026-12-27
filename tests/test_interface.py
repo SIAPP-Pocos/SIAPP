@@ -2902,6 +2902,11 @@ def test_ficha_acoes_no_topo_resumo_e_correlacao(janela, tmp_path):
     p.evaluate("abrirFicha('9-VAZIO-1-RN')")
     janela.esperar("document.getElementById('fi-resumo') !== null && fichaAberta === '9-VAZIO-1-RN'")
     assert p.locator("#fi-correlacao").count() == 0
+    # sem campo no cadastro: o título diz, e o cartão explica (2.0)
+    assert p.text_content("#fi-campo") == "Sem campo no cadastro"
+    p.locator("#fi-campo [data-procedencia='anp.sem_campo']").hover()
+    janela.esperar("!!document.querySelector('#dica-origem:not([hidden])')")
+    assert "não liga este poço a um campo" in p.text_content("#dica-origem")
     assert not janela.erros_js, janela.erros_js
 
 
