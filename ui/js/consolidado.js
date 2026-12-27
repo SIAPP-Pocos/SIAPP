@@ -62,7 +62,7 @@ function desenharConsolidadoProjeto(r) {
 }
 
 // Ordem das fontes de topo: vale onde você não escolheu na ficha do poço (seção e bloco 3D). Muda aqui mesmo (1.8,
-// num diálogo), na ficha, na Correlação, no Modelo 3D ou em Configurações › Fontes e prioridade.
+// num diálogo), na ficha, na Correlação, na Modelagem ou em Configurações › Fontes e prioridade.
 async function desenharPrecedencia(caixa) {
   if (!fontesProjeto) await lerFontesProjeto();
   if (!fontesProjeto) return;

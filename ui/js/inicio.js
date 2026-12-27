@@ -12,7 +12,7 @@ const ICONES_MODULO = {
 };
 const MODULOS = [
   ["dados", "1", "Acervo"], ["docs", "2", "Documentos"], ["perfis", "3", "Perfis"],
-  ["mapa", "4", "Poços"], ["secao", "5", "Correlação"], ["bloco", "6", "Modelo 3D"],
+  ["mapa", "4", "Mapa"], ["secao", "5", "Correlação"], ["bloco", "6", "Modelagem"],
 ];
 const EXTRAS = [["viab", "Viabilidade", "Distância à infraestrutura e custo do duto"],
                 ["comunidade", "Comunidade", "Correções e dados compartilhados"]];

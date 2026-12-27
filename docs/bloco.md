@@ -13,7 +13,7 @@ operadora registrou no AGP. Código: `motor/bloco.py` (modelo) e `ui/js/bloco3d.
 
 ## A tela em "receita" (0.59)
 
-A lateral do Modelo 3D é uma receita de três passos recolhidos, cada um com uma linha do que está escolhido e **Alterar**:
+A lateral da Modelagem é uma receita de três passos recolhidos, cada um com uma linha do que está escolhido e **Alterar**:
 
 1. **Poços**: quantos e de onde ("12 poço(s) · GUAMARÉ");
 2. **Método**: o método dos topos e a escala ("Krigagem · escala reservatório");
@@ -22,10 +22,15 @@ A lateral do Modelo 3D é uma receita de três passos recolhidos, cada um com um
 **Montar o bloco** (depois de montado, **Montar de novo**) e **Ler as trajetórias** ficam sempre à vista no pé da lateral;
 **Blocos anteriores** vem recolhido. As explicações longas ficam atrás de um "?".
 
-Sobre o visor, quatro abas: **Visualizar** (só o bloco e os controles da vista), **Validar** (deixar um poço de fora,
+Sobre o visor, cinco abas: **Visualizar** (só o bloco e os controles da vista), **Poços lado a lado**, **Validar** (deixar um poço de fora,
 comparar métodos, prognóstico num ponto), **Mapa 2D** (abre e desenha o mapa com curvas de nível) e **Exportar** (figura
 estilo artigo, PNG, CSV e as saídas para SIG, simulador, volumetria e .glb). Os modos (superfícies, bloco fechado) e as
-vistas (oblíqua, de cima, do sul, do oeste) ficam sempre à vista.
+vistas (oblíqua, de cima, do sul, do oeste) ficam à vista em todas, menos em Poços lado a lado, que ocupa o lugar do bloco.
+
+**Poços lado a lado** (2.0, `ui/js/bloco_pocos.js`) usa a figura da checagem (`colunasLadoALado`) com as unidades guardadas no
+registro do bloco, então vale também para blocos reabertos. Começa com até 6 poços espalhados de oeste para leste e aceita
+até 8, escolhidos no mapinha ou na lista. A faixa que liga a mesma unidade em poços vizinhos é reta, de topo a topo: não
+é a superfície interpolada.
 
 ## Escolha dos poços
 

@@ -25,7 +25,7 @@ def _f(titulo: str, origem: str, vem: str, como: str, usado: str, *contas: str, 
 
 _LIDO = "Lido do documento, sem mudar o valor."
 _FICHA = "Só mostrado na ficha do poço."
-_TOPOS = "Correlação, Modelo 3D e intervalos da avaliação de perfis, quando esta fonte é a escolhida para a unidade."
+_TOPOS = "Correlação, Modelagem e intervalos da avaliação de perfis, quando esta fonte é a escolhida para a unidade."
 _CADASTRO = "Cadastro de poços da ANP, importado em Acervo › Cadastro da ANP."
 _RFP = "Formulário da ANP do poço (RFP, RFCP ou de perfuração)."
 _TFR = "Relatório do teste de formação (TFR) do poço."
@@ -50,14 +50,14 @@ FICHAS: dict[str, dict] = {
                      "net pay = nº de leituras (reservatório e Sw ≤ corte) × passo", aprox=True),
     "av.ntg": _f("N/G (net to gross)", CALCULADO, "Reservatório deste intervalo.",
                  "Fração das leituras com todas as curvas que é reservatório. Trecho sem dado não entra na conta.",
-                 "Volumetria do Modelo 3D.", "N/G = leituras de reservatório ÷ leituras com dados", aprox=True),
+                 "Volumetria da Modelagem.", "N/G = leituras de reservatório ÷ leituras com dados", aprox=True),
     "av.phi": _f("Porosidade média no net pay", CALCULADO, "Curva de densidade, nêutron ou sônico, conforme o método escolhido.",
                  "Calcula φ em cada leitura e tira a média simples das leituras de net pay. φ fica limitada entre 0 e 0,5.",
-                 "HPV, médias de vários poços e volumetria do Modelo 3D.", "densidade: φ = (ρma − ρb) / (ρma − ρf)",
+                 "HPV, médias de vários poços e volumetria da Modelagem.", "densidade: φ = (ρma − ρb) / (ρma − ρf)",
                  "sônico: φ = (Δt − Δtma) / (Δtf − Δtma)", aprox=True),
     "av.sw": _f("Saturação de água média no net pay", CALCULADO, "Resistividade profunda do perfil, φ calculada e Rw.",
                 "Calcula Sw em cada leitura (Archie ou Simandoux) e tira a média simples das leituras de net pay. Depende "
-                "diretamente do Rw.", "HPV, médias de vários poços e volumetria do Modelo 3D.",
+                "diretamente do Rw.", "HPV, médias de vários poços e volumetria da Modelagem.",
                 "Archie: Sw = (a·Rw / (φ^m · Rt))^(1/n)", aprox=True),
     "av.vsh": _f("Argilosidade média", CALCULADO, "Curva de raios gama (GR), GR limpo e GR da argila.",
                  "Calcula Vsh em cada leitura e tira a média do intervalo inteiro, não só do net pay.",
@@ -161,15 +161,15 @@ FICHAS: dict[str, dict] = {
                             "Fundo do poço quando não há AGP nem formulário."),
     "anp.prof_vertical": _f("Profundidade vertical", MEDIDO, _CADASTRO, _LIDO, _FICHA),
     "anp.mesa": _f("Mesa rotativa", MEDIDO, _CADASTRO, "Altura da mesa acima do nível do mar. " + _LIDO,
-                   "Cotas da Correlação e do Modelo 3D, quando o AGP não traz a mesa."),
+                   "Cotas da Correlação e da Modelagem, quando o AGP não traz a mesa."),
     "anp.cota": _f("Cota do terreno", MEDIDO, _CADASTRO, _LIDO, _FICHA),
     "anp.coordenadas": _f("Coordenadas", MEDIDO, _CADASTRO, "Latitude e longitude como a ANP publica, no datum indicado.",
-                          "Mapa, distâncias da Correlação e posição no Modelo 3D."),
+                          "Mapa, distâncias da Correlação e posição na Modelagem."),
     # ------------------------------------------------------------ AGP
     "agp.prof_final": _f("Profundidade final (sondador)", MEDIDO, "Arquivo de dados gerais do poço (AGP) da ANP.", _LIDO,
-                         "Fundo do poço na Correlação e no Modelo 3D."),
+                         "Fundo do poço na Correlação e na Modelagem."),
     "agp.mesa": _f("Mesa rotativa", MEDIDO, "Arquivo de dados gerais do poço (AGP) da ANP.",
-                   "Altura da mesa acima do nível do mar. " + _LIDO, "Transforma profundidade em cota na Correlação e no Modelo 3D."),
+                   "Altura da mesa acima do nível do mar. " + _LIDO, "Transforma profundidade em cota na Correlação e na Modelagem."),
     "agp.cota": _f("Cota altimétrica", MEDIDO, "Arquivo de dados gerais do poço (AGP) da ANP.", _LIDO, _FICHA),
     "agp.topo": _f("Topo da unidade", INTERPRETADO, "Arquivo de dados gerais do poço (AGP) da ANP.",
                    "Escolhido pelo geólogo da operadora. Em poço inclinado, o SIAPP mostra a profundidade medida, a mesma do perfil.",
@@ -193,7 +193,7 @@ FICHAS: dict[str, dict] = {
     "form.prof_sondador": _f("Profundidade final (sondador)", MEDIDO, _RFP, "Medida pela sonda. " + _LIDO,
                              "Fundo do poço quando não há AGP."),
     "form.prof_perfil": _f("Profundidade final (perfil)", MEDIDO, _RFP, "Medida pela perfilagem. " + _LIDO, _FICHA),
-    "form.mesa": _f("Mesa rotativa", MEDIDO, _RFP, _LIDO, "Cotas da Correlação e do Modelo 3D quando não há AGP."),
+    "form.mesa": _f("Mesa rotativa", MEDIDO, _RFP, _LIDO, "Cotas da Correlação e da Modelagem quando não há AGP."),
     "form.elevacao": _f("Elevação do terreno", MEDIDO, _RFP, _LIDO, _FICHA),
     "form.prevista": _f("Profundidade prevista", INTERPRETADO, _RFP, "Previsão da operadora antes de perfurar.", _FICHA,
                       por=_OPERADORA),
@@ -203,7 +203,7 @@ FICHAS: dict[str, dict] = {
     "form.topo_constatado": _f("Topo constatado", INTERPRETADO, _RFP, "Topo que a operadora escolheu depois de perfurar.", _TOPOS,
                       por=_OPERADORA),
     "form.topo_cota": _f("Cota do topo", MEDIDO, _RFP, "Profundidade em relação ao nível do mar; negativa abaixo dele. " + _LIDO,
-                         "Correlação e Modelo 3D, quando o RFP é a fonte do topo."),
+                         "Correlação e Modelagem, quando o RFP é a fonte do topo."),
     "form.topo_diferenca": _f("Diferença", CALCULADO, "Topo previsto e topo constatado do formulário.",
                               "Positiva quando o topo veio mais fundo que o previsto.", _FICHA, "diferença = constatado − previsto"),
     "form.valor": _f("Valor do formulário", MEDIDO, _RFP, _LIDO, _FICHA),
@@ -292,7 +292,7 @@ FICHAS: dict[str, dict] = {
     # ------------------------------------------------------------ dados transcritos e curvas do poço
     "fato.valor": _f("Dado transcrito", MEDIDO, "Página do documento indicada em Fonte.",
                      "Alguém leu na página e digitou, com ou sem ajuda do OCR. Confira na imagem antes de usar.",
-                     "Topos e intervalos-alvo entram na Correlação, no Modelo 3D e na avaliação."),
+                     "Topos e intervalos-alvo entram na Correlação, na Modelagem e na avaliação."),
     "ficha.curvas": _f("Curvas do poço", MEDIDO, "Perfis baixados e já abertos no projeto.",
                        "Conta as curvas de cada família e mostra a menor e a maior profundidade com leitura.", "Aba Perfis."),
     # ------------------------------------------------------------ produção
@@ -323,12 +323,12 @@ FICHAS: dict[str, dict] = {
                    "última, o fundo do poço (não atingida).", "Espessura e figura da seção.", por="pela fonte da última coluna"),
     "sec.cota": _f("Cota do topo", CALCULADO, "Topo e altura da mesa rotativa.",
                    "Em relação ao nível do mar; negativa abaixo dele. Se a fonte já traz a cota (poço inclinado, por exemplo), vale a dela. "
-                   "A mesa vem do AGP e, na falta, do cadastro da ANP.", "Posição vertical na seção e no Modelo 3D.",
+                   "A mesa vem do AGP e, na falta, do cadastro da ANP.", "Posição vertical na seção e na Modelagem.",
                    "cota = mesa rotativa − topo"),
     "sec.espessura": _f("Espessura", CALCULADO, "Topo e base ao lado.", "Em profundidade medida: em poço inclinado, é maior que a "
                         "espessura vertical.", "Só mostrada na tabela.", "espessura = base − topo"),
     # ------------------------------------------------------------ modelo 3D
-    "bl.area_vol": _f("Área da formação", CALCULADO, "Bloco fechado do Modelo 3D.", "Área em que a camada existe dentro do bloco.",
+    "bl.area_vol": _f("Área da formação", CALCULADO, "Bloco fechado da Modelagem.", "Área em que a camada existe dentro do bloco.",
                       "Espessura média.", aprox=True),
     "bl.espessura_vol": _f("Espessura média", CALCULADO, "Volume de rocha e área da camada.", "Volume dividido pela área.",
                            "Só mostrada na tabela.", "espessura = volume de rocha ÷ área", aprox=True),
@@ -369,7 +369,7 @@ FICHAS: dict[str, dict] = {
     "bl.rejeito": _f("Rejeito vertical da falha", CALCULADO, "Topos dos poços dos dois lados da falha, ou o valor que você informou.",
                      "O deslocamento que mais reduz a diferença entre cada poço e o plano dos 8 vizinhos dele. Pede 3 poços de cada lado e só "
                      "vale se passar de 2 erros-padrão.",
-                     "Superfícies e bloco fechado do Modelo 3D, validação e prognóstico.", aprox=True),
+                     "Superfícies e bloco fechado da Modelagem, validação e prognóstico.", aprox=True),
     "bl.rejeito_erro": _f("Erro do rejeito", CALCULADO, "Topos dos poços dos dois lados da falha.",
                           "Erro-padrão do ajuste do rejeito. Não inclui o erro na posição da linha nem a inclinação da falha.",
                           "Decide se a falha corta aquele topo.", aprox=True),
@@ -384,7 +384,7 @@ FICHAS: dict[str, dict] = {
                    "Conta os poços que registram a formação, já com os nomes que você juntou.", "Coluna da ficha da bacia."),
     "fb.contrarios": _f("Poços que discordam da ordem", CALCULADO, "Topos dos poços da bacia neste projeto.",
                         "Conta os poços em que uma formação aparece acima de outra que a maioria dos poços põe por cima.",
-                        "Ficha da bacia e avisos do Modelo 3D."),
+                        "Ficha da bacia e avisos da Modelagem."),
     "bl.prog_topo": _f("Topo previsto", CALCULADO, "Topos dos poços do bloco.", "Interpolado no ponto que você escolheu. Fora do contorno dos "
                        "poços, é extrapolado.", "Profundidade e espessura previstas.", aprox=True),
     "bl.prog_prof": _f("Profundidade prevista", CALCULADO, "Terreno (no mar, o fundo do mar) e topo previsto.",
@@ -404,12 +404,12 @@ FICHAS: dict[str, dict] = {
     "zona.pocos": _f("Poços no reservatório", CALCULADO, "Intervalos usados neste reservatório.", "Poços diferentes com ao menos um intervalo.",
                      "Mostra se dá para montar a superfície."),
     "zona.intervalo": _f("Topo e base do intervalo", INTERPRETADO, "Fonte e documento indicados na linha.",
-                         "Quem escolheu foi o autor do documento, em geral a operadora. O SIAPP só lê, às vezes por OCR. O que você corrige aqui vale no lugar.", "Topo e base do reservatório no Modelo 3D.",
+                         "Quem escolheu foi o autor do documento, em geral a operadora. O SIAPP só lê, às vezes por OCR. O que você corrige aqui vale no lugar.", "Topo e base do reservatório na Modelagem.",
                       por="pelo autor do documento"),
     "zona.siapp": _f("Intervalo escolhido pelo SIAPP", CALCULADO, "Outras fontes do projeto, sem a sua tabela.", "Escolhido por regra: o "
                      "SIAPP agrupa os intervalos pela profundidade. Ninguém interpretou.", "Só para comparar com a sua tabela."),
     "zona.tabela": _f("Intervalo da sua tabela", INFORMADO, "Tabela que você importou.", "Como está no arquivo.",
-                      "Topo e base do reservatório no Modelo 3D."),
+                      "Topo e base do reservatório na Modelagem."),
     "zona.diferenca": _f("Diferença", CALCULADO, "Os dois intervalos ao lado.", "Positiva quando o SIAPP é mais fundo.", "Só para conferir.",
                          "diferença = SIAPP − sua tabela"),
     # ------------------------------------------------------------ marcações e camadas do usuário no mapa

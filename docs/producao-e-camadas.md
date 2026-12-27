@@ -108,7 +108,7 @@ do `.cpg` ou do byte de idioma do `.dbf`) — sem GDAL.
 
 ## Suas camadas: Google Earth, shapefile e GeoJSON (2.0)
 
-**Importar arquivo seu…** (aba Poços › Camadas no mapa, ou Acervo › Camadas geográficas) guarda um
+**Importar arquivo seu…** (aba Mapa › Camadas no mapa, ou Acervo › Camadas geográficas) guarda um
 arquivo seu como camada em `sig\minhas\minha_<nome do arquivo>.geojson`, com `fonte: "Minhas"` no `sig\camadas.json`.
 Aceita:
 
@@ -160,7 +160,7 @@ nunca é regravado. Limites: 5.000 marcações, 20.000 pontos por desenho; até 
 
 ## Imagem do mapa e poços para o Google Earth (2.0)
 
-**Salvar imagem do mapa** (aba Poços › Imagem do mapa) não tira foto da tela: redesenha num canvas o que está à vista,
+**Salvar imagem do mapa** (aba Mapa › Imagem do mapa) não tira foto da tela: redesenha num canvas o que está à vista,
 na escala escolhida (1× ou 2× a tela). No 2×, o fundo vem do zoom seguinte do servidor de mapas (OpenStreetMap ou Esri
 World Imagery, o que estiver ligado), então fica nítido, não ampliado. Por cima vêm, nesta ordem, as camadas ligadas,
 os poços (com a cor e o tamanho da tela), os destaques, a linha da seção e os nomes. O norte, a barra de escala (medida

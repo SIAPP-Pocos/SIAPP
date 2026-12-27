@@ -11,13 +11,13 @@ layout) e `ui/estilo.css` (seção "interface (0.57)").
 | 1 Acervo | catálogo e levantamento do REATE, busca por tipo, meus arquivos, dados consolidados, banco do projeto, cadastro da ANP, produção da ANP, camadas geográficas | Dados |
 | 2 Documentos | ler (imagem e texto lado a lado), buscar, corrigir e ensinar palavras, guardar dados do poço | Documentos |
 | 3 Perfis | curvas, intervalo-alvo, avaliação | Perfis |
-| 4 Poços | mapa, filtros, ficha do poço | Mapa |
+| 4 Mapa | mapa, filtros, ficha do poço | Mapa |
 | 5 Correlação | seção estratigráfica | Interpretação › Seção |
-| 6 Modelo 3D | bloco 3D | Interpretação › Bloco 3D |
+| 6 Modelagem | bloco 3D | Interpretação › Bloco 3D |
 | Comunidade | contribuir, painel, biblioteca (aba própria desde a 1.3, com um ponto azul quando há base nova) | Comunidade |
 | Mais ▾ | Viabilidade | aba solta |
 
-Por dentro, Correlação e Modelo 3D continuam sendo a mesma aba (`interp`, com `ui.subInterp`): a divisão da janela, as janelas
+Por dentro, Correlação e Modelagem continuam sendo a mesma aba (`interp`, com `ui.subInterp`): a divisão da janela, as janelas
 destacadas e as preferências não mudaram. Cada botão do topo tem `data-sub-interp` e só fica marcado com a sua sub-aba.
 
 As subabas do Acervo e da Comunidade ficam no topo da área principal. Quando a subaba do Acervo não tem nada na lateral, a lateral
@@ -82,7 +82,7 @@ chave em `preferencias.json`. Os mesmos limites ficam sempre em Ajuda › Limite
 - Correlação (1.8): à vista ficam Poços da seção, Escolher no mapa (minimapa e unidade-alvo), Sugerir cortes alinhados,
   Desenho (título, estilo, ordem, unidades, eixo), o nome com **Montar a seção** (sempre à vista no pé da lateral) e
   Minhas seções. Recolhidos: "Achar poços ao longo de uma linha" e "Mais opções de desenho".
-- Bússola (1.8): os mapas Leaflet (aba Poços e minimapa da Correlação) têm a seta do norte no canto superior direito
+- Bússola (1.8): os mapas Leaflet (aba Mapa e minimapa da Correlação) têm a seta do norte no canto superior direito
   (`adicionarBussola` em `ui/js/mapa.js`); o norte é sempre para cima.
 
 ## Início e projetos (0.58)
@@ -145,7 +145,7 @@ ilegível no escuro. `tests/test_cores.py` confere o contraste (4,5 para 1) nas 
 
 ## Ficha do poço em página inteira (0.60)
 
-Na ficha (aba Poços), **Página inteira** põe a ficha no lugar do mapa, com as seções em colunas de ~460 px; **Ao lado do
+Na ficha (aba Mapa), **Página inteira** põe a ficha no lugar do mapa, com as seções em colunas de ~460 px; **Ao lado do
 mapa** volta à gaveta. A escolha fica nas preferências (`ficha_cheia`). Com a ficha fechada, o mapa aparece sempre.
 
 ## Trocar de aba (0.61)
@@ -164,7 +164,7 @@ o que é novo e só se tira o que saiu. Um só ouvinte no `L.featureGroup` abre 
 `mouseover`. Medição (32 mil poços sintéticos, navegador dos testes): todas as bacias 0,75 s; uma bacia de 12 mil,
 0,29 s; trocar a cor, 0,10 s.
 
-## Filtros e cores da aba Poços (1.8)
+## Filtros e cores da aba Mapa (1.8)
 
 Painel de filtros, de cima para baixo: **Buscar**, **Bacia** (todas por padrão; não segue mais a bacia conectada),
 **Mostrar** (todos, com pasta no REATE, baixados, destacados: uma opção por vez; "destacados" é o antigo "Só os
@@ -216,7 +216,7 @@ manual (`desenharConexao`, `desenharListaPocos`, catalogo.js) e abre a gaveta (`
   etapa do trabalho; cada um com uma pose dele, uma fala curta, os passos e, quando cabe, um botão que fecha a
   ajuda e leva à aba (`trocarAba`). Os rótulos de botão aparecem entre `**` no texto e saem em negrito;
   `tests/test_ajuda.py` confere que cada um existe na tela, então renomear um botão sem atualizar a ajuda quebra o teste.
-  As abas aparecem com ponto depois do número ("4. Poços"), para não parecer quantidade. "Achar dados no acervo" é
+  As abas aparecem com ponto depois do número ("4. Mapa"), para não parecer quantidade. "Achar dados no acervo" é
   organizado por objetivo ("Para achar um poço pelo nome", "Para mapear o que existe numa bacia inteira"…), em lista
   sem números; os objetivos vão entre `__` (negrito, mas não são rótulos da tela).
 - **Poses** em `ui/img/mascote/` (acenando, apontando, pensando, joinha, lupa, ops e, desde a 2.0, lendo, anotando, caixa, mapa,

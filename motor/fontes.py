@@ -1,7 +1,7 @@
 """Fontes e prioridade do projeto (0.63) — um lugar só para configurar de onde vêm os topos e as zonas.
 
 Até a 0.62 a ordem das fontes de **topo** mudava em Acervo › Dados consolidados (guardada no banco) e a das **zonas
-produtoras** mudava no painel do Modelo 3D (só na tela, perdida ao fechar). O cálculo continua separado — topo de
+produtoras** mudava no painel da Modelagem (só na tela, perdida ao fechar). O cálculo continua separado — topo de
 formação e intervalo de reservatório são coisas diferentes (`motor/topos.py`, `motor/zonas.py`) —, mas a configuração
 mora aqui: rótulos, ordem e quais fontes valem, gravados no banco do projeto.
 
@@ -20,10 +20,10 @@ from .banco import Banco
 
 CHAVE_ZONAS = "prioridade_zonas"
 
-EXPLICA_TOPOS = ("Na correlação e no Modelo 3D, cada unidade usa o topo da primeira fonte desta lista que o tiver. Na ficha "
+EXPLICA_TOPOS = ("Na correlação e na Modelagem, cada unidade usa o topo da primeira fonte desta lista que o tiver. Na ficha "
                  "do poço dá para escolher outra, unidade por unidade, vendo as diferenças.")
-EXPLICA_ZONAS = ("No Modelo 3D por zonas produtoras, os intervalos vêm das fontes ligadas. Quando duas fontes caem no mesmo "
-                 "reservatório, vale a de cima (ou o envelope, se você escolher essa regra no Modelo 3D).")
+EXPLICA_ZONAS = ("Na Modelagem por zonas produtoras, os intervalos vêm das fontes ligadas. Quando duas fontes caem no mesmo "
+                 "reservatório, vale a de cima (ou o envelope, se você escolher essa regra na Modelagem).")
 
 
 # ------------------------------------------------------------------------------------------------------------- zonas
@@ -60,7 +60,7 @@ def ligar_zona(banco: Banco, fonte: str, ligar: bool = True) -> dict:
 
 
 def fontes_zona_em_uso(banco: Banco) -> list[str]:
-    """As fontes de zona ligadas, na ordem de prioridade (o que o Modelo 3D usa quando a janela não manda outra)."""
+    """As fontes de zona ligadas, na ordem de prioridade (o que a Modelagem usa quando a janela não manda outra)."""
     return zonas(banco)["ligadas"]
 
 

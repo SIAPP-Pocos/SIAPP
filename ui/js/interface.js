@@ -96,7 +96,7 @@ const AJUDA = {
     c.append(el("p", "dlg-sobre-nome", `SIAPP ${$("versao").textContent}`),
              el("p", "", "Sistema Integrado de Aquisição e Processamento de Perfis."),
              el("p", "", "Transforma o acervo público de poços da ANP (portal REATE) em dados organizados: " +
-               "catálogo, documentos, perfis, correlação e modelo 3D."),
+               "catálogo, documentos, perfis, correlação e modelagem."),
              el("p", "ajuda", "Código aberto (AGPL-3.0) · Ruan da Silva Nobre · PIBIC UFAL"));
     const botoes = [];
     if (doacaoConfig) {
@@ -260,9 +260,9 @@ const ATALHOS = [
   ["m1", "1 · Acervo", "Ctrl+1", () => trocarAba("dados")],
   ["m2", "2 · Documentos", "Ctrl+2", () => trocarAba("docs")],
   ["m3", "3 · Perfis", "Ctrl+3", () => trocarAba("perfis")],
-  ["m4", "4 · Poços", "Ctrl+4", () => trocarAba("mapa")],
+  ["m4", "4 · Mapa", "Ctrl+4", () => trocarAba("mapa")],
   ["m5", "5 · Correlação", "Ctrl+5", () => trocarAba("secao")],
-  ["m6", "6 · Modelo 3D", "Ctrl+6", () => trocarAba("bloco")],
+  ["m6", "6 · Modelagem", "Ctrl+6", () => trocarAba("bloco")],
   ["atualizar", "Reler a aba do projeto (normalmente ela só relê quando algo mudou)", "F5", () => atualizarAbas()],
   ["principal", "Ação principal da tela (Conectar, Processar, Calcular, Montar…)", "Ctrl+Enter", acaoPrincipal],
   ["exportacoes", "Pastas", "Ctrl+E", () => clicar("btn-exportacoes")],

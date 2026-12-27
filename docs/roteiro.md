@@ -86,7 +86,7 @@ existe e a validação científica ficam **para o final**.
       erros no canto da tela; corrige a aba que não recarregava ao abrir o projeto (E1), as telas na metade da largura
       (E2) e o teste do lançador fora do Windows (E4). Ver `docs/interface.md`.
 - [x] **Projetos em pastas e Início com módulos** (0.58); o atalho traz a versão nova do GitHub (`docs/lancador.md`).
-- [x] **Modelo 3D em receita, OCR num processo à parte (E3), leituras sem fila, abertura rápida, pedidos pequenos**
+- [x] **Modelagem em receita, OCR num processo à parte (E3), leituras sem fila, abertura rápida, pedidos pequenos**
       (0.59). Ver `docs/bloco.md`, `docs/ocr.md`.
 - [x] **Ficha do poço em página inteira; limpeza do código** (funções sem uso, "tirar acento" num lugar só, atributos da
       API declarados) (0.60).
@@ -127,7 +127,7 @@ existe e a validação científica ficam **para o final**.
       seja, um passo manual na montagem; (3) assinatura paga da SignPath. O Artifact Signing da Microsoft não aceita
       pessoa física fora dos EUA e do Canadá. Enquanto isso, o guia do instalador explica como liberar o SIAPP no 4551.
 - [ ] Perfis: nomes de topos próximos se sobrepõem na coluna de profundidade (ex.: "Penedo" e "PDO-1" no 3-PIR-13-AL).
-- [ ] Modelo 3D, PNG exportado: os rótulos dos eixos ("norte (km)", números) caem por cima da legenda embaixo.
+- [ ] Modelagem, PNG exportado: os rótulos dos eixos ("norte (km)", números) caem por cima da legenda embaixo.
 - [ ] Comunidade pelo GitHub, direto do app. Decidido em 21/11: conta do GitHub obrigatória para enviar pelo app (a
       exportação em arquivo continua para quem não tem); no começo só o Ruan aprova; a base sai logo depois de cada aceite.
       - [x] Fase 1 (1.3): puxar e mostrar. O repositório Comunidade publica a base sozinho a cada aceite (com

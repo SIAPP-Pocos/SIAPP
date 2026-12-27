@@ -1,4 +1,4 @@
-"""Falhas no Modelo 3D: linhas em mapa que cortam as superfícies de topo.
+"""Falhas na Modelagem: linhas em mapa que cortam as superfícies de topo.
 
 Uma falha é uma linha (latitude, longitude) que a pessoa desenhou ou importou, tratada como **vertical**. O SIAPP não
 descobre falhas sozinho.

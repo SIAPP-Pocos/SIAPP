@@ -737,7 +737,7 @@ function desenharToposFicha(caixa, tp, id) {
   }
   caixa.appendChild(marcarOrigens(t, "topos"));
   if (tp.divergentes) caixa.appendChild(notaFicha(`${contar(tp.divergentes, "unidade tem", "unidades têm")} fontes que diferem mais de ${numero(tp.tolerancia_m, 0)} m.`));
-  const como = comoLer("Em negrito, o topo usado na Correlação e no Modelo 3D. Sem escolha sua, vale a primeira fonte da ordem do " +
+  const como = comoLer("Em negrito, o topo usado na Correlação e na Modelagem. Sem escolha sua, vale a primeira fonte da ordem do " +
     `projeto: ${tp.precedencia.map((f) => tp.fontes[f]).join(" → ")}. Passe o mouse num valor para ver de qual documento veio.`);
   const pe = el("div", "fi-pe");
   pe.append(como, botaoMudarFontes("topos"));
