@@ -2,7 +2,7 @@
 // Ajuda › Como usar o SIAPP. Um assunto por etapa do trabalho, com o caminho de botões e um atalho para a aba.
 //
 // Os nomes entre ** ** são os rótulos que aparecem na tela: se um botão mudar de nome, mude aqui também
-// (tests/test_ajuda.py confere que cada um existe na tela). As abas vão com ponto depois do número ("4. Poços"),
+// (tests/test_ajuda.py confere que cada um existe na tela). As abas vão com ponto depois do número ("4. Mapa"),
 // para não parecer quantidade.
 "use strict";
 
@@ -20,10 +20,10 @@ const COMO_USAR = [
       "Cada tipo de arquivo tem o seu lugar. Os documentos, em PDF ou em imagem escaneada (relatórios, boletins, " +
         "perfis em papel), abrem em **2. Documentos**. Os perfis digitais, em DLIS, LIS ou LAS, abrem em **3. Perfis**. " +
         "Planilhas e outros formatos ficam guardados em **Meus arquivos**, no Acervo.",
-      "Em **4. Poços**, verifique o posicionamento dos poços no mapa em relação a outros pontos de interesse e abra a " +
+      "Em **4. Mapa**, verifique o posicionamento dos poços no mapa em relação a outros pontos de interesse e abra a " +
         "ficha de cada um.",
       "Com as informações registradas nas etapas anteriores, monte a seção estratigráfica em **5. Correlação** e o " +
-        "bloco 3D em **6. Modelo 3D**.",
+        "bloco 3D em **6. Modelagem**.",
     ],
     dica: "Os números do topo (1 a 6) seguem a ordem do trabalho, mas você pode ir direto à aba que quiser.",
     ir: ["Ir ao Catálogo do REATE", "catalogo"],
@@ -107,7 +107,7 @@ const COMO_USAR = [
   {
     id: "pocos", titulo: "Poços no mapa", pose: "apontando",
     fala: "Clique num poço: a ficha junta tudo o que já se sabe dele.",
-    intro: "A aba **4. Poços** mostra os poços no mapa, com cores pelo que há no acervo.",
+    intro: "A aba **4. Mapa** mostra os poços no mapa, com cores pelo que há no acervo.",
     passos: [
       "O mapa usa o cadastro de poços da ANP. Baixe uma vez em **1. Acervo** › **Cadastro da ANP**, no " +
         "botão **Baixar o cadastro**. Depois disso, ele se atualiza sozinho quando a ANP muda a tabela.",
@@ -118,7 +118,7 @@ const COMO_USAR = [
       "**Desenhar a linha da seção** leva os poços perto da linha para a Correlação.",
     ],
     dica: "Ctrl+K busca um poço pelo nome em qualquer aba.",
-    ir: ["Ir a Poços", "mapa"],
+    ir: ["Ir ao Mapa", "mapa"],
   },
   {
     id: "correlacao", titulo: "Montar uma seção", pose: "apontando",
@@ -135,9 +135,9 @@ const COMO_USAR = [
     ir: ["Ir a Correlação", "secao"],
   },
   {
-    id: "modelo", titulo: "Modelo 3D", pose: "joinha",
+    id: "modelo", titulo: "Modelagem", pose: "joinha",
     fala: "Um clique monta o bloco de um campo.",
-    intro: "Em **6. Modelo 3D**, os topos de formação viram superfícies e um bloco em três dimensões.",
+    intro: "Em **6. Modelagem**, os topos de formação viram superfícies e um bloco em três dimensões.",
     passos: [
       "Em **Poços do bloco**, escolha de onde vêm os poços (um campo, em volta de um poço, a bacia toda ou os poços da " +
         "seção) e clique em **Trazer os poços**.",
@@ -145,11 +145,11 @@ const COMO_USAR = [
       "Clique em **Montar o bloco**. **Trazer o campo e montar** faz os dois passos de uma vez.",
       "Se algo nos poços pedir decisão (nome repetido, ordem trocada, topo fora do padrão), a checagem aparece antes. " +
         "O que vale para a bacia toda fica na **Ficha da bacia**.",
-      "No visor: **Visualizar**, **Validar** (quanto o bloco erra sem cada poço), **Mapa 2D** e **Exportar** " +
+      "No visor: **Visualizar**, **Poços lado a lado** (as colunas dos poços que você escolher), **Validar** (quanto o bloco erra sem cada poço), **Mapa 2D** e **Exportar** " +
         "(mapas para o QGIS, arquivo para simulador, volumetria e modelo 3D).",
     ],
     dica: "O bloco é contexto espacial, não resultado: confira com o que se sabe da geologia da área.",
-    ir: ["Ir ao Modelo 3D", "bloco"],
+    ir: ["Ir à Modelagem", "bloco"],
   },
   {
     id: "viabilidade", titulo: "Viabilidade", pose: "pensando",
@@ -180,7 +180,7 @@ const COMO_USAR = [
         "Se uma correção do pacote discordar de uma sua, a sua continua valendo.",
       "Quando sai uma base comunitária nova, a aba **Comunidade** ganha um ponto azul e mostra quem mandou o quê. " +
         "**Atualizar pela internet** traz tudo; **Procurar base nova** confere na hora.",
-      "No mapa de **4. Poços**, o anel azul marca os poços com dados da comunidade. Na ficha, clique na página " +
+      "Em **4. Mapa**, o anel azul marca os poços com dados da comunidade. Na ficha, clique na página " +
         "do dado para abrir o documento, se você já o tiver baixado.",
       "**Painel de preenchimento** mostra quanto do acervo já foi preenchido e quem contribuiu. " +
         "**Biblioteca de interpretações** guarda avaliações de perfil para comparar.",

@@ -1,4 +1,4 @@
-// SIAPP — aba Poços (mapa) (e o cadastro da ANP, em Dados): poços no mapa, filtros e ficha do poço.
+// SIAPP — aba Mapa (mapa) (e o cadastro da ANP, em Dados): poços no mapa, filtros e ficha do poço.
 "use strict";
 
 let mapa = null;            // L.Map

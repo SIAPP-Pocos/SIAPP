@@ -1,4 +1,4 @@
-// SIAPP — falhas no Modelo 3D: escolher as linhas do mapa que cortam o bloco e mostrar quanto cada topo deslocou.
+// SIAPP — falhas na Modelagem: escolher as linhas do mapa que cortam o bloco e mostrar quanto cada topo deslocou.
 "use strict";
 
 const fa = { lista: [], escolhas: {}, chave: "", espera: null };   // escolhas: {id: {rejeito_m: "", alto: 0 ou 1}}
@@ -28,7 +28,7 @@ function desenharFalhasBloco() {
   const box = limpar($("bl-falhas"));
   if (!fa.lista.length) {
     box.append(el("p", "ajuda", bl.pocos.length ? "Nenhuma falha perto destes poços." : "Escolha os poços primeiro."),
-      el("p", "ajuda", "Em 4 Poços, desenhe uma linha e escolha o tipo Falha, ou importe um arquivo com o tema Falhas e geologia."));
+      el("p", "ajuda", "Em 4 Mapa, desenhe uma linha e escolha o tipo Falha, ou importe um arquivo com o tema Falhas e geologia."));
   }
   for (const f of fa.lista) {
     const e = fa.escolhas[f.id], d = el("div", "fa-item"), rot = el("label", "opcao"), cb = el("input");

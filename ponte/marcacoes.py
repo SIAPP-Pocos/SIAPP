@@ -1,4 +1,4 @@
-"""Marcações do usuário no mapa da aba Poços."""
+"""Marcações do usuário na aba Mapa."""
 
 from __future__ import annotations
 

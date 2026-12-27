@@ -307,7 +307,7 @@ def lote(reg: dict) -> dict:
 
 # ================================================================ volumetria do bloco
 def volumetria(v: dict, nome: str = "") -> dict:
-    m = Memorial("Memorial de cálculo da volumetria", nome or "Modelo 3D")
+    m = Memorial("Memorial de cálculo da volumetria", nome or "Modelagem")
     co2 = v["co2"]
     m.entrada("Eficiência de armazenamento", co2["eficiencia"], "fração", INFORMADO, "Digitada por você", "E")
     m.entrada("Densidade do CO₂", co2["densidade"], "kg/m³", INFORMADO, "Digitada por você", "ρ")
@@ -346,7 +346,7 @@ def volumetria(v: dict, nome: str = "") -> dict:
 
 # ================================================================ validação cruzada do bloco
 def validacao(val: dict, nome: str = "") -> dict:
-    m = Memorial("Memorial de cálculo da validação cruzada", nome or "Modelo 3D", val.get("avisos"))
+    m = Memorial("Memorial de cálculo da validação cruzada", nome or "Modelagem", val.get("avisos"))
     m.entrada("Topos comparados", val["n_comparacoes"], "", CALCULADO, f"{val['n_pocos']} poços do bloco")
     met = val.get("metodos") or {}
     if met.get("estrutura"):

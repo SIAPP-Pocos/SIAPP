@@ -1,4 +1,4 @@
-// SIAPP — checagem dos poços antes de montar o bloco (aba 6 Modelo 3D) e ficha da bacia (6 Modelo 3D e 5 Correlação).
+// SIAPP — checagem dos poços antes de montar o bloco (aba 6 Modelagem) e ficha da bacia (6 Modelagem e 5 Correlação).
 "use strict";
 
 const ck = { chave: "", r: null, aberto: null, escolhas: {}, feitos: [] };
@@ -72,7 +72,7 @@ function mostrarChecagem(foco = true) {
   tit.id = "ck-titulo";
   tit.tabIndex = -1;
   esq.append(tit, el("p", "ajuda", `${r.n_pocos} poço(s) conferido(s). As escolhas não mudam os topos guardados.`));
-  for (const [g, nome] of [["precisa", "Precisa de você"], ["olhar", "Bom saber"]]) {
+  for (const [g, nome] of [["precisa", "Precisa de você"], ["olhar", "Resumo"]]) {
     const as = r.avisos.filter((a) => a.grupo === g);
     if (!as.length) continue;
     esq.appendChild(el("h3", "", nome));
@@ -196,22 +196,41 @@ function figuraChecagem(dir) {
   const ids = a ? [...a.pocos.slice(0, 3), ...a.comparar].filter((p) => ck.r.colunas[p] && ck.r.colunas[p].unidades.length).slice(0, 6) : [];
   if (!ids.length) { dir.appendChild(el("p", "ajuda", "Abra um ponto da lista para ver os poços dele e os vizinhos.")); return; }
   dir.appendChild(el("p", "ajuda", "Topos em cota (m, nível do mar = 0). Com contorno, os poços do ponto aberto; os outros são vizinhos."));
-  const cols = ids.map((p) => ck.r.colunas[p]);
-  const topo = Math.max(...cols.map((c) => c.unidades[0].cota_topo)), base = Math.min(...cols.map((c) => Math.min(...c.unidades.map((u) => u.cota_base))));
-  const L = 118 * ids.length + 84, A = 520, y0 = 34, Y = (z) => y0 + (topo - z) / (topo - base || 1) * (A - y0 - 12);
-  const s = noSvg("svg", { viewBox: `0 0 ${L} ${A}`, role: "img", "aria-label": `Colunas de ${ids.join(", ")}` });
+  const tirados = new Set(escolhasDaChecagem().tirar);
+  dir.appendChild(colunasLadoALado(ids.map((p) => ({ id: p, unidades: ck.r.colunas[p].unidades, alvo: a.pocos.includes(p), fora: tirados.has(p) })),
+    { cor: (u) => corDaUnidade(u.chave), quais: new Set(a.unidades) }));
+}
+
+// Os poços em colunas, na mesma régua de cota. `quais`: unidades em destaque; `ligar`: une a mesma unidade em poços vizinhos.
+// Usada na checagem e em Poços lado a lado (bloco_pocos.js). pocos: [{id, unidades, alvo, fora}].
+function colunasLadoALado(pocos, { cor, quais, ligar = false }) {
+  const todas = pocos.flatMap((p) => p.unidades), topo = Math.max(...todas.map((u) => u.cota_topo)), base = Math.min(...todas.map((u) => u.cota_base));
+  const L = 118 * pocos.length + 84, A = 520, y0 = 34, Y = (z) => y0 + (topo - z) / (topo - base || 1) * (A - y0 - 12);
+  const s = noSvg("svg", { viewBox: `0 0 ${L} ${A}`, role: "img", "aria-label": `Colunas de ${pocos.map((p) => p.id).join(", ")}` });
   const bruto = (topo - base) / 6, dez = 10 ** Math.floor(Math.log10(bruto || 1)), passo = [1, 2, 5, 10].map((k) => k * dez).find((k) => k >= bruto) || dez;
   for (let z = Math.ceil(base / passo) * passo; z <= topo; z += passo) {
     s.append(noSvg("line", { x1: 48, x2: L, y1: Y(z), y2: Y(z), class: "ck-grade" }), noSvg("text", { x: 44, y: Y(z) + 4, "text-anchor": "end", class: "ck-eixo" }, numero(z, 0)));
   }
-  const tirados = new Set(escolhasDaChecagem().tirar), quais = new Set(a.unidades);
-  ids.forEach((p, i) => {
-    const x = 58 + i * 118, alvo = a.pocos.includes(p), g = noSvg("g", { opacity: tirados.has(p) ? 0.3 : 1 });
-    g.appendChild(noSvg("text", { x: x, y: 18, class: "ck-poco" + (alvo ? " alvo" : "") }, tirados.has(p) ? `${p} (fora)` : p));
+  const X = (i) => 58 + i * 118, altura = (u) => Math.max(1.5, Y(u.cota_base) - Y(u.cota_topo));
+  if (ligar) {
+    pocos.slice(0, -1).forEach((p, i) => {
+      for (const u of p.unidades) {
+        const v = pocos[i + 1].unidades.find((w) => w.chave === u.chave);
+        if (!v) continue;
+        const a = X(i) + 28, b = X(i + 1), y1 = Y(u.cota_topo), y2 = Y(v.cota_topo);
+        s.appendChild(noSvg("path", { d: `M${a} ${y1}L${b} ${y2}L${b} ${y2 + altura(v)}L${a} ${y1 + altura(u)}Z`, fill: cor(u),
+          class: "ck-ligacao" + (quais.has(u.chave) ? " alvo" : "") }));
+      }
+    });
+  }
+  pocos.forEach((p, i) => {
+    const x = X(i), g = noSvg("g", { opacity: p.fora ? 0.3 : 1 });
+    g.appendChild(noSvg("text", { x: x, y: 18, class: "ck-poco" + (p.alvo ? " alvo" : "") }, p.fora ? `${p.id} (fora)` : p.id));
     let livre = 0;
-    for (const u of ck.r.colunas[p].unidades) {
-      const y1 = Y(u.cota_topo), h = Math.max(1.5, Y(u.cota_base) - y1);
-      const r = noSvg("rect", { x, y: y1, width: 28, height: h, fill: corDaUnidade(u.chave), class: "ck-camada" + (quais.size && !quais.has(u.chave) ? " apagada" : "") });
+    for (const u of p.unidades) {
+      const y1 = Y(u.cota_topo), h = altura(u);
+      const r = noSvg("rect", { x, y: y1, width: 28, height: h, fill: cor(u), class: "ck-camada" + (quais.size && !quais.has(u.chave) ? " apagada" : "") });
+      r.dataset.chave = u.chave;
       r.appendChild(noSvg("title", {}, `${u.nome}: topo a ${numero(u.topo, 1)} m, cota ${numero(u.cota_topo, 1)} m`));
       g.appendChild(r);
       const yt = Math.max(y1 + Math.min(h / 2, 20) + 4, livre);
@@ -221,15 +240,15 @@ function figuraChecagem(dir) {
         livre = yt + 14;
       }
     }
-    if (alvo) {
-      const us = ck.r.colunas[p].unidades, y1 = Y(us[0].cota_topo);
+    if (p.alvo) {
+      const us = p.unidades, y1 = Y(us[0].cota_topo);
       g.appendChild(noSvg("rect", { x: x - 4, y: y1 - 4, width: 36, height: Y(Math.min(...us.map((u) => u.cota_base))) - y1 + 8, class: "ck-moldura" }));
     }
     s.appendChild(g);
   });
   const q = el("div", "ck-quadro");
   q.appendChild(s);
-  dir.appendChild(q);
+  return q;
 }
 
 // ================================================================ ficha da bacia

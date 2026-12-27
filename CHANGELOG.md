@@ -12,12 +12,12 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   valores você mudou.
 - **De onde vem cada número, em todo o SIAPP.** Passe o mouse no que tem um pontilhado embaixo, ou num valor de tabela: um
   cartão diz se ele é medido, interpretado, calculado, aproximado ou informado por você, de onde vem, como foi obtido e
-  onde é usado. Vale na avaliação de formação, na ficha do poço, na correlação, no Modelo 3D, na produção, no levantamento,
+  onde é usado. Vale na avaliação de formação, na ficha do poço, na correlação, na Modelagem, na produção, no levantamento,
   no banco do projeto e na Comunidade. Clique para manter o cartão aberto; Esc fecha. Pelo teclado, use Tab.
 - **Formações com o nome por extenso.** O arquivo da ANP abrevia os nomes, e quase todas as formações de Sergipe e Alagoas e
   a maioria das de outras bacias apareciam só como sigla: MACEIO, PONGRO, NOLIND. Agora aparecem como Maceió, Ponta Grossa
-  e Nova Olinda na ficha do poço, na correlação e no Modelo 3D, em todas as bacias terrestres em que a ANP publica as
-  formações do poço. As formações principais das bacias novas também ganharam cor própria na correlação e no Modelo 3D.
+  e Nova Olinda na ficha do poço, na correlação e na Modelagem, em todas as bacias terrestres em que a ANP publica as
+  formações do poço. As formações principais das bacias novas também ganharam cor própria na correlação e na Modelagem.
   Não é preciso ler os arquivos de novo. No **Leitor de AGP**, clique no topo para ver a sigla do arquivo e de onde veio o nome.
 - **Você decide o nome quando ele é interpretação.** Alguns nomes não estão publicados: são uma leitura da sigla, como CSO-3
   (Coqueiro Seco 3). Nesses casos a sigla continua como está e o SIAPP só sugere. Em **Ficha da bacia**, no quadro **Siglas
@@ -25,7 +25,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   formação e para desfazer. A escolha vale para todos os poços daquela bacia no projeto.
 - **Memorial de cálculo.** O botão **Memorial de cálculo** abre a conta inteira, com os valores usados, as unidades, as
   fontes e a fórmula com os números no lugar. Existe para a avaliação de formação, a tabela de vários poços, a volumetria,
-  a validação do Modelo 3D, a seção, a produção, o gradiente de pressão, a sísmica de poço e o PVT. **Salvar e abrir para
+  a validação da Modelagem, a seção, a produção, o gradiente de pressão, a sísmica de poço e o PVT. **Salvar e abrir para
   imprimir** guarda uma página em `exportacoes\memoriais` do projeto.
 - **Selos na Viabilidade.** Cada valor da Viabilidade tem um selo: **Medido**, **Calculado**, **Aproximado**,
   **Informado por você** ou **Constante**. Clique num item para ver de onde ele vem, como foi obtido e onde é usado. Uma
@@ -61,18 +61,21 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   últimos 5 anos de um campo caem de cerca de 60 MB para 20 MB, e todo o histórico, de 550 MB para 100 MB. Os valores são
   os da ANP. Se a cópia não responder, o SIAPP baixa do site da ANP, como antes; e, se o site da ANP estiver fora do ar, a
   produção continua chegando pela cópia.
-- **Checagem dos poços antes de montar o Modelo 3D.** Ao clicar em **Montar o bloco**, o SIAPP confere os poços e mostra o
+- **Checagem dos poços antes de montar o bloco.** Ao clicar em **Montar o bloco**, o SIAPP confere os poços e mostra o
   que pode sair errado: a mesma formação escrita com dois nomes, formações em ordem trocada, um topo muito diferente do que
   os poços vizinhos indicam, uma formação que falta num poço. Os poços aparecem lado a lado com os vizinhos, para comparar.
   - Em cada ponto você escolhe: juntar os nomes, tirar o poço, manter como está ou abrir o arquivo do poço. Nada muda sem
     a sua escolha, e os topos guardados ficam como estavam.
   - Se não houver nada para decidir, o bloco é montado direto. O botão **Checar os poços** abre a checagem quando quiser.
-- **Ficha da bacia.** Em 6 Modelo 3D e em 5 Correlação, o botão **Ficha da bacia** mostra a coluna de formações que os seus
+- **Poços lado a lado no bloco montado.** Em 6 Modelagem, a aba **Poços lado a lado** mostra as colunas de formações dos poços
+  na mesma régua de cota, com uma faixa ligando a mesma formação de um poço ao outro. Escolha até 8 poços no mapa pequeno ou
+  na lista, e clique numa formação para destacá-la.
+- **Ficha da bacia.** Em 6 Modelagem e em 5 Correlação, o botão **Ficha da bacia** mostra a coluna de formações que os seus
   poços registram, com quantos poços têm cada uma. Ali você junta nomes repetidos, tira o que não é formação, escolhe a
   ordem das formações, a formação para nivelar a seção e guarda anotações. Vale para todos os blocos e seções da bacia
   naquele projeto, e cada escolha pode ser desfeita.
-- **Falhas no Modelo 3D.** O bloco agora pode ser cortado por falhas. Desenhe a linha no mapa, em 4 Poços, com o tipo
-  **Falha**, ou importe um arquivo com o tema **Falhas e geologia**. Em 6 Modelo 3D, abra **Falhas** e marque as que cortam
+- **Falhas na Modelagem.** O bloco agora pode ser cortado por falhas. Desenhe a linha no mapa, em 4 Mapa, com o tipo
+  **Falha**, ou importe um arquivo com o tema **Falhas e geologia**. Em 6 Modelagem, abra **Falhas** e marque as que cortam
   o bloco: cada topo passa a ter um degrau ao longo da linha.
   - Informe o rejeito vertical, se souber, ou deixe o SIAPP estimar pelos poços dos dois lados. A tabela **Falhas neste bloco**
     mostra quanto cada formação deslocou, com o erro. Sem poços suficientes, a falha não corta aquela formação e o bloco avisa.
@@ -95,11 +98,11 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - **Esquema de ferramentas**: é lido pelo leitor de ferramentas, e o resultado aparece na ficha do poço e na aba Perfis.
   - **Trocar o tipo**: se um arquivo caiu no grupo errado, abra-o e escolha o **Tipo**. O que o SIAPP não reconhece fica em
     **Outros e não identificados**.
-- **Nomes dos poços no mapa.** Em 4 Poços, marque **Nomes dos poços no mapa** (embaixo de Cor dos poços): de perto, o
+- **Nomes dos poços no mapa.** Em 4 Mapa, marque **Nomes dos poços no mapa** (embaixo de Cor dos poços): de perto, o
   nome de cada poço aparece escrito ao lado do marcador, como no Google Earth. Para o mapa não travar, os nomes só
   aparecem com o mapa aproximado e com até 600 poços na tela; mais longe, a barra lateral pede para aproximar. A escolha
   fica guardada para a próxima vez.
-- **Arquivos seus no mapa, de qualquer tema.** Em 4 Poços › Camadas no mapa (ou em Acervo › Camadas
+- **Arquivos seus no mapa, de qualquer tema.** Em 4 Mapa › Camadas no mapa (ou em Acervo › Camadas
   geográficas), **Importar arquivo seu…** traz dutos, blocos, falhas, estradas, locações ou o que você tiver, de um
   arquivo do **Google Earth (.kml ou .kmz)**, de um **shapefile (.shp ou .zip)** ou de um GeoJSON. Coordenadas em metros
   (UTM, em SIRGAS 2000, WGS 84 ou SAD 69) são convertidas; se o arquivo não disser o sistema, o SIAPP pergunta o fuso.
@@ -111,7 +114,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - Os seus dutos podem entrar nas distâncias da **Viabilidade**, ao lado dos dutos públicos.
   - **Dado restrito** já vem marcado. O SIAPP pergunta antes de pôr uma camada restrita numa imagem do mapa ou numa cópia
     de segurança. Restrita ou não, a camada fica só no seu projeto: nunca vai para a Comunidade.
-- **Marcações no mapa.** Em 4 Poços › Minhas marcações, marque um **ponto**, uma **linha** ou uma **área** com nome, tipo,
+- **Marcações no mapa.** Em 4 Mapa › Minhas marcações, marque um **ponto**, uma **linha** ou uma **área** com nome, tipo,
   cor e nota: um ponto de interesse, uma locação, um traçado de duto, uma área de interesse.
   - O SIAPP mostra as coordenadas e o poço mais perto do ponto, o comprimento da linha, e o tamanho da área com os poços
     que ficam dentro dela.
@@ -121,7 +124,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
     muda.
   - **Exportar…** leva as marcações para o Google Earth, o QGIS (shapefile ou GeoJSON) ou o Excel. Elas também saem na
     imagem do mapa, com legenda.
-- **Imagem do mapa para relatórios.** Em 4 Poços › Imagem do mapa, **Salvar imagem do mapa** grava o que está na tela
+- **Imagem do mapa para relatórios.** Em 4 Mapa › Imagem do mapa, **Salvar imagem do mapa** grava o que está na tela
   como PNG, com título, norte, barra de escala, coordenadas na borda, legenda (só as cores e camadas que aparecem) e as
   fontes dos dados. Sai no dobro do tamanho da tela (mais nítido) ou no tamanho da tela, com a base de ruas ou o
   satélite que estiver ligado, os nomes dos poços e as suas camadas. A imagem fica em `exportacoes\mapas` do projeto,
@@ -158,6 +161,8 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   Comunidade, eles vão escritos na observação do intervalo.
 
 ### Mudou
+- **Abas com nomes novos.** **4 Poços** agora é **4 Mapa**, e **6 Modelo 3D** agora é **6 Modelagem**. O que há dentro delas
+  continua no mesmo lugar.
 - **Acervo sem menu escondido.** Cadastro da ANP, Produção da ANP e Camadas geográficas são opções da barra do Acervo, como as
   outras. A data dos dados fica no alto de cada tela, e um ponto na opção avisa quando falta baixar ou atualizar.
 - **Só entra o que já existe.** A distância agora vai até o duto ou a UPGN mais próxima **em operação**. Antes, um gasoduto
@@ -170,18 +175,18 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Documentos não rola mais sozinho.** Escolher um tipo, filtrar, agrupar ou atualizar a lista levava a barra lateral para
   baixo. Agora ela fica onde você deixou, e os poços que você abriu ou fechou continuam assim.
 - **Meus arquivos**: o botão **Apagar** aparece inteiro, também com nomes de arquivo compridos.
-- **Ordem das formações no Modelo 3D e na Correlação.** Em áreas com muitos poços rasos, uma formação podia aparecer
+- **Ordem das formações na Modelagem e na Correlação.** Em áreas com muitos poços rasos, uma formação podia aparecer
   abaixo de outra que, nos próprios poços, está embaixo dela. No bloco, a formação trocada perdia espessura ou sumia, e o
   volume, o prognóstico e o arquivo do simulador saíam errados. Agora a ordem é a que a maioria dos poços mostra, e o
   aviso do bloco diz quais formações e quais poços discordam. **Para corrigir um bloco ou uma seção que você já tem, monte
   de novo**: o que está guardado não muda sozinho.
-- **Modelo 3D no mar.** O topo do bloco ficava perto do nível da sonda, acima da água. Agora ele é o fundo do mar, pela
+- **Modelagem no mar.** O topo do bloco ficava perto do nível da sonda, acima da água. Agora ele é o fundo do mar, pela
   lâmina d'água do cadastro da ANP, e a água aparece como uma camada azul, que você pode esconder e que não entra nos
   volumes de rocha. No prognóstico, a profundidade conta a partir do fundo do mar e a lâmina d'água aparece à parte.
 - **Topos do AGP em poço direcional.** Em parte dos AGPs antigos, o topo usado era a profundidade vertical, e a linha saía
   acima do lugar certo no perfil: poucos metros na maioria dos poços, mais de cem nos muito inclinados. Agora o SIAPP usa
   a profundidade medida, a mesma do perfil. Em outros AGPs, o topo estava certo e a **cota** não; ela passa a ser
-  calculada pela trajetória do poço, quando há, e a Correlação e o Modelo 3D mudam junto. Na ficha do poço, pare o mouse
+  calculada pela trajetória do poço, quando há, e a Correlação e a Modelagem mudam junto. Na ficha do poço, pare o mouse
   no topo para ver de onde ele veio. **Se você já fez avaliação, seção ou modelo com poço direcional, vale refazer.**
 - **Mais dados do AGP na ficha do poço**: testemunhos, pressões e amostras do teste a cabo e, em cada teste de formação,
   o fluido recuperado, a pressão estática e a salinidade da água. A salinidade aparece também na avaliação de formação,

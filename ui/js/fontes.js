@@ -43,7 +43,7 @@ function listaFontes(tema, dados) {
         li.appendChild(rot);
         if (f === "tabela" && !dados.tem_tabela) {
           cx.disabled = true;
-          li.appendChild(el("span", "ajuda fp-nota", "nenhuma importada (Modelo 3D › Zonas produtoras)"));
+          li.appendChild(el("span", "ajuda fp-nota", "nenhuma importada (Modelagem › Zonas produtoras)"));
         }
       } else {
         li.appendChild(nome);
@@ -74,7 +74,7 @@ async function carregarFontes() {
   box.appendChild(el("p", "ajuda", "Vale para o projeto inteiro (fica no banco do projeto). A ordem é a prioridade: a fonte de " +
     "cima ganha quando duas trazem o mesmo dado. Cada mudança é gravada na hora."));
   box.append(el("h3", "", "Topos de formação"), el("p", "ajuda", r.topos.explicacao), listaFontes("topos", r.topos));
-  box.append(el("h3", "", "Zonas produtoras (Modelo 3D)"), el("p", "ajuda", r.zonas.explicacao), listaFontes("zonas", r.zonas));
+  box.append(el("h3", "", "Zonas produtoras (Modelagem)"), el("p", "ajuda", r.zonas.explicacao), listaFontes("zonas", r.zonas));
   const cont = el("div", "fp-contagens");
   cont.id = "fp-contagens";
   box.append(el("h3", "", "Como o SIAPP conta “perfil digital”"), cont);
@@ -139,7 +139,7 @@ async function abrirFontesNoLugar(tema = "topos") {
                [botaoDialogo("Pronto", "btn", fecharDialogo)]);
 }
 
-// Uma linha "Topos usados: 1. AGP → 2. … [Mudar a ordem…]" para pôr onde a ordem pesa (Correlação, Modelo 3D)
+// Uma linha "Topos usados: 1. AGP → 2. … [Mudar a ordem…]" para pôr onde a ordem pesa (Correlação, Modelagem)
 async function preencherLinhaFontes(caixa, tema = "topos") {
   if (!caixa) return;
   if (!fontesProjeto) await lerFontesProjeto();

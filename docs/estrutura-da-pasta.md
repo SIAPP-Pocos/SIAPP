@@ -104,7 +104,7 @@ Uma regra resume a separação: **o programa pode ser apagado e baixado de novo;
 | `topos.py`, `nomes.py`, `fontes.py`, `zonas.py` | topos de formação de várias fontes, nome por extenso das siglas, prioridade das fontes, zonas produtoras |
 | `avaliacao.py`, `avaliacao_lote.py`, `biblioteca.py` | avaliação de formação (argilosidade, porosidade, saturação, net pay), em um poço ou em vários, e biblioteca de interpretações |
 | `secao.py`, `secao_classica.py` | seção estratigráfica (estilo moderno e clássico) |
-| `bloco*.py`, `checagem.py`, `ficha_bacia.py`, `falhas.py`, `ordem.py`, `interpolacao.py`, `guia_interpolacao.py`, `utm.py` | Modelo 3D: checagem dos poços, ficha da bacia, superfícies, bloco fechado, mapas, volumetria, validação, exportação (ECLIPSE, glb) |
+| `bloco*.py`, `checagem.py`, `ficha_bacia.py`, `falhas.py`, `ordem.py`, `interpolacao.py`, `guia_interpolacao.py`, `utm.py` | Modelagem: checagem dos poços, ficha da bacia, superfícies, bloco fechado, mapas, volumetria, validação, exportação (ECLIPSE, glb) |
 | `copia_anp.py`, `producao.py`, `camadas.py`, `marcacoes.py`, `viabilidade.py`, `economia.py`, `comparacao.py`, `indices.py` | produção da ANP, camadas do mapa, viabilidade técnica e econômica, comparação entre campos, correção pela inflação |
 | `comunidade.py`, `painel.py` | contribuições e base comunitária (repositório Comunidade) |
 | `consolidado.py`, `arquivos_baixados.py` | tudo o que foi lido e tudo o que foi baixado, com a procedência |
@@ -219,7 +219,7 @@ processamento.
 | **árvore** | a lista em níveis bacia › poço › pasta › arquivo (Catálogo e Documentos) |
 | **bacia**, **categoria**, **parte** | os níveis do portal: a categoria é a do poço; categorias grandes são divididas em partes |
 | **base comunitária** | o repositório Comunidade: valores transcritos por quem usa, cada um com a fonte |
-| **bloco** (Modelo 3D) | as superfícies de topo interpoladas entre os poços; **bloco fechado** = o volume fatiado nas unidades |
+| **bloco** (Modelagem) | as superfícies de topo interpoladas entre os poços; **bloco fechado** = o volume fatiado nas unidades |
 | **bruto** | o arquivo como veio do portal, sem mudar nada |
 | **calha** | amostras de rocha que a lama traz durante a perfuração; a litologia de calha é a descrição delas |
 | **catálogo** | a lista do que existe no portal, guardada para não listar de novo |
@@ -243,7 +243,7 @@ processamento.
 | **perfil composto** | a folha-resumo do poço (curvas, litologia, topos, legenda) |
 | **procedência** | de onde veio cada número: arquivo, página, data |
 | **projeto** | uma pasta com o seu banco e os seus arquivos; `ambiente_teste` é o principal |
-| **receita** (Modelo 3D) | a sequência poços → interpolar → método → grade → Montar |
+| **receita** (Modelagem) | a sequência poços → interpolar → método → grade → Montar |
 | **RFP** / **CDPE** | Relatório Final de Poço, nos formulários da ANP |
 | **slot** | a posição de cor de uma unidade na seção, que vem de `estratigrafia.json` |
 | **tool string** | nome em inglês do esquema de ferramentas |

@@ -27,7 +27,7 @@ const CAMPOS_FATO = {
   topo_formacao: { nome: ["Formação", "ex.: Formação Açu, Membro Mossoró"], topo: "Topo (m)",
                    uso: "Usado em 5. Correlação (seção estratigráfica), nas trilhas de 3. Perfis e na comparação de topos do poço." },
   intervalo_alvo: { nome: ["Nome do intervalo", "ex.: Reservatório A"], topo: "Topo (m)", base: true, detalhes: true,
-                    uso: "Usado em 3. Perfis (avaliação por intervalo) e nas zonas produtoras do 6. Modelo 3D." },
+                    uso: "Usado em 3. Perfis (avaliação por intervalo) e nas zonas produtoras da 6. Modelagem." },
   propriedade_fluido: { nome: ["Propriedade", "ex.: Grau API do óleo"], topo: "Profundidade (m), se tiver", base: true, valor: true,
                         lista: true, uso: "Usado na Viabilidade (fluidos do campo)." },
   revestimento: { nome: ["Descrição", "ex.: sapata 9 5/8 pol"], topo: "Profundidade da sapata (m)", uso: PERFIS_TRILHA },

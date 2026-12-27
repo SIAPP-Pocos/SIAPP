@@ -1,4 +1,4 @@
-"""Falhas verticais que cortam os topos do Modelo 3D."""
+"""Falhas verticais que cortam os topos da Modelagem."""
 
 from __future__ import annotations
 

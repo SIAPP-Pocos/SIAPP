@@ -160,7 +160,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Digite 7,50 em "Outro valor" › Gerar Pix: o QR passa a ter R$ 7,50.
 - [ ] Aba "Sem dinheiro": os links abrem no navegador; "Abrir a Comunidade" fecha a tela e vai à aba.
 - [ ] Nada fica cortado: a tela inteira aparece sem rolar, nas duas abas (inclusive no notebook).
-- [ ] Como usar o SIAPP › Primeiros passos: as abas aparecem como "1. Acervo", "4. Poços"…; o passo 4 diz onde abre
+- [ ] Como usar o SIAPP › Primeiros passos: as abas aparecem como "1. Acervo", "4. Mapa"…; o passo 4 diz onde abre
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
@@ -240,9 +240,9 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
       valor com a unidade, o selo, de onde vem, como foi obtido e onde é usado. Clique: ele fica aberto. Esc fecha.
 - [ ] No formulário da avaliação, pare o mouse em **Rw**: com o valor de partida o selo é "Aproximado"; depois de digitar
       outro, "Informado por você".
-- [ ] 4 Poços, ficha de um poço com dados lidos: cadastro, topos, pressões, PVT, geoquímica e produção têm cartão, e os
+- [ ] 4 Mapa, ficha de um poço com dados lidos: cadastro, topos, pressões, PVT, geoquímica e produção têm cartão, e os
       textos fazem sentido para quem não conhece a conta.
-- [ ] 1 Acervo (levantamento e Banco do projeto), 5 Correlação, 6 Modelo 3D e Comunidade: os cabeçalhos com pontilhado
+- [ ] 1 Acervo (levantamento e Banco do projeto), 5 Correlação, 6 Modelagem e Comunidade: os cabeçalhos com pontilhado
       abrem o cartão. Anote qualquer número que não tenha cartão ou cujo texto esteja errado.
 - [ ] O cartão não atrapalha a leitura nem o clique nos botões, e some ao rolar a tela.
 
@@ -254,14 +254,14 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] **Salvar e abrir para imprimir**: a página abre no navegador e fica em `exportacoes\memoriais`.
 - [ ] Tema escuro e janela estreita: cartão e memorial continuam legíveis.
 
-**Modelo 3D: ordem das formações** (de preferência Alagoas ou Sergipe, com muitos poços)
+**Modelagem: ordem das formações** (de preferência Alagoas ou Sergipe, com muitos poços)
 - [ ] Abra um bloco que você já tinha e anote a lista de camadas e os volumes. Clique em **Montar de novo** e compare: a
       ordem deve ser a que você conhece da coluna da bacia, com o embasamento por último.
 - [ ] Se aparecer o aviso **Ordem das unidades**, ele diz quais formações e quais poços discordam. Abra um desses poços no
       Leitor de AGP e confira os topos.
 - [ ] 5 Correlação: monte uma seção com poços rasos e fundos. A legenda segue a mesma ordem.
 
-**Modelo 3D: checagem antes de montar** (faça em mais de uma bacia; no Potiguar, Canto do Amaro tem casos)
+**Modelagem: checagem antes de montar** (faça em mais de uma bacia; no Potiguar, Canto do Amaro tem casos)
 - [ ] Escolha os poços e clique em **Montar o bloco**. Se houver algo para decidir, aparece **Antes de montar o bloco**, com os
       pontos à esquerda e os poços lado a lado à direita. Se não houver, o bloco é montado direto.
 - [ ] Abra um ponto de topo **fora do padrão**: o poço está com contorno e os vizinhos ao lado. A diferença dita no texto é a
@@ -269,29 +269,39 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Clique em **Tirar o poço** e depois em **Montar com N poços**: nos avisos do bloco aparece quem ficou fora por sua escolha.
 - [ ] Numa formação que **falta** num poço, compare os blocos com **Ela some ali** e com **Só não foi descrita**.
 - [ ] Clique em **Montar o bloco** de novo com os mesmos poços: ele não pergunta outra vez. **Checar os poços** reabre a checagem.
+- [ ] Os pontos que não pedem decisão ficam embaixo de **Resumo**.
 - [ ] Anote avisos que não fazem sentido para a geologia da área: servem para ajustar quando o SIAPP avisa.
+
+**Modelagem: poços lado a lado** (com um bloco montado)
+- [ ] Aba **Poços lado a lado**: o bloco sai da tela e entram as colunas de até 6 poços, de oeste para leste.
+- [ ] Clique no mapa pequeno para tirar e pôr poços. O 9º poço não entra, e uma mensagem explica.
+- [ ] Clique numa formação, ou escolha em **Destacar**: ela fica forte em todos os poços. Passe o mouse para ver topo e cota.
+- [ ] Volte a **Visualizar**: o bloco está como você deixou. Abra um bloco anterior: a figura mostra os poços dele.
+
+**Nomes das abas**
+- [ ] No alto aparecem **4 Mapa** e **6 Modelagem**. As ajudas, as dicas do Tito e o Ctrl+K falam das abas por esses nomes.
 
 **Nomes das formações** (num projeto com AGPs já lidos, de preferência de Sergipe ou Alagoas)
 - [ ] Abra o projeto: na ficha de um poço, as unidades do AGP aparecem com o nome por extenso, sem refazer o levantamento.
 - [ ] No **Leitor de AGP**, clique num topo: o texto diz a sigla que está no arquivo e de onde veio o nome.
-- [ ] 5 Correlação e 6 Modelo 3D: a lista e a legenda usam os mesmos nomes.
+- [ ] 5 Correlação e 6 Modelagem: a lista e a legenda usam os mesmos nomes.
 - [ ] Em Sergipe ou Alagoas, CSO-3 aparece como **CSO-3**, não como Coqueiro Seco 3: esse nome é só sugestão.
-- [ ] 6 Modelo 3D › **Ficha da bacia** › **Siglas sem nome confirmado**: clique em **Usar** numa sugestão. O nome muda na ficha
-      do poço, na correlação e no Modelo 3D. **Desfazer** devolve a sigla.
+- [ ] 6 Modelagem › **Ficha da bacia** › **Siglas sem nome confirmado**: clique em **Usar** numa sugestão. O nome muda na ficha
+      do poço, na correlação e na Modelagem. **Desfazer** devolve a sigla.
 - [ ] Escreva um nome seu para uma sigla sem sugestão (FLHCAP, por exemplo) e, em outra, clique em **Manter a sigla**.
 - [ ] Em **Trocar o nome de**, troque o nome de uma formação que já tinha nome e desfaça.
 - [ ] No **Leitor de AGP**, embaixo das formações, o link abre a ficha da bacia daquele poço.
 - [ ] Se puder, levante uma bacia fora do Nordeste (Paraná ou Amazonas): os nomes por extenso e as cores aparecem na correlação.
 
 **Ficha da bacia**
-- [ ] 6 Modelo 3D › **Ficha da bacia**: confira se a coluna está na ordem que você conhece. Troque a bacia no alto.
+- [ ] 6 Modelagem › **Ficha da bacia**: confira se a coluna está na ordem que você conhece. Troque a bacia no alto.
 - [ ] Junte dois nomes: a contagem de poços soma, e aparece **Separar** para desfazer. Monte o bloco: o aviso diz o que foi juntado.
 - [ ] Escolha a **formação para nivelar a seção**. Em 5 Correlação, com poços da bacia, ela já vem escolhida ao nivelar.
 - [ ] Feche e abra o SIAPP: os ajustes e as anotações continuam lá. Em outro projeto, a ficha começa vazia.
 
-**Modelo 3D: falhas** (numa área em que você conheça uma falha, com poços dos dois lados)
-- [ ] 4 Poços: desenhe uma linha e escolha o tipo **Falha**. Ou importe um arquivo com o tema **Falhas e geologia**.
-- [ ] 6 Modelo 3D: escolha os poços e abra **Falhas**. A linha aparece na lista, desmarcada. Marque e monte o bloco.
+**Modelagem: falhas** (numa área em que você conheça uma falha, com poços dos dois lados)
+- [ ] 4 Mapa: desenhe uma linha e escolha o tipo **Falha**. Ou importe um arquivo com o tema **Falhas e geologia**.
+- [ ] 6 Modelagem: escolha os poços e abra **Falhas**. A linha aparece na lista, desmarcada. Marque e monte o bloco.
 - [ ] No visor, os topos têm um degrau na falha. Em **Falhas neste bloco**, o rejeito e o lado mais alto batem com o que você
       conhece da área? Marque e desmarque **Falhas** para esconder o plano vermelho.
 - [ ] Informe um rejeito e o lado mais alto, monte de novo e confira na tabela: **informado por você**.
@@ -299,7 +309,7 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Mapa 2D: a falha aparece como uma linha vermelha.
 - [ ] Com uma falha de dado restrito, exportar pede confirmação.
 
-**Modelo 3D: no mar** (precisa de pelo menos 3 poços de mar com AGP lido)
+**Modelagem: no mar** (precisa de pelo menos 3 poços de mar com AGP lido)
 - [ ] O bloco mostra uma camada azul, **água do mar**, e o topo da rocha é o fundo do mar. Desmarque a camada: a água some.
 - [ ] Faça um prognóstico num ponto: aparecem o fundo do mar e a lâmina d'água, e a profundidade conta a partir do fundo.
 - [ ] A água não aparece na volumetria nem na lista de formações do simulador.
@@ -313,7 +323,7 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
       o texto completo** e confira se o número da linha e o valor batem.
 - [ ] Num poço direcional, veja o selo **Cota: calculado** (ou, no detalhe, a profundidade vertical ao lado da medida).
 - [ ] Em **Testes e amostras**, confira uma salinidade com o texto do arquivo.
-- [ ] Na ficha de um poço (4 Poços), **Ver no Leitor de AGP** abre o mesmo poço aqui.
+- [ ] Na ficha de um poço (4 Mapa), **Ver no Leitor de AGP** abre o mesmo poço aqui.
 - [ ] Com o leitor aberto, volte a **PDFs e imagens**, e também abra um PDF pela ficha do poço: o documento aparece.
 - [ ] Tema escuro e janela estreita: tudo continua legível.
 
@@ -380,7 +390,7 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
       os números têm vírgula. Com o arquivo aberto no Excel, exporte de novo: o SIAPP pede para fechar.
 - [ ] Tema escuro e janela estreita: tudo continua legível.
 
-**Nomes dos poços** (4 Poços)
+**Nomes dos poços** (4 Mapa)
 - [ ] Embaixo de **Cor dos poços**, marque **Nomes dos poços no mapa**. Com o mapa longe, nenhum nome aparece e a barra
       lateral diz "Aproxime o mapa para ver os nomes".
 - [ ] Aproxime num campo (ex.: Pilar ou Furado): o nome de cada poço aparece ao lado do marcador, em branco com contorno
@@ -390,7 +400,7 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Esconda uma cor na legenda: os nomes dos poços escondidos somem. Um poço destacado mostra o nome só uma vez.
 - [ ] Feche e abra o SIAPP: a opção continua marcada.
 
-**Imagem do mapa** (4 Poços › Imagem do mapa)
+**Imagem do mapa** (4 Mapa › Imagem do mapa)
 - [ ] Aproxime num campo, ligue os nomes e uma camada, escreva um título e **Salvar imagem do mapa**: aparece a prévia
       na barra lateral e o nome do arquivo (clique para abrir). A imagem tem título, norte, escala, coordenadas na borda,
       legenda e fontes; os nomes e as cores batem com a tela.
@@ -401,7 +411,7 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] **Exportar os poços à vista para o Google Earth**: abra o .kml no Google Earth; os poços aparecem com nome e a cor
       do mapa, e o clique mostra campo e situação.
 
-**Camadas suas: KML/KMZ do Google Earth** (4 Poços › Camadas no mapa)
+**Camadas suas: KML/KMZ do Google Earth** (4 Mapa › Camadas no mapa)
 - [ ] No Google Earth, salve uma pasta com dutos e poços como .kmz (botão direito › Salvar lugar como…). No SIAPP,
       **Importar arquivo seu…** e escolha o .kmz: a camada aparece na hora, enquadrada, com as cores do Google Earth, e
       fica marcada na lista com o nome do arquivo.
@@ -424,7 +434,7 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
       a data; **Remover** tira do mapa e do projeto. O ponto de "hora de atualizar" das Camadas geográficas não conta as
       suas camadas, e outro projeto não as recebe.
 
-**Minhas marcações** (4 Poços › Minhas marcações)
+**Minhas marcações** (4 Mapa › Minhas marcações)
 - [ ] **Ponto**: clique no mapa; o painel mostra coordenadas e o poço mais perto. Dê nome, tipo, cor e nota. Arraste o ponto.
 - [ ] **Linha**: clique em alguns lugares e termine com dois cliques; aparece o comprimento. Clicar em cima de um poço, desenhando,
       não abre a ficha dele. Arraste um canto: o comprimento muda.
@@ -443,7 +453,7 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Guarde só com alguns campos preenchidos: funciona, e a lista embaixo mostra o que foi preenchido.
 - [ ] Digite 0,21 na porosidade: o SIAPP pede para escrever 21. Digite uma espessura maior que a distância entre o topo
       e a base: ele pede para conferir.
-- [ ] 4 Poços › ficha do poço: o intervalo mostra os mesmos valores. 3 Perfis › Avaliação de formação: eles aparecem ao
+- [ ] 4 Mapa › ficha do poço: o intervalo mostra os mesmos valores. 3 Perfis › Avaliação de formação: eles aparecem ao
       lado do intervalo, e o resultado do cálculo não muda.
 - [ ] Um intervalo guardado antes desta versão continua aparecendo como antes.
 
@@ -528,7 +538,7 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Levante uma categoria pequena: a mensagem do fim diz quanto levou, e a linha do último levantamento muda.
 - [ ] Cancele no meio: a linha diz "(interrompido)".
 
-**Filtros e cores** (4 Poços, no projeto Tucano Sul)
+**Filtros e cores** (4 Mapa, no projeto Tucano Sul)
 - [ ] O mapa abre com **todas as bacias**. Escolha Tucano Sul: fica escolhida ao trocar de aba e voltar.
 - [ ] À vista: Buscar, Bacia, Mostrar, Prontos para, Cor dos poços, **Mais filtros** (fechado) e, embaixo, "N poço(s) no
       mapa" e **Limpar filtros**.
@@ -555,11 +565,11 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
       dizem "não atinge SERGI".
 - [ ] Sugerir cortes: oeste–leste e norte–sul. Os cortes aparecem no mapa e na lista; clique num: a lista de poços
       troca e fica na ordem do corte. Compare com as seções A–A′ e B–B′ do Guia Tucano Sul.
-- [ ] Desenhe a linha na aba Poços e abra na Seção: a ordem continua "ao longo da linha".
+- [ ] Desenhe a linha na aba Mapa e abra na Seção: a ordem continua "ao longo da linha".
 - [ ] Monte com um nome: aparece em Minhas seções. **renomear** e **apagar** (vai para a Lixeira; restaure pela
       Lixeira e reabra a aba: ela volta).
 
-**Ficha do poço** (4 Poços, no projeto Tucano Sul)
+**Ficha do poço** (4 Mapa, no projeto Tucano Sul)
 - [ ] Abra a ficha de um poço com AGP lido: no topo, **Destacar no mapa**, **Dados consolidados** e **Pôr na
       Correlação**. Clique em Pôr na Correlação: o botão vira **Tirar da Correlação** e o poço aparece na lista da aba
       5 Correlação. Num poço sem topos, o botão não aparece.
@@ -570,7 +580,7 @@ campo com "todo o histórico". Use pelo menos dois campos de bacias diferentes, 
 - [ ] Na parte dos topos, **Mudar a ordem…** abre a lista das fontes ali mesmo; mude a ordem e confira que a ficha se
       atualiza. **Pronto** fecha.
 
-**Modelo 3D** (6 Modelo 3D, bloco de Iraí)
+**Modelagem** (6 Modelagem, bloco de Iraí)
 - [ ] Monte o bloco. **Cortar o bloco** (ao lado dos modos de ver) passa ao bloco fechado já cortado; o botão fica
       marcado. Clique de novo: o corte sai. Embaixo do bloco, o quadro "Bloco fechado" tem o quadrante e os controles.
 - [ ] Aba **Validar**: três cartões com uma pergunta cada. **Medir o erro**, **Comparar os métodos** e o prognóstico
@@ -630,7 +640,7 @@ A 1.6.1 não saiu sozinha: a 1.7.0 traz tudo o que está na lista da 1.6.1, logo
       baixados: aparece "Por segurança, o SIAPP só abre por aqui documentos, imagens…"; "Mostrar na pasta" funciona.
 - [ ] Comunidade › Baixar a base mais recente: aplica normalmente (a mensagem só fala de itens deixados de fora se
       houver algum).
-- [ ] Mapa, seção estratigráfica e Modelo 3D › mapa 2D: tudo aparece como antes (dicas dos poços, figuras, mapas de
+- [ ] Mapa, seção estratigráfica e Modelagem › mapa 2D: tudo aparece como antes (dicas dos poços, figuras, mapas de
       fundo das ruas e do satélite).
 - [ ] Ajuda › Procurar versão nova: continua achando a versão (com "Receber versões de teste" marcado, acha a de
       teste).
@@ -735,7 +745,7 @@ to create and approve pull requests** (o robô precisa abrir o pull request).
 - [ ] **Pular esta versão**: o ponto some e o aviso não volta ao reabrir; Ajuda › "Atualizar o SIAPP para a …"
       continua lá.
 
-- [ ] A aba **Comunidade** fica no topo, depois de 6. Modelo 3D, com o desenho de duas pessoas. **Mais ▾** só tem a
+- [ ] A aba **Comunidade** fica no topo, depois de 6. Modelagem, com o desenho de duas pessoas. **Mais ▾** só tem a
       Viabilidade.
 - [ ] Abra o projeto com internet. Enquanto o repositório Comunidade não tiver nenhum pacote aceito, nada aparece.
       Comunidade › **Procurar base nova**: "A base da comunidade ainda não foi publicada…".
@@ -746,7 +756,7 @@ to create and approve pull requests** (o robô precisa abrir o pull request).
       "Base nova: v2026.11.0" com o seu nome, quantos dados e de quais poços. **Atualizar pela internet**: o ponto some.
 - [ ] Feche e abra o SIAPP no mesmo dia: não consulta de novo (o aviso volta só se houver base nova). Desmarque
       "Procurar sozinho ao abrir o projeto" e reabra: nada é consultado.
-- [ ] Num projeto que recebeu um dado da comunidade (pela base ou por um pacote de outra pessoa): 4. Poços mostra o
+- [ ] Num projeto que recebeu um dado da comunidade (pela base ou por um pacote de outra pessoa): 4. Mapa mostra o
       poço com anel azul; na legenda, "da comunidade" filtra só esses. A lista ao lado do mapa mostra "comunidade".
 - [ ] Acervo › Catálogo, na categoria desse poço: o botão do poço tem o selo azul "C"; a dica diz quantos dados e de
       quem.
@@ -857,7 +867,7 @@ to create and approve pull requests** (o robô precisa abrir o pull request).
 
 ## 0.66 — ferramentas da Baker e da Weatherford
 
-- [ ] Ficha do **7-PQO-1-RN** (aba Poços) › esquemas de ferramentas: leia os esquemas. O de "MAI-MFE-MSS-MDN-MPD-MCG"
+- [ ] Ficha do **7-PQO-1-RN** (aba Mapa) › esquemas de ferramentas: leia os esquemas. O de "MAI-MFE-MSS-MDN-MPD-MCG"
       sai **Weatherford**, convencional, com raios gama, nêutron, densidade, sônico, indução; o "CMI" sai **imagem**.
 - [ ] **7-PML-38-RN**: "mft" sai teste de formação a cabo (Weatherford).
 - [ ] **1-IMET-17-AL**: os esquemas saem **Baker Atlas**; o "GR-RCI" (arquivo grande, 4 MB) lê sem erro e sai testador.
@@ -880,7 +890,7 @@ to create and approve pull requests** (o robô precisa abrir o pull request).
 - [ ] Coluna **Poço** (à esquerda do eixo): a faixa escura é o que está na tela; clique ou arraste nela para ir a outra
       profundidade. Teste ▲ ▼ e a **escala** (1:500, 1:200…).
 - [ ] Ande pelo perfil: deve ficar mais fluido que antes (não pisca a cada giro).
-- [ ] **6 Modelo 3D**: com as etapas 1 e 2 abertas, abra a 3 (ou "Montagens anteriores"): a lateral desce sozinha e a
+- [ ] **6 Modelagem**: com as etapas 1 e 2 abertas, abra a 3 (ou "Montagens anteriores"): a lateral desce sozinha e a
       caixa aparece acima do botão Montar. Nada aparece por baixo do botão.
 - [ ] Monte um bloco e abra **Mapa 2D**: Ctrl + roda (zoom), arraste (move), **Ajustar**, duplo clique. Passe o mouse:
       aparecem leste, norte e o valor. ◀ ▶ trocam de mapa. "Mais opções do desenho" abre as opções.
@@ -889,20 +899,20 @@ to create and approve pull requests** (o robô precisa abrir o pull request).
 
 - [ ] **Configurações** (engrenagem) › **Fontes e prioridade**: aparecem as fontes de topo e as de zonas, numeradas. Suba
       uma fonte com ↑: o rodapé diz a ordem nova. Feche e abra o SIAPP: a ordem continua.
-- [ ] Nas zonas, desmarque "Análise de fluido". Vá ao **6 Modelo 3D** › nível "Zonas produtoras": o resumo das fontes
+- [ ] Nas zonas, desmarque "Análise de fluido". Vá à **6 Modelagem** › nível "Zonas produtoras": o resumo das fontes
       mostra essa fonte como "não usada".
 - [ ] **1 Acervo › Dados consolidados**: o quadro dos topos mostra a ordem e o botão "Mudar em Fontes e prioridade…".
 - [ ] Ainda em Fontes e prioridade, "Como o SIAPP conta perfil digital": três números (conferido no portal, pasta no
       portal, baixado). Troque a bacia para Potiguar: os números mudam.
 - [ ] **1 Acervo › Levantamento** (Potiguar): abaixo da tabela, "N poço(s) com perfil digital — critério: …" e a nota
       de que a tabela conta pastas.
-- [ ] Ficha do **3-BRSA-407-RN** (aba Poços) › esquemas de ferramentas: leia os esquemas. "sft" sai como **teste de
+- [ ] Ficha do **3-BRSA-407-RN** (aba Mapa) › esquemas de ferramentas: leia os esquemas. "sft" sai como **teste de
       formação a cabo** e a corrida "mfsdg" mostra HRI, FWS, DSN, SDL. No **1-BRSA-1304-BA**, o "asr-3" sai como
       **sísmica de poço**.
 
 ## 0.62 — mapa leve com o cadastro inteiro
 
-- [ ] **4 Poços**, com o cadastro da ANP importado: escolha **todas** as bacias. O mapa aparece em cerca de um segundo
+- [ ] **4 Mapa**, com o cadastro da ANP importado: escolha **todas** as bacias. O mapa aparece em cerca de um segundo
       ou menos (antes demorava o dobro).
 - [ ] Troque a **cor** (pasta ↔ acervo) e clique nos itens da legenda: os pontos mudam na hora.
 - [ ] Passe o mouse num poço: aparece o nome e o campo. Clique: abre a ficha.
@@ -918,15 +928,15 @@ to create and approve pull requests** (o robô precisa abrir o pull request).
 
 ## 0.60 — ficha do poço em página inteira
 
-- [ ] **4 Poços**: abra a ficha de um poço (clique no mapa ou Ctrl+K) e clique **Página inteira**: a ficha ocupa o lugar do
+- [ ] **4 Mapa**: abra a ficha de um poço (clique no mapa ou Ctrl+K) e clique **Página inteira**: a ficha ocupa o lugar do
       mapa, em colunas. **Ao lado do mapa** volta. Feche a ficha: o mapa aparece. Feche e abra o SIAPP: a escolha continua.
-- [ ] **6 Modelo 3D**: no pé da lateral, "Montar o bloco" ocupa a largura toda e "Ler as trajetórias" fica pequeno ao lado
+- [ ] **6 Modelagem**: no pé da lateral, "Montar o bloco" ocupa a largura toda e "Ler as trajetórias" fica pequeno ao lado
       da explicação.
 - [ ] Na pasta do projeto aparece `historico.jsonl`; o `siapp.json` fica pequeno (sem o histórico).
 
 ## 0.59 — Modelo 3D em receita, OCR sem travar e pedidos pequenos
 
-**Modelo 3D**
+**Modelagem**
 - [ ] A lateral mostra 1 Poços, 2 Método, 3 Unidades e grade, cada um com uma linha do que está escolhido e "Alterar".
       **Montar o bloco** fica no pé da lateral, sempre à vista.
 - [ ] Mude o método ou o número de células: a linha do passo muda na hora.
@@ -978,11 +988,11 @@ Esta é a última vez que você precisa do `git pull`: a partir dela, o atalho t
 
 ## 0.57 — interface pelo fluxo, busca de poço, atalhos e avisos
 
-- [ ] A barra do alto, na janela padrão, fica **numa linha só**: pasta do projeto, Início, 1 Acervo … 6 Modelo 3D, Mais, lupa, ⋯,
+- [ ] A barra do alto, na janela padrão, fica **numa linha só**: pasta do projeto, Início, 1 Acervo … 6 Modelagem, Mais, lupa, ⋯,
       pasta, ?, engrenagem.
 - [ ] **Abra o SIAPP com a última aba sendo Documentos** (ou Perfis): ao terminar de abrir o projeto, a lista aparece sozinha,
       sem trocar de aba (era o erro "só atualiza se eu trocar de uma para outra").
-- [ ] **5 Correlação** e **6 Modelo 3D** abrem cada um a sua tela; só a aba clicada fica marcada.
+- [ ] **5 Correlação** e **6 Modelagem** abrem cada um a sua tela; só a aba clicada fica marcada.
 - [ ] **Mais ▾** › Viabilidade: a aba "Mais" passa a dizer "Viabilidade".
 - [ ] **1 Acervo**: subabas no topo. "Mais ▾" › Cadastro da ANP: a lateral some e o cartão ocupa a largura toda.
 - [ ] **Ctrl+K**, digite `7-GMR-0013` (ou `gmr13`): aparece 7-GMR-13-RN; Enter abre a ficha no mapa.
@@ -991,7 +1001,7 @@ Esta é a última vez que você precisa do `git pull`: a partir dela, o atalho t
       **Restaurar os padrões**.
 - [ ] **Documentos › Reconhecer texto (OCR)… › Ler**: aparece "Antes de ler documentos escaneados". **Cancelar** não processa. De novo,
       marque **Não mostrar de novo** e **Entendi**: processa, e não aparece mais (nem depois de fechar e abrir o SIAPP).
-- [ ] O mesmo em **Perfis › Calcular** e **Modelo 3D › Montar o bloco**.
+- [ ] O mesmo em **Perfis › Calcular** e **Modelagem › Montar o bloco**.
 - [ ] **Ajuda › Guia do REATE** e **Limites e confiabilidade** abrem numa janela; **Esc** fecha. **Sobre** mostra a versão 0.57.0.
 - [ ] Um **?** ao lado de "Pastas do REATE" (Acervo › Catálogo) mostra e esconde a explicação.
 - [ ] Um erro qualquer (ex.: Conectar sem internet) aparece também no **canto superior direito** e some sozinho.

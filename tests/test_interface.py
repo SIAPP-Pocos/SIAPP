@@ -24,8 +24,8 @@ def conectar(janela, bacia="Potiguar"):
 
 
 def ir(p, aba, sub=None):
-    """Vai até uma aba (e uma sub-aba do Acervo). Correlação e Modelo 3D são abas próprias no topo
-    (ir(p, "interp", "bloco") clica em "6 Modelo 3D"); a Viabilidade fica no menu "Mais" e, desde a 1.3, a Comunidade
+    """Vai até uma aba (e uma sub-aba do Acervo). Correlação e Modelagem são abas próprias no topo
+    (ir(p, "interp", "bloco") clica em "6 Modelagem"); a Viabilidade fica no menu "Mais" e, desde a 1.3, a Comunidade
     é aba própria no topo."""
     if aba == "interp":
         p.click("#aba-modelo" if sub == "bloco" else "#aba-interp")
@@ -40,7 +40,7 @@ def ir(p, aba, sub=None):
 
 
 def aba_bloco(p, nome):
-    """Aba sobre o visor do Modelo 3D: ver, validar, mapa2d ou exportar (0.59)."""
+    """Aba sobre o visor da Modelagem: ver, validar, mapa2d ou exportar (0.59)."""
     p.click(f"#bl-aba-{nome}")
 
 
@@ -942,6 +942,23 @@ def test_checagem_antes_de_montar(janela):
     avisos = p.text_content("#bl-avisos")
     assert "Fora do bloco por sua escolha na checagem: 1-CK-22-RN" in avisos and "Pela sua ficha da bacia" in avisos
     assert p.text_content("#bl-n") == "25"
+    # poços lado a lado: a figura da checagem, agora no bloco montado
+    aba_bloco(p, "pocos")
+    assert p.is_hidden("#bl-visor") and p.is_hidden("#bl-unidades") and p.is_visible("#bl-pl-figura svg")
+    assert p.locator("#bl-pl-lista button").count() == 6 and p.locator("#bl-pl-mapa circle").count() == 24
+    fora = [c for c in p.eval_on_selector_all("#bl-pl-mais option", "os => os.map(o => o.value)") if c]
+    assert len(fora) == 18 and "1-CK-22-RN" not in fora
+    p.select_option("#bl-pl-mais", fora[0])
+    p.locator(f"#bl-pl-mapa circle[data-poco='{fora[1]}']").click()
+    assert p.locator("#bl-pl-lista button").count() == 8 and p.is_disabled("#bl-pl-mais")
+    p.locator(f"#bl-pl-mapa circle[data-poco='{fora[2]}']").click()                    # o 9º não entra
+    assert p.locator("#bl-pl-lista button").count() == 8 and "Cabem até 8" in janela.status()
+    p.locator("#bl-pl-figura rect[data-chave='ACU']").first.click()
+    assert p.input_value("#bl-pl-unidade") == "ACU" and p.locator("#bl-pl-figura .ck-ligacao.alvo").count() == 7
+    p.locator("#bl-pl-lista button").first.click()
+    assert p.locator("#bl-pl-lista button").count() == 7
+    aba_bloco(p, "ver")
+    assert p.is_visible("#bl-visor") and p.is_hidden("#bl-pl")
     # montar de novo não pergunta outra vez
     p.click("#bl-montar")
     janela.esperar("document.getElementById('status').textContent.includes('Bloco com 24')", 30)
@@ -3187,12 +3204,12 @@ def test_bloco_mapa_2d_com_curvas_de_nivel(janela, tmp_path):
 def test_abas_pelo_fluxo_menus_e_ajuda(janela):
     p = janela.page
     rotulos = [t.strip() for t in p.locator("#abas > .aba").all_text_contents()]
-    assert rotulos == ["Início", "1Acervo", "2Documentos", "3Perfis", "4Poços", "5Correlação", "6Modelo 3D",
+    assert rotulos == ["Início", "1Acervo", "2Documentos", "3Perfis", "4Mapa", "5Correlação", "6Modelagem",
                        "Comunidade"]                     # 1.3: a Comunidade saiu do Mais
     assert p.is_hidden("#aba-viab") and p.is_hidden("#btn-dividir") and p.is_hidden("#versao")
     abrir_projeto(janela)
     janela.esperar("document.getElementById('projeto-nome').textContent === 'Projeto principal'")
-    # Correlação e Modelo 3D: abas próprias, cada uma marcada sozinha
+    # Correlação e Modelagem: abas próprias, cada uma marcada sozinha
     ir(p, "interp", "bloco")
     assert p.is_visible("#vista-bloco") and "ativa" in p.get_attribute("#aba-modelo", "class")
     assert "ativa" not in p.get_attribute("#aba-interp", "class")
@@ -3437,7 +3454,7 @@ def test_novidades_e_configuracao_de_atualizar(janela):
     assert not janela.erros_js, janela.erros_js
 
 
-# ---------------------------------------------------------------- 0.59: Modelo 3D em receita, lateral ajustável
+# ---------------------------------------------------------------- 0.59: Modelagem em receita, lateral ajustável
 def test_modelo_3d_em_receita(janela):
     p = janela.page
     abrir_projeto(janela)
@@ -3523,7 +3540,7 @@ def test_so_os_destacados_e_arranjo_padrao(janela):
     assert not janela.erros_js, janela.erros_js
 
 
-# ---------------------------------------------------------------- 1.8: filtros e cores da aba Poços
+# ---------------------------------------------------------------- 1.8: filtros e cores da aba Mapa
 def test_mapa_cores_novas_prontos_e_mais_filtros(janela):
     from test_pocos import csv_exemplo
     p = janela.page
@@ -3661,7 +3678,7 @@ def test_fontes_e_prioridade_na_configuracao(janela):
     janela.esperar("document.querySelectorAll('#fp-zonas li')[5].dataset.fonte === 'agp_zonas'")
     assert janela.api.fontes_prioridade()["zonas"]["ordem"][5] == "agp_zonas"
     p.keyboard.press("Escape")
-    # o Modelo 3D mostra o resumo do projeto e manda as fontes ligadas
+    # a Modelagem mostra o resumo do projeto e manda as fontes ligadas
     ir(p, "interp", "bloco")
     p.select_option("#bl-nivel", "zonas")
     janela.esperar("document.querySelector('#bz-fontes li.fp-desligada') !== null")
@@ -3716,7 +3733,7 @@ def test_perfil_roda_so_depois_de_clicar_navegador_e_escala(janela, tmp_path):
 
 
 def test_modelo_3d_caixa_aberta_aparece_acima_do_pe(janela):
-    """0.64: abrir uma caixa da lateral do Modelo 3D rola a lateral até ela aparecer, acima do pé fixo (Montar)."""
+    """0.64: abrir uma caixa da lateral da Modelagem rola a lateral até ela aparecer, acima do pé fixo (Montar)."""
     p = janela.page
     p.set_viewport_size({"width": 1280, "height": 720})
     abrir_projeto(janela)

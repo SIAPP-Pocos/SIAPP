@@ -1,4 +1,4 @@
-// SIAPP — aba Poços: suas marcações no mapa (2.0). Pontos, linhas e áreas com nome, tipo, cor e nota, guardados no projeto
+// SIAPP — aba Mapa: suas marcações no mapa (2.0). Pontos, linhas e áreas com nome, tipo, cor e nota, guardados no projeto
 // a cada mudança (motor/marcacoes.py). O desfazer vale enquanto o SIAPP está aberto.
 "use strict";
 

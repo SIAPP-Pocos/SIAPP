@@ -42,7 +42,7 @@ e pesquisadores começam pela análise, e não pela garimpagem.
 | **Perfis** | Ler DLIS, LIS e LAS, ver as curvas em trilhas, avaliar a formação (argilosidade, porosidade, saturação, *net pay*) e exportar LAS e CSV |
 | **Poços** | Mapa com o cadastro da ANP, filtros pelo acervo e a ficha completa de cada poço |
 | **Correlação** | Seção estratigráfica pelos topos de formação, em cota ou nivelada, com a legenda de litologias dos perfis compostos da Petrobras |
-| **Modelo 3D** | Superfícies de topo, bloco fechado, mapas, volumetria e exportação para simuladores (ECLIPSE) |
+| **Modelagem** | Superfícies de topo, bloco fechado, mapas, volumetria e exportação para simuladores (ECLIPSE) |
 | **Viabilidade** | Campo × infraestrutura (gasodutos, UPGN, H₂, fontes de CO₂), produção da ANP e custo do duto |
 | **Comunidade** | Compartilhar correções e transcrições com a [base comunitária](https://github.com/SIAPP-Pocos/Comunidade) |
 
@@ -66,8 +66,8 @@ chegam sozinhas ([como vai funcionar](docs/loja.md)).
 1. **Início › Abrir o projeto**: o diálogo já abre no *Projeto principal*; é só confirmar.
 2. **1 Acervo › Catálogo do REATE**: escolha uma bacia, uma categoria e um poço; marque o que quer e baixe.
 3. **2 Documentos** e **3 Perfis**: o que foi baixado abre ali, com busca, OCR e gráfico das curvas.
-4. **4 Poços**: veja os poços no mapa e abra a ficha de cada um.
-5. **5 Correlação** e **6 Modelo 3D**: monte a seção e o bloco com os topos de formação.
+4. **4 Mapa**: veja os poços no mapa e abra a ficha de cada um.
+5. **5 Correlação** e **6 Modelagem**: monte a seção e o bloco com os topos de formação.
 
 Nada vem marcado para download: você escolhe o que baixar. Na dúvida, clique no **Tito**, o
 guaxinim no canto do Início: ele abre o passo a passo de cada etapa (também em **Ajuda › Como usar o SIAPP**). Nas outras
