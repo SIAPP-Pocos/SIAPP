@@ -78,6 +78,10 @@ TEMAS = [
      "fontes": [_f("Plugs: porosidade, permeabilidade, densidade", "dados_poco · plug_testemunho", "dp", "plug_testemunho"),
                 _f("Gama do testemunho (COREGAMA)", "dados_poco · gama_testemunho", "dp", "gama_testemunho")],
      "usos": ["Ficha do poço: tabelas e faixas dos plugs; gama do testemunho"]},
+    {"chave": "geradora", "nome": "Geoquímica de rocha",
+     "fontes": [_f("Planilhas da bacia (COT e pirólise)", "geoquimica_bacia", "tabela", "geoquimica_bacia", "poco_id"),
+                _f("Planilha do poço", "dados_poco · geoquimica_rocha", "dp", "geoquimica_rocha")],
+     "usos": ["Rocha geradora: comparar as formações da bacia (só as planilhas da bacia)", "Mapa, ficha do poço e Perfis"]},
     {"chave": "perfis", "nome": "Curvas de perfil",
      "fontes": [_f("Perfis abertos (DLIS, LIS, LAS)", "perfis, curvas", "curvas", None),
                 _f("Interpretação da operadora (Vsh, φ, Sw, k)", "curvas · família VSH/PHIE/PHIT/SW/PERM", "curvas",
@@ -219,6 +223,11 @@ def _linhas(c, f: dict, pid: str) -> list[dict]:
             return [{"topo": None, "base": None, "nome": r["nome"] or "", "valor": r["leiaute"] or "",
                      "detalhe": r["erro"] or "", "fonte": r["caminho"]}
                     for r in c.execute("SELECT * FROM direcionais WHERE poco_id = ?", (pid,))]
+        if tab == "geoquimica_bacia":
+            return [{"topo": r["topo"], "base": r["base"], "nome": r["tipo"] or "", "valor": f"COT {_fmt(r['cot'])}%" if r["cot"] is not None else "",
+                     "detalhe": " · ".join(f"{k} {_fmt(r[c])}" for k, c in (("S2", "s2"), ("Tmax", "tmax"), ("IH", "ih")) if r[c] is not None),
+                     "fonte": r["arquivo"]}
+                    for r in c.execute("SELECT * FROM geoquimica_bacia WHERE poco_id = ? ORDER BY topo LIMIT ?", (pid, LIMITE))]
         if tab == "interpretacoes":
             return [{"topo": None, "base": None, "nome": r["titulo"] or r["id"][:8], "valor": r["origem"],
                      "detalhe": r["autor"] or "", "fonte": r["arquivo_nome"] or ""}

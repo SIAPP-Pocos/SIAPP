@@ -43,7 +43,7 @@ def _norm(s) -> str:
 
 def reconhece(rel: str) -> bool:
     r = _norm(str(rel or "").replace("\\", "/"))
-    if not r.endswith((".XML", ".XLS", ".XLSX")):
+    if not r.endswith((".XML", ".XLS", ".XLSX")) or "/COT_PIROLISE/" in r:      # a da bacia inteira: motor/rocha_geradora.py
         return False
     return "GEOQUIMICA" in r or "D13C" in r.rsplit("/", 1)[-1] or "ISOTOP" in r
 

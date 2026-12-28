@@ -1,0 +1,28 @@
+{
+  "descricao": "O que a ANP publica sobre as rochas geradoras (e, quando ajuda a comparar, os reservatórios) de cada bacia. Só entra texto conferido no documento citado em `fontes`. `unidade` é o nome por extenso, como em estratigrafia.json. Bacia ou unidade sem texto conferido fica de fora: a tela não mostra nada.",
+  "versao": 1,
+  "fontes": {
+    "reconcavo14": {"titulo": "ANP, Sumário geológico da Bacia do Recôncavo, 14ª Rodada", "endereco": "https://www.gov.br/anp/pt-br/rodadas-anp/rodadas-concluidas/concessao-de-blocos-exploratorios/14a-rodada-licitacoes-blocos/arquivos/areas-oferta/sumario-reconcavo.pdf"},
+    "potiguar14": {"titulo": "ANP, Sumário geológico da Bacia Potiguar, 14ª Rodada", "endereco": "https://www.gov.br/anp/pt-br/rodadas-anp/rodadas-concluidas/concessao-de-blocos-exploratorios/14a-rodada-licitacoes-blocos/arquivos/areas-oferta/sumario-potiguar.pdf"},
+    "parana14": {"titulo": "ANP, Sumário geológico da Bacia do Paraná, 14ª Rodada", "endereco": "https://www.gov.br/anp/pt-br/rodadas-anp/rodadas-concluidas/concessao-de-blocos-exploratorios/14a-rodada-licitacoes-blocos/arquivos/areas-oferta/sumario-parana.pdf"},
+    "parnaiba14": {"titulo": "ANP, Sumário geológico da Bacia do Parnaíba, 14ª Rodada", "endereco": "https://www.gov.br/anp/pt-br/rodadas-anp/rodadas-concluidas/concessao-de-blocos-exploratorios/14a-rodada-licitacoes-blocos/arquivos/areas-oferta/sumario-parnaiba.pdf"}
+  },
+  "unidades": [
+    {"bacia": "Recôncavo", "unidade": "Candeias", "fonte": "reconcavo14", "texto": "É a principal geradora da bacia, nos membros Tauá e Gomo. O COT médio do folhelho é de 4%."},
+    {"bacia": "Recôncavo", "unidade": "Gomo", "fonte": "reconcavo14", "texto": "É parte do principal nível gerador da bacia, com o Tauá. O COT médio do folhelho Candeias é de 4%."},
+    {"bacia": "Recôncavo", "unidade": "Tauá", "fonte": "reconcavo14", "texto": "É parte do principal nível gerador da bacia, com o Gomo. O COT médio do folhelho Candeias é de 4%."},
+    {"bacia": "Recôncavo", "unidade": "Pojuca", "fonte": "reconcavo14", "texto": "Tem potencial moderado, mas está acima da janela de geração em quase toda a bacia. A janela começa a 2.400 m."},
+    {"bacia": "Recôncavo", "unidade": "Água Grande", "fonte": "reconcavo14", "texto": "É um dos principais reservatórios da bacia (arenitos)."},
+    {"bacia": "Recôncavo", "unidade": "Sergi", "fonte": "reconcavo14", "texto": "É um dos principais reservatórios da bacia (arenitos)."},
+    {"bacia": "Potiguar", "unidade": "Pendência", "fonte": "potiguar14", "texto": "Tem folhelhos geradores de lago de água doce em toda a bacia, com COT de até 4%, S2 de até 35 e IH de 100 a 700 (matéria orgânica dos tipos I e II)."},
+    {"bacia": "Potiguar", "unidade": "Alagamar", "fonte": "potiguar14", "texto": "Tem intervalos ricos em matéria orgânica. Ainda está fria (imatura) na parte em terra da bacia; no mar, aqueceu bastante."},
+    {"bacia": "Potiguar", "unidade": "Galinhos", "fonte": "potiguar14", "texto": "Tem folhelhos negros com COT em torno de 6% e S2 de até 40 (matéria orgânica dos tipos I e II)."},
+    {"bacia": "Potiguar", "unidade": "Ponta do Tubarão", "fonte": "potiguar14", "texto": "Tem folhelhos negros com COT em torno de 6% e S2 de até 40 (matéria orgânica dos tipos I e II)."},
+    {"bacia": "Paraná", "unidade": "Irati", "fonte": "parana14", "texto": "Folhelho muito rico, com COT de 8 a 13% (tipos I e II), mas ainda frio na maior parte da bacia. A exceção é a parte mais funda, onde pode gerar óleo."},
+    {"bacia": "Paraná", "unidade": "Ponta Grossa", "fonte": "parana14", "texto": "Folhelho com COT de 1,5 a 2,5% e picos de 4,6% (tipo II), com potencial para gás e condensado. Já passou da fase de geração (senil) em quase toda a área."},
+    {"bacia": "Parnaíba", "unidade": "Pimenteiras", "fonte": "parnaiba14", "texto": "É a principal geradora da bacia, com COT de 2 a 4% e picos de 6%. A geração está ligada ao calor das rochas ígneas que cortaram a formação."},
+    {"bacia": "Parnaíba", "unidade": "Tianguá", "fonte": "parnaiba14", "texto": "É vista como geradora secundária. O COT costuma ficar abaixo de 1%, e ela já aqueceu em grande parte da bacia."},
+    {"bacia": "Parnaíba", "unidade": "Longá", "fonte": "parnaiba14", "texto": "É vista como geradora secundária. Onde não há rocha ígnea, aqueceu pouco."},
+    {"bacia": "Parnaíba", "unidade": "Codó", "fonte": "parnaiba14", "texto": "É extremamente rica, com COT de até 27%, mas ainda está fria (imatura)."}
+  ]
+}

@@ -2,7 +2,7 @@
 
 Um memorial tem os dados de entrada (cada um com o selo de `motor/origem.py` e a fonte) e os passos (fórmula, a mesma fórmula
 com os números e o resultado). Serve à avaliação de formação, à tabela de vários poços, à volumetria, à validação cruzada, à
-seção, à produção, ao gradiente de pressão, à sísmica de poço, ao sismograma sintético, à temperatura e ao PVT. A viabilidade tem a sua própria memória, mais longa e
+seção, à produção, ao gradiente de pressão, à sísmica de poço, ao sismograma sintético, à temperatura, à rocha geradora e ao PVT. A viabilidade tem a sua própria memória, mais longa e
 com fórmulas editáveis (`motor/economia.py`).
 
 O memorial **mostra** a conta; quem calcula continua sendo o módulo de cada assunto. Por isso cada função recebe o resultado
@@ -606,6 +606,38 @@ def temperatura(r: dict, poco: str = "") -> dict:
               n((b["reta"] or {}).get("gradiente"), 1)] for b in r["bacias"]]))
     m.nota("O gradiente escrito no AGP não é usado: ele é a temperatura dividida pela profundidade, como se o terreno estivesse a 0 °F (−18 °C).")
     m.nota("Temperatura marcada como dado não revisto costuma ser menor que a da rocha, porque a lama esfria o poço.")
+    return m.d
+
+
+# ================================================================ rocha geradora
+def rocha_geradora(d: dict, bacia: str) -> dict:
+    """A conta de uma formação: `d` é o motor.rocha_geradora.detalhe."""
+    c = d["cortes"]
+    m = Memorial("Memorial de cálculo da rocha geradora", f"{d['nome']}, {bacia}")
+    onde = "Escolhido na tela Rocha geradora"
+    m.entrada("Corte de COT", c["cot"], "%", INFORMADO, onde)
+    m.entrada("Corte de Tmax", c["tmax"], "°C", INFORMADO, onde)
+    m.entrada("S2 mínimo para usar o Tmax", c["s2"], "mg HC/g rocha", INFORMADO, onde)
+    m.entrada("Amostras", {"": "calha e testemunho", "calha": "só calha", "testemunho": "só testemunho"}[c["tipo"]], "", INFORMADO, onde)
+    m.entrada("COT, S2, Tmax e IH", d["n"], "amostras", MEDIDO, "Planilhas de geoquímica da bacia (ANP, REATE)")
+    m.entrada("Formação de cada amostra", d["pocos"], "poços", mor.INTERPRETADO, "Topos do poço (AGP, transcrito, RFP ou calha)")
+    m.secao("Riqueza (COT)")
+    m.passo("Mediana e faixa", resultado=f"{n(d['cot'])}% (80% das amostras entre {n(d['cot_p10'])}% e {n(d['rico'])}%)",
+            texto=f"{n(d['n_cot'], 0)} amostras em ordem: o valor do meio, o que separa as 10% mais pobres e o que separa as 10% mais ricas.")
+    if d["n_cot"]:
+        k = round(d["cot_acima"] * d["n_cot"] / 100)
+        m.passo("Acima do corte", "100 × nº com COT ≥ corte ÷ nº com COT", f"100 × {n(k, 0)} ÷ {n(d['n_cot'], 0)}", f"{n(d['cot_acima'], 0)}%")
+    m.secao("Tipo de matéria orgânica (IH)")
+    m.passo("Mediana", resultado=f"{n(d['ih'], 0)} mg HC/g COT", texto=f"{n(d['n_ih'], 0)} amostras. IH acima de 1.200 fica fora: é impossível.")
+    m.secao("Aquecimento (Tmax)")
+    if d["n_tm"]:
+        m.passo("Acima do corte", "100 × nº com Tmax ≥ corte ÷ nº com Tmax e S2 ≥ mínimo", f"100 × {n(d['n_tm_acima'], 0)} ÷ {n(d['n_tm'], 0)}",
+                f"{n(d['tm'], 0)}%")
+    for nome, k in (("Profundidade das amostras acima do corte", "prof_acima"), ("Profundidade das amostras abaixo do corte", "prof_abaixo")):
+        if d[k]:
+            m.passo(nome, resultado=f"metade antes de {n(d[k][1], 0)} m", texto=f"80% delas entre {n(d[k][0], 0)} e {n(d[k][2], 0)} m.")
+    m.nota("Calha é fragmento que sobe com a lama: mistura rochas de várias profundidades e costuma baixar o COT.")
+    m.nota("Passar do corte não prova geração. O corte certo muda com o tipo de matéria orgânica, e a conclusão é sua.")
     return m.d
 
 

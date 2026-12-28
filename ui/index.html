@@ -35,6 +35,7 @@
         <button class="aba" id="aba-mais" type="button" aria-haspopup="menu" aria-expanded="false"><span id="aba-mais-nome">Mais</span> ▾</button>
         <div class="menu-pop" role="menu" hidden>
           <button class="aba menu-item" id="aba-viab" data-vista="viab" role="menuitem">Viabilidade</button>
+          <button class="aba menu-item" id="aba-geradora" data-vista="geradora" role="menuitem">Rocha geradora</button>
         </div>
       </div>
     </nav>
@@ -554,6 +555,25 @@
         </div>
         <div id="tg-resultado"></div>
       </section>
+      <section class="etapa" id="rgm-etapa">
+        <h2>Rocha geradora</h2>
+        <p class="ajuda">Colore os poços pela geoquímica de uma formação.</p>
+        <p class="ajuda" id="rgm-falta">Nenhuma bacia com geoquímica no projeto. Baixe a da sua bacia na tela Rocha geradora.</p>
+        <div id="rgm-form" hidden>
+          <div class="filtros">
+            <label>Bacia <select id="rgm-bacia"></select></label>
+            <label>Formação <select id="rgm-formacao"></select></label>
+            <label>O que mostrar <select id="rgm-medida"></select></label>
+            <label title="Poço com menos medidas que isso aparece só com o contorno">Mínimo de amostras por poço <input type="text" id="rgm-minimo" value="5" inputmode="numeric"></label>
+          </div>
+          <div class="linha">
+            <button type="button" class="btn secundario" id="rgm-mostrar">Mostrar no mapa</button>
+            <button type="button" class="btn secundario pequeno" id="rgm-tirar" hidden>Tirar do mapa</button>
+          </div>
+        </div>
+        <div id="rgm-resultado"></div>
+        <button type="button" class="btn secundario pequeno" id="rgm-ir">Abrir a tela Rocha geradora</button>
+      </section>
       <section class="etapa" id="ls-etapa">
         <h2>Linha sísmica</h2>
         <p class="ajuda">Baixe uma linha do REATE em 2 Documentos › Linhas sísmicas, ou abra um arquivo SEG-Y (.sgy) do seu computador.
@@ -656,6 +676,61 @@
       </div>
       <div id="fi-corpo"></div>
     </aside>
+  </main>
+
+  <main class="grade geradora" id="vista-geradora" hidden>
+    <aside class="lateral" data-titulo="Rocha geradora">
+      <section class="etapa">
+        <h2>Bacia</h2>
+        <p class="ajuda">Análises de carbono orgânico (COT) e pirólise que a ANP publica no REATE, da bacia inteira.</p>
+        <select id="rg-bacia" aria-label="Bacia"></select>
+        <div class="linha">
+          <button type="button" class="btn" id="rg-baixar" disabled>Baixar a geoquímica da bacia</button>
+        </div>
+      </section>
+      <section class="etapa" id="rg-cortes" hidden>
+        <h2>Cortes</h2>
+        <p class="ajuda">Pontos de partida, não regras. Valem para esta bacia em todas as telas.</p>
+        <div class="filtros">
+          <label>COT (%) <input type="text" id="rg-cot" inputmode="decimal"></label>
+          <label>Tmax (°C) <input type="text" id="rg-tmax" inputmode="decimal"></label>
+          <label>S2 mínimo para usar o Tmax (mg/g) <input type="text" id="rg-s2" inputmode="decimal"></label>
+          <label>Amostras <select id="rg-tipo"></select></label>
+        </div>
+        <button type="button" class="btn secundario pequeno" id="rg-sugeridos">Voltar aos sugeridos</button>
+      </section>
+      <section class="etapa" id="rg-exportar" hidden>
+        <h2>Guardar</h2>
+        <p class="ajuda">A tabela das formações e todas as amostras, cada uma com a sua formação.</p>
+        <button type="button" class="btn secundario pequeno" id="rg-exportar-csv">Exportar as tabelas (CSV)</button>
+      </section>
+    </aside>
+    <section class="principal rg-principal">
+      <div class="vazio" id="rg-vazio">
+        <p class="vazio-titulo">Rocha geradora</p>
+        <p class="vazio-curto">Escolha a bacia ao lado e clique em Baixar a geoquímica da bacia.</p>
+        <details class="saiba-mais"><summary>Saiba mais</summary>
+          <p>O SIAPP liga cada amostra à formação pelos topos do poço e mostra, formação por formação, quanta matéria orgânica há e
+            quanto a rocha esquentou. A conclusão é sua. São até 1,5 MB por bacia.</p>
+        </details>
+      </div>
+      <div class="sub-alternar" id="rg-modos" role="group" aria-label="O que ver" hidden>
+        <button type="button" data-rg-modo="formacoes" class="ativa" aria-pressed="true">Comparar as formações</button>
+        <button type="button" data-rg-modo="poco" aria-pressed="false">Ler um poço</button>
+      </div>
+      <div id="rg-formacoes" hidden>
+        <h2 id="rg-titulo"></h2>
+        <p class="ajuda">Clique numa formação para ver as amostras dela.</p>
+        <label class="opcao" id="rg-poucos-caixa" hidden><input type="checkbox" id="rg-poucos"> <span id="rg-poucos-texto"></span></label>
+        <div id="rg-tabela"></div>
+        <section class="cartao rg-detalhe" id="rg-detalhe"></section>
+      </div>
+      <div id="rg-poco-painel" hidden>
+        <label class="rg-escolher">Poço <input type="text" id="rg-poco" list="rg-lista-pocos" autocomplete="off" placeholder="ex.: 1-ABC-1-BA"></label>
+        <datalist id="rg-lista-pocos"></datalist>
+        <div id="rg-poco-saida"></div>
+      </div>
+    </section>
   </main>
 
   <main class="grade viab" id="vista-viab" hidden>
@@ -1294,6 +1369,7 @@
         <div class="pf-regua" id="pf-regua" hidden></div>
         <div class="pf-trilhas" id="pf-trilhas"></div>
         <div class="pf-lito-legenda" id="pf-lito-legenda" hidden></div>
+        <label class="opcao" id="pf-geo-caixa" hidden><input type="checkbox" id="pf-geo" checked> <span id="pf-geo-texto"></span></label>
         <p class="pf-mouse" id="pf-mouse"><strong>No perfil:</strong>
           <span><kbd>clique</kbd> fixa a régua de leitura</span>
           <span><kbd>arraste</kbd> marca um trecho (aproximar ou salvar)</span>
@@ -2580,6 +2656,7 @@
   <script src="js/origem_telas.js"></script>
   <script src="js/externos.js"></script>
   <script src="js/temperatura.js"></script>
+  <script src="js/rocha_geradora.js"></script>
   <script src="js/magnetometria.js"></script>
   <script src="js/sismica.js"></script>
   <script src="js/sismica_reate.js"></script>

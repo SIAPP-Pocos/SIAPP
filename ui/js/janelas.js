@@ -8,9 +8,9 @@
 "use strict";
 
 const MODO_JANELA = new URLSearchParams(location.search).get("janela") || "";
-const ABAS_SIAPP = ["projeto", "dados", "mapa", "docs", "perfis", "interp", "viab", "comunidade"];
+const ABAS_SIAPP = ["projeto", "dados", "mapa", "docs", "perfis", "interp", "geradora", "viab", "comunidade"];
 const NOMES_ABAS = { projeto: "Início", dados: "Acervo", mapa: "Mapa", docs: "Documentos", perfis: "Perfis",
-  interp: "Correlação e Modelagem", viab: "Viabilidade", comunidade: "Comunidade" };
+  interp: "Correlação e Modelagem", geradora: "Rocha geradora", viab: "Viabilidade", comunidade: "Comunidade" };
 const PALETAS_SIAPP = [
   ["marinho", "Marinho e lima", "#1b2f5c", "#b6dd5a", "#141b2c", "Padrão do SIAPP. No claro o marinho é o destaque; no escuro, o lima."],
   ["petroleo", "Petróleo", "#0e6b70", "#e0f0f0", "#172026", "Verde-azulado sóbrio e técnico."],
@@ -167,7 +167,7 @@ function aplicarLayout(recarregar = new Set()) {
       : visiveis[1] === a && esta ? "Aberta na área da direita" : b.dataset.titulo || "";
   }
   // "Mais" mostra o nome da aba de dentro dele que estiver aberta
-  const extra = ["viab"].find((a) => visiveis.includes(a));       // 1.3: a Comunidade saiu do Mais
+  const extra = [...document.querySelectorAll(".abas-mais .aba[data-vista]")].map((b) => b.dataset.vista).find((a) => visiveis.includes(a));
   if ($("aba-mais")) {
     $("aba-mais").classList.toggle("ativa", extra === visiveis[0]);
     $("aba-mais").classList.toggle("direita", Boolean(extra) && extra === visiveis[1]);

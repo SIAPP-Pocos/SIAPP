@@ -84,6 +84,12 @@ TABELAS: dict[str, dict] = {
                       ("prof_topo", "Topo (m)", "num"), ("prof_base", "Base (m)", "num"), ("valor", "Valor", "num"),
                       ("unidade", "Unidade", "texto"), ("texto", "Texto", "texto"), ("rel", "Arquivo", "arquivo")],
                      "poco_id"),
+    "geoquimica_bacia": _t("Dados de poço", "Geoquímica de rocha da bacia", "COT e pirólise de cada amostra, das planilhas da bacia "
+                           "no REATE, como vieram.",
+                           [("poco_id", "Poço", "poco"), ("bacia", "Bacia", "texto"), ("tipo", "Tipo da amostra", "texto"),
+                            ("topo", "Topo (m)", "num"), ("base", "Base (m)", "num"), ("cot", "COT (%)", "num"), ("s1", "S1", "num"),
+                            ("s2", "S2", "num"), ("s3", "S3", "num"), ("tmax", "Tmax (°C)", "num"), ("ih", "IH", "num"),
+                            ("io", "IO", "num"), ("arquivo", "Planilha", "texto")], "poco_id"),
     "direcionais": _t("Dados de poço", "Trajetórias dos poços", "Dados direcionais lidos, para a Modelagem.",
                       [("poco_id", "Poço", "poco"), ("nome", "Nome", "texto"), ("bacia", "Bacia", "texto"),
                        ("tamanho", "Tamanho", "bytes"), ("erro", "Problema", "texto"), ("lido_em", "Lido em", "data")],

@@ -129,6 +129,24 @@ const DICAS_TITO = {
       quando: () => novidadeBase && novidadeBase.ha_novidade,
       alvo: () => naTela("#btn-base", ".sub-btn[data-com='contribuir']") },
   ],
+  geradora: [
+    { id: "geradora-baixar", tipo: "Próximo passo", pose: "apontando",
+      texto: "Escolha a bacia e clique em **Baixar a geoquímica da bacia**. É um arquivo pequeno, com todos os poços dela.",
+      quando: () => Boolean(rg.info) && !temGeradora(rg.bacia),
+      alvo: () => naTela("#rg-baixar") },
+    { id: "geradora-topos", tipo: "Próximo passo", pose: "lendo",
+      texto: "Muitas amostras ficaram sem formação. **Ler os topos dos poços** leva aos AGPs, que dizem onde cada uma começa.",
+      quando: () => Boolean(rg.tabela) && rg.modo === "formacoes" && rg.tabela.sem_topos > rg.tabela.amostras / 2,
+      alvo: () => naTela("#rg-tabela .rg-fora button") },
+    { id: "geradora-corte", tipo: "Confira", pose: "pensando",
+      texto: "Passar do corte de Tmax não prova que a rocha gerou. Veja também a profundidade e o tipo de amostra.",
+      quando: () => Boolean(rg.tabela) && rg.modo === "formacoes" && visivel($("rg-detalhe")),
+      alvo: () => naTela("#rg-cortes") },
+    { id: "geradora-poco", tipo: "Atalho", pose: "testemunho", volta: true,
+      texto: "Em **Ler um poço**, as medidas aparecem por profundidade, ao lado das formações.",
+      quando: () => Boolean(rg.tabela) && rg.modo === "formacoes",
+      alvo: () => naTela("#rg-modos [data-rg-modo='poco']") },
+  ],
   viab: [
     { id: "viab-camadas", tipo: "Próximo passo", pose: "mapa",
       texto: "Baixe antes as **Camadas geográficas**, no Acervo. As distâncias são medidas com elas.",
@@ -145,7 +163,7 @@ const DICAS_TITO = {
   ],
 };
 const AJUDA_DA_VISTA = { projeto: "inicio", dados: "acervo", docs: "documentos", perfis: "perfis", mapa: "pocos",
-  secao: "correlacao", bloco: "modelo", viab: "viabilidade", comunidade: "comunidade" };
+  secao: "correlacao", bloco: "modelo", geradora: "geradora", viab: "viabilidade", comunidade: "comunidade" };
 
 // ---------------------------------------------------------------- o que dizer
 function titoDicas() {

@@ -2,6 +2,8 @@
 
 *SIAPP 0.43 — bloco 9, item 7.* Código: `motor/geoquimica.py`; apelidos em `motor/dados_poco.py:gravar`.
 
+As análises de rocha da **bacia inteira** são outro caso: ver [Rocha geradora](rocha-geradora.md).
+
 ## Geoquímica
 
 Pasta "Dados De Rochas e Fluidos/GEOQUIMICADEFLUIDO" do REATE: uma planilha (no 1-BRSA-1304-BA, "XML

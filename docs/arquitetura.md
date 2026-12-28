@@ -41,6 +41,7 @@
     geoquimica.py   geoquímica: δ¹³C dos gases (planilha XML 2003, xls, xlsx), geoquímica de rocha
     sismica.py      linha sísmica em SEG-Y: figura da seção, coordenadas e poços perto
     sismica_reate.py  sísmica de superfície do REATE: levantamentos, posição das linhas (P1/90) e nomes locais
+    rocha_geradora.py  geoquímica da bacia inteira (REATE): amostra ligada à formação, contas, cortes e conclusões
     temperatura.py  temperatura dos AGPs: gradiente por poço, temperatura numa profundidade e resumo por bacia
     sintetico.py    sismograma sintético: sônico e densidade → impedância, reflexão e sismograma em tempo
     checkshot.py    sísmica de poço: cabeçalhos do SEG-Y → tabela tempo × profundidade, TWT, CSV
@@ -93,7 +94,7 @@
 ## Janelas (0.30)
 
 A janela principal tem as abas (Projeto, Dados, Mapa, Documentos, Perfis, Interpretação,
-Viabilidade, Comunidade) e pode se dividir em duas áreas. Qualquer aba (menos Projeto) abre
+Rocha geradora, Viabilidade, Comunidade) e pode se dividir em duas áreas. Qualquer aba (menos Projeto) abre
 numa **janela própria** do Windows: `ponte/janelas.py` cria a janela com a mesma página
 (`index.html?janela=<aba>`) e a **mesma API**. Consequências:
 

@@ -153,6 +153,7 @@ function mostrarPerfil(r) {
   desenharFatosPerfil();
   carregarAvaliacao();
   carregarSintetico();
+  carregarGeoquimicaPerfil();
   atualizarGrafico();
   status(`${r.inventario.arquivo}: ${pf.selecao.length} curva(s) na visão padrão.`, "ok");
 }
@@ -423,6 +424,7 @@ function desenharTrilhas() {
     box.appendChild(div);
     telas.push([cv, t]);
   }
+  const geo = trilhasGeoquimica(box);        // rocha_geradora.js: COT, IH e Tmax, se o poço tem
   // cabeçalhos da mesma altura: senão as trilhas começam em alturas diferentes e a profundidade desalinha
   const cabs = [...box.querySelectorAll(".pf-cab-trilha")];
   const altura = Math.max(64, ...cabs.map((c) => c.scrollHeight));
@@ -501,6 +503,7 @@ function desenharTrilhas() {
     }
     desenharReferenciaGr(g, w, yDe, t);
   }
+  desenharTrilhasGeoquimica(geo, yDe, grade);
   ligarInteracao(box, yDe);
 }
 

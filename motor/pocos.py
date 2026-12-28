@@ -204,12 +204,12 @@ def baixar_cadastro(timeout: float = 120) -> bytes:
 
 
 # ================================================================ consultas
-PASTAS_SEM_POCO = ("SISMICA_2D", "SISMICA_3D")
+PASTAS_SEM_POCO = ("SISMICA_2D", "SISMICA_3D", "GEOQUIMICA")
 
 
 def resolver(banco: Banco, nome: str) -> str:
     """Id do poço para qualquer grafia: canônico se houver; senão, um apelido
-    conhecido; senão, a própria chave. As pastas de sísmica de superfície não são poço."""
+    conhecido; senão, a própria chave. As pastas de sísmica de superfície e a da geoquímica da bacia não são poço."""
     if nome.upper() in PASTAS_SEM_POCO:
         return ""
     k = chave(nome)
