@@ -204,9 +204,14 @@ def baixar_cadastro(timeout: float = 120) -> bytes:
 
 
 # ================================================================ consultas
+PASTAS_SEM_POCO = ("SISMICA_2D", "SISMICA_3D")
+
+
 def resolver(banco: Banco, nome: str) -> str:
     """Id do poço para qualquer grafia: canônico se houver; senão, um apelido
-    conhecido; senão, a própria chave."""
+    conhecido; senão, a própria chave. As pastas de sísmica de superfície não são poço."""
+    if nome.upper() in PASTAS_SEM_POCO:
+        return ""
     k = chave(nome)
     with banco.conexao() as c:
         if c.execute("SELECT 1 FROM pocos WHERE id = ?", (k,)).fetchone():

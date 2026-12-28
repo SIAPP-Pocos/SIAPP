@@ -249,6 +249,7 @@ function fontesImagem(infoBase, dentro, semRestritos = false) {
     if (sig.faixas[id]) f.push(`Cores de ${c.nome}: divididas ${sig.faixas[id].vista ? "pelos pontos à vista no mapa" : "pelos pontos do Brasil inteiro"}`);
   }
   if (ls.camada) f.push(`Linha sísmica (roxo): ${ls.info.nome}`);
+  if (rs.camada) f.push(`Linhas do levantamento ${rs.noMapa.nome} (verde, não baixada; laranja, já baixada): REATE/ANP`);
   if (mg.camada && !infoBase.semMagnetometria) f.push("Magnetometria aérea: SGB; figura em cores, sem escala de valores");
   if (mk.lista.some((m) => mk.desenhos.has(m.id) && !(semRestritos && m.restrito))) f.push("Marcações: feitas pelo usuário");
   if (infoBase.base === "satelite") f.push("Imagem de satélite: © Esri, Maxar, Earthstar Geographics");
@@ -297,6 +298,7 @@ async function imagemDoMapa(op = {}) {
   }
   if (mapa.hasLayer(camadaPocos)) desenharCamadaLeaflet(g, camadaPocos, px, s, dentro);
   desenharCamadaLeaflet(g, camadaDestaques, px, s, dentro);
+  if (rs.camada) desenharCamadaLeaflet(g, rs.camada, px, s, dentro);
   if (ls.camada) desenharCamadaLeaflet(g, ls.camada, px, s, dentro);
   if (linhaMapa.camada && mapa.hasLayer(linhaMapa.camada)) desenharCamadaLeaflet(g, linhaMapa.camada, px, s, dentro);
   const marcas = mk.lista.filter((m) => mk.desenhos.has(m.id) && !(sem && m.restrito));

@@ -47,6 +47,7 @@ from .projetos import ProjetosAPI
 from .secao import SecaoAPI
 from .sintetico import SinteticoAPI
 from .sismica import SismicaAPI
+from .sismica_reate import SismicaReateAPI
 from .temperatura import TemperaturaAPI
 from .tipos import TiposAPI
 from .vocabulario import VocabularioAPI
@@ -60,7 +61,7 @@ class API(BaseAPI, LoteAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, Vo
           FatosAPI, PerfisAPI, LevantamentoAPI, SecaoAPI, FerramentasAPI,
           BlocoAPI, ExternosAPI, MarcacoesAPI, TiposAPI, ArquivosAPI, ProjetosAPI, AtualizacaoAPI, EnvioAPI, ConsultaBancoAPI,
           BasesAPI, MemorialAPI, SinteticoAPI, TemperaturaAPI,
-          SismicaAPI):
+          SismicaAPI, SismicaReateAPI):
     def __init__(self):
         self._janela = None
         self._janelas = {}            # abas destacadas em janela própria: {aba: janela}

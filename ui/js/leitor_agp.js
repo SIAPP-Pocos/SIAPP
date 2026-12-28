@@ -3,14 +3,18 @@
 
 const ag = { dados: null, secao: "", linha: 0, pedido: 0, espera: null };
 
-function mostrarModoAgp(sim) {
-  $("vista-docs").classList.toggle("modo-agp", sim);
-  for (const [id, on] of [["docs-modo-agp", sim], ["docs-modo-docs", !sim]]) {
-    $(id).classList.toggle("ativa", on);
-    $(id).setAttribute("aria-pressed", on);
+// As três telas de 2 Documentos: "docs" (PDFs e imagens), "agp" (Leitor de AGP) e "sismica" (linhas sísmicas)
+function mostrarModoDocs(modo) {
+  for (const m of ["docs", "agp", "sismica"]) {
+    $("vista-docs").classList.toggle("modo-" + m, m === modo);
+    $("docs-modo-" + m).classList.toggle("ativa", m === modo);
+    $("docs-modo-" + m).setAttribute("aria-pressed", m === modo);
   }
-  if (sim) listarAgps();
+  if (modo === "agp") listarAgps();
+  if (modo === "sismica") abrirTelaSismica();
 }
+
+function mostrarModoAgp(sim) { mostrarModoDocs(sim ? "agp" : "docs"); }
 
 async function listarAgps() {
   if (!projetoAberto) { $("ag-resumo").textContent = "Abra primeiro o projeto (Início)."; return; }
@@ -191,5 +195,6 @@ function desenharDetalheAgp() {
 function ligarLeitorAgp() {
   ligar("docs-modo-docs", "onclick", () => mostrarModoAgp(false));
   ligar("docs-modo-agp", "onclick", () => mostrarModoAgp(true));
+  ligar("docs-modo-sismica", "onclick", () => mostrarModoDocs("sismica"));
   ligar("ag-filtro", "oninput", () => { clearTimeout(ag.espera); ag.espera = setTimeout(listarAgps, 200); });
 }

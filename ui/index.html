@@ -556,11 +556,14 @@
       </section>
       <section class="etapa" id="ls-etapa">
         <h2>Linha sísmica</h2>
-        <p class="ajuda">Abra um arquivo SEG-Y (.sgy) do seu computador para ver a seção, pôr a linha no mapa e saber que poços passam perto dela.
-          Os que você baixou pelo SIAPP também abrem em 1 Acervo › Meus arquivos.</p>
+        <p class="ajuda">Baixe uma linha do REATE em 2 Documentos › Linhas sísmicas, ou abra um arquivo SEG-Y (.sgy) do seu computador.
+          Dá para ver a seção, pôr a linha no mapa e saber que poços passam perto dela.</p>
+        <button type="button" class="btn secundario" id="ls-reate">Escolher no REATE</button>
         <button type="button" class="btn secundario" id="ls-abrir">Abrir um SEG-Y…</button>
         <p class="ls-aberta" id="ls-ver" hidden><span id="ls-nome"></span>
           <button type="button" class="btn secundario pequeno" id="ls-ver-de-novo">Ver a seção</button></p>
+        <p class="ls-aberta" id="rs-no-mapa" hidden><span id="rs-no-mapa-nome"></span>
+          <button type="button" class="btn secundario pequeno" id="rs-tirar">Tirar do mapa</button></p>
       </section>
       <section class="etapa" id="mi-etapa">
         <h2>Imagem do mapa</h2>
@@ -920,6 +923,24 @@
           <div id="ag-fora"></div>
         </section>
       </div>
+      <div class="rs-lateral">
+        <section class="etapa">
+          <h2>Baixar do REATE</h2>
+          <p class="ajuda">Escolha a bacia, depois o levantamento. Só baixa o que você mandar.</p>
+          <label>Bacia <select id="rs-bacia"><option value="">escolha</option></select></label>
+          <button type="button" class="btn secundario" id="rs-listar">Ver os levantamentos</button>
+          <div id="rs-lista-box" hidden>
+            <input id="rs-filtro" type="search" autocomplete="off" placeholder="Filtrar pelo nome" aria-label="Filtrar os levantamentos">
+            <p class="ajuda" id="rs-resumo"></p>
+            <div class="ag-pocos rs-lista" id="rs-lista"></div>
+          </div>
+        </section>
+        <section class="etapa">
+          <h2>Do seu computador</h2>
+          <button type="button" class="btn secundario" id="rs-abrir">Abrir um SEG-Y…</button>
+          <button type="button" class="btn secundario" id="rs-baixadas">Ver as já baixadas</button>
+        </section>
+      </div>
       <section class="etapa">
         <h2>Documentos baixados</h2>
         <p class="ajuda" id="docs-resumo">PDFs e imagens (TIF) na pasta bruto do projeto.</p>
@@ -984,10 +1005,12 @@
     </aside>
 
     <section class="principal">
-      <nav class="sub-nav sub-topo ag-modos" aria-label="Documentos ou AGP">
+      <nav class="sub-nav sub-topo ag-modos" aria-label="Documentos, AGP ou linhas sísmicas">
         <button type="button" class="sub-btn ativa" id="docs-modo-docs">PDFs e imagens</button>
         <button type="button" class="sub-btn" id="docs-modo-agp">Leitor de AGP</button>
+        <button type="button" class="sub-btn" id="docs-modo-sismica">Linhas sísmicas</button>
       </nav>
+      <div class="rs-painel" id="rs-painel"></div>
       <div class="ag-painel" id="ag-painel">
         <div class="ag-centro" id="ag-centro"></div>
         <aside class="ag-detalhe" id="ag-detalhe" aria-label="Origem do valor escolhido" aria-live="polite" hidden></aside>
@@ -2559,6 +2582,7 @@
   <script src="js/temperatura.js"></script>
   <script src="js/magnetometria.js"></script>
   <script src="js/sismica.js"></script>
+  <script src="js/sismica_reate.js"></script>
   <script src="js/viabilidade.js"></script>
   <script src="js/comparacao.js"></script>
   <script src="js/catalogo.js"></script>

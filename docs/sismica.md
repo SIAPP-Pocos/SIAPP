@@ -1,6 +1,6 @@
 # Linha sísmica em SEG-Y (2.3)
 
-Mapa › **Linha sísmica** ou Acervo › Meus arquivos › **Abrir** num `.sgy`. Código: `motor/sismica.py`, `ponte/sismica.py`,
+2 Documentos › **Linhas sísmicas**, Mapa › **Linha sísmica** ou Acervo › Meus arquivos › **Abrir** num `.sgy`. Código: `motor/sismica.py`, `ponte/sismica.py`,
 `ui/js/sismica.js`. Testes: `tests/test_sismica.py`, com arquivos inventados.
 
 ## O que lê
@@ -35,10 +35,34 @@ Abertos também, em 28/12/2026, os 110 SEG-Y de sísmica de poço dos levantamen
 IEEE), sem erro. São dados de poço: não têm coordenadas de linha, salvo os do 7-CLD-1-RN, que repetem a da fonte. Quando o cabeçalho
 declara profundidades de receptor, os bytes de inline e crossline guardam outra coisa, e o aviso de volume 3D não aparece.
 
+## Baixar do REATE
+
+2 Documentos › **Linhas sísmicas**. Código: `motor/sismica_reate.py`, `ponte/sismica_reate.py`, `ui/js/sismica_reate.js`. Testes:
+`tests/test_sismica_reate.py`.
+
+- **Lista.** `SISMICA_2D` e `SISMICA_3D` ficam na raiz de cada bacia, uma pasta por levantamento, com o mesmo nome da camada da ANP na maioria dos
+  casos. A árvore inteira de uma bacia vem em poucos segundos e fica em `sig/reate/<bacia>/levantamentos.json` até a pessoa clicar em **Atualizar**.
+- **Posição das linhas.** A pasta `NAVEGACAO` traz arquivos UKOOA P1/90, texto de 80 colunas: nome da linha (colunas 2 a 13), latitude (26 a 35) e
+  longitude (36 a 46). O SIAPP os lê só quando a pessoa pede o mapa, do menor ao maior, e para quando todas as linhas com sísmica têm lugar. O
+  original não é guardado; fica o traço simplificado (0,0001 grau, uns 11 m). Arquivo em datum diferente de SIRGAS 2000 ou WGS 84 fica de fora, com aviso.
+- **Qual arquivo é de qual linha.** Pelo nome: `LEV.0026-1808.MIG_FIN.14.sgy` é a linha 0026-1808. Zeros à esquerda e o R de reprocessada não contam.
+  O que não casa fica só na lista de Documentos.
+- **Processamento.** Lido do nome do arquivo e das pastas (`MIG_FIN`, `STK_FIN`, `PSTM`, `POSTSTM`, `PSDM`). Sem reconhecer, "processamento não informado".
+- **Download.** Pela mesma fila dos poços, com retomada, em `bruto/<bacia>/SISMICA_2D/<levantamento>/`. As pastas `TEMPO` e `SISMICA`, iguais em todos,
+  saem do caminho por causa do limite do Windows. Arquivo sem extensão ganha `.sgy`. Antes, confere o espaço no disco.
+- **Migrada em profundidade.** Quando a pasta ou o nome diz `PSDM` ou `PROFUNDIDADE`, o eixo sai em metros. O campo do intervalo guarda milímetros: no
+  0303-0440 (Parnaíba), vale 5.000 e o cabeçalho diz "SAMPLE INTERVAL 5M".
+
+Conferido em 28/12/2026: listagem de 23 das 24 bacias (Barreirinhas não respondeu), 21 com linhas 2D; 48 arquivos de navegação de várias bacias, todos em
+SIRGAS; e o caminho completo com o levantamento 0284_POT_T_525_564_565_792_2D (Potiguar), em que a linha 0284-0256 pela navegação e pelas coordenadas
+do SEG-Y (SAD 69, convertidas pelo SIAPP) ficou a menos de 1 m nas pontas.
+
+O portal responde erro 503 de vez em quando em algumas bacias. Ao procurar um levantamento, a tela diz em quais ele não respondeu.
+
 ## Limites
 
 - SEG-Y dentro do envelope de fita (`.tif`) é reconhecido, mas não abre. Nenhum real foi achado.
 
-- Tempo, não profundidade. Para comparar com o poço, use a sísmica de poço ou o sismograma sintético, e confira o datum sísmico e a polaridade no
+- Tempo, não profundidade, salvo na migrada em profundidade. Para comparar com o poço, use a sísmica de poço ou o sismograma sintético, e confira o datum sísmico e a polaridade no
   cabeçalho: o SIAPP não os corrige.
 - Volume 3D: só como sequência de traços, com aviso. Traços de tamanhos diferentes não abrem direito.

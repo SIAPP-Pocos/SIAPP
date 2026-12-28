@@ -53,6 +53,7 @@ async function carregarDocumentos() {
     return;
   }
   if ($("vista-docs").classList.contains("modo-agp")) listarAgps();
+  if ($("vista-docs").classList.contains("modo-sismica")) abrirTelaSismica();
   const r = await chamar(null, "documentos");
   if (!r.ok) return;
   docs = r.documentos;

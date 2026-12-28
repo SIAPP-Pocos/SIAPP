@@ -37,8 +37,8 @@ function escolhaLs(rotulo, id, opcoes, valor) {
 
 function janelaSismica() {
   const i = ls.info, corpo = el("div", "ls");
-  corpo.appendChild(el("p", "ls-resumo", `${numero(i.tracos, 0)} traços · ${numero(i.amostras, 0)} amostras a cada ${numero(i.intervalo_ms, 3)} ms · ` +
-    `${numero(i.inicio_ms, 0)} a ${numero(i.fim_ms, 0)} ms · ${i.formato}`));
+  corpo.appendChild(el("p", "ls-resumo", `${numero(i.tracos, 0)} traços · ${numero(i.amostras, 0)} amostras a cada ${numero(i.intervalo_ms, 3)} ${i.unidade} · ` +
+    `${numero(i.inicio_ms, 0)} a ${numero(i.fim_ms, 0)} ${i.unidade} · ${i.formato}`));
   if (i.avisos.length) {
     const ul = el("ul", "si-avisos");
     for (const a of i.avisos) ul.appendChild(el("li", "", a));
@@ -50,7 +50,7 @@ function janelaSismica() {
     escolhaLs("Ganho", "ls-ganho", [["nenhum", "como está no arquivo"], ["traco", "igualar os traços"], ["agc", "igualar ao longo do tempo"]], "nenhum"),
     escolhaLs("Contraste", "ls-corte", [["99.9", "fraco"], ["99", "médio"], ["95", "forte"], ["90", "muito forte"]], "99"),
     campoLs("Traços de", "ls-traco0", "1"), campoLs("até", "ls-traco1", String(i.tracos)),
-    campoLs("Tempo de", "ls-t0", numero(i.inicio_ms, 0)), campoLs("até", "ls-t1", numero(i.fim_ms, 0)));
+    campoLs(i.unidade === "m" ? "Profundidade de" : "Tempo de", "ls-t0", numero(i.inicio_ms, 0)), campoLs("até", "ls-t1", numero(i.fim_ms, 0)));
   const ver = botaoDialogo("Ver o trecho", "btn secundario pequeno", () => desenharSismica());
   const tudo = botaoDialogo("Ver tudo", "btn secundario pequeno", verTudoSismica);
   barra.append(ver, tudo);
@@ -60,8 +60,8 @@ function janelaSismica() {
   corpo.append(barra, tela);
   const leitura = el("p", "ajuda ls-leitura", "Arraste um retângulo no desenho para aproximar.");
   leitura.id = "ls-leitura";
-  corpo.append(leitura, blocoMapaSismica(), comoLer("Cada coluna é um traço, e o tempo cresce para baixo. É o tempo de ida e volta da onda, não a " +
-    "profundidade. Uma faixa contínua é um contraste de rocha que se repete de um traço ao outro; faixa interrompida e deslocada pode ser falha. " +
+  corpo.append(leitura, blocoMapaSismica(), comoLer("Cada coluna é um traço. " + (i.unidade === "m" ? "A profundidade cresce para baixo, " +
+    "calculada por quem processou a partir de um modelo de velocidades. " : "O tempo cresce para baixo: é o de ida e volta da onda, não a profundidade. ") + "Uma faixa contínua é um contraste de rocha que se repete de um traço ao outro; faixa interrompida e deslocada pode ser falha. " +
     "Em cinza, o positivo é escuro; em cores, é vermelho. O ganho e o contraste mudam só a figura: com ganho, não compare a força dos reflexos."));
   const cab = el("details", "fi-como"), pre = el("pre", "ls-texto", i.texto);
   cab.append(el("summary", "", "Cabeçalho do arquivo"), pre);
@@ -141,7 +141,7 @@ function pintarSismica() {
     g.fillText(numero(t, 0), x, LS_M.t - 8);
   }
   g.textAlign = "left";
-  g.fillText("ms", 6, LS_M.t - 8);
+  g.fillText(ls.info.unidade, 6, LS_M.t - 8);
   g.fillText("traço", LS_M.e - 34, LS_M.t - 20);
   // os poços perto: uma linha no traço mais próximo, com o nome quando cabe
   let livre = -Infinity;
@@ -180,7 +180,7 @@ function ligarTelaSismica(tela) {
       return;
     }
     const [n, t] = valor(p);
-    $("ls-leitura").textContent = `Traço ${numero(n, 0)} · ${numero(t, 0)} ms`;
+    $("ls-leitura").textContent = `Traço ${numero(n, 0)} · ${numero(t, 0)} ${ls.info.unidade}`;
   };
   tela.onpointerup = (e) => {
     const de = ls.arrasto, ate = ponto(e);

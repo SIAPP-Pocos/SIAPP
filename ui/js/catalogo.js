@@ -32,6 +32,7 @@ function liberarProjeto(r) {
   projetoAberto = true;
   if (tg.dados) tirarTemperatura();              // era de outro projeto
   if (ls.info) esquecerSismica();
+  esquecerLevantamentos();
   if (r.bacia_anterior) baciaAnterior = r.bacia_anterior;
   aoAbrirProjeto(r);
   liberar("etapa-bacia");
@@ -432,6 +433,7 @@ let ultimoBaixado = null;      // 1.5: o último arquivo que terminou de baixar 
 window.eventoDownload = function (ev) {
   const item = arquivosGaveta.get(ev.caminho);   // só existe se o poço estiver aberto
   const painel = $("dl");
+  sismicaBaixando(ev);
   if (ev.tipo === "inicio") {
     painel.hidden = false;
     $("dl-nome").textContent = `${ev.indice}/${ev.total} · ${ev.nome}`;

@@ -377,6 +377,7 @@ function ligarExternos() {
   ligarTemperatura();
   ligarMagnetometria();
   ligarSismica();
+  ligarSismicaReate();
 }
 
 // ---------------------------------------------------------------- camadas no mapa
@@ -593,7 +594,7 @@ async function mostrarCamadaSig(id, ligar, enquadrar = false) {
                     fillColor: e.cor, fillOpacity: e.preench ?? 0 }),
     pointToLayer: (f, ll) => L.circleMarker(ll, { radius: e.raio || 4, color: "#fff", weight: lim ? 0.4 : 1,
                                                   fillColor: lim ? corDaFaixa(lim, f.properties[e.valor]) : e.cor, fillOpacity: 0.95 }),
-    onEachFeature: (f, l) => l.bindPopup(() => popupSig(f.properties, nome)),   // montado só ao clicar: há camadas com dezenas de milhares de linhas
+    onEachFeature: (f, l) => l.bindPopup(() => (TIPO_SISMICA[id] ? popupSismicaAnp(f.properties, nome, TIPO_SISMICA[id]) : popupSig(f.properties, nome))),   // montado só ao clicar: há camadas com dezenas de milhares de linhas
   });
   sig.camadas[id] = camada.addTo(mapa);
   if (lim) { sig.faixas[id] = { lim }; recolorirFaixas(); desenharListaMapaCamadas(); }

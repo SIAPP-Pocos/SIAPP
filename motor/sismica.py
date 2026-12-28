@@ -52,6 +52,10 @@ def ibm_para_float(u: np.ndarray) -> np.ndarray:
     return np.where(u >> 31, -v, v).astype(np.float32)
 
 
+# migrada em profundidade (PSDM): o campo do intervalo guarda milímetros em vez de microssegundos, então o número serve em metros
+_RE_PROFUNDIDADE = re.compile(r"PSDM|/PROFUNDIDADE/", re.IGNORECASE)
+
+
 class Linha:
     """Um SEG-Y aberto só para leitura."""
 
@@ -156,11 +160,17 @@ class Linha:
         troca = min(np.count_nonzero(np.diff(h[c])) for c in ("inline", "xline")) / self.n
         de_poco = "receiver_md" in mapa_bytes(self.texto)          # sísmica de poço: estes bytes guardam outra coisa
         # há linha 2D com cota e outros números nestes bytes
-        if not de_poco and n_il > 1 and n_xl > 1 and troca < 0.2 and self.n > 0.3 * n_il * n_xl:
+        caminho = self.caminho.replace("\\", "/")
+        if not de_poco and "/SISMICA_2D/" not in caminho and n_il > 1 and n_xl > 1 and troca < 0.2 and self.n > 0.3 * n_il * n_xl:
             avisos.append(f"Parece um volume 3D ({n_il} inlines × {n_xl} crosslines). A figura mostra os traços na ordem do arquivo: escolha um trecho.")
         elif n_cdp > 1 and self.n >= 2 * n_cdp and np.any(h["offset"] != h["offset"][0]):
             avisos.append(f"Parece dado não empilhado (cerca de {self.n / n_cdp:.0f} traços por ponto). A figura não é uma seção pronta.")
-        return {"nome": os.path.basename(self.caminho), "tracos": self.n, "amostras": self.ns, "intervalo_ms": self.dt_us / 1000,
+        em_metros = bool(_RE_PROFUNDIDADE.search(caminho))
+        if em_metros:
+            avisos.append("O nome ou a pasta diz que esta sísmica foi migrada em profundidade: o eixo vertical está em metros, não em "
+                          "tempo. Confira no cabeçalho do arquivo.")
+        return {"unidade": "m" if em_metros else "ms", "nome": os.path.basename(self.caminho), "tracos": self.n, "amostras": self.ns,
+                "intervalo_ms": self.dt_us / 1000,
                 "inicio_ms": self.inicio_ms, "fim_ms": self.inicio_ms + (self.ns - 1) * self.dt_us / 1000, "formato": FORMATOS[self.formato][0],
                 "ordem": "do mais para o menos significativo" if self.ordem == ">" else "do menos para o mais significativo",
                 "cdp": [int(cdp[0]), int(cdp[-1])] if n_cdp > 1 else None, "texto": self.texto, "avisos": avisos,
