@@ -29,6 +29,24 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - Se o poço tem sísmica de poço, o tempo é amarrado a ela. Sem ela, serve para comparar a forma, não o tempo.
   - Sem densidade, dá para estimá-la do sônico; a tela avisa que é estimativa.
   - Dá para exportar as tabelas em CSV e abrir o memorial de cálculo.
+- **Mapa de temperatura.** Em 4 Mapa › Temperatura dos poços, veja o gradiente geotérmico de cada poço em terra, ou a temperatura
+  numa profundidade que você escolhe, com um resumo por bacia. Vale para todas as bacias com AGP lido no projeto.
+  - Você informa a temperatura do terreno. A tabela mostra a que as leituras da própria bacia apontam, para você conferir.
+  - O SIAPP não dá temperatura abaixo da leitura mais funda do poço. Poço no mar fica de fora.
+  - Clique num poço para ver a conta dele. Dá para exportar a tabela em CSV e abrir o memorial de cálculo.
+- **Ver uma linha sísmica.** Em 4 Mapa › Linha sísmica, abra um arquivo SEG-Y (.sgy) e veja a seção: arraste para aproximar, mude as
+  cores, o ganho e o contraste, leia o cabeçalho e salve a figura. Os que você baixou abrem também em Acervo › Meus arquivos.
+  - Se o arquivo traz coordenadas, a linha vai para o mapa e os poços do cadastro perto dela aparecem na seção, cada um no seu
+    lugar. Informe o sistema, o fuso e o datum: o SIAPP já preenche o que o cabeçalho disser.
+  - O eixo é o tempo de ida e volta da onda, não a profundidade. Volume 3D abre só como sequência de traços.
+- **Magnetometria aérea em cores.** Em 4 Mapa › Camadas no mapa, ligue a figura do SGB, o Serviço Geológico do Brasil, por cima do
+  mapa e escolha a força das cores. Ajuda a ver falhas, diques e bordas de bacia. Precisa de internet. O SGB publica só a figura:
+  não há valores nem escala, e várias áreas estão em branco, inclusive parte da Potiguar em terra.
+- **Onde existe sísmica.** Três camadas novas da ANP, do país inteiro, em 1 Acervo › Camadas geográficas: o traçado das linhas
+  **2D**, as áreas de **3D** e as de magnetometria, gravimetria e eletromagnéticos. Depois de baixar, ligue em 4 Mapa › Camadas no mapa.
+  - Clique numa linha ou área para ver o nome do levantamento, a empresa, as datas e se os dados são públicos. Traço interrompido
+    quer dizer dado ainda confidencial.
+  - As camadas mostram só onde houve levantamento; a sísmica em si não vem junto. A de linhas 2D baixa uns 90 MB.
 - **Escolher os poços do bloco no mapa.** Em 6 Modelagem › Montar, um mapa grande mostra os poços. Clique num poço para tirar do
   bloco ou pôr de volta. **Desfazer** volta um passo, e **Voltar ao campo inteiro** recomeça.
   - **Mostrar os vizinhos** traz os poços em volta. Os que já têm topos podem entrar no bloco; os cinza ainda precisam do AGP lido.
@@ -40,6 +58,11 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Falhas no mesmo mapa dos poços.** O mapa pequeno de Montar › Falhas saiu: clique na linha vermelha do mapa grande para usar a
   falha. A conta de poços de cada lado muda quando você tira ou põe um poço, e um desenho de exemplo mostra o que a falha faz com as
   camadas.
+- **O gradiente escrito no AGP agora traz um aviso.** Ele conta desde 0 °F na superfície e sai bem maior que o real. O mapa de
+  temperatura não o usa: refaz a conta com a temperatura do terreno.
+- **Gravimetria com cores pela área à vista.** No Mapa, as cinco cores agora se dividem entre as estações que aparecem na tela,
+  e mudam quando você aproxima ou arrasta. Numa bacia só, as diferenças ficam visíveis. Para comparar bacias, escolha **Brasil
+  inteiro** na legenda da camada. A imagem do mapa diz qual das duas foi usada.
 - As cores de cada mapa agora são escolhidas para o que ele mostra. Em **Cores**, você ainda pode usar uma só para todos.
 - O intervalo das curvas que você digita vale só para aquele tipo de mapa.
 

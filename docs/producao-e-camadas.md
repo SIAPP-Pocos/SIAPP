@@ -103,6 +103,7 @@ Guamaré") e monta o bloco. O campo da produção acompanha o campo do bloco.
 | **IBGE** — BDiA, geologia 1:250.000 (WFS `CREN:brasil_geol_falha`, 2.2) | falhas do país: tipo, traçado (definida ou inferida, encoberta ou não), sentido, mergulho | 72.252 linhas (em 28/12/2026), ~37 MB guardados |
 | **SGB** — `geologia/Estruturas_GIS_Brasil_2004` (ArcGIS, 1:1.000.000, 2.2) | só as estruturas cujo tipo começa com "Falha", inclusive "falha ou fratura" e as interpretadas pela geofísica | 20.936 linhas, ~10 MB |
 | **SGB** — `geofisica/gravimetria` e `geofisica/aerogeofisica` (ArcGIS, 2.2) | estações com anomalia Bouguer e ar livre (densidade 2,67 g/cm³, diz a fonte); contorno dos levantamentos aéreos | 20.407 estações e 395 projetos |
+| **ANP** — programas exploratórios (shapefiles, 2.3) | onde há sísmica 2D (linhas), sísmica 3D (áreas) e levantamentos não sísmicos (áreas) | 2.349, 3.721 e 732 feições (em 28/12/2026); 93, 23 e 0,4 MB para baixar; 13, 2,4 e 0,4 MB guardados |
 
 Cada camada vira `ambiente_teste\sig\<fonte>\<camada>.geojson` (SIRGAS 2000, EPSG 4674) e,
 quando veio como shapefile, o shapefile original fica em `sig\<fonte>\<camada>\` (abre direto
@@ -120,9 +121,26 @@ escrita para essas camadas. Cite o órgão ao publicar.
 - Não há falha pública sobre os campos marítimos de Campos, Santos e Espírito Santo. Dos campos com 8 poços ou mais no
   cadastro, têm ao menos uma falha com 3 poços de cada lado: Potiguar 9 de 60, Recôncavo 7 de 59, Parnaíba 5 de 9, Alagoas 1 de 6;
   nas outras bacias, nenhum.
-- As faixas de cor da gravimetria têm o mesmo número de estações cada uma, contando o país inteiro.
+- As faixas de cor da gravimetria têm o mesmo número de estações cada uma. Desde a 2.3, contam as estações à vista no mapa
+  (ou o país inteiro, se a pessoa escolher ou se houver menos de 20 à vista). Cores de duas vistas diferentes não se comparam.
+- **Magnetometria em cores (2.3).** `ui/js/magnetometria.js` mostra por cima do Mapa a camada 1 (`AM_Brasil.tif`) do serviço
+  `Mapas_Tern_Mag_MIL1` do SGB, pedida por pedaço de tela. É uma figura em vermelho, verde e azul: o serviço não devolve os valores em nT
+  nem a legenda, por isso o SIAPP não mostra número. O branco (sem levantamento na figura) vira transparente. Nada é guardado.
 - O SGB publica também as falhas do rifte Potiguar (`p3m:vw_cprm_rn_estr_rift`), mas em 28/12/2026 aquele servidor não abria com
   certificado válido. Dá para baixar pelo navegador e importar.
+
+### Onde existe sísmica (2.3)
+
+- São os shapefiles "sísmica 2D", "sísmica 3D" e "não sísmico" da página de dados georreferenciados da ANP. Trazem o traçado ou o
+  contorno, não a sísmica. Muitas áreas 3D se sobrepõem: cada reprocessamento é uma feição.
+- O 2D vem em zip dividido (`.z01`, `.z02`, `.zip`). O SIAPP baixa primeiro o `.zip`, que é a última parte e diz quantas existem, e junta
+  tudo na memória (`juntar_zip`), conferindo o CRC de cada arquivo.
+- **O traço é simplificado** (Douglas-Peucker, `_simplificar`): saem os vértices a menos de 0,0003 grau (uns 33 m) do traço que fica. O 2D
+  cai de 7,2 milhões para 564 mil vértices. Serve para saber onde há dado, não para medir. O shapefile original não é guardado.
+- Ficam o nome do levantamento, a situação dos dados (`dados`: Público ou Confidencial), a tecnologia, a categoria, o processamento, a
+  empresa, a operadora, o início, o término, a data de publicação e o campo. "Não informado" e a data 01/01/1970, que a ANP usa no lugar da
+  que falta, ficam vazios.
+- Parte dos textos chega com o acento gravado duas vezes: o SIAPP conserta. Onde a letra já se perdeu na fonte, aparece "?" (`CAMA?ARI`).
 
 ## Suas camadas: Google Earth, shapefile e GeoJSON (2.0)
 

@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 2.3.0 — doze mapas novos, sismograma sintético e poços escolhidos no mapa
+## 2.3.0 — doze mapas novos, sismograma sintético, geofísica no Mapa e poços escolhidos no mapa
 
 Instale por cima da versão anterior. Traz também tudo da 2.2.0, na seção abaixo.
 
@@ -201,6 +201,33 @@ Use um campo em terra com três ou mais poços avaliados em 3 Perfis, se tiver.
       topo bate com o TWT que aparece ao passar o mouse no gráfico de cima.
 - [ ] Num poço sem sísmica de poço, um aviso diz que o tempo começa em zero no topo do perfil.
 - [ ] **Memorial de cálculo** abre a conta; **Exportar as tabelas (CSV)** grava duas tabelas que abrem no Excel.
+
+### Geofísica no Mapa
+
+- [ ] Mapa › ligue a **Anomalia Bouguer (SGB)** e aproxime de uma bacia em terra: as cinco cores se redistribuem e os números da
+      legenda mudam. Arrastar o mapa continua leve?
+- [ ] Na legenda, troque para **Brasil inteiro**: as cores voltam à escala do país. Salve uma imagem: as fontes dizem qual escala
+      foi usada.
+- [ ] Mapa › **Temperatura dos poços** › **Mostrar no mapa**: os poços com temperatura no AGP ganham cor, e a tabela traz um resumo
+      por bacia. Demora com muitos AGPs lidos?
+- [ ] Os valores fazem sentido? Bacias terrestres costumam ficar entre uns 20 e 40 °C por km.
+- [ ] Clique num poço e abra o **Memorial de cálculo**: a conta mostra a temperatura do AGP e a profundidade usada.
+- [ ] Mude a temperatura do terreno para a da coluna **Terreno** e atualize. O gradiente muda mais nos poços rasos?
+- [ ] Escolha **temperatura numa profundidade**, 1.000 m: some do mapa o poço que não chega lá, e a tela diz quantos são.
+- [ ] Mapa › Camadas no mapa › **Magnetometria aérea, só em cores (SGB)**: a figura aparece por cima do mapa, na posição certa (compare a
+      costa com o mapa de fundo). Arraste, aproxime e mude a **Força das cores**.
+- [ ] Salve uma imagem do mapa com ela ligada: a figura sai na imagem e o SGB aparece nas fontes.
+- [ ] Mapa › **Linha sísmica** › **Abrir um SEG-Y…**: abra uma linha 2D (o REATE tem, na pasta `SISMICA_2D` de cada bacia; baixe pelo
+      navegador). A seção aparece em poucos segundos.
+- [ ] Arraste um retângulo: a seção aproxima, e **Ver tudo** volta. Troque as cores, o ganho e o contraste. **Salvar a figura** grava um
+      PNG em `exportacoes\mapas`.
+- [ ] Confira o sistema, o fuso e o datum com o **Cabeçalho do arquivo** e clique em **Pôr no mapa e achar os poços**. A linha roxa cai na bacia
+      certa? Os poços da lista passam mesmo perto dela?
+- [ ] Acervo › Meus arquivos: o **Abrir** de um `.sgy` de sísmica de poço mostra os traços na mesma janela.
+- [ ] Acervo › Camadas geográficas › **ANP**: há três camadas novas, **Sísmica 2D**, **Sísmica 3D** e **Magnetometria, gravimetria e
+      eletromagnéticos**, sem vir marcadas. Baixe as três. A de 2D baixa uns 90 MB em partes e leva mais meio minuto para preparar.
+- [ ] Mapa › Camadas no mapa: ligue a **Sísmica 2D** e aproxime da sua bacia. O mapa continua respondendo ao arrastar? Clique numa linha:
+      aparecem o levantamento, a empresa, as datas e se os dados são públicos. As confidenciais têm o traço interrompido.
 
 ### Poços e falhas no mapa de Montar
 

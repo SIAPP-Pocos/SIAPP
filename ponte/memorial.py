@@ -86,6 +86,9 @@ class MemorialAPI:
         poco, r = self._calcular_sintetico(a.get("rel") or "", a.get("parametros"))
         return mme.sintetico(r, poco)
 
+    def _memorial_temperatura(self, a: dict) -> dict:
+        return mme.temperatura(self._calcular_temperatura(a.get("parametros")), a.get("poco") or "")
+
     def _memorial_pvt(self, a: dict) -> dict:
         return mme.pvt(*self._do_poco(a, "pvt", "Este poço não tem análise PVT lida."))
 
@@ -94,7 +97,8 @@ class MemorialAPI:
         fn = {"avaliacao": self._memorial_avaliacao, "lote": self._memorial_lote, "volumetria": self._memorial_volumetria,
               "validacao": self._memorial_validacao, "secao": self._memorial_secao, "producao_campo": self._memorial_producao_campo,
               "producao_poco": self._memorial_producao_poco, "gradiente": self._memorial_gradiente, "checkshot": self._memorial_checkshot,
-              "pvt": self._memorial_pvt, "sintetico": self._memorial_sintetico}.get(tipo)
+              "pvt": self._memorial_pvt, "sintetico": self._memorial_sintetico,
+              "temperatura": self._memorial_temperatura}.get(tipo)
         if fn is None:
             raise ErroUsuario("Memorial desconhecido.")
         try:

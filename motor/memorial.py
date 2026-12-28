@@ -2,7 +2,7 @@
 
 Um memorial tem os dados de entrada (cada um com o selo de `motor/origem.py` e a fonte) e os passos (fórmula, a mesma fórmula
 com os números e o resultado). Serve à avaliação de formação, à tabela de vários poços, à volumetria, à validação cruzada, à
-seção, à produção, ao gradiente de pressão, à sísmica de poço e ao PVT. A viabilidade tem a sua própria memória, mais longa e
+seção, à produção, ao gradiente de pressão, à sísmica de poço, ao sismograma sintético, à temperatura e ao PVT. A viabilidade tem a sua própria memória, mais longa e
 com fórmulas editáveis (`motor/economia.py`).
 
 O memorial **mostra** a conta; quem calcula continua sendo o módulo de cada assunto. Por isso cada função recebe o resultado
@@ -572,6 +572,40 @@ def sintetico(r: dict, poco: str) -> dict:
               f"{x['reflexo']}, {x['forca']}" if x.get("reflexo") else "—"] for x in r["topos"]]))
     m.nota("O sismograma não tem múltiplas, absorção, ruído nem efeito de afastamento. É um modelo feito do perfil, não uma sísmica medida.")
     m.nota("Trecho de poço arrombado e salto de ciclo do sônico criam reflexos que não existem. Confira o cáliper.")
+    return m.d
+
+
+# ================================================================ temperatura
+def temperatura(r: dict, poco: str = "") -> dict:
+    """A conta de um poço (o pedido ou o mais fundo) e a tabela por bacia."""
+    if not r["pocos"]:
+        raise ErroMemorial("Não há poço com temperatura para mostrar.")
+    w = next((x for x in r["pocos"] if x["poco"] == poco), None)
+    if poco and w is None:
+        raise ErroMemorial("Este poço não está no mapa de temperatura.")
+    w = w or max(r["pocos"], key=lambda x: x["fundo"]["z"])
+    p, un = w["fundo"], "°C/km" if r["modo"] == "gradiente" else "°C"
+    m = Memorial("Memorial de cálculo da temperatura", f"Poço {poco}" if poco else f"{len(r['pocos'])} poço(s)")
+    m.entrada("Temperatura do terreno", r["superficie"], "°C", INFORMADO, "Escolhida na tela; 25 °C é o valor de partida do SIAPP, não uma medida", "Ts")
+    m.entrada("Profundidade mínima", r["prof_minima"], "m", INFORMADO, "Leitura mais rasa que isso não entra")
+    m.entrada("Temperatura no fundo", n(p["f"], 1), "°F", mor.INTERPRETADO, f"AGP do {w['poco']}, corrida {p['corrida'] or '?'}: {p['metodo'] or 'sem método'}")
+    m.entrada("Profundidade medida", p["md"], "m", MEDIDO, "AGP, mesma linha")
+    m.secao(f"Poço {w['poco']}")
+    m.passo("Temperatura em °C", "T = (°F − 32) · 5 ÷ 9", f"({n(p['f'], 1)} − 32) · 5 ÷ 9", f"{n(p['t'], 1)} °C")
+    m.passo("Profundidade vertical", resultado=f"{n(p['z'], 1)} m", com_aproximacao=not w["vertical"],
+            texto="Pelo arquivo direcional do poço." if w["vertical"] else "Sem arquivo direcional, vale a profundidade medida.")
+    m.passo("Gradiente", "G = (T − Ts) ÷ z · 1000", f"({n(p['t'], 1)} − {n(r['superficie'], 1)}) ÷ {n(p['z'], 1)} · 1000",
+            f"{n(w['gradiente'], 1)} °C/km", com_aproximacao=True)
+    if r["modo"] == "temperatura":
+        m.passo(f"Temperatura a {n(r['profundidade'], 0)} m", resultado=f"{n(w['valor'], 1)} °C", com_aproximacao=True,
+                texto="Em linha reta entre o terreno e as leituras do poço. Abaixo da leitura mais funda não há valor.")
+    m.secao("Por bacia", "A reta é a de mínimos quadrados de temperatura por profundidade, com todas as leituras usadas da bacia. Ela não usa a "
+            f"temperatura do terreno informada. Pede 10 poços ou mais e 1.000 m entre a leitura mais rasa e a mais funda.")
+    m.passo("Resumo", tabela=_tabela(["Bacia", "Poços", f"Mediana ({un})", "25%", "75%", "Terreno pela reta (°C)", "Gradiente da reta (°C/km)"],
+            [[b["bacia"], n(b["n"], 0), n(b["mediana"], 1), n(b["p25"], 1), n(b["p75"], 1), n((b["reta"] or {}).get("superficie"), 1),
+              n((b["reta"] or {}).get("gradiente"), 1)] for b in r["bacias"]]))
+    m.nota("O gradiente escrito no AGP não é usado: ele é a temperatura dividida pela profundidade, como se o terreno estivesse a 0 °F (−18 °C).")
+    m.nota("Temperatura marcada como dado não revisto costuma ser menor que a da rocha, porque a lama esfria o poço.")
     return m.d
 
 

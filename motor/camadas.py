@@ -10,7 +10,8 @@ Três fontes públicas, todas em SIRGAS 2000 geográfico (EPSG 4674):
   city gates, estações de compressão, terminais de GNL, termelétricas fósseis. Os dutos do
   IBGE são poucos (111 trechos em 2025, sem o Nordestão nem o Gasfor); os da EPE vêm da
   relação de dutos da ANP;
-- **ANP** (dados georreferenciados das bacias): campos de produção e blocos exploratórios.
+- **ANP** (dados georreferenciados das bacias): campos de produção, blocos exploratórios e, desde a 2.3, onde
+  existem levantamentos sísmicos 2D e 3D e não sísmicos.
 
 Cada camada fica em `sig/<fonte>/<camada>.geojson` (para o mapa e o QGIS) e, quando veio
 como shapefile, também o shapefile original em `sig/<fonte>/<camada>/`. Um índice
@@ -131,6 +132,25 @@ CATALOGO += [
                  "ESPACAMENTO_LV_M": "espaçamento_m", "ALTURA_VOO_M": "altura_do_voo_m"},
      "desc": "Onde há magnetometria e gamaespectrometria aéreas para pedir ou baixar no SGB. Só o contorno dos projetos"},
 ]
+# Onde existe sísmica (2.3): os programas exploratórios da ANP. `simplificar`: tolerância do traço, em graus (0,0003 = uns 33 m);
+# com ela o shapefile original não é guardado (o 2D passa de 100 MB).
+_COLUNAS_SISMICA = {"PROJETO": "nome", "CONF": "dados", "TECNOLOGIA": "tecnologia", "CATEGORIA": "categoria", "TIPO_PROC": "processamento",
+                    "EAD": "empresa", "OPERADORA": "operadora", "INICIO": "início", "TERM_REAL": "término", "PUB_EM": "publicação",
+                    "CAMPO": "campo"}
+CATALOGO += [
+    {"id": "anp_sismica_2d", "fonte": "ANP", "arquivo": "shapefile-sismica2d.zip", "nome": "Sísmica 2D: onde há linhas",
+     "tipo": "linha", "padrao": False, "colunas": _COLUNAS_SISMICA, "simplificar": 0.0003,
+     "desc": "O traçado das linhas, por levantamento, com a empresa, o ano e se os dados são públicos. Não traz a sísmica em si. "
+             "Baixa uns 90 MB e guarda uns 15 MB"},
+    {"id": "anp_sismica_3d", "fonte": "ANP", "arquivo": "shapefile-sismica3d.zip", "nome": "Sísmica 3D: áreas levantadas",
+     "tipo": "poligono", "padrao": False, "colunas": _COLUNAS_SISMICA, "simplificar": 0.0003,
+     "desc": "O contorno de cada levantamento 3D e de cada reprocessamento, que muitas vezes se sobrepõem. Não traz a sísmica em si. "
+             "Baixa uns 25 MB"},
+    {"id": "anp_nao_sismicos", "fonte": "ANP", "arquivo": "shapefile-naosismico.zip", "tipo": "poligono", "padrao": False,
+     "nome": "Magnetometria, gravimetria e eletromagnéticos: áreas (ANP)", "simplificar": 0.0003,
+     "colunas": {"LEVANT": "nome", "CONF": "dados", "TECNOLOGIA": "tecnologia", "EAD": "empresa", "OPERADORA": "operadora"},
+     "desc": "O contorno dos levantamentos que não são sísmicos, com o método e se os dados são públicos"},
+]
 POR_ID = {c["id"]: c for c in CATALOGO}
 FONTES = {"IBGE": "IBGE — Base Cartográfica Contínua 1:250.000 (BC250)",
           "EPE": "EPE — WebMap (Empresa de Pesquisa Energética)",
@@ -210,8 +230,45 @@ def _horario(anel) -> bool:
     return a > 0
 
 
-def ler_shp(dados: bytes) -> list[dict | None]:
-    """Geometrias GeoJSON de um .shp (ponto, multiponto, linha, polígono, com ou sem Z/M)."""
+def _simplificar(pts: np.ndarray, tolerancia: float) -> np.ndarray:
+    """Douglas-Peucker: tira os vértices que ficam a menos de `tolerancia` do traço que sobra. As pontas ficam."""
+    n = len(pts)
+    if n < 3:
+        return pts
+    fica = np.zeros(n, bool)
+    fica[0] = fica[-1] = True
+    pilha = [(0, n - 1)]
+    while pilha:
+        a, b = pilha.pop()
+        if b - a < 2:
+            continue
+        v, d = pts[a + 1:b] - pts[a], pts[b] - pts[a]
+        comp2 = float(d @ d)
+        if comp2 > 0:                                     # distância ao segmento, não à reta
+            v = v - np.clip((v @ d) / comp2, 0, 1)[:, None] * d
+        dist2 = (v * v).sum(axis=1)
+        i = int(dist2.argmax())
+        if dist2[i] > tolerancia ** 2:
+            m = a + 1 + i
+            fica[m] = True
+            pilha += [(a, m), (m, b)]
+    return pts[fica]
+
+
+def _partes_simples(rec: bytes, npart: int, npts: int, tolerancia: float, minimo: int) -> list[list]:
+    """As partes de um registro de linha ou polígono, já simplificadas. Abaixo de `minimo` vértices, a parte fica como veio."""
+    ini = list(np.frombuffer(rec, "<i4", npart, 44)) + [npts]
+    pts = np.frombuffer(rec, "<f8", 2 * npts, 44 + 4 * npart).reshape(-1, 2)
+    partes = []
+    for a, b in zip(ini, ini[1:]):
+        curta = _simplificar(pts[a:b], tolerancia)
+        partes.append((curta if len(curta) >= minimo else pts[a:b]).round(5).tolist())
+    return partes
+
+
+def ler_shp(dados: bytes, tolerancia: float = 0) -> list[dict | None]:
+    """Geometrias GeoJSON de um .shp (ponto, multiponto, linha, polígono, com ou sem Z/M). Com `tolerancia` (na unidade do
+    arquivo), linhas e polígonos saem com menos vértices."""
     out, p = [], 100
     while p + 8 <= len(dados):
         _, tam = struct.unpack(">II", dados[p:p + 8])
@@ -233,11 +290,14 @@ def ler_shp(dados: bytes) -> list[dict | None]:
                                                               for i in range(0, 2 * n, 2)]})
         elif base in (3, 5):                              # linha, polígono
             npart, npts = struct.unpack("<2i", rec[36:44])
-            partes = list(struct.unpack(f"<{npart}i", rec[44:44 + 4 * npart])) + [npts]
-            q = 44 + 4 * npart
-            xy = struct.unpack(f"<{2 * npts}d", rec[q:q + 16 * npts])
-            aneis = [[[round(xy[2 * k], 7), round(xy[2 * k + 1], 7)] for k in range(partes[i], partes[i + 1])]
-                     for i in range(npart)]
+            if tolerancia:
+                aneis = _partes_simples(rec, npart, npts, tolerancia, 2 if base == 3 else 4)
+            else:
+                partes = list(struct.unpack(f"<{npart}i", rec[44:44 + 4 * npart])) + [npts]
+                q = 44 + 4 * npart
+                xy = struct.unpack(f"<{2 * npts}d", rec[q:q + 16 * npts])
+                aneis = [[[round(xy[2 * k], 7), round(xy[2 * k + 1], 7)] for k in range(partes[i], partes[i + 1])]
+                         for i in range(npart)]
             if base == 3:
                 out.append({"type": "LineString", "coordinates": aneis[0]} if len(aneis) == 1
                            else {"type": "MultiLineString", "coordinates": aneis})
@@ -255,8 +315,8 @@ def ler_shp(dados: bytes) -> list[dict | None]:
     return out
 
 
-def shapefile_geojson(shp: bytes, dbf: bytes | None, cpg: bytes | None = None) -> dict:
-    geos = ler_shp(shp)
+def shapefile_geojson(shp: bytes, dbf: bytes | None, cpg: bytes | None = None, tolerancia: float = 0) -> dict:
+    geos = ler_shp(shp, tolerancia)
     atrs = ler_dbf(dbf, _encoding_dbf(dbf, cpg), apagados=True) if dbf else [{} for _ in geos]
     feats = [{"type": "Feature", "geometry": g, "properties": a} for g, a in zip(geos, atrs) if g is not None and a is not None]
     return {"type": "FeatureCollection", "features": feats}
@@ -276,6 +336,44 @@ def caixa(geojson: dict) -> list[float] | None:
         if f.get("geometry"):
             andar(f["geometry"]["coordinates"])
     return [round(min(xs), 5), round(min(ys), 5), round(max(xs), 5), round(max(ys), 5)] if xs else None
+
+
+# ====================================================================== zip dividido em partes (.z01, .z02, …, .zip)
+def _fim_do_zip(dados: bytes) -> tuple[int, tuple]:
+    """Onde está o registro final do zip e seus campos: (disco, disco do índice, itens neste, itens, tamanho e início do índice)."""
+    p = dados.rfind(b"PK\x05\x06")
+    if p < 0 or p + 22 > len(dados):
+        raise ErroCamadas("O arquivo baixado não é um zip válido.")
+    return p, struct.unpack("<HHHHII", dados[p + 4:p + 20])
+
+
+def partes_do_zip(ultimo: bytes) -> int:
+    """Quantas partes .z01, .z02… vêm antes deste .zip (0 = ele está inteiro)."""
+    return _fim_do_zip(ultimo)[1][0]
+
+
+def juntar_zip(partes: list[bytes]) -> bytes:
+    """Um zip só, a partir das partes na ordem (.z01, .z02, …, .zip): as posições de cada parte viram posições do conjunto."""
+    inicio, soma = [], 0
+    for p in partes:
+        inicio.append(soma)
+        soma += len(p)
+    tudo = bytearray(b"".join(partes))
+    fim, (_, disco, _, itens, tam, pos) = _fim_do_zip(tudo)
+    try:
+        q = indice_ = inicio[disco] + pos
+        for _ in range(itens):
+            if tudo[q:q + 4] != b"PK\x01\x02":
+                raise ErroCamadas("O índice do zip dividido não confere.")
+            nome, extra, coment, parte = struct.unpack("<4H", tudo[q + 28:q + 36])
+            local = struct.unpack("<I", tudo[q + 42:q + 46])[0]
+            tudo[q + 34:q + 36] = b"\0\0"
+            tudo[q + 42:q + 46] = struct.pack("<I", inicio[parte] + local)
+            q += 46 + nome + extra + coment
+    except (IndexError, struct.error) as e:
+        raise ErroCamadas("Falta uma parte do zip dividido.") from e
+    tudo[fim + 4:fim + 20] = struct.pack("<HHHHII", 0, 0, itens, itens, tam, indice_)
+    return bytes(tudo)
 
 
 # ====================================================================== zip remoto (só as partes pedidas)
@@ -420,6 +518,17 @@ def epe_feicoes(camada: int, sessao, timeout: float = 120, progresso=None, servi
 
 
 # ====================================================================== falhas e geofísica (2.2)
+def _arrumar_texto(v: str) -> str:
+    """Conserta o acento gravado duas vezes ("SÃ­smica" → "Sísmica"). A letra que a fonte já perdeu ("SÃ¿O") vira "?".
+    O que quer dizer "não informado", e a data 01/01/1970 que a ANP põe no lugar da que falta, ficam vazios."""
+    v = v.strip()
+    if re.search("[ÃÂ][\x80-\xbf]", v):
+        v = v.replace("Ã¿", "?")
+        v = re.sub("[ÃÂ][\x80-\xbf]", lambda m: m.group().encode("latin-1").decode("utf-8"), v)
+    v = v.replace("¿", "?").replace("\xad", "")
+    return "" if re.fullmatch(r"\(?n[ãa]o infor\w*\)?|01/01/1970", v, re.I) else v
+
+
 def _escolher_colunas(geojson: dict, colunas: dict) -> None:
     """Só os campos do catálogo, com o nome que a pessoa lê. Texto vazio e zero em ângulo não são informação."""
     for f in geojson["features"]:
@@ -427,7 +536,7 @@ def _escolher_colunas(geojson: dict, colunas: dict) -> None:
         novo = {}
         for de, para in colunas.items():
             v = p.get(de)
-            v = v.strip() if isinstance(v, str) else v
+            v = _arrumar_texto(v) if isinstance(v, str) else v
             if v in (None, "") or (para == "mergulho" and v in (0, "0")):
                 continue
             if isinstance(v, str) and v.endswith("encobert"):        # o IBGE corta o texto em 23 letras
@@ -577,17 +686,14 @@ def baixar(pasta_projeto: str, ids: list[str], *, sessao=None, progresso=None, c
                                        extra=_extra_publica(item)))
             elif item["fonte"] == "ANP":
                 url = ANP_GEO + item["arquivo"]
-                r = sessao.get(url, timeout=(30, 300), headers=AGENTE)
-                if r.status_code != 200:
-                    raise ErroCamadas(f"A ANP respondeu HTTP {r.status_code}.")
-                if len(r.content) > 500 * 1024 * 1024:
-                    raise ErroCamadas("O arquivo da ANP é grande demais.")
-                z = zipfile.ZipFile(io.BytesIO(r.content))
+                z = zipfile.ZipFile(io.BytesIO(_zip_anp(
+                    sessao, url, lambda n, de: prog(f"Camada {k} de {len(pedidos)}: {item['nome']} — parte {n} de {de}"))))
                 arqs = {os.path.basename(n): v for n, v in seguranca.ler_zip(z, _eh_shapefile).items()}
                 shp = next(v for n, v in arqs.items() if n.lower().endswith(".shp"))
                 dbf = next(v for n, v in arqs.items() if n.lower().endswith(".dbf"))
                 cpg = next((v for n, v in arqs.items() if n.lower().endswith(".cpg")), None)
-                feitos.append(_guardar(pasta_projeto, item, shapefile_geojson(shp, dbf, cpg), url, arqs))
+                g = _preparar_publica(item, shapefile_geojson(shp, dbf, cpg, item.get("simplificar", 0)))
+                feitos.append(_guardar(pasta_projeto, item, g, url, None if item.get("simplificar") else arqs))
             else:
                 if zip_ibge is None:
                     prog("IBGE: lendo o índice da BC250 (sem baixar o zip inteiro)…")
@@ -618,6 +724,31 @@ def catalogo_com_estado(pasta_projeto: str | None) -> list[dict]:
     minhas = sorted((r for r in idx.values() if r.get("fonte") == FONTE_MINHAS), key=lambda r: r["nome"].lower())
     return lista + [{"id": r["id"], "fonte": FONTE_MINHAS, "nome": r["nome"], "tipo": r["tipo"], "padrao": False,
                      "desc": r.get("origem", ""), "baixada": r} for r in minhas]
+
+
+def _zip_anp(sessao, url: str, progresso) -> bytes:
+    """O zip da ANP. Os maiores vêm divididos: o .zip é a última parte e diz quantas .z01, .z02… vêm antes."""
+    def pegar(endereco: str) -> bytes:
+        r = sessao.get(endereco, timeout=(30, 300), headers=AGENTE)
+        if r.status_code != 200:
+            raise ErroCamadas(f"A ANP respondeu HTTP {r.status_code}.")
+        return r.content
+
+    limite, grande = 500 * 1024 * 1024, "O arquivo da ANP é grande demais."
+    ultimo = pegar(url)
+    n = partes_do_zip(ultimo)
+    if n > 50 or len(ultimo) > limite:
+        raise ErroCamadas(grande)
+    if not n:
+        return ultimo
+    partes, total = [], len(ultimo)
+    for i in range(1, n + 1):
+        progresso(i, n + 1)
+        partes.append(pegar(f"{url[:-4]}.z{i:02d}"))
+        total += len(partes[-1])
+        if total > limite:
+            raise ErroCamadas(grande)
+    return juntar_zip([*partes, ultimo])
 
 
 def _eh_shapefile(nome: str) -> bool:

@@ -225,9 +225,9 @@ function itensLegendaImagem(dentro, semRestritos = false) {
   for (const [id, camada] of Object.entries(sig.camadas)) {
     if (!mapa.hasLayer(camada) || (semRestritos && camadaRestrita(id))) continue;
     const c = (ext.camadas || []).find((x) => x.id === id) || { nome: id, tipo: "linha" };
-    const e = estiloCamada(id), lim = sig.faixas[id];
+    const e = estiloCamada(id), lim = (sig.faixas[id] || {}).lim;
     if (lim) {
-      CORES_FAIXA.forEach((cor, i) => itens.push({ tipo: "ponto", cor, nome: `${numero(lim[i], 0)} a ${numero(lim[i + 1], 0)} ${e.unidade}` }));
+      CORES_FAIXA.forEach((cor, i) => itens.push({ tipo: "ponto", cor, nome: `${textoFaixa(lim, i)} ${e.unidade}` }));
       continue;
     }
     itens.push({ tipo: c.tipo === "misto" ? "linha" : c.tipo, cor: e.cor, nome: c.nome, traco: e.traco });
@@ -242,9 +242,14 @@ function fontesImagem(infoBase, dentro, semRestritos = false) {
   }
   for (const id of Object.keys(sig.camadas)) {
     const c = (ext.camadas || []).find((x) => x.id === id);
+    if (id === TG_ID) f.push(`Temperatura: AGP dos poços (ANP, REATE), com o terreno a ${numero(tg.dados.superficie, 1)} °C; cores pelos pontos ` +
+                             (sig.faixas[id].vista ? "à vista" : "de todas as bacias"));
     if (!c || (semRestritos && camadaRestrita(id))) continue;
     f.push(c.fonte === "Minhas" ? `${c.nome}: arquivo do usuário` : `${c.nome}: ${(ext.fontes || {})[c.fonte] || c.fonte}`);
+    if (sig.faixas[id]) f.push(`Cores de ${c.nome}: divididas ${sig.faixas[id].vista ? "pelos pontos à vista no mapa" : "pelos pontos do Brasil inteiro"}`);
   }
+  if (ls.camada) f.push(`Linha sísmica (roxo): ${ls.info.nome}`);
+  if (mg.camada && !infoBase.semMagnetometria) f.push("Magnetometria aérea: SGB; figura em cores, sem escala de valores");
   if (mk.lista.some((m) => mk.desenhos.has(m.id) && !(semRestritos && m.restrito))) f.push("Marcações: feitas pelo usuário");
   if (infoBase.base === "satelite") f.push("Imagem de satélite: © Esri, Maxar, Earthstar Geographics");
   else if (infoBase.base === "ruas") f.push("Base: © colaboradores do OpenStreetMap");
@@ -292,6 +297,7 @@ async function imagemDoMapa(op = {}) {
   }
   if (mapa.hasLayer(camadaPocos)) desenharCamadaLeaflet(g, camadaPocos, px, s, dentro);
   desenharCamadaLeaflet(g, camadaDestaques, px, s, dentro);
+  if (ls.camada) desenharCamadaLeaflet(g, ls.camada, px, s, dentro);
   if (linhaMapa.camada && mapa.hasLayer(linhaMapa.camada)) desenharCamadaLeaflet(g, linhaMapa.camada, px, s, dentro);
   const marcas = mk.lista.filter((m) => mk.desenhos.has(m.id) && !(sem && m.restrito));
   const ordem = { Polygon: 0, LineString: 1, Point: 2 };
@@ -316,6 +322,8 @@ async function imagemDoMapa(op = {}) {
   const c = mapa.getSize().divideBy(2);
   const metrosPorPx = mapa.distance(mapa.containerPointToLatLng(c), mapa.containerPointToLatLng(c.add([100, 0]))) / 100 / s;
   desenharEscala(g, H, s, metrosPorPx);
+
+  infoBase.semMagnetometria = !(await desenharMagnetometria(g, W, H, zt, origemNO));
 
   // 2. a folha: título em cima, o mapa com moldura, legenda e fontes embaixo
   const margem = 16 * s;
@@ -407,7 +415,8 @@ async function gravarImagemMapa(semRestritos) {
   abrir.type = "button";
   abrir.onclick = () => chamar(abrir, "mapa_abrir_imagem", r.arquivo);
   box.append(fig, el("span", "ajuda", `${img.largura} × ${img.altura} px · `), abrir);
-  const falta = img.base.faltaram ? ` ${img.base.faltaram} de ${img.base.total} pedaço(s) do fundo não carregaram (sem internet?).` : "";
+  const falta = (img.base.faltaram ? ` ${img.base.faltaram} de ${img.base.total} pedaço(s) do fundo não carregaram (sem internet?).` : "") +
+    (mg.camada && img.base.semMagnetometria ? " A magnetometria não carregou e ficou fora da imagem." : "");
   status(`Imagem do mapa salva na pasta do projeto: ${r.arquivo}.${falta}`, falta ? "erro" : "ok");
 }
 

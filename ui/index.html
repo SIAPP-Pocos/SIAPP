@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- 1.6.1: só roda script do próprio SIAPP (nada injetado em HTML; "unsafe-eval" é exigido pela ponte do pywebview).
        O hash é do importmap abaixo: mudou o importmap, recalcule (tests/test_seguranca.py confere). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-hj9YLHtXa6XlhEuI0Piw3nIiX7fW9qt8Edtric8vsHM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-hj9YLHtXa6XlhEuI0Piw3nIiX7fW9qt8Edtric8vsHM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://geoportal.sgb.gov.br; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>SIAPP</title>
   <link rel="icon" href="img/siapp.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
@@ -529,7 +529,38 @@
         <p class="ajuda">As camadas baixadas em Acervo › Camadas geográficas e as que você importou
           (dutos, blocos, falhas, estradas ou qualquer outro tema, de um arquivo do Google Earth, shapefile ou GeoJSON).</p>
         <div class="cm-mapa" id="cm-mapa"></div>
+        <label class="opcao" title="Imagem do Serviço Geológico do Brasil, buscada da internet; não precisa baixar"><input type="checkbox" id="mg-ligar"> Magnetometria aérea, só em cores (SGB)</label>
+        <div id="mg-opcoes" hidden>
+          <label>Força das cores <input type="range" id="mg-forca" min="10" max="100" step="5" value="60"></label>
+          <p class="mg-nota">Mudança brusca de cor pode ser falha, dique ou borda de bacia. O SGB publica só a figura, sem a escala em nT:
+            compare vizinhos e não leia valores. Onde não há cor, a figura não tem levantamento.</p>
+        </div>
         <button type="button" class="btn secundario pequeno" id="cm-importar-minha-mapa" title="Arquivo do Google Earth (.kml ou .kmz), shapefile (.shp ou .zip) ou GeoJSON, em graus ou em UTM">Importar arquivo seu…</button>
+      </section>
+      <section class="etapa" id="tg-etapa">
+        <h2>Temperatura dos poços</h2>
+        <p class="ajuda">A temperatura no fundo dos poços em terra, lida dos AGPs do projeto.</p>
+        <div class="filtros">
+          <label>Mostrar <select id="tg-modo"><option value="gradiente">gradiente (°C por km)</option>
+            <option value="temperatura">temperatura numa profundidade</option></select></label>
+          <label id="tg-prof-caixa" hidden>Profundidade (m) <input type="text" id="tg-prof" value="1000" inputmode="decimal"></label>
+          <label title="25 °C é só um valor de partida. Use a média da sua região ou a que a tabela por bacia aponta.">Temperatura do terreno (°C) <input type="text" id="tg-superficie" value="25" inputmode="decimal"></label>
+          <label title="Perto da superfície, um grau a mais no terreno muda muito o gradiente">Só leituras abaixo de (m) <input type="text" id="tg-minima" value="500" inputmode="decimal"></label>
+          <label class="opcao" title="Deixa de fora as que o AGP marca como dado não revisto, que podem estar frias"><input type="checkbox" id="tg-revistas"> Só temperaturas corrigidas pela operadora</label>
+        </div>
+        <div class="linha">
+          <button type="button" class="btn secundario" id="tg-mostrar">Mostrar no mapa</button>
+          <button type="button" class="btn secundario pequeno" id="tg-tirar" hidden>Tirar do mapa</button>
+        </div>
+        <div id="tg-resultado"></div>
+      </section>
+      <section class="etapa" id="ls-etapa">
+        <h2>Linha sísmica</h2>
+        <p class="ajuda">Abra um arquivo SEG-Y (.sgy) do seu computador para ver a seção, pôr a linha no mapa e saber que poços passam perto dela.
+          Os que você baixou pelo SIAPP também abrem em 1 Acervo › Meus arquivos.</p>
+        <button type="button" class="btn secundario" id="ls-abrir">Abrir um SEG-Y…</button>
+        <p class="ls-aberta" id="ls-ver" hidden><span id="ls-nome"></span>
+          <button type="button" class="btn secundario pequeno" id="ls-ver-de-novo">Ver a seção</button></p>
       </section>
       <section class="etapa" id="mi-etapa">
         <h2>Imagem do mapa</h2>
@@ -2525,6 +2556,9 @@
   <script src="js/origem.js"></script>
   <script src="js/origem_telas.js"></script>
   <script src="js/externos.js"></script>
+  <script src="js/temperatura.js"></script>
+  <script src="js/magnetometria.js"></script>
+  <script src="js/sismica.js"></script>
   <script src="js/viabilidade.js"></script>
   <script src="js/comparacao.js"></script>
   <script src="js/catalogo.js"></script>

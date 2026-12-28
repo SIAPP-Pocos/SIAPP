@@ -139,6 +139,9 @@ function desenharListaBaixados(lista) {
     if (a.categoria === "perfil" && a.estado !== "incompleto") {          // DLIS, LIS, LAS e os .tif que são perfil
       abrir.title = "Abrir na aba Perfis do SIAPP";
       abrir.onclick = () => abrirBaixado(a.rel, abrir, "perfil");
+    } else if (a.categoria === "sismica" && a.estado !== "incompleto") {
+      abrir.title = "Ver a seção sísmica no SIAPP";
+      abrir.onclick = () => abrirSismica(a.rel, abrir);
     } else {
       abrir.disabled = !a.pode_abrir;
       abrir.title = a.pode_abrir ? "Abrir no programa padrão do Windows" : "Programas e scripts não abrem pelo SIAPP: use Mostrar na pasta";

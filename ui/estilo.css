@@ -867,7 +867,9 @@ input.sugestao { background: var(--ambar-fundo); color: var(--ambar-letra); bord
 .cm-mapa h4 { margin: 6px 0 2px; font-size: 12px; color: var(--suave); font-weight: 600; }
 .cm-mapa label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .cm-amostra { display: inline-block; width: 18px; height: 0; border-top: 3px solid; flex: none; }
-.cm-faixas { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 2px 0 4px 24px; font-size: 11.5px; color: var(--suave); }
+.cm-cores { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.cm-escala { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.cm-faixas { padding: 2px 0 4px 24px; font-size: 11.5px; color: var(--suave); }
 .cm-faixas i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
 .cm-amostra.ponto { width: 10px; height: 10px; border: 2px solid; border-radius: 50%; }
 .cm-amostra.poligono { width: 14px; height: 10px; border: 2px solid; }
@@ -2727,3 +2729,33 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 .si-falha { fill: var(--ambar-linha); opacity: .35; }
 .si-mira { stroke: var(--vermelho-letra); stroke-width: 1; pointer-events: none; }
 .si-leitura { font: 12px var(--mono); min-height: 1.5em; }
+
+/* temperatura dos poços, no Mapa (2.3) */
+#tg-resultado { display: grid; gap: 8px; margin-top: 8px; grid-template-columns: minmax(0, 1fr); }
+.tg-rolo { overflow-x: auto; }
+.tg-popup .linha { margin-top: 6px; }
+#tg-resultado .cm-faixas { padding-left: 0; }
+.tg-bacias { font-size: 12px; }
+.tg-bacias th, .tg-bacias td { padding: 5px 6px; }
+
+/* magnetometria em cores, no Mapa (2.3) */
+#mg-opcoes { padding-left: 24px; }
+#mg-opcoes input[type="range"] { width: 100%; }
+.mg-nota { color: var(--suave); font-size: 12px; margin: 4px 0 0; }
+
+/* linha sísmica em SEG-Y (2.3) */
+.modal.dialogo.ls-dlg { width: min(1220px, 97vw); }
+.ls { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.ls p { margin: 0; }
+.ls-barra { flex-wrap: wrap; align-items: end; }
+.ls-barra input, .ls-mapa input { width: 72px; }
+.ls-fusos { display: contents; }
+.ls-fusos[hidden] { display: none; }
+.ls-barra select, .ls-mapa select { width: auto; }
+.ls-barra label, .ls-mapa label { font-size: 12px; }
+#ls-tela { width: 100%; height: auto; border: 1px solid var(--linha); border-radius: 6px; cursor: crosshair; touch-action: none; }
+.ls-mapa { display: grid; gap: 6px; border-top: 1px solid var(--linha); padding-top: 8px; }
+.ls-mapa h3 { margin: 0; }
+.ls-mapa .linha { flex-wrap: wrap; align-items: end; }
+.ls-texto { font-size: 11px; max-height: 260px; overflow: auto; }
+.ls-aberta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 12.5px; overflow-wrap: anywhere; }
