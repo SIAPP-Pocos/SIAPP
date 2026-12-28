@@ -375,6 +375,7 @@ function ligarExternos() {
   ligar("ba-filtro", "oninput", () => ba.resultado && desenharAreas(ba.resultado));
   ligarViabilidade();
   ligarTemperatura();
+  ligarMagnetometria();
 }
 
 // ---------------------------------------------------------------- camadas no mapa

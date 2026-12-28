@@ -122,6 +122,9 @@ escrita para essas camadas. Cite o órgão ao publicar.
   nas outras bacias, nenhum.
 - As faixas de cor da gravimetria têm o mesmo número de estações cada uma. Desde a 2.3, contam as estações à vista no mapa
   (ou o país inteiro, se a pessoa escolher ou se houver menos de 20 à vista). Cores de duas vistas diferentes não se comparam.
+- **Magnetometria em cores (2.3).** `ui/js/magnetometria.js` mostra por cima do Mapa a camada 1 (`AM_Brasil.tif`) do serviço
+  `Mapas_Tern_Mag_MIL1` do SGB, pedida por pedaço de tela. É uma figura em vermelho, verde e azul: o serviço não devolve os valores em nT
+  nem a legenda, por isso o SIAPP não mostra número. O branco (sem levantamento na figura) vira transparente. Nada é guardado.
 - O SGB publica também as falhas do rifte Potiguar (`p3m:vw_cprm_rn_estr_rift`), mas em 28/12/2026 aquele servidor não abria com
   certificado válido. Dá para baixar pelo navegador e importar.
 

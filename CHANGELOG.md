@@ -19,6 +19,9 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - Você informa a temperatura do terreno. A tabela mostra a que as leituras da própria bacia apontam, para você conferir.
   - O SIAPP não dá temperatura abaixo da leitura mais funda do poço. Poço no mar fica de fora.
   - Clique num poço para ver a conta dele. Dá para exportar a tabela em CSV e abrir o memorial de cálculo.
+- **Magnetometria aérea em cores.** Em 4 Mapa › Camadas no mapa, ligue a figura do SGB, o Serviço Geológico do Brasil, por cima do
+  mapa e escolha a força das cores. Ajuda a ver falhas, diques e bordas de bacia. Precisa de internet. O SGB publica só a figura:
+  não há valores nem escala, e várias áreas estão em branco, inclusive parte da Potiguar em terra.
 
 ### Mudou
 - **O gradiente escrito no AGP agora traz um aviso.** Ele conta desde 0 °F na superfície e sai bem maior que o real. O mapa de

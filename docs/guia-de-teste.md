@@ -188,6 +188,9 @@ Instale por cima da versão anterior.
 - [ ] Clique num poço e abra o **Memorial de cálculo**: a conta mostra a temperatura do AGP e a profundidade usada.
 - [ ] Mude a temperatura do terreno para a da coluna **Terreno** e atualize. O gradiente muda mais nos poços rasos?
 - [ ] Escolha **temperatura numa profundidade**, 1.000 m: some do mapa o poço que não chega lá, e a tela diz quantos são.
+- [ ] Mapa › Camadas no mapa › **Magnetometria aérea, só em cores (SGB)**: a figura aparece por cima do mapa, na posição certa (compare a
+      costa com o mapa de fundo). Arraste, aproxime e mude a **Força das cores**.
+- [ ] Salve uma imagem do mapa com ela ligada: a figura sai na imagem e o SGB aparece nas fontes.
 
 ## 2.2.0 — falhas públicas, gravimetria e passo a passo das falhas
 

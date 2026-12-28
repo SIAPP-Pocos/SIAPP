@@ -2679,3 +2679,8 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 #tg-resultado .cm-faixas { padding-left: 0; }
 .tg-bacias { font-size: 12px; }
 .tg-bacias th, .tg-bacias td { padding: 5px 6px; }
+
+/* magnetometria em cores, no Mapa (2.3) */
+#mg-opcoes { padding-left: 24px; }
+#mg-opcoes input[type="range"] { width: 100%; }
+.mg-nota { color: var(--suave); font-size: 12px; margin: 4px 0 0; }

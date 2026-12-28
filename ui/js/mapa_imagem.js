@@ -248,6 +248,7 @@ function fontesImagem(infoBase, dentro, semRestritos = false) {
     f.push(c.fonte === "Minhas" ? `${c.nome}: arquivo do usuário` : `${c.nome}: ${(ext.fontes || {})[c.fonte] || c.fonte}`);
     if (sig.faixas[id]) f.push(`Cores de ${c.nome}: divididas ${sig.faixas[id].vista ? "pelos pontos à vista no mapa" : "pelos pontos do Brasil inteiro"}`);
   }
+  if (mg.camada && !infoBase.semMagnetometria) f.push("Magnetometria aérea: SGB; figura em cores, sem escala de valores");
   if (mk.lista.some((m) => mk.desenhos.has(m.id) && !(semRestritos && m.restrito))) f.push("Marcações: feitas pelo usuário");
   if (infoBase.base === "satelite") f.push("Imagem de satélite: © Esri, Maxar, Earthstar Geographics");
   else if (infoBase.base === "ruas") f.push("Base: © colaboradores do OpenStreetMap");
@@ -319,6 +320,8 @@ async function imagemDoMapa(op = {}) {
   const c = mapa.getSize().divideBy(2);
   const metrosPorPx = mapa.distance(mapa.containerPointToLatLng(c), mapa.containerPointToLatLng(c.add([100, 0]))) / 100 / s;
   desenharEscala(g, H, s, metrosPorPx);
+
+  infoBase.semMagnetometria = !(await desenharMagnetometria(g, W, H, zt, origemNO));
 
   // 2. a folha: título em cima, o mapa com moldura, legenda e fontes embaixo
   const margem = 16 * s;
@@ -410,7 +413,8 @@ async function gravarImagemMapa(semRestritos) {
   abrir.type = "button";
   abrir.onclick = () => chamar(abrir, "mapa_abrir_imagem", r.arquivo);
   box.append(fig, el("span", "ajuda", `${img.largura} × ${img.altura} px · `), abrir);
-  const falta = img.base.faltaram ? ` ${img.base.faltaram} de ${img.base.total} pedaço(s) do fundo não carregaram (sem internet?).` : "";
+  const falta = (img.base.faltaram ? ` ${img.base.faltaram} de ${img.base.total} pedaço(s) do fundo não carregaram (sem internet?).` : "") +
+    (mg.camada && img.base.semMagnetometria ? " A magnetometria não carregou e ficou fora da imagem." : "");
   status(`Imagem do mapa salva na pasta do projeto: ${r.arquivo}.${falta}`, falta ? "erro" : "ok");
 }
 
