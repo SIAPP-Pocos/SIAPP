@@ -49,8 +49,6 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Gravimetria com cores pela área à vista.** No Mapa, as cinco cores agora se dividem entre as estações que aparecem na tela,
   e mudam quando você aproxima ou arrasta. Numa bacia só, as diferenças ficam visíveis. Para comparar bacias, escolha **Brasil
   inteiro** na legenda da camada. A imagem do mapa diz qual das duas foi usada.
-
-### Mudou
 - As cores de cada mapa agora são escolhidas para o que ele mostra. Em **Cores**, você ainda pode usar uma só para todos.
 - O intervalo das curvas que você digita vale só para aquele tipo de mapa.
 
