@@ -103,6 +103,9 @@ O nome **não é padronizado** — muda entre poços, até na mesma bacia.
 > Há exceções. Nos levantamentos de Potiguar, Sergipe, Alagoas e Tucano Sul (outubro a dezembro de 2026), dos 930
 > `.tif` e `.tiff`, 843 são DLIS ou LIS e **87 são imagens TIFF de verdade**: 60 em pastas de gráfico de perfil
 > (Potiguar) e 27 em pastas de esquema de ferramentas (Sergipe, Alagoas e Potiguar).
+>
+> **SEG-Y em `.tif`:** nenhum nesses levantamentos. Se aparecer, a 2.3 o reconhece (antes era chamado de LIS): um SEG-Y puro com
+> extensão `.tif` abre na tela de linha sísmica; dentro do envelope de fita, só é identificado. Testado apenas com arquivos inventados.
 
 > [!WARNING]
 > **Correção de uma conclusão anterior.** Em 10 poços abertos à mão, 5 tinham "só `.tif`" na

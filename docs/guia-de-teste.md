@@ -224,6 +224,9 @@ Use um campo em terra com três ou mais poços avaliados em 3 Perfis, se tiver.
 - [ ] Confira o sistema, o fuso e o datum com o **Cabeçalho do arquivo** e clique em **Pôr no mapa e achar os poços**. A linha roxa cai na bacia
       certa? Os poços da lista passam mesmo perto dela?
 - [ ] Acervo › Meus arquivos: o **Abrir** de um `.sgy` de sísmica de poço mostra os traços na mesma janela.
+- [ ] Baixe a pasta `Sismica de Poco` do **7-CAM-1122-RN** (Potiguar) e abra a ficha dele: não há mais tabela de sísmica de poço, e um aviso
+      em vermelho manda usar o relatório da empresa. Se o projeto já tinha essa tabela, ela sumiu ao abrir.
+- [ ] No **3-BRSA-1283-AL** (Alagoas), a tabela aparece, com 20 níveis e um aviso sobre a correção até o datum.
 - [ ] Acervo › Camadas geográficas › **ANP**: há três camadas novas, **Sísmica 2D**, **Sísmica 3D** e **Magnetometria, gravimetria e
       eletromagnéticos**, sem vir marcadas. Baixe as três. A de 2D baixa uns 90 MB em partes e leva mais meio minuto para preparar.
 - [ ] Mapa › Camadas no mapa: ligue a **Sísmica 2D** e aproxime da sua bacia. O mapa continua respondendo ao arrastar? Clique numa linha:

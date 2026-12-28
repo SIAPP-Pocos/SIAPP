@@ -146,6 +146,16 @@ def test_arquivos_ruins(tmp_path):
     assert ln.n == NT - 1 and any("cortado" in a for a in ln.info()["avisos"])
 
 
+def test_copia_de_fita(tmp_path):
+    with open(gerar(tmp_path / "a.sgy"), "rb") as f:
+        dados = f.read()
+    for corpo, frase in ((dados, "ainda não o abre"), (b"\x00\x84\x00\x00\x84\x00".ljust(4000), "aba Perfis")):
+        arq = tmp_path / "fita.tif"
+        arq.write_bytes(bytes(8) + (3212).to_bytes(4, "little") + corpo)
+        with pytest.raises(mss.ErroSismica, match=frase):
+            mss.Linha(str(arq))
+
+
 def test_avisa_3d_e_nao_empilhado(tmp_path):
     k = np.arange(NT)
     assert any("volume 3D" in a for a in abrir(tmp_path, il_xl=(k // 10, k % 10)).info()["avisos"])

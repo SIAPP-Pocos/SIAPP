@@ -5,7 +5,7 @@
 const CORES_ACERVO = { digital: "#2f7d4f", imagem: "#d08a1e", sem_perfil: "#a3342b", pendente: "#8e7cc3" };
 const NOMES_SITUACAO = { digital: "perfil digital", imagem: "só imagem", sem_perfil: "sem perfil",
                          pendente: "falta conferir" };
-const NOMES_FORMATO = { dlis: "DLIS", lis: "LIS", las: "LAS", tiff: "imagem TIFF", pdf: "PDF",
+const NOMES_FORMATO = { dlis: "DLIS", lis: "LIS", las: "LAS", segy: "SEG-Y", tiff: "imagem TIFF", pdf: "PDF",
                         png: "imagem PNG", jpg: "imagem JPEG" };
 let lvAtivo = false;
 

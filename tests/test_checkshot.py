@@ -63,6 +63,58 @@ def test_sem_mapa_e_bruto(tmp_path):
         mck.ler(str(tmp_path / "e.sgy"))
 
 
+def test_mapa_da_read():
+    m = mck.mapa_bytes("\n".join(f"C{k} {t}" for k, t in enumerate(cu.MAPA_READ, 35)))
+    assert (m["receiver_md"], m["receiver_refelev"], m["source_sd"], m["source_refelev"]) == (173, 185, 193, 189)
+    assert (m["times_pick"], m["times_datumcorr"], m["times_extdelay"], m["source_s2monitor"]) == (209, 225, 221, 197)
+    assert "receiver_rcy" not in m                                          # linha cortada: a posição 8 é do número do traço
+
+
+def test_empilhado_da_read(tmp_path):
+    n = mck.ler(vertical(str(tmp_path / "a_chst.sgy"), mapa=cu.MAPA_READ))["niveis"]
+    assert [x["twt_ms"] for x in n] == [100.0, 1000.0, 1200.0]
+
+
+def test_tiro_a_tiro_pelo_conteudo_nao_vira_tabela(tmp_path):
+    # o nome não diz "raw"; três tiros por nível, o primeiro com o tempo do nível anterior
+    niveis = [(md, md, p, 0, 0) for md, ps in ((100.0, (0.9, 0.05, 0.05)), (1000.0, (0.05, 0.5, 0.5)), (1400.0, (0.5, 0.6, 0.6))) for p in ps]
+    d = mck.ler(cu.gerar(str(tmp_path / "poco_chst.sgy"), niveis))
+    assert d["documento"] == "vsp_bruto" and "niveis" not in d and mck.itens(d) == []
+    assert d["profundidades"] == [100.0, 1000.0, 1400.0] and "relatório" in d["avisos"][0]
+
+
+def test_tempos_sem_sentido_e_pequena_inversao(tmp_path):
+    d = mck.ler(cu.gerar(str(tmp_path / "a.sgy"), [(325.0, 325.0, 2.3, 0, 0), (1303.0, 1303.0, 0.17, 0, 0)]))
+    assert d["documento"] == "vsp_bruto" and "não fazem sentido" in d["avisos"][0] and mck.itens(d) == []
+    d = mck.ler(cu.gerar(str(tmp_path / "b.sgy"), [(1000.0, 1000.0, 0.5, 0, 0), (1005.0, 1005.0, 0.499, 0, 0)]))
+    assert len(d["niveis"]) == 2 and "não aumenta" in d["avisos"][0]
+
+
+def test_avisa_quando_falta_a_correcao_ate_o_datum(tmp_path):
+    d = mck.ler(vertical(str(tmp_path / "a.sgy"), prof_fonte=5.0))
+    assert len(d["niveis"]) == 3 and "5,0 m abaixo do datum" in d["avisos"][0]
+    assert "avisos" not in mck.ler(vertical(str(tmp_path / "b.sgy"), prof_fonte=5.0, ts_us=2500))
+    assert "avisos" not in mck.ler(vertical(str(tmp_path / "c.sgy")))
+
+
+def test_tabela_errada_de_versao_antiga_sai_do_projeto(api):
+    api.escolher_pasta()
+    pasta = os.path.join(api._projeto.pasta, *PASTA.split("/"))
+    os.makedirs(pasta)
+    niveis = [(md, md, p, 0, 0) for md in (100.0, 1000.0) for p in (md / V, md / V + 0.01)]
+    arq = os.path.join(pasta, f"{POCO}_chst.sgy")
+    vertical(arq)
+    api._abrir_projeto(api._projeto.pasta)
+    assert api.ficha_poco(POCO)["dados_poco"]["checkshot"]
+    cu.gerar(arq, niveis)
+    with api._banco.conexao() as c:
+        c.execute("UPDATE leituras SET versao = 1 WHERE leitor = 'checkshot'")       # como a 2.2 deixou
+    api._abrir_projeto(api._projeto.pasta)
+    f = api.ficha_poco(POCO)["dados_poco"]
+    assert f["checkshot"] == [] and "tiros um a um" in f["documentos"][0]["avisos"][0]
+    assert not api._formularios_perfil(POCO).get("checkshot")
+
+
 def test_no_projeto_ficha_perfis_e_csv(api):
     api.escolher_pasta()
     pasta = os.path.join(api._projeto.pasta, *PASTA.split("/"))
