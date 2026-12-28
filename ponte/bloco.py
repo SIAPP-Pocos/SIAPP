@@ -25,7 +25,9 @@ from motor import falhas as mfa
 from motor import ficha_bacia as mfb
 from motor import guia_interpolacao as mguia
 from motor import interpolacao as mint
+from motor import mapas_camadas as mmc
 from motor import nomes as mno
+from motor import producao as mpr
 from motor import reate
 from motor import zonas as mzo
 from motor import secao as msc
@@ -532,27 +534,42 @@ class BlocoAPI:
         return os.path.relpath(caminho, self._projeto.pasta).replace(os.sep, "/")
 
     @resposta_segura
-    def bloco_exportar_mapas(self, ident: str, passo_m=None, camadas: list | None = None):
-        """GeoTIFF + XYZ em SIRGAS 2000 / UTM: terreno, topo e isópaca de cada camada."""
+    def bloco_exportar_mapas(self, ident: str, passo_m=None, camadas: list | None = None, todos_os_mapas: bool = False):
+        """GeoTIFF + XYZ em SIRGAS 2000 / UTM: terreno, topo e isópaca de cada camada e, se pedido, os outros mapas de Camadas."""
         self._exigir_projeto()
         ident = self._ident_bloco(ident)
         reg = self._registro_bloco(ident)
         try:
-            r = mbm.exportar(reg, os.path.join(self._projeto.pasta, PASTA_EXPORTACAO), ident, self._num(passo_m), camadas)
+            r = mbm.exportar(reg, os.path.join(self._projeto.pasta, PASTA_EXPORTACAO), ident, self._num(passo_m), camadas,
+                             bool(todos_os_mapas))
         except mbm.ErroMapa as e:
             raise ErroUsuario(str(e)) from e
         self._projeto.registrar("exportou_bloco", execucao=ident, formato="mapas", epsg=r["epsg"], passo_m=r["passo_m"])
         return {"pasta": self._rel(r["pasta"]), "mapas": r["mapas"], "epsg": r["epsg"], "passo_m": r["passo_m"],
                 "nx": r["nx"], "ny": r["ny"]}
 
+    def _producao_do_bloco(self, reg: dict) -> dict:
+        return mpr.acumulado_dos_pocos(self._banco, [p["id"] for p in reg["pocos"]])
+
     @resposta_segura
-    def bloco_mapa2d_lista(self, ident: str):
-        """Os mapas do bloco (terreno, topo e espessura de cada camada ou zona), com os valores da grade."""
+    def bloco_mapa2d_lista(self, ident: str, tipo: str = ""):
+        """Os mapas de terreno, topo e espessura com os valores da grade, o catálogo dos outros e o que há para pôr por cima.
+        Com `tipo` (de motor/mapas_camadas.py), só os mapas desse tipo."""
         self._exigir_projeto()
         reg = self._registro_bloco(self._ident_bloco(ident))
+        if tipo and tipo not in mmc.POR_TIPO:
+            raise ErroUsuario(f"Mapa desconhecido: {tipo}")
+        prod = self._producao_do_bloco(reg) if not tipo or tipo == "producao" else None
         try:
-            return {**mm2.panorama(reg), "paletas": [{"chave": k, "nome": v, "cores": mm2.PALETAS[k]}
-                                                     for k, v in mm2.NOMES_PALETAS.items()]}
+            if tipo:
+                return {"mapas": mm2.panorama(reg, tipos=[tipo], producao=prod)["mapas"]}
+            soltas, est = mmc.falhas_por_cima(reg, self._projeto.pasta), mmc.estacoes(reg, self._projeto.pasta)
+            return {**mm2.panorama(reg), "tipos": mmc.situacao(reg, prod),
+                    "paletas": [{"chave": mm2.AUTO, "nome": "a de cada mapa", "cores": []}]
+                    + [{"chave": k, "nome": v, "cores": mm2.PALETAS[k]} for k, v in mm2.NOMES_PALETAS.items()],
+                    "por_cima": {"falhas": len(soltas), "cortam": len(reg.get("falhas") or []),
+                                 "restritas": [f["nome"] for f in soltas if f["restrito"]],
+                                 "estacoes": None if est is None else len(est)}}
         except mbm.ErroMapa as e:
             raise ErroUsuario(str(e)) from e
 
@@ -562,20 +579,26 @@ class BlocoAPI:
         self._exigir_projeto()
         ident = self._ident_bloco(ident)
         reg = self._registro_bloco(ident)
-        op = opcoes or {}
+        op, nome = opcoes or {}, str(nome)
+        falhas = op.get("falhas") is not False
         try:
-            r = mm2.desenhar(reg, str(nome), intervalo_m=self._num(op.get("intervalo")),
+            r = mm2.desenhar(reg, nome, intervalo_m=self._num(op.get("intervalo")),
                              rotulo_cada=int(self._num(op.get("rotulo_cada"), 1) or 0),
-                             paleta=str(op.get("paleta") or "viridis"), inverter=bool(op.get("inverter")),
+                             paleta=str(op.get("paleta") or mm2.AUTO), inverter=bool(op.get("inverter")),
                              profundidade=bool(op.get("profundidade")), desde_mesa=bool(op.get("desde_mesa")),
                              preencher=op.get("preencher") is not False,
                              curvas_nivel=op.get("curvas") is not False, pocos=op.get("pocos") is not False,
                              nomes_pocos=bool(op.get("nomes_pocos")), titulo=str(op.get("titulo") or ""),
-                             passo_m=self._num(op.get("passo_m")))
+                             passo_m=self._num(op.get("passo_m")), falhas=falhas,
+                             outras_falhas=mmc.falhas_por_cima(reg, self._projeto.pasta) if falhas else None,
+                             estacoes=mmc.estacoes(reg, self._projeto.pasta) if op.get("gravimetria") else None,
+                             corte=self._num(op.get("corte")),
+                             producao=self._producao_do_bloco(reg) if mmc.tipo_do_nome(nome) == "producao" else None)
         except (mm2.ErroMapa2D, mbm.ErroMapa) as e:
             raise ErroUsuario(str(e)) from e
         out = {"svg": r["svg"], "intervalo_m": r["intervalo_m"], "min": r["min"], "max": r["max"], "titulo": r["titulo"],
-               "n_curvas": len(r["niveis"]), "leitura": r.get("leitura")}
+               "n_curvas": len(r["niveis"]), "leitura": r.get("leitura"), "unidade": r["unidade"], "casas": r["casas"],
+               "corte": r["corte"], "n_pontos": r["n_pontos"]}
         if formato:
             if formato not in ("svg", "pdf", "png"):
                 raise ErroUsuario(f"Formato desconhecido: {formato}")

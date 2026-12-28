@@ -598,6 +598,22 @@ def do_poco(banco: Banco, poco_id: str, campo: str | None = None) -> dict:
             "ultimo_mes": meses[-1], "meses": meses, "zonas": zonas}
 
 
+def acumulado_dos_pocos(banco: Banco, pocos: list[str]) -> dict[str, dict]:
+    """{poço: {oleo_m3 (com o condensado), agua_m3, gas_mil_m3, de, ate}} dos meses já baixados. Poço sem registro não entra."""
+    out: dict[str, dict] = {}
+    with banco.conexao() as c:
+        for i in range(0, len(pocos), 500):
+            parte = pocos[i:i + 500]
+            for r in c.execute(
+                    "SELECT poco_id, MIN(periodo) AS de, MAX(periodo) AS ate, "
+                    "SUM(COALESCE(oleo_m3, 0) + COALESCE(condensado_m3, 0)) AS oleo_m3, SUM(COALESCE(agua_m3, 0)) AS agua_m3, "
+                    "SUM(COALESCE(gas_assoc_mil_m3, 0) + COALESCE(gas_nassoc_mil_m3, 0)) AS gas_mil_m3 "
+                    f"FROM producao_poco WHERE poco_id IN ({', '.join('?' * len(parte))}) GROUP BY poco_id", parte):
+                d = dict(r)
+                out[d.pop("poco_id")] = d
+    return out
+
+
 def _tem_producao(banco: Banco, campo: str) -> bool:
     with banco.conexao() as c:
         return c.execute("SELECT 1 FROM producao_poco WHERE campo = ? LIMIT 1", (chave_campo(campo),)).fetchone() is not None

@@ -148,8 +148,9 @@ const COMO_USAR = [
       "Clique em **Montar o bloco**. **Trazer o campo e montar** faz os dois passos de uma vez.",
       "Se algo nos poços pedir decisão (nome repetido, ordem trocada, topo fora do padrão), a checagem aparece antes. " +
         "O que vale para a bacia toda fica na **Ficha da bacia**.",
-      "Com o bloco montado, ande pelas telas do alto, em qualquer ordem: **Bloco 3D**, **Camadas** (mapas de topo e espessura, e os " +
-        "poços lado a lado), **Validar** (quanto o bloco erra) e **Exportar** (figuras, QGIS, simulador, volumetria e modelo 3D).",
+      "Com o bloco montado, ande pelas telas do alto, em qualquer ordem: **Bloco 3D**, **Camadas** (mapas de forma, reservatório, confiança e " +
+        "produção, e os poços lado a lado), **Validar** (quanto o bloco erra) e **Exportar** (figuras, QGIS, simulador, volumetria e modelo 3D).",
+      "Em **Camadas**, **O que cada mapa pede** diz o que falta para cada um. No mapa de topo, **Destacar uma cota** mostra a área acima dela.",
       "A **Coluna do bloco**, à esquerda, é a mesma nas quatro telas: a formação que você clica continua escolhida quando troca de tela.",
     ],
     dica: "O bloco é contexto espacial, não resultado: confira com o que se sabe da geologia da área.",

@@ -3357,6 +3357,103 @@ def test_modelagem_em_cinco_telas(janela, tmp_path):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_mapas_novos_em_camadas(janela, tmp_path):
+    """2.3: os grupos de mapas, o que falta em cada um, o destaque de cota, o erro medido em Validar e a exportação."""
+    from test_mapas_camadas import IDS, KM, LAT, LON, XY, _camada, _topo
+    from test_bloco import _avaliacao
+    from test_secao import poco
+    p = janela.page
+    abrir_projeto(janela)
+    b = janela.api._banco
+    pasta = tmp_path / "ambiente_teste"
+    for i, (x, y) in enumerate(XY):
+        t = _topo(x, i)
+        poco(b, IDS[i], LAT + y / KM, LON + x / KM, 50.0, [("F", "JANDAI", 20, t), ("F", "ACU", t, 700)], prof_final=900)
+        if i < 4:
+            _avaliacao(janela.api._projeto.pasta_de("execucoes"), IDS[i], f"avaliacao_{IDS[i]}", [400, 401], [1, 1], [1, 1],
+                       [{"nome": "Açu", "topo": t, "base": 700, "ntg": 0.5, "phi_media_pay": 0.2, "sw_media_pay": 0.3,
+                         "net_pay_m": 10.0 + i, "hpv_m": 1.5}])
+    _camada(pasta, "minha", [{"geometry": {"type": "LineString", "coordinates": [[LON - 0.02, LAT], [LON + 0.02, LAT + 0.001]]},
+                              "properties": {}}], fonte="Minhas", tema="geologia", restrito=True)
+    ir(p, "interp", "bloco")
+    janela.esperar(f"document.getElementById('bl-disponiveis').textContent.includes('{len(XY)} poço')")
+    p.click("#bl-selecionar")
+    janela.esperar(f"document.getElementById('bl-n').textContent === '{len(XY)}'")
+    p.click("#bl-montar")
+    janela.esperar("!document.getElementById('bl-painel').hidden || !document.getElementById('bl-checagem').hidden", 30)
+    if p.is_visible("#ck-montar"):
+        p.click("#ck-montar")
+    janela.esperar("window.BlocoVisor && window.BlocoVisor.estado().superficies === 2", 30)
+    p.click("[data-camada='ACU']")
+    aba_bloco(p, "camadas")
+    janela.esperar("document.querySelector('#bl-m2d-fig svg') !== null", 30)
+    assert p.locator("#bl-qual-mapa .bl-grupo").count() == 4 and p.locator("#bl-qual-mapa [data-qual]").count() == 14
+
+    def mapa(tipo, texto):
+        p.click(f"#bl-qual-mapa [data-qual='{tipo}']")
+        janela.esperar(f"document.getElementById('bl-m2d-fig').textContent.includes('{texto}')", 30)
+    # a falha do projeto, só desenhada; sem gravimetria baixada, a caixa fica presa e diz onde baixar
+    assert p.locator("#bl-m2d-fig .falha-solta").count() == 1 and p.is_disabled("#bl-m2d-grav")
+    assert "Camadas geográficas" in p.text_content("#bl-m2d-grav-dica")
+    # destacar uma cota: área e poços acima
+    p.check("#bl-m2d-destacar")
+    p.fill("#bl-m2d-corte-cota", "-250")
+    p.dispatch_event("#bl-m2d-corte-cota", "change")
+    janela.esperar("document.getElementById('bl-m2d-area').textContent.startsWith('Acima de -250 m')", 30)
+    assert p.locator("#bl-m2d-fig .corte").count() == 1
+    mapa("inclinacao", "inclinação do topo")
+    assert p.is_hidden("#bl-m2d-corte") and "°" in p.text_content("[data-camada='ACU'] small")
+    mapa("net_pay", "net pay de")
+    assert "nenhum poço avaliado" in p.text_content("[data-camada='JANDAI'] small")
+    assert p.get_attribute("[data-camada='ACU'] small", "data-procedencia") == "bl.mapa_net_pay"
+    p.click("[data-camada='JANDAI']")
+    janela.esperar("document.getElementById('bl-m2d-vazio-texto').textContent.includes('3 Perfis')")
+    assert p.is_hidden("#bl-m2d-vista")
+    # o erro pede a medida em Validar, e a tela leva até lá
+    p.click("[data-camada='ACU']")
+    p.click("#bl-qual-mapa [data-qual='erro']")
+    p.click("#bl-m2d-medir")
+    p.click("#bl-validar")
+    janela.esperar("!document.getElementById('bl-val').hidden", 60)
+    em_validar = p.text_content("[data-camada='ACU'] small").replace("erro ", "")
+    aba_bloco(p, "camadas")
+    janela.esperar("document.getElementById('bl-m2d-info').textContent.includes('poço(s) com valor')", 30)
+    assert em_validar in p.text_content("[data-camada='ACU'] small")
+    # a lista diz o que falta e leva ao mapa
+    p.click("#bl-m2d-lista")
+    linha = "#dlg-corpo tr:has([data-lista='{}'])"
+    assert "ainda não tem" in p.text_content(linha.format("producao")) and "1 de 2" in p.text_content(linha.format("hpv"))
+    p.click("[data-lista='distancia']")
+    janela.esperar("document.getElementById('bl-m2d-fig').textContent.includes('distância ao poço')", 30)
+    assert "o mesmo para todas" in p.text_content("#bl-coluna-dica")
+    # dois mapas de tipos diferentes; todos, com o tipo escolhido
+    aba_bloco(p, "camadas", "dois")
+    janela.esperar("document.querySelectorAll('#bl-dois svg').length === 2", 30)
+    p.click("#bl-qual-mapa [data-qual='hpv']")
+    janela.esperar("document.getElementById('bl-dois').textContent.includes('Volume de óleo e gás')", 30)
+    aba_bloco(p, "camadas", "todos")
+    p.click("#bl-qual-mapa [data-qual='residuo']")
+    janela.esperar("document.querySelectorAll('#bl-todos canvas').length === 2", 30)
+    p.locator("#bl-todos button").last.click()
+    janela.esperar("document.getElementById('bl-m2d-fig').textContent.includes('altos e baixos')", 30)
+    # salvar com a falha restrita por cima pede confirmação; sem ela, não
+    salvar = p.locator("[data-salva-mapa='svg']").locator("visible=true")
+    salvar.click()
+    assert "dado restrito" in p.text_content("#dlg-corpo")
+    p.keyboard.press("Escape")
+    p.uncheck("#bl-m2d-falhas")
+    janela.esperar("document.querySelectorAll('#bl-m2d-fig .falha-solta').length === 0", 30)
+    salvar.click()
+    janela.esperar("document.getElementById('bl-exportado').textContent.includes('_mapa_residuo_')", 30)
+    aba_bloco(p, "exportar", "sig")
+    p.check("#bl-mapas-todos")
+    p.click("#bl-mapas")
+    janela.esperar("document.getElementById('bl-exportado').textContent.includes('_mapas')", 60)
+    nomes = {x.name for x in (pasta / "exportacoes" / "blocos").glob("*_mapas/*.tif")}
+    assert {"net_pay_acu.tif", "distancia.tif", "topo_acu.tif"} <= nomes
+    assert not janela.erros_js, janela.erros_js
+
+
 # ---------------------------------------------------------------- 0.57: interface
 def test_abas_pelo_fluxo_menus_e_ajuda(janela):
     p = janela.page

@@ -10,6 +10,8 @@ const bl = { pocos: [], ultimo: null, modelo: null, isolado: false, modo: "super
 
 async function carregarBloco() {
   if (!projetoAberto) return;
+  cam.de = "";                                                    // falhas, gravimetria ou produção podem ter sido baixadas
+  if (bl.modelo && bl.tela === "camadas") desenharTelaCamadas();
   preencherLinhaFontes($("bl-fontes"), "topos");
   const r = await chamar(null, "bloco_opcoes");
   if (r.ok) {
@@ -555,7 +557,7 @@ async function exportarEcl() {
 
 async function exportarMapas() {
   status("Gerando os mapas…", "trab");
-  const r = await chamar($("bl-mapas"), "bloco_exportar_mapas", bl.ultimo, $("bl-mapas-passo").value, camadasMarcadas());
+  const r = await chamar($("bl-mapas"), "bloco_exportar_mapas", bl.ultimo, $("bl-mapas-passo").value, camadasMarcadas(), $("bl-mapas-todos").checked);
   if (!r.ok) return;
   $("bl-exportado").textContent = `Salvo na pasta do projeto: ${r.pasta}/ (${r.mapas.length} mapas, ${r.nx} × ${r.ny} ` +
     `pixels de ${numero(r.passo_m, 0)} m, EPSG:${r.epsg})`;
