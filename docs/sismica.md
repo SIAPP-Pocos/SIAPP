@@ -24,7 +24,7 @@ O SEG-Y não diz a projeção, o fuso nem o datum. O SIAPP procura no cabeçalho
 - Campos, em ordem: ponto médio (CDP X e Y, bytes 181 e 185), meio entre fonte e receptor, fonte, receptor. Cada um é testado contra os limites
   do Brasil em UTM, na Policônica do Brasil e em graus, como veio e dividido por 10 e por 100: há arquivos com o escalar errado. A tela diz de onde
   veio e por quanto dividiu.
-- Datum: SIRGAS 2000 (ou WGS 84) e SAD 69. Córrego Alegre e Aratu não: a linha pode cair a uma ou duas centenas de metros do lugar.
+- Datum: SIRGAS 2000 (ou WGS 84) e SAD 69. Córrego Alegre e Aratu não: a linha pode cair a algumas centenas de metros do lugar.
 - A policônica inversa confere com o pyproj em 1.517 pontos do Brasil (diferença menor que 10⁻⁸ grau).
 - O poço aparece no traço mais próximo da cabeça dele. Poço inclinado sai do lugar em profundidade.
 
