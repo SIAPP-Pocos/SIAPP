@@ -746,6 +746,7 @@ async function abrirFicha(id) {
   secaoToposFicha(secoes, r.topos, id);
   if (r.producao && r.producao.situacao === "ok") secaoProducaoFicha(secoes, r.producao, id);
   secaoDadosPocoFicha(secoes, r.dados_poco, id);
+  secaoGeradoraFicha(secoes, r.geradora);
   secaoAgpFicha(secoes, r.agp);
   secaoFatosFicha(secoes, r.fatos);
   secaoCurvasFicha(secoes, r.curvas);
@@ -917,6 +918,7 @@ function resumoFicha(r) {
     [temToposFicha(r) && `topos de ${contar(r.topos.unidades.length, "unidade", "unidades")}`, "fi-s-topos"],
     [r.producao && r.producao.situacao === "ok" && "produção", "fi-s-producao"],
     [docs && contar(docs, "formulário ou análise", "formulários e análises"), "fi-s-dados-poco"],
+    [r.geradora && "geoquímica da rocha", "fi-s-geradora"],
     [r.fatos.length && contar(r.fatos.length, "dado transcrito", "dados transcritos"), "fi-s-fatos"],
     [r.curvas.length && contar(r.curvas.reduce((s, c) => s + c.n, 0), "curva", "curvas"), "fi-s-curvas"],
     [r.reate.length && contar(r.reate.length, "pasta no REATE", "pastas no REATE"), "fi-s-reate"],

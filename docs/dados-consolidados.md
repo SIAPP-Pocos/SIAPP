@@ -44,6 +44,8 @@ qual fonte vale; a regra de cada módulo está na coluna "Onde é usado".
 | Tempo × profundidade | Checkshot (SEG-Y da sísmica de poço) | `dados_poco · checkshot` | Ficha: tabela, gráficos e CSV para a sísmica<br>Perfis: TWT na leitura do mouse |
 | Trajetória do poço | Dados direcionais | `direcionais` | Bloco 3D: poços desviados na posição real |
 | Produção | Produção da ANP por poço | `producao_poco` | Ficha do poço<br>Viabilidade: depleção do campo |
+| Rocha geradora | Planilhas da bacia (COT e pirólise) | `geoquimica_bacia` | Rocha geradora: comparar as formações da bacia (só as planilhas da bacia)<br>Mapa, ficha do poço e Perfis |
+|  | Planilha do poço | `dados_poco · geoquimica_rocha` | |
 | Outros nomes do poço | Apelidos (cadastro, formulários, PVT, TFR, SEG-Y, geoquímica) | `apelidos` | Busca do poço por qualquer grafia (mapa, destaque, ficha, pastas do portal) |
 
 ## Lacunas que a tabela deixa à vista

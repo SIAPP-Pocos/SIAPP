@@ -22,7 +22,7 @@ NOME_ARQUIVO = "preferencias.json"
 PALETAS = ("marinho", "petroleo", "oceano", "arenito", "grafite", "floresta", "contraste")
 TEMAS = ("claro", "escuro")
 FONTES = ("P", "M", "G")
-ABAS = ("projeto", "dados", "mapa", "docs", "perfis", "interp", "viab", "comunidade")
+ABAS = ("projeto", "dados", "mapa", "docs", "perfis", "interp", "geradora", "viab", "comunidade")
 SUB_DADOS = ("catalogo", "cadastro", "levantamento", "tipos", "baixados", "producao", "camadas", "consolidado")
 SUB_INTERP = ("secao", "bloco")
 SUB_COM = ("contribuir", "painel", "biblioteca")
@@ -56,7 +56,7 @@ PADRAO = {
 }
 
 MODOS_TITO = ("primeira", "clique", "esconder")
-VISTAS_TITO = ("projeto", "dados", "docs", "perfis", "mapa", "secao", "bloco", "viab", "comunidade")
+VISTAS_TITO = ("projeto", "dados", "docs", "perfis", "mapa", "secao", "bloco", "geradora", "viab", "comunidade")
 FORMAS_MARCADOR = ("esfera", "cubo", "losango", "cone", "cilindro", "nenhum")
 POR_CIMA = ("fechado", "sempre", "nunca")
 

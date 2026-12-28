@@ -29,6 +29,7 @@ num cartão, ao passar o mouse; a conta inteira fica no memorial de cálculo.
 | Gradiente de pressão | ficha do poço, Pressões | a reta de cada grupo, a densidade e o contato |
 | Sísmica de poço | ficha do poço | a conta de um nível e a tabela de todos |
 | Temperatura | 4 Mapa | a temperatura e o gradiente de um poço, e o resumo por bacia |
+| Rocha geradora | Rocha geradora, embaixo de uma formação | os cortes, quantas amostras entraram, as medianas e a parte acima de cada corte |
 | Sismograma sintético | 3 Perfis | do perfil ao tempo, a reflexão e a ondícula, e um topo de exemplo |
 | PVT | ficha do poço | a pressão de saturação e a compressibilidade |
 

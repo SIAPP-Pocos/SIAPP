@@ -30,14 +30,14 @@ def conectar(janela, bacia="Potiguar"):
 
 def ir(p, aba, sub=None):
     """Vai até uma aba (e uma sub-aba do Acervo). Correlação e Modelagem são abas próprias no topo
-    (ir(p, "interp", "bloco") clica em "6 Modelagem"); a Viabilidade fica no menu "Mais" e, desde a 1.3, a Comunidade
+    (ir(p, "interp", "bloco") clica em "6 Modelagem"); a Rocha geradora e a Viabilidade ficam no menu "Mais" e, desde a 1.3, a Comunidade
     é aba própria no topo."""
     if aba == "interp":
         p.click("#aba-modelo" if sub == "bloco" else "#aba-interp")
         if sub == "bloco":       # 0.59: os passos vêm recolhidos (receita); os testes mexem em tudo
             p.evaluate("document.querySelectorAll('#vista-bloco details.passo').forEach(d => d.open = true)")
         return
-    if aba == "viab":
+    if p.evaluate(f"Boolean(document.querySelector('.abas-mais #aba-{aba}'))"):
         p.click("#aba-mais")
     p.click(f"#aba-{aba}")
     if sub and aba == "dados":

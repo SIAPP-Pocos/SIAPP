@@ -160,6 +160,25 @@ const COMO_USAR = [
     ir: ["Ir à Modelagem", "bloco"],
   },
   {
+    id: "geradora", titulo: "Rocha geradora", pose: "laboratorio",
+    fala: "Que formações podem ter gerado petróleo? As amostras ajudam, e quem conclui é você.",
+    intro: "A tela **Rocha geradora** junta as análises de COT e pirólise que a ANP publica no REATE, da bacia inteira, e liga " +
+      "cada amostra à formação em que ela está.",
+    passos: [
+      "Escolha a bacia e clique em **Baixar a geoquímica da bacia**. É rápido, e não precisa baixar os poços antes.",
+      "Para saber de que formação é cada amostra, o SIAPP usa os topos dos poços. Se muitas ficarem sem formação, clique em " +
+        "**Ler os topos dos poços** e leia os AGPs da bacia no Levantamento.",
+      "Em **Comparar as formações**, veja quanta matéria orgânica há (COT) e quantas amostras esquentaram o bastante (Tmax). " +
+        "Clique numa formação para ver as amostras dela por profundidade e o tipo de matéria orgânica.",
+      "Os **Cortes** à esquerda são pontos de partida. Mude-os, ou veja só testemunho, em que a profundidade é certa.",
+      "Escolha **A sua conclusão** e clique em **Guardar a conclusão**. Ela aparece no mapa e na ficha dos poços.",
+      "**Ver no mapa** colore os poços pela formação. **Ler um poço** mostra as medidas por profundidade, e em **3. Perfis** elas " +
+        "aparecem ao lado das curvas.",
+    ],
+    dica: "COT baixo em amostra de calha não descarta a formação: a calha mistura rochas de várias profundidades.",
+    ir: ["Ir a Rocha geradora", "geradora"],
+  },
+  {
     id: "viabilidade", titulo: "Viabilidade", pose: "pensando",
     fala: "Quão longe o campo está da infraestrutura, e quanto custa o duto?",
     intro: "Em **Mais** › **Viabilidade**, o SIAPP mede o campo contra a infraestrutura. Ele usa as camadas e a " +

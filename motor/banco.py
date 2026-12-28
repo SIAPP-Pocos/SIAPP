@@ -277,6 +277,19 @@ MIGRACOES: list[str] = [
     ALTER TABLE agp_unidades ADD COLUMN base_vertical REAL;
     ALTER TABLE agp_unidades ADD COLUMN referencia TEXT;
     """,
+    # 15 — geoquímica de rocha por bacia (SIAPP 2.4): as planilhas GQ1_Bacia_* do REATE, uma linha por amostra
+    #      (motor/rocha_geradora.py). O valor fica como veio; o que é impossível sai na conta, não aqui.
+    """
+    CREATE TABLE geoquimica_bacia(
+        id INTEGER PRIMARY KEY,
+        bacia TEXT NOT NULL, poco_id TEXT, poco_nome TEXT NOT NULL, tipo TEXT,
+        topo REAL NOT NULL, base REAL,
+        cot REAL, residuo REAL, s1 REAL, s2 REAL, s3 REAL, tmax REAL, ih REAL, io REAL,
+        arquivo TEXT NOT NULL
+    );
+    CREATE INDEX geoquimica_bacia_bacia ON geoquimica_bacia(bacia);
+    CREATE INDEX geoquimica_bacia_poco ON geoquimica_bacia(poco_id);
+    """,
 ]
 
 

@@ -14,7 +14,8 @@ const MODULOS = [
   ["dados", "1", "Acervo"], ["docs", "2", "Documentos"], ["perfis", "3", "Perfis"],
   ["mapa", "4", "Mapa"], ["secao", "5", "Correlação"], ["bloco", "6", "Modelagem"],
 ];
-const EXTRAS = [["viab", "Viabilidade", "Distância à infraestrutura e custo do duto"],
+const EXTRAS = [["geradora", "Rocha geradora", "Que formações podem ter gerado petróleo"],
+                ["viab", "Viabilidade", "Distância à infraestrutura e custo do duto"],
                 ["comunidade", "Comunidade", "Correções e dados compartilhados"]];
 
 function svgIcone(caminhos) {

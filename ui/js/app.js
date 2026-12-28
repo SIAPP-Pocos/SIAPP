@@ -7,10 +7,11 @@
 const AO_ABRIR_ABA = {
   projeto: () => carregarInicio(),
   dados: () => carregarDados(),
-  mapa: () => { carregarMapa(); carregarCamadas(); carregarMarcacoes(); },
+  mapa: () => { carregarMapa(); carregarCamadas(); carregarMarcacoes(); prepararMapaGeradora(); },
   docs: () => carregarDocumentos(),
   perfis: () => carregarPerfis(),
   interp: () => { if (ui.subInterp === "bloco") { carregarBloco(); carregarProducao(); } else carregarSecao(); },
+  geradora: () => carregarGeradora(),
   viab: () => carregarViabilidade(),
   comunidade: () => carregarComunidade(),
 };

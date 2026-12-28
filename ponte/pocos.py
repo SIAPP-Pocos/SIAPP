@@ -192,6 +192,7 @@ class PocosAPI:
                     for g in magp.do_poco(self._banco, pid)]
         d["dados_poco"] = self._dados_poco_ficha(pid)
         d["topos"] = self._topos_comparar(pid)
+        d["geradora"] = self._geradora_do_poco(pid)
         return d
 
     def _topos_comparar(self, pid: str) -> dict:

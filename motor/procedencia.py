@@ -34,6 +34,7 @@ _PROD = "Dados abertos de produção da ANP, por poço e por mês, baixados em A
 _SOMA = "Soma dos meses baixados. Mês sem registro na ANP não entra; se faltar baixar algum período, a soma fica menor."
 _PD = "Sumário executivo do Plano de Desenvolvimento do campo, publicado pela ANP."
 _OPERADORA, _INTERPRETE = "pela operadora", "pelo intérprete do teste"
+_GQ = "Planilhas de geoquímica da bacia (COT e pirólise) da ANP, no REATE."
 _BANCO = "Banco de dados do projeto aberto."
 
 FICHAS: dict[str, dict] = {
@@ -321,6 +322,30 @@ FICHAS: dict[str, dict] = {
     "tp.reta": _f("Temperatura do terreno pela reta", CALCULADO, "Todas as leituras da bacia que estão no mapa.",
                   "Onde a reta de temperatura por profundidade cruza a superfície. Só com 10 poços ou mais e 1.000 m de diferença entre a leitura mais "
                   "rasa e a mais funda.", "Conferir a temperatura do terreno que você informou.", "T = Ts + G · z", aprox=True),
+    # ------------------------------------------------------------ rocha geradora
+    "rg.medida": _f("Análise de laboratório da amostra", MEDIDO, _GQ, "O valor é o da planilha. Na conta não entram Tmax fora de 380 a "
+                    "600 °C nem IH acima de 1.200, que são impossíveis.", "Contas da Rocha geradora, Mapa e Perfis."),
+    "rg.formacao": _f("Formação da amostra", INTERPRETADO, "Topos do poço: AGP, transcrito, RFP ou calha, na ordem do projeto.",
+                      "O SIAPP procura a unidade mais fina que contém a profundidade da amostra. A planilha da ANP não diz a formação.",
+                      "Agrupa as amostras da Rocha geradora.", por="por quem marcou os topos"),
+    "rg.amostras": _f("Amostras e poços", CALCULADO, _GQ, "Conta as amostras do tipo escolhido que caem nesta formação.",
+                      "Julgar se há medida bastante."),
+    "rg.cot": _f("COT da formação", CALCULADO, _GQ, "O valor do meio (mediana) das amostras da formação. A faixa vai das 10% mais pobres às 10% "
+                 "mais ricas. Calha mistura rochas vizinhas e costuma baixar o COT.", "Comparar as formações; Mapa."),
+    "rg.cot_acima": _f("Amostras acima do corte de COT", CALCULADO, _GQ, "Porcentagem das amostras com COT igual ou maior que o seu corte.",
+                       "Comparar as formações.", "100 × nº de amostras com COT ≥ corte ÷ nº de amostras com COT"),
+    "rg.ih": _f("IH da formação", CALCULADO, _GQ, "O valor do meio (mediana) das amostras da formação. Cai à medida que a rocha gera petróleo.",
+                "Comparar as formações; Mapa.", "IH = 100 × S2 ÷ COT (já vem na planilha)"),
+    "rg.tmax": _f("Tmax da formação", CALCULADO, _GQ, "O valor do meio (mediana) das amostras com S2 igual ou maior que o seu mínimo.",
+                  "Comparar os poços."),
+    "rg.tm_acima": _f("Amostras acima do corte de Tmax", CALCULADO, _GQ, "Porcentagem das amostras com Tmax igual ou maior que o seu corte. Só "
+                      "entram as que têm S2 igual ou maior que o mínimo: com pouco S2, o Tmax não é confiável.",
+                      "Ver onde a rocha aqueceu; Mapa.", "100 × nº com Tmax ≥ corte ÷ nº com Tmax e S2 ≥ mínimo"),
+    "rg.corte": _f("Cortes", INFORMADO, "Você, nesta tela. Os sugeridos são COT 1%, Tmax 435 °C e S2 1 mg/g.",
+                   "São pontos de partida. O valor certo muda com o tipo de matéria orgânica e com a bacia.",
+                   "Tabela, Mapa, ficha do poço e Perfis desta bacia."),
+    "rg.conclusao": _f("A sua conclusão", INTERPRETADO, "Você, na tela Rocha geradora.", "O SIAPP mostra as medidas e não decide.",
+                       "Mapa e ficha do poço.", por="por você"),
     # ------------------------------------------------------------ geoquímica e petrofísica
     "geo.valor": _f("Análise geoquímica", MEDIDO, "Planilha de geoquímica do laboratório.", _LIDO, _FICHA),
     "geo.leitura": _f("Leitura da origem do gás", CALCULADO, "δ¹³C do metano, ao lado.",

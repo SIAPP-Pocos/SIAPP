@@ -52,6 +52,7 @@ ONDE_PERFIL = "Aba Perfis; Avaliação de formação; Seção"
 LEVANTAMENTO = {"agp": ("AGP lido pelo levantamento (topos de formação, lama, testes)", "Seção; Bloco 3D; Ficha (topos); Avaliação"),
                 "direcionais": ("Trajetória do poço lida pelo levantamento", "Bloco 3D (poços desviados)"),
                 "esquemas": ("Esquema de ferramentas lido pelo levantamento (OCR)", "Perfis (rótulos das corridas); Ficha")}
+ONDE_GERADORA = "Rocha geradora; Mapa; Ficha do poço; Perfis"
 ONDE_TEXTO = "Aba Documentos (busca e leitura)"
 
 
@@ -93,7 +94,8 @@ def _contextos(projeto, banco: Banco) -> dict:
         for tabela, rotulo in (("agp", "agp"), ("direcionais", "direcionais"), ("esquemas", "esquemas")):
             for r in c.execute(f"SELECT bacia, caminho, erro FROM {tabela}"):
                 remotos[(r["bacia"], r["caminho"])] = (rotulo, r["erro"])
-    return {"arquivos": arquivos, "perfis": perfis, "leituras": leituras, "tipos_dados": tipos_dados, "remotos": remotos,
+        geoquimica = {r["arquivo"]: r["n"] for r in c.execute("SELECT arquivo, count(*) AS n FROM geoquimica_bacia GROUP BY arquivo")}
+    return {"geoquimica": geoquimica, "arquivos": arquivos, "perfis": perfis, "leituras": leituras, "tipos_dados": tipos_dados, "remotos": remotos,
             "texto": projeto.resumo_texto(), "registro": projeto.registro_downloads()}
 
 
@@ -131,6 +133,9 @@ def _situacao(rel: str, nome: str, ext: str, cat: str, ctx: dict, remoto: tuple 
             return "erro", f"Erro ao ler: {lev[1]}", ""
         estado, frase = "lido", LEVANTAMENTO[lev[0]][0]
         onde.append(LEVANTAMENTO[lev[0]][1])
+    if estado == "sem_leitor" and nome in ctx["geoquimica"] and "/COT_PIROLISE/" in rel.replace(os.sep, "/"):
+        estado, frase = "lido", f"Lido: {ctx['geoquimica'][nome]} amostra(s) de rocha da bacia"
+        onde.append(ONDE_GERADORA)
     if estado == "sem_leitor":
         leitor = mdp.leitor_para(rel)
         if leitor:
