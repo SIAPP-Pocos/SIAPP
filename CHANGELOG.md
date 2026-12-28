@@ -40,16 +40,12 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Falhas no mesmo mapa dos poços.** O mapa pequeno de Montar › Falhas saiu: clique na linha vermelha do mapa grande para usar a
   falha. A conta de poços de cada lado muda quando você tira ou põe um poço, e um desenho de exemplo mostra o que a falha faz com as
   camadas.
-
-### Cuidados
-- As dicas sobre cada poço ajudam a decidir, mas não dizem que um topo está errado: uma diferença grande pode ser falha ou estrutura.
-  Acima de 400 poços no bloco, a comparação com os vizinhos não é feita.
-
-### Mudou
 - As cores de cada mapa agora são escolhidas para o que ele mostra. Em **Cores**, você ainda pode usar uma só para todos.
 - O intervalo das curvas que você digita vale só para aquele tipo de mapa.
 
 ### Cuidados
+- As dicas sobre cada poço ajudam a decidir, mas não dizem que um topo está errado: uma diferença grande pode ser falha ou estrutura.
+  Acima de 400 poços no bloco, a comparação com os vizinhos não é feita.
 - Com menos de três poços avaliados, ou quase em linha, os mapas de Reservatório mostram só os valores nos poços, sem superfície.
 - A produção é do poço inteiro, não de uma formação, e soma só os meses que você baixou.
 - Destacar uma cota mostra a forma do topo. Não quer dizer que haja óleo ali.

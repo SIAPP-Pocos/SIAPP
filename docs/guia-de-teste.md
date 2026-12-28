@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 2.3.0 — doze mapas novos e sismograma sintético
+## 2.3.0 — doze mapas novos, sismograma sintético e poços escolhidos no mapa
 
 Instale por cima da versão anterior. Traz também tudo da 2.2.0, na seção abaixo.
 
@@ -202,7 +202,7 @@ Use um campo em terra com três ou mais poços avaliados em 3 Perfis, se tiver.
 - [ ] Num poço sem sísmica de poço, um aviso diz que o tempo começa em zero no topo do perfil.
 - [ ] **Memorial de cálculo** abre a conta; **Exportar as tabelas (CSV)** grava duas tabelas que abrem no Excel.
 
-### 2.3.0 — poços e falhas no mapa de Montar
+### Poços e falhas no mapa de Montar
 
 - [ ] Modelagem › Montar: escolha um campo que você conhece. O mapa grande mostra os poços, e o número no alto confere?
 - [ ] Passe o mouse em alguns poços. As informações ao lado ajudam a decidir quem fica? Falta alguma que você usaria?
