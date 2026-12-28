@@ -2455,6 +2455,10 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 #vista-docs.modo-agp > .lateral > :not(.ag-lateral, .recolher),
 #vista-docs.modo-agp > .principal > :not(.ag-modos, .ag-painel),
 #vista-docs.modo-agp > .gaveta { display: none; }
+#vista-docs:not(.modo-sismica) :is(.rs-lateral, .rs-painel) { display: none; }
+#vista-docs.modo-sismica > .lateral > :not(.rs-lateral, .recolher),
+#vista-docs.modo-sismica > .principal > :not(.ag-modos, .rs-painel),
+#vista-docs.modo-sismica > .gaveta { display: none; }
 #ag-filtro { width: 100%; font: 13px var(--sans); padding: 7px 10px; border: 1px solid var(--linha); border-radius: 6px; background: var(--campo); color: var(--tinta); }
 .ag-pocos { display: grid; gap: 4px; max-height: 300px; overflow-y: auto; }
 .ag-poco { text-align: left; padding: 7px 10px; border: 1px solid var(--linha); border-radius: 6px; background: var(--painel); color: var(--tinta); cursor: pointer; font: 13px var(--sans); }
@@ -2757,5 +2761,24 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 .ls-mapa { display: grid; gap: 6px; border-top: 1px solid var(--linha); padding-top: 8px; }
 .ls-mapa h3 { margin: 0; }
 .ls-mapa .linha { flex-wrap: wrap; align-items: end; }
+/* linhas sísmicas do REATE (2 Documentos, ui/js/sismica_reate.js) */
+.rs-lateral .btn { margin-top: 6px; }
+#rs-lista-box { margin-top: 12px; display: grid; gap: 6px; }
+#rs-lista-box[hidden] { display: none; }
+#rs-filtro { width: 100%; font: 13px var(--sans); padding: 7px 10px; border: 1px solid var(--linha); border-radius: 6px; background: var(--campo); color: var(--tinta); }
+.rs-lista { max-height: 40vh; }
+.rs-lista .ag-poco b { overflow-wrap: anywhere; }
+.rs-painel { zoom: var(--zoom); min-width: 0; }
+.rs-painel h2 { font-size: 22px; overflow-wrap: anywhere; }
+.rs-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.rs-acoes input { width: 220px; }
+.rs-tabela th { padding: 9px 12px; }
+.rs-tabela tbody tr { cursor: default; }
+.rs-tabela td:last-child { text-align: right; white-space: nowrap; }
+.rs-tabela .rs-num { text-align: right; white-space: nowrap; }
+.rs-tabela .rs-nome { overflow-wrap: anywhere; color: var(--suave); font-size: 12px; }
+.rs-popup { display: grid; gap: 8px; min-width: 240px; }
+.rs-popup > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .ls-texto { font-size: 11px; max-height: 260px; overflow: auto; }
+.ls-aberta[hidden] { display: none; }
 .ls-aberta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 12.5px; overflow-wrap: anywhere; }

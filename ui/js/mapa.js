@@ -140,7 +140,7 @@ function desenharCadastroInfo(r) {
       (c.fonte === "anp:comunidade" ? "Dados da ANP, pela cópia mensal do SIAPP Comunidade. " : "") +
       "A ANP atualiza a tabela todo mês."
     : "Ainda não importado. Baixe a Tabela de Poços dos dados abertos da ANP.";
-  $("mapa-vazio").hidden = Boolean(c);
+  $("mapa-vazio").hidden = Boolean(c || rs.camada || ls.camada || Object.keys(sig.camadas).length);
   $("btn-cadastro").textContent = c ? "Atualizar agora" : "Baixar o cadastro";
 }
 

@@ -217,8 +217,16 @@ Use um campo em terra com três ou mais poços avaliados em 3 Perfis, se tiver.
 - [ ] Mapa › Camadas no mapa › **Magnetometria aérea, só em cores (SGB)**: a figura aparece por cima do mapa, na posição certa (compare a
       costa com o mapa de fundo). Arraste, aproxime e mude a **Força das cores**.
 - [ ] Salve uma imagem do mapa com ela ligada: a figura sai na imagem e o SGB aparece nas fontes.
-- [ ] Mapa › **Linha sísmica** › **Abrir um SEG-Y…**: abra uma linha 2D (o REATE tem, na pasta `SISMICA_2D` de cada bacia; baixe pelo
-      navegador). A seção aparece em poucos segundos.
+- [ ] Documentos › **Linhas sísmicas**: escolha uma bacia e clique em **Ver os levantamentos**. A lista aparece em alguns segundos, com linhas,
+      arquivos e tamanho. Nada é baixado sozinho.
+- [ ] Escolha um levantamento 2D pequeno e clique em **Baixar** numa linha. O botão passa por **Na fila** e **Baixando…** e vira **Abrir**.
+- [ ] **Baixar os … da lista** pergunta antes, com o total. Cancele.
+- [ ] **Ver as linhas no mapa**: as linhas aparecem na bacia certa, em verde, e as já baixadas em laranja. Clique numa, baixe outra e abra a seção.
+      **Tirar do mapa** (na lateral, em Linha sísmica) apaga todas.
+- [ ] **Ver as já baixadas**: a lista mostra o que está no computador, e **Abrir** funciona. Feche e abra o SIAPP: continuam lá.
+- [ ] Mapa › camada **Sísmica 2D** da ANP: clique num levantamento em terra e em **Procurar no REATE**. Ele abre em Documentos? Num do mar, a
+      tela diz que o REATE não tem.
+- [ ] Mapa › **Linha sísmica** › **Abrir um SEG-Y…**: abra uma linha 2D do seu computador. A seção aparece em poucos segundos.
 - [ ] Arraste um retângulo: a seção aproxima, e **Ver tudo** volta. Troque as cores, o ganho e o contraste. **Salvar a figura** grava um
       PNG em `exportacoes\mapas`.
 - [ ] Confira o sistema, o fuso e o datum com o **Cabeçalho do arquivo** e clique em **Pôr no mapa e achar os poços**. A linha roxa cai na bacia

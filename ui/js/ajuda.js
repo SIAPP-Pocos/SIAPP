@@ -83,6 +83,8 @@ const COMO_USAR = [
         "dizem em que ferramenta o dado aparece.",
       "Em **Leitor de AGP**, no alto da página, veja os dados gerais do poço publicados pela ANP. Clique num valor para " +
         "saber de onde ele vem, onde é usado e em que linha do arquivo está.",
+      "Em **Linhas sísmicas**, escolha a bacia e clique em **Ver os levantamentos** para baixar a sísmica do REATE. Só vem o que " +
+        "você escolher, e o tamanho aparece antes.",
     ],
     dica: "Resumindo: corrigir troca o que o OCR leu errado; ensinar diz ao SIAPP que uma palavra certa existe. Se uma " +
       "correção automática (verde) estiver errada, clique nela e use **Desfazer a correção automática**.",

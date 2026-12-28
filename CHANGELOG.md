@@ -34,11 +34,16 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - Você informa a temperatura do terreno. A tabela mostra a que as leituras da própria bacia apontam, para você conferir.
   - O SIAPP não dá temperatura abaixo da leitura mais funda do poço. Poço no mar fica de fora.
   - Clique num poço para ver a conta dele. Dá para exportar a tabela em CSV e abrir o memorial de cálculo.
+- **Baixar sísmica do REATE.** Em 2 Documentos › Linhas sísmicas, escolha a bacia e o levantamento e baixe só as linhas que
+  quiser. O tamanho de cada arquivo aparece antes, com o processamento dele (migrada, empilhada…). Depois de baixar, **Abrir** mostra a seção.
+  - **Ver as linhas no mapa** desenha o levantamento 2D em 4 Mapa. Clique numa linha para baixar ou abrir a seção dela.
+  - Na camada de sísmica da ANP, clique num levantamento e em **Procurar no REATE** para ver se dá para baixar.
+  - O REATE só tem bacias em terra. Volumes 3D também baixam, mas são grandes, e os maiores não abrem no SIAPP.
 - **Ver uma linha sísmica.** Em 4 Mapa › Linha sísmica, abra um arquivo SEG-Y (.sgy) e veja a seção: arraste para aproximar, mude as
   cores, o ganho e o contraste, leia o cabeçalho e salve a figura. Os que você baixou abrem também em Acervo › Meus arquivos.
   - Se o arquivo traz coordenadas, a linha vai para o mapa e os poços do cadastro perto dela aparecem na seção, cada um no seu
     lugar. Informe o sistema, o fuso e o datum: o SIAPP já preenche o que o cabeçalho disser.
-  - O eixo é o tempo de ida e volta da onda, não a profundidade. Volume 3D abre só como sequência de traços.
+  - O eixo é o tempo de ida e volta da onda, não a profundidade, menos nas linhas migradas em profundidade, que saem em metros. Volume 3D abre só como sequência de traços.
 - **Magnetometria aérea em cores.** Em 4 Mapa › Camadas no mapa, ligue a figura do SGB, o Serviço Geológico do Brasil, por cima do
   mapa e escolha a força das cores. Ajuda a ver falhas, diques e bordas de bacia. Precisa de internet. O SGB publica só a figura:
   não há valores nem escala, e várias áreas estão em branco, inclusive parte da Potiguar em terra.
@@ -46,7 +51,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   **2D**, as áreas de **3D** e as de magnetometria, gravimetria e eletromagnéticos. Depois de baixar, ligue em 4 Mapa › Camadas no mapa.
   - Clique numa linha ou área para ver o nome do levantamento, a empresa, as datas e se os dados são públicos. Traço interrompido
     quer dizer dado ainda confidencial.
-  - As camadas mostram só onde houve levantamento; a sísmica em si não vem junto. A de linhas 2D baixa uns 90 MB.
+  - As camadas mostram só onde houve levantamento; a sísmica em si se baixa em 2 Documentos › Linhas sísmicas. A de linhas 2D baixa uns 90 MB.
 - **Escolher os poços do bloco no mapa.** Em 6 Modelagem › Montar, um mapa grande mostra os poços. Clique num poço para tirar do
   bloco ou pôr de volta. **Desfazer** volta um passo, e **Voltar ao campo inteiro** recomeça.
   - **Mostrar os vizinhos** traz os poços em volta. Os que já têm topos podem entrar no bloco; os cinza ainda precisam do AGP lido.
