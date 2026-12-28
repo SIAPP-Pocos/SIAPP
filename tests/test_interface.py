@@ -1084,6 +1084,23 @@ def test_falhas_publicas_na_modelagem_e_gravimetria_no_mapa(janela, monkeypatch)
     assert not janela.erros_js, janela.erros_js
 
 
+def test_onde_ha_sismica_no_mapa(janela, monkeypatch):
+    import requests
+    from test_onde_ha_sismica import Sessao, _servidor
+    p = janela.page
+    abrir_projeto(janela)
+    monkeypatch.setattr(requests, "Session", lambda: Sessao(_servidor()))
+    ir(p, "mapa")
+    p.evaluate("chamar(null, 'camadas_baixar', ['anp_sismica_2d']).then((r) => atualizarListasCamadas(r.camadas)).then(() => mostrarCamadaSig('anp_sismica_2d', true))")
+    janela.esperar("!!sig.camadas.anp_sismica_2d", 30)
+    # os dados confidenciais saem tracejados; ao clicar, o nome e a situação
+    assert p.evaluate("sig.camadas.anp_sismica_2d.getLayers().map((l) => !!l.options.dashArray)") == [False, True]
+    p.evaluate("sig.camadas.anp_sismica_2d.getLayers()[1].openPopup()")
+    texto = p.text_content(".leaflet-popup-content")
+    assert "LINHA_B" in texto and "Confidencial" in texto and "10/10/2020" in texto
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_ficha_da_bacia(janela):
     from motor import ficha_bacia as mfb
     p = janela.page

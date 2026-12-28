@@ -224,6 +224,10 @@ Use um campo em terra com três ou mais poços avaliados em 3 Perfis, se tiver.
 - [ ] Confira o sistema, o fuso e o datum com o **Cabeçalho do arquivo** e clique em **Pôr no mapa e achar os poços**. A linha roxa cai na bacia
       certa? Os poços da lista passam mesmo perto dela?
 - [ ] Acervo › Meus arquivos: o **Abrir** de um `.sgy` de sísmica de poço mostra os traços na mesma janela.
+- [ ] Acervo › Camadas geográficas › **ANP**: há três camadas novas, **Sísmica 2D**, **Sísmica 3D** e **Magnetometria, gravimetria e
+      eletromagnéticos**, sem vir marcadas. Baixe as três. A de 2D baixa uns 90 MB em partes e leva mais meio minuto para preparar.
+- [ ] Mapa › Camadas no mapa: ligue a **Sísmica 2D** e aproxime da sua bacia. O mapa continua respondendo ao arrastar? Clique numa linha:
+      aparecem o levantamento, a empresa, as datas e se os dados são públicos. As confidenciais têm o traço interrompido.
 
 ## 2.2.0 — falhas públicas, gravimetria e passo a passo das falhas
 

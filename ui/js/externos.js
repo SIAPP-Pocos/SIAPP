@@ -406,6 +406,9 @@ const ESTILO_CAMADA = {
   sgb_falhas: { cor: "#7a1f5c", peso: 1.8 },
   sgb_gravimetria: { cor: "#5e6b75", raio: 4, valor: "bouguer_mGal", unidade: "mGal" },
   sgb_aerogeofisica: { cor: "#4b7f52", peso: 1.2, preench: 0.06 },
+  anp_sismica_2d: { cor: "#1c6e8c", peso: 1.2 },
+  anp_sismica_3d: { cor: "#b3541e", peso: 1.2, preench: 0.04 },
+  anp_nao_sismicos: { cor: "#6b7a1f", peso: 1.2, preench: 0.04 },
 };
 const sig = { camadas: {}, faixas: {}, escala: "vista", vb: null };
 
@@ -455,7 +458,7 @@ function desenharListaMapaCamadas() {
 
 function popupSig(props, nome) {
   const linhas = Object.entries(props || {}).filter(([k, v]) => k !== "_estilo" && v !== null && v !== "" && v !== " " &&
-                                                                typeof v !== "object").slice(0, 10)
+                                                                typeof v !== "object").slice(0, 12)
     .map(([k, v]) => `<tr><th>${escaparHtml(k)}</th><td>${escaparHtml(String(v))}</td></tr>`).join("");
   return `<strong>${escaparHtml(nome)}</strong><table class="pp-tabela">${linhas}</table>`;
 }
@@ -584,7 +587,9 @@ async function mostrarCamadaSig(id, ligar, enquadrar = false) {
   const nome = r.camada.nome;
   const lim = e.valor ? faixasDaCamada(r.geojson.features, e.valor) : null;
   const camada = L.geoJSON(r.geojson, {
-    style: () => (lim ? {} : { color: e.cor, weight: e.peso || 1.5, dashArray: e.traco || null,
+    // levantamento da ANP com dados ainda confidenciais: tracejado
+    style: (f) => (lim ? {} : { color: e.cor, weight: e.peso || 1.5,
+                    dashArray: (f.properties || {}).dados === "Confidencial" ? "5 4" : e.traco || null,
                     fillColor: e.cor, fillOpacity: e.preench ?? 0 }),
     pointToLayer: (f, ll) => L.circleMarker(ll, { radius: e.raio || 4, color: "#fff", weight: lim ? 0.4 : 1,
                                                   fillColor: lim ? corDaFaixa(lim, f.properties[e.valor]) : e.cor, fillOpacity: 0.95 }),

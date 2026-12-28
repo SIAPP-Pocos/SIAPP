@@ -42,6 +42,11 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Magnetometria aérea em cores.** Em 4 Mapa › Camadas no mapa, ligue a figura do SGB, o Serviço Geológico do Brasil, por cima do
   mapa e escolha a força das cores. Ajuda a ver falhas, diques e bordas de bacia. Precisa de internet. O SGB publica só a figura:
   não há valores nem escala, e várias áreas estão em branco, inclusive parte da Potiguar em terra.
+- **Onde existe sísmica.** Três camadas novas da ANP, do país inteiro, em 1 Acervo › Camadas geográficas: o traçado das linhas
+  **2D**, as áreas de **3D** e as de magnetometria, gravimetria e eletromagnéticos. Depois de baixar, ligue em 4 Mapa › Camadas no mapa.
+  - Clique numa linha ou área para ver o nome do levantamento, a empresa, as datas e se os dados são públicos. Traço interrompido
+    quer dizer dado ainda confidencial.
+  - As camadas mostram só onde houve levantamento; a sísmica em si não vem junto. A de linhas 2D baixa uns 90 MB.
 
 ### Mudou
 - **O gradiente escrito no AGP agora traz um aviso.** Ele conta desde 0 °F na superfície e sai bem maior que o real. O mapa de
