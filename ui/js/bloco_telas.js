@@ -50,29 +50,6 @@ function conferirReceita() {
   $("bl-qual").textContent = [`${m.pocos.length} poços`, m.titulo, textoMetodos(m.parametros)].filter(Boolean).join(" · ");
 }
 
-// Montar: onde estão os poços escolhidos, antes de haver bloco.
-function desenharPocosEscolhidos() {
-  const box = limpar($("bl-mapa-pocos")), L = 900, A = 520, m = 46;
-  const ps = bl.pocos.filter((id) => bl.onde.has(id)).map((id) => ({ id, lat: bl.onde.get(id)[0], lon: bl.onde.get(id)[1] }));
-  $("bl-vazio").hidden = bl.pocos.length > 0;
-  $("bl-escolhidos-dica").textContent = !bl.pocos.length ? "" : bl.pocos.length < 3 ? "O bloco precisa de ao menos três poços."
-    : "Se algo nos poços pedir decisão, a checagem aparece aqui. Depois de montar, abre o Bloco 3D.";
-  if (!ps.length) return;
-  const k = Math.cos(ps.reduce((s, p) => s + p.lat, 0) / ps.length * Math.PI / 180);
-  const xs = ps.map((p) => p.lon * k), ys = ps.map((p) => p.lat), x0 = Math.min(...xs), y1 = Math.max(...ys);
-  const lx = Math.max(...xs) - x0, ly = y1 - Math.min(...ys), e = Math.min((L - 2 * m - 90) / (lx || 1e-6), (A - 2 * m) / (ly || 1e-6), 1e5);
-  const dx = (L - 90 - lx * e) / 2, dy = (A - ly * e) / 2;
-  const s = noSvg("svg", { viewBox: `0 0 ${L} ${A}`, role: "img", "aria-label": `Posição dos ${ps.length} poços escolhidos` });
-  ps.forEach((p, i) => {
-    const x = dx + (xs[i] - x0) * e, y = dy + (y1 - ys[i]) * e;
-    const c = noSvg("circle", { cx: x, cy: y, r: ps.length > 120 ? 3.5 : 6, class: "pl-ponto dentro" });
-    c.appendChild(noSvg("title", {}, p.id));
-    s.appendChild(c);
-    if (ps.length <= 40) s.appendChild(noSvg("text", { x: x + 10, y: y + 4 }, p.id));
-  });
-  box.appendChild(s);
-}
-
 // ---------------------------------------------------------------- coluna de formações
 // De cima para baixo: as unidades da legenda (u) e, no bloco fechado (c), o que só existe nele (água, trecho sem descrição).
 function colunaDoBloco() {
@@ -234,6 +211,6 @@ function ligarTelasBloco() {
     const nova = andarNaColuna(ev.key === "ArrowDown" ? 1 : -1);
     if (nova) [...$("bl-unidades").querySelectorAll("button")].find((b) => b.dataset.camada === nova).focus();
   });
-  desenharPocosEscolhidos();
+  ligarMapaMontar();
   irTela("montar");
 }

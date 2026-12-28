@@ -144,7 +144,8 @@ const COMO_USAR = [
       "Em **Poços do bloco**, escolha de onde vêm os poços (um campo, em volta de um poço, a bacia toda ou os poços da " +
         "seção) e clique em **Trazer os poços**.",
       "Escolha o método de interpolação. **Qual método usar?** explica cada um, e **Usar o indicado** preenche por você.",
-      "Se uma falha corta a área, abra **Falhas**: os passos estão na própria tela. Dá para usar falhas públicas, desenhar ou importar.",
+      "No mapa, clique num poço para tirar do bloco ou pôr de volta. Passe o mouse para ver o que ajuda a decidir.",
+      "Se uma falha corta a área, abra **Falhas** e clique na linha vermelha do mapa: os passos estão na própria tela. Dá para usar falhas públicas, desenhar ou importar.",
       "Clique em **Montar o bloco**. **Trazer o campo e montar** faz os dois passos de uma vez.",
       "Se algo nos poços pedir decisão (nome repetido, ordem trocada, topo fora do padrão), a checagem aparece antes. " +
         "O que vale para a bacia toda fica na **Ficha da bacia**.",
