@@ -529,6 +529,52 @@ def checkshot(ck: dict, poco: str) -> dict:
     return m.d
 
 
+# ================================================================ sismograma sintético
+def sintetico(r: dict, poco: str) -> dict:
+    m = Memorial("Memorial de cálculo do sismograma sintético", f"Poço {poco}", r["avisos"])
+    for nome, k in (("Sônico (Δt)", "DT"), ("Densidade", "RHOB")):
+        c = r["curvas"][k]
+        if c:
+            m.entrada(nome, c["mnemonico"], c["unidade"], MEDIDO, f"{c['arquivo']}, quadro {c['quadro']}")
+        else:
+            m.entrada(nome, "ρ = 0,23 · V^0,25", "g/cm³, V em pé/s", APROXIMADO, "Correlação de Gardner, Gardner e Gregory (1974)")
+    m.entrada("Trecho", f"{n(r['topo_m'], 1)} a {n(r['base_m'], 1)}", "m", CALCULADO, "Parte com as duas curvas, no trecho pedido")
+    m.entrada("Frequência de pico", r["frequencia"], "Hz", INFORMADO, "Escolhida na tela", "f")
+    m.entrada("Polaridade", r["polaridade"], "", INFORMADO, "Normal: aumento de impedância dá pico (positivo)")
+    m.entrada("Profundidade vertical", {"direcional": "arquivo direcional do poço", "checkshot": "tabela da sísmica de poço",
+                                        "medida": "a própria profundidade medida"}[r["origem_tvd"]], "",
+              APROXIMADO if r["origem_tvd"] == "medida" else CALCULADO, "O que havia no projeto")
+    m.secao("Do perfil ao tempo")
+    m.passo("Velocidade", "V = 304.800 ÷ Δt", texto="Δt em µs/pé, V em m/s.")
+    m.passo("Impedância", "Z = ρ · V", texto="ρ em g/cm³.", com_aproximacao=r["gardner"])
+    m.passo("Tempo de ida e volta", "TWT = Σ 2.000 · Δz ÷ V", texto="Δz é vertical, de meio em meio pé.")
+    a = r["amarracao"]
+    if a:
+        m.passo("Amarração à sísmica de poço", "" if a["metodo"] == "so_checkshot" else "TWT corrigido = TWT do sônico + diferença",
+                resultado=f"{a['niveis']} nível(is) dentro do perfil",
+                texto="O tempo segue os níveis da sísmica de poço, em linha reta entre eles." if a["metodo"] == "so_checkshot" else
+                f"A diferença é medida nos níveis e repartida em linha reta entre eles. Ela muda até {n(a['correcao_ms'], 1)} ms ao longo do poço.")
+    m.secao("Do tempo ao sismograma")
+    m.passo("Coeficiente de reflexão", "R = (Z₂ − Z₁) ÷ (Z₂ + Z₁)", texto="Entre dois intervalos seguidos de 1 ms. Z é a média geométrica do intervalo.")
+    m.passo("Ondícula de Ricker", "w(t) = (1 − 2π²f²t²) · e^(−π²f²t²)", texto="Fase zero, com 1 no centro.")
+    m.passo("Sismograma", "s(t) = R(t) ∗ w(t)", texto="∗ é a convolução: cada reflexão recebe uma ondícula e todas se somam.")
+    m.passo("Espessura mínima", "λ ÷ 4 = V ÷ (4 · f)", f"{n(r['v_media'], 0)} ÷ (4 · {n(r['frequencia'], 1)})", f"{n(r['resolucao_m'], 1)} m",
+            "Com a velocidade média do trecho. Camada mais fina que isso não separa topo de base.")
+    com = [t for t in r["topos"] if t["r"] is not None]
+    if com:
+        t = max(com, key=lambda x: abs(x["r"]))
+        m.secao("Topos", "Z acima e abaixo são as médias nos 10 m de cada lado. O reflexo é o pico ou vale mais forte a até um quarto de período.")
+        m.passo(f"Exemplo: {t['nome']}", "R = (Z₂ − Z₁) ÷ (Z₂ + Z₁)", f"({n(t['z_abaixo'], 0)} − {n(t['z_acima'], 0)}) ÷ ({n(t['z_abaixo'], 0)} + "
+                f"{n(t['z_acima'], 0)})", n(t["r"], 4), com_aproximacao=r["gardner"])
+        m.passo("Todos os topos", tabela=_tabela(
+            ["Topo", "MD (m)", "TWT (ms)", "Z acima", "Z abaixo", "R", "Reflexo"],
+            [[x["nome"], n(x["md"], 1), n(x["twt"], 1), n(x["z_acima"], 0), n(x["z_abaixo"], 0), n(x["r"], 4),
+              f"{x['reflexo']}, {x['forca']}" if x.get("reflexo") else "—"] for x in r["topos"]]))
+    m.nota("O sismograma não tem múltiplas, absorção, ruído nem efeito de afastamento. É um modelo feito do perfil, não uma sísmica medida.")
+    m.nota("Trecho de poço arrombado e salto de ciclo do sônico criam reflexos que não existem. Confira o cáliper.")
+    return m.d
+
+
 # ================================================================ PVT
 def pvt(v: dict, poco: str) -> dict:
     tab = v.get("tabela") or []

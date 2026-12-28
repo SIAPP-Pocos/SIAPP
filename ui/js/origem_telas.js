@@ -41,6 +41,8 @@ const ORIGENS_TELA = {
     "Rw de NaCl equivalente*": "pag.rw75", Amostras: "pag.amostras", "Das amostras": "pag.amostras" },
   checkshot: { Referências: "ck.referencias", "MD (m)": "ck.md", "TVD abaixo do datum (m)": "ck.tvd", "Tempo vertical (s)": "ck.tempo",
     "TWT (ms)": "ck.twt", "Vméd (m/s)": "ck.vmed", "Vint (m/s)": "ck.vint" },
+  sintetico: { "TWT (ms)": "si.twt", "Z acima": "si.z", "Z abaixo": "si.z", R: "si.r", Reflexo: "si.reflexo",
+    "Espessura mínima (m)": "si.resolucao" },
   geoquimica: { "δ¹³C*": "geo.valor", Leitura: "geo.leitura", "COT (%)": "geo.valor", S1: "geo.valor", S2: "geo.valor", S3: "geo.valor",
     "Tmax (°C)": "geo.valor", IH: "geo.valor", IO: "geo.valor", "Ro (%)": "geo.valor" },
   petrofisica: { "Porosidade (%)": "plug.valor", "Permeabilidade long. (mD)": "plug.valor", Densidade: "plug.valor", "Pressão (psi)": "plug.valor",

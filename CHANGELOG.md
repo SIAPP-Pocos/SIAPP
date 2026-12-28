@@ -4,6 +4,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
+## [2.3.0] — 2026-12-28
+### Novidades
+- **Sismograma sintético.** Em 3 Perfis, abaixo do gráfico, veja como cada topo de formação apareceria na sísmica. O SIAPP
+  calcula com o sônico e a densidade do poço, que podem estar em arquivos diferentes, e mostra a velocidade, a impedância, a
+  reflexão e o sismograma no mesmo eixo de tempo.
+  - Uma tabela diz, para cada topo, o tempo, se ele dá pico ou vale, se o reflexo é forte ou fraco e a menor espessura que a
+    sísmica consegue separar. Você escolhe a frequência, a polaridade e o trecho.
+  - Se o poço tem sísmica de poço, o tempo é amarrado a ela. Sem ela, serve para comparar a forma, não o tempo.
+  - Sem densidade, dá para estimá-la do sônico; a tela avisa que é estimativa.
+  - Dá para exportar as tabelas em CSV e abrir o memorial de cálculo.
+
 ## [2.2.0] — 2026-12-28
 ### Novidades
 - **Falhas mapeadas do Brasil inteiro.** Em 1 Acervo › Camadas geográficas, baixe as **Falhas do IBGE** (1:250.000) e as
