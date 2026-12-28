@@ -1,7 +1,7 @@
 // SIAPP — falhas na Modelagem: escolher as linhas do mapa que cortam o bloco e mostrar quanto cada topo deslocou.
 "use strict";
 
-const fa = { lista: [], escolhas: {}, chave: "", espera: null };   // escolhas: {id: {rejeito_m: "", alto: 0 ou 1}}
+const fa = { lista: [], pocos: [], publicas: [], limite: 0, minLado: 3, escolhas: {}, chave: "", espera: null };   // escolhas: {id: {rejeito_m: "", alto: 0 ou 1}}
 
 function falhasEscolhidas() {
   return Object.entries(fa.escolhas).map(([id, e]) => ({ id, rejeito_m: e.rejeito_m, alto: e.alto }));
@@ -18,17 +18,84 @@ function pocosMudaramFalhas() {
 async function carregarFalhasBloco() {
   const r = await chamar(null, "bloco_falhas", bl.pocos);
   if (!r.ok) return;
-  fa.lista = r.falhas;
+  Object.assign(fa, { lista: r.falhas, pocos: r.pocos, publicas: r.publicas, limite: r.limite, minLado: r.min_lado });
   const existe = new Set(r.falhas.map((f) => f.id));
   for (const id of Object.keys(fa.escolhas)) if (!existe.has(id)) delete fa.escolhas[id];
   desenharFalhasBloco();
 }
 
+function trocarFalha(f) {
+  if (fa.escolhas[f.id]) delete fa.escolhas[f.id];
+  else fa.escolhas[f.id] = { rejeito_m: "", alto: 0 };
+  desenharFalhasBloco();
+}
+
+// Falhas públicas: o que já está neste computador e o botão para baixar o que falta.
+function desenharFalhasPublicas() {
+  const box = limpar($("fa-publicas"));
+  for (const c of fa.publicas) {
+    const l = el("div", "fa-publica"), t = el("span", "", c.nome);
+    t.appendChild(el("small", "ajuda", c.desc));
+    l.appendChild(t);
+    if (c.baixada) l.appendChild(el("span", "ajuda", "baixada"));
+    else {
+      const b = el("button", "btn secundario pequeno", "Baixar");
+      b.type = "button";
+      b.dataset.baixar = c.id;
+      b.setAttribute("aria-label", `Baixar ${c.nome}`);
+      b.onclick = () => baixarFalhasPublicas(c.id, b);
+      l.appendChild(b);
+    }
+    box.appendChild(l);
+  }
+}
+
+async function baixarFalhasPublicas(id, botao) {
+  status("Baixando as falhas do país inteiro. Só na primeira vez…");
+  const r = await chamar(botao, "camadas_baixar", [id]);
+  if (!r.ok) return;
+  atualizarListasCamadas(r.camadas);
+  if (r.erros.length) { status(`Não consegui baixar: ${r.erros[0].erro}`, "erro"); return; }
+  await carregarFalhasBloco();
+  status(`${r.feitos[0].nome}: ${numero(r.feitos[0].feicoes, 0)} falhas guardadas.`, "ok");
+}
+
+// Os poços do bloco e as linhas perto deles, na mesma escala. Pelo teclado, a escolha se faz na lista.
+function desenharMapaFalhas() {
+  const box = limpar($("fa-mapa"));
+  if (!fa.lista.length || !fa.pocos.length) return;
+  const L = 340, A = 260, m = 34, las = fa.pocos.map((p) => p[0]), los = fa.pocos.map((p) => p[1]);
+  const la0 = Math.min(...las), la1 = Math.max(...las), lo0 = Math.min(...los), lo1 = Math.max(...los);
+  const kx = Math.cos((la0 + la1) / 2 * Math.PI / 180), lx = Math.max((lo1 - lo0) * kx, 0.005), ly = Math.max(la1 - la0, 0.005);
+  const e = Math.min((L - 2 * m) / lx, (A - 2 * m) / ly), mx = (lo0 + lo1) / 2, my = (la0 + la1) / 2;
+  const x = (lo) => L / 2 + (lo - mx) * kx * e, y = (la) => A / 2 - (la - my) * e;
+  const s = noSvg("svg", { viewBox: `0 0 ${L} ${A}`, "aria-hidden": "true" });
+  for (const p of fa.pocos) s.appendChild(noSvg("circle", { cx: x(p[1]), cy: y(p[0]), r: fa.pocos.length > 80 ? 2 : 3.5, class: "fa-poco" }));
+  for (const f of [...fa.lista].sort((a, b) => Boolean(fa.escolhas[a.id]) - Boolean(fa.escolhas[b.id]))) {
+    const pts = f.pontos.map((p) => `${x(p[1]).toFixed(1)},${y(p[0]).toFixed(1)}`).join(" ");
+    const g = noSvg("g", { class: "fa-linha" + (fa.escolhas[f.id] ? " dentro" : "") });
+    g.dataset.linha = f.id;
+    g.append(noSvg("polyline", { points: pts, class: "fa-alvo" }), noSvg("polyline", { points: pts, class: "fa-traco" }), noSvg("title", {}, f.nome));
+    g.onclick = () => trocarFalha(f);
+    s.appendChild(g);
+  }
+  box.append(s, el("p", "ajuda", "Pontos: poços do bloco. Vermelho cheio: falha marcada."));
+}
+
+function textoPocosFalha(f) {
+  const [e, d] = f.pocos || [0, 0], falta = Math.min(e, d) < fa.minLado;
+  return `Poços: ${e} a ${f.lados[0]}, ${d} a ${f.lados[1]}.` + (falta ? " Poucos para estimar: sem o rejeito, ela não corta." : "");
+}
+
 function desenharFalhasBloco() {
+  desenharFalhasPublicas();
+  desenharMapaFalhas();
   const box = limpar($("bl-falhas"));
-  if (!fa.lista.length) {
-    box.append(el("p", "ajuda", bl.pocos.length ? "Nenhuma falha perto destes poços." : "Escolha os poços primeiro."),
-      el("p", "ajuda", "Em 4 Mapa, desenhe uma linha e escolha o tipo Falha, ou importe um arquivo com o tema Falhas e geologia."));
+  if (!fa.lista.length) box.append(el("p", "ajuda", bl.pocos.length ? "Nenhuma linha perto destes poços ainda." : "Escolha os poços primeiro."));
+  if (fa.lista.length >= fa.limite) box.append(el("p", "ajuda", `Há mais linhas nesta área. Aqui estão ${fa.limite}: as suas e as mais úteis para estes poços.`));
+  if (fa.lista.some((f) => f.publica)) {
+    box.append(el("p", "ajuda", "As falhas públicas vêm de mapas geológicos do país: o traço é aproximado e, no reservatório, " +
+      "a falha pode estar deslocada para o lado. Confira com o que você sabe da área. Quando as duas fontes trazem a mesma falha, só a do IBGE aparece."));
   }
   for (const f of fa.lista) {
     const e = fa.escolhas[f.id], d = el("div", "fa-item"), rot = el("label", "opcao"), cb = el("input");
@@ -36,14 +103,16 @@ function desenharFalhasBloco() {
     cb.checked = !!e;
     cb.dataset.falha = f.id;
     cb.onchange = () => {
-      if (cb.checked) fa.escolhas[f.id] = { rejeito_m: "", alto: 0 };
-      else delete fa.escolhas[f.id];
-      desenharFalhasBloco();
+      trocarFalha(f);
       const novo = [...box.querySelectorAll("[data-falha]")].find((x) => x.dataset.falha === f.id);
       if (novo) novo.focus();
     };
     const t = el("span", "", f.nome);
-    t.appendChild(el("small", "ajuda", ` ${f.origem}${f.restrito ? " · dado restrito" : ""}`));
+    t.appendChild(el("small", "ajuda", ` ${f.origem}${f.restrito ? " · dado restrito" : ""}` +
+      (f.escala ? ` · 1 mm no mapa de origem = ${numero(f.escala / 1000, 0)} m` : "")));
+    const lados = el("small", "ajuda fa-lados", textoPocosFalha(f));
+    comOrigem(lados, "bl.falha_pocos");
+    t.appendChild(lados);
     rot.append(cb, t);
     d.appendChild(rot);
     if (e) {
@@ -117,7 +186,15 @@ function pedirAntesDeExportar(ev) {
     botaoDialogo("Exportar", "btn", () => { fa.liberado = bl.ultimo; fecharDialogo(); b.click(); })]);
 }
 
+// Leva ao Mapa já com a ferramenta de linha ligada.
+function desenharFalhaNoMapa() {
+  irPara("mapa", "comecarMarca", "linha");
+  status("Clique ao longo da falha e em Concluir. Escolha o tipo Falha, clique em Pronto e volte à Modelagem.", "ok");
+}
+
 function ligarFalhas() {
+  $("fa-desenhar").onclick = desenharFalhaNoMapa;
+  $("fa-importar").onclick = () => importarMinhaCamada($("fa-importar"), "geologia");
   $("bl-passo-falhas").addEventListener("toggle", () => { if ($("bl-passo-falhas").open) carregarFalhasBloco(); });
   $("bl-ver-falhas").onchange = () => window.BlocoVisor && window.BlocoVisor.falhas($("bl-ver-falhas").checked);
   $("bl-painel").addEventListener("click", pedirAntesDeExportar, true);

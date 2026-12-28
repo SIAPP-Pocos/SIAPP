@@ -387,6 +387,9 @@ FICHAS: dict[str, dict] = {
                      "O deslocamento que mais reduz a diferença entre cada poço e o plano dos 8 vizinhos dele. Pede 3 poços de cada lado e só "
                      "vale se passar de 2 erros-padrão.",
                      "Superfícies e bloco fechado da Modelagem, validação e prognóstico.", aprox=True),
+    "bl.falha_pocos": _f("Poços de cada lado da falha", CALCULADO, "Coordenadas dos poços do bloco e o traço da falha.",
+                         "Conta os poços ao lado da linha, a até um comprimento dela. Inclui poços sem o topo de alguma formação.",
+                         "Só para ajudar a escolher. A estimativa do rejeito conta de novo, formação por formação."),
     "bl.rejeito_erro": _f("Erro do rejeito", CALCULADO, "Topos dos poços dos dois lados da falha.",
                           "Erro-padrão do ajuste do rejeito. Não inclui o erro na posição da linha nem a inclinação da falha.",
                           "Decide se a falha corta aquele topo.", aprox=True),

@@ -867,6 +867,8 @@ input.sugestao { background: var(--ambar-fundo); color: var(--ambar-letra); bord
 .cm-mapa h4 { margin: 6px 0 2px; font-size: 12px; color: var(--suave); font-weight: 600; }
 .cm-mapa label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .cm-amostra { display: inline-block; width: 18px; height: 0; border-top: 3px solid; flex: none; }
+.cm-faixas { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 2px 0 4px 24px; font-size: 11.5px; color: var(--suave); }
+.cm-faixas i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
 .cm-amostra.ponto { width: 10px; height: 10px; border: 2px solid; border-radius: 50%; }
 .cm-amostra.poligono { width: 14px; height: 10px; border: 2px solid; }
 .vb-km { font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -2556,6 +2558,20 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 .ck-botoes { margin-top: 8px; }
 
 /* falhas na Modelagem */
+.fa-passos { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 14px; }
+.fa-passos > li::marker { font-weight: 700; color: var(--suave); }
+.fa-publica { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--linha); padding: 6px 0; font-size: 13px; }
+.fa-publica:first-child { border-top: 0; }
+.fa-publica small, .fa-lados { display: block; font-size: 12px; }
+#fa-mapa svg { display: block; width: 100%; max-width: 420px; margin-top: 6px; background: var(--campo); border: 1px solid var(--linha); border-radius: 6px; }
+#fa-mapa p { margin: 4px 0 8px; font-size: 12px; }
+.fa-poco { fill: var(--suave); }
+.fa-linha { cursor: pointer; }
+.fa-linha polyline { fill: none; }
+.fa-alvo { stroke: transparent; stroke-width: 12; }
+.fa-traco { stroke: #c92a2a; stroke-width: 1.4; opacity: .55; }
+.fa-linha:hover .fa-traco { opacity: 1; stroke-width: 2.2; }
+.fa-linha.dentro .fa-traco { opacity: 1; stroke-width: 3.2; }
 .fa-item { border-top: 1px solid var(--linha); padding: 6px 0; }
 .fa-item small { font-size: 12px; }
 .fa-rejeito { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 4px 0 2px 24px; font-size: 13px; }

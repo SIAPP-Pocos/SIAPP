@@ -98,6 +98,12 @@ campo para campo.
 `motor/falhas.py`, `ui/js/falhas.js`. As linhas vêm das marcações do tipo "Falha" e das camadas do usuário com o tema
 "Falhas e geologia" que passam pela área dos poços (com 20% de folga). Nenhuma vem marcada.
 
+Desde a 2.2, também das camadas públicas de falhas (IBGE e SGB, `docs/producao-e-camadas.md`). O nome é o da fonte ou, sem ele, o
+tipo, com o comprimento. A mesma falha costuma estar nas duas: a do SGB sai da lista quando 90% do traço dela fica a cerca de
+0,5 km ou menos de falhas do IBGE (conta por células de 0,5 km; limite escolhido, não publicado), para o rejeito não entrar duas
+vezes. A lista põe primeiro as suas linhas, depois as que têm 3 poços ou mais de cada lado, depois as mais perto, até 300. O
+número de poços por lado conta todos os poços do bloco; a estimativa usa só os que têm cada topo.
+
 **Como corta.** Cada topo é a soma de um degrau ao longo da linha e de uma superfície contínua, interpolada pelo método
 escolhido nos topos já sem o degrau: vale para todos os métodos, a validação e o prognóstico. O degrau unitário é a soma dos
 ângulos com que o ponto vê cada pedaço da linha, sobre 2π. Ele salta de −½ para +½ ao cruzar a linha e é contínuo no resto. O

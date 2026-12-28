@@ -108,13 +108,39 @@ CATALOGO += [
      "desc": "O servidor de mapas da FUNAI não abriu com certificado válido: baixe o shapefile (zip) ou GeoJSON no "
              "site da FUNAI e use “Importar terras indígenas…”"},
 ]
+# Falhas mapeadas e geofísica (2.2), de qualquer bacia. `colunas`: campo da fonte → nome guardado; os outros campos saem.
+# `juntar`: a fonte entrega a mesma falha em pedaços. `escala`: a do mapa de origem.
+CATALOGO += [
+    {"id": "sgb_falhas", "fonte": "SGB", "arcgis": "geologia/Estruturas_GIS_Brasil_2004/MapServer/", "camada": 0,
+     "onde": "TIPO_ESTRU LIKE 'Falha%'", "nome": "Falhas do Brasil (SGB, 1:1.000.000)", "tipo": "linha", "padrao": False,
+     "tema": "geologia", "escala": 1_000_000, "juntar": True,
+     "colunas": {"NMESTRUTUR": "nome", "TIPO_ESTRU": "tipo", "SENTIDO_DE": "sentido", "MERGULHO": "mergulho", "ORIGEM": "província"},
+     "desc": "Falhas e fraturas do mapa geológico do Brasil, com as encobertas e as interpretadas por geofísica. Traço regional"},
+    {"id": "ibge_falhas", "fonte": "IBGE", "wfs": "CREN:brasil_geol_falha", "nome": "Falhas (IBGE, 1:250.000)", "tipo": "linha",
+     "padrao": False, "tema": "geologia", "escala": 250_000, "juntar": True,
+     "colunas": {"nm_falha": "nome", "lineamento": "lineamento", "classif": "tipo", "forma": "traçado", "sentido": "sentido",
+                 "estm_merg": "mergulho", "pos_bloco": "bloco"},
+     "desc": "Falhas do mapeamento geológico do IBGE, com mais detalhe que as do SGB. Arquivo de uns 35 MB"},
+    {"id": "sgb_gravimetria", "fonte": "SGB", "arcgis": "geofisica/gravimetria/MapServer/", "camada": 0,
+     "nome": "Gravimetria: anomalia Bouguer (SGB)", "tipo": "ponto", "padrao": False,
+     "colunas": {"anom_bougu": "bouguer_mGal", "anom_ar_li": "ar_livre_mGal", "gravidade": "gravidade_mGal", "alt_ortome": "altitude_m"},
+     "desc": "Estações medidas em terra; em algumas bacias há poucas ou nenhuma. Uma mudança brusca de valor pode indicar falha ou borda de bacia"},
+    {"id": "sgb_aerogeofisica", "fonte": "SGB", "arcgis": "geofisica/aerogeofisica/MapServer/", "camada": 0,
+     "nome": "Áreas com levantamento aerogeofísico (SGB)", "tipo": "poligono", "padrao": False,
+     "colunas": {"TITULO": "nome", "METODOS": "métodos", "ANO_CONCLUSAO": "ano", "SITUACAO": "situação",
+                 "ESPACAMENTO_LV_M": "espaçamento_m", "ALTURA_VOO_M": "altura_do_voo_m"},
+     "desc": "Onde há magnetometria e gamaespectrometria aéreas para pedir ou baixar no SGB. Só o contorno dos projetos"},
+]
 POR_ID = {c["id"]: c for c in CATALOGO}
 FONTES = {"IBGE": "IBGE — Base Cartográfica Contínua 1:250.000 (BC250)",
           "EPE": "EPE — WebMap (Empresa de Pesquisa Energética)",
           "ANP": "ANP — dados georreferenciados das bacias sedimentares",
+          "SGB": "SGB — Serviço Geológico do Brasil (falhas e geofísica)",
           "ICMBio": "ICMBio — unidades de conservação (via INDE)",
           "Importada": "Arquivos que você importou",
           "Minhas": "Minhas camadas (arquivos seus: Google Earth, shapefile, GeoJSON)"}
+SGB_REST = "https://geoportal.sgb.gov.br/server/rest/services/"
+WFS = {"IBGE": "https://geoservicos.ibge.gov.br/geoserver/CREN/ows"}
 ICMBIO_WFS = "https://geoservicos.inde.gov.br/geoserver/ICMBio/ows"
 
 
@@ -336,10 +362,10 @@ def servico_epe(padrao: str, sessao, timeout: float = 60) -> str:
     return f"{EPE_REST}{edicoes[-1]}/MapServer/"
 
 
-def _consulta_epe(url: str, sessao, timeout: float, params: dict) -> dict:
+def _consulta_epe(url: str, sessao, timeout: float, params: dict, fonte: str = "A EPE") -> dict:
     r = sessao.get(url, timeout=(30, timeout), headers=AGENTE, params=params)
     if r.status_code != 200:
-        raise ErroCamadas(f"A EPE respondeu HTTP {r.status_code}.")
+        raise ErroCamadas(f"{fonte} respondeu HTTP {r.status_code}.")
     return r.json()
 
 
@@ -351,27 +377,28 @@ def _tem_coordenadas(geo) -> bool:
     return bool(geo) and ok(geo.get("coordinates"))
 
 
-def epe_feicoes(camada: int, sessao, timeout: float = 120, progresso=None, servico: str = EPE_SERVICO) -> dict:
-    """Todas as feições de uma camada do WebMap da EPE (GeoJSON, EPSG 4674): em páginas, ou —
+def epe_feicoes(camada: int, sessao, timeout: float = 120, progresso=None, servico: str = EPE_SERVICO, onde: str = "1=1",
+                fonte: str = "A EPE") -> dict:
+    """Todas as feições de uma camada ArcGIS da EPE ou do SGB (GeoJSON, EPSG 4674), com o filtro `onde`: em páginas, ou —
     nos serviços que não paginam — pelos ids, em lotes. Feição sem coordenadas fica de fora (contada)."""
     url = f"{servico}{camada}/query"
     base = {"outFields": "*", "outSR": 4674, "f": "geojson"}
     feats, inicio = [], 0
     while True:
-        g = _consulta_epe(url, sessao, timeout, {**base, "where": "1=1", "resultOffset": inicio,
-                                                  "resultRecordCount": EPE_PAGINA})
+        g = _consulta_epe(url, sessao, timeout, {**base, "where": onde, "resultOffset": inicio,
+                                                  "resultRecordCount": EPE_PAGINA}, fonte)
         if "error" in g:
             if "pagination" not in str(g["error"].get("message", "")).lower():
-                raise ErroCamadas(f"A EPE recusou a consulta: {g['error'].get('message')}")
-            ids = _consulta_epe(url, sessao, timeout, {"where": "1=1", "returnIdsOnly": "true", "f": "json"})
+                raise ErroCamadas(f"{fonte} recusou a consulta: {g['error'].get('message')}")
+            ids = _consulta_epe(url, sessao, timeout, {"where": onde, "returnIdsOnly": "true", "f": "json"}, fonte)
             if "error" in ids:
-                raise ErroCamadas(f"A EPE recusou a consulta: {ids['error'].get('message')}")
+                raise ErroCamadas(f"{fonte} recusou a consulta: {ids['error'].get('message')}")
             lista = sorted(ids.get("objectIds") or [])
             feats = []
             for i in range(0, len(lista), EPE_LOTE_IDS):
-                g2 = _consulta_epe(url, sessao, timeout, {**base, "objectIds": ",".join(map(str, lista[i:i + EPE_LOTE_IDS]))})
+                g2 = _consulta_epe(url, sessao, timeout, {**base, "objectIds": ",".join(map(str, lista[i:i + EPE_LOTE_IDS]))}, fonte)
                 if "error" in g2:
-                    raise ErroCamadas(f"A EPE recusou a consulta: {g2['error'].get('message')}")
+                    raise ErroCamadas(f"{fonte} recusou a consulta: {g2['error'].get('message')}")
                 feats += g2.get("features") or []
                 if progresso:
                     progresso(len(feats))
@@ -390,6 +417,80 @@ def epe_feicoes(camada: int, sessao, timeout: float = 120, progresso=None, servi
         f["properties"] = {k: (v.strip() if isinstance(v, str) else v) for k, v in (f.get("properties") or {}).items()
                            if not k.startswith("Shape") and not k.startswith("OBJECTID") and k != "FID"}
     return {"type": "FeatureCollection", "features": validas, "sem_coordenadas": len(feats) - len(validas)}
+
+
+# ====================================================================== falhas e geofísica (2.2)
+def _escolher_colunas(geojson: dict, colunas: dict) -> None:
+    """Só os campos do catálogo, com o nome que a pessoa lê. Texto vazio e zero em ângulo não são informação."""
+    for f in geojson["features"]:
+        p = f.get("properties") or {}
+        novo = {}
+        for de, para in colunas.items():
+            v = p.get(de)
+            v = v.strip() if isinstance(v, str) else v
+            if v in (None, "") or (para == "mergulho" and v in (0, "0")):
+                continue
+            if isinstance(v, str) and v.endswith("encobert"):        # o IBGE corta o texto em 23 letras
+                v += "a"
+            novo[para] = v
+        f["properties"] = novo
+
+
+def _partes_de_linha(geo: dict | None) -> list:
+    c = (geo or {}).get("coordinates") or []
+    return {"LineString": [c], "MultiLineString": c}.get((geo or {}).get("type"), [])
+
+
+def juntar_linhas(geojson: dict) -> dict:
+    """Junta os pedaços de linha com os mesmos atributos que se encontram ponta com ponta. Onde três ou mais se encontram,
+    nenhum é juntado: não dá para saber qual continua qual. Nenhum ponto muda de lugar."""
+    grupos: dict[str, list] = {}
+    for f in geojson["features"]:
+        for p in _partes_de_linha(f.get("geometry")):
+            p = [[round(float(x[0]), 6), round(float(x[1]), 6)] for x in p]
+            p = [x for i, x in enumerate(p) if i == 0 or x != p[i - 1]]
+            if len(p) > 1:
+                grupos.setdefault(json.dumps(f.get("properties") or {}, ensure_ascii=False, sort_keys=True), []).append(p)
+    feats = []
+    for props, partes in grupos.items():
+        vistas, unicas = set(), []
+        for p in partes:                                             # a mesma linha repetida na fonte conta uma vez
+            k = tuple(map(tuple, min(p, p[::-1])))
+            if k not in vistas:
+                vistas.add(k)
+                unicas.append(p)
+        pontas: dict[tuple, list] = {}
+        for i, p in enumerate(unicas):
+            for q in (p[0], p[-1]):
+                pontas.setdefault(tuple(q), []).append(i)
+        usada = [False] * len(unicas)
+
+        def seguir(linha):
+            while True:
+                aqui = pontas[tuple(linha[-1])]
+                prox = [i for i in aqui if not usada[i]]
+                if len(aqui) != 2 or len(prox) != 1:
+                    return linha
+                usada[prox[0]] = True
+                p = unicas[prox[0]]
+                linha = linha + (p[1:] if p[0] == linha[-1] else p[-2::-1])
+        for i, p in enumerate(unicas):
+            if usada[i]:
+                continue
+            usada[i] = True
+            linha = seguir(seguir(p)[::-1])[::-1]
+            feats.append({"type": "Feature", "geometry": {"type": "LineString", "coordinates": linha}, "properties": json.loads(props)})
+    return {"type": "FeatureCollection", "features": feats, "sem_coordenadas": geojson.get("sem_coordenadas", 0)}
+
+
+def _extra_publica(item: dict) -> dict:
+    return {k: item[k] for k in ("tema", "escala") if k in item}
+
+
+def _preparar_publica(item: dict, geojson: dict) -> dict:
+    if item.get("colunas"):
+        _escolher_colunas(geojson, item["colunas"])
+    return juntar_linhas(geojson) if item.get("juntar") else geojson
 
 
 # ====================================================================== baixar e guardar
@@ -462,6 +563,18 @@ def baixar(pasta_projeto: str, ids: list[str], *, sessao=None, progresso=None, c
             elif item["fonte"] == "ICMBio":
                 g = wfs_geojson(sessao, ICMBIO_WFS, item["wfs"])
                 feitos.append(_guardar(pasta_projeto, item, g, f"{ICMBIO_WFS}?typeName={item['wfs']}"))
+            elif item.get("wfs"):
+                url = WFS[item["fonte"]]
+                g = _preparar_publica(item, wfs_geojson(sessao, url, item["wfs"]))
+                feitos.append(_guardar(pasta_projeto, item, g, f"{url}?typeName={item['wfs']}", extra=_extra_publica(item)))
+            elif item.get("arcgis"):
+                servico = SGB_REST + item["arcgis"]
+                g = epe_feicoes(item["camada"], sessao, servico=servico, onde=item.get("onde", "1=1"), fonte="O SGB",
+                                progresso=lambda n: prog(f"Camada {k} de {len(pedidos)}: {item['nome']} — {n} feições"))
+                if not g["features"]:
+                    raise ErroCamadas("O SGB não devolveu nenhuma feição.")
+                feitos.append(_guardar(pasta_projeto, item, _preparar_publica(item, g), f"{servico}{item['camada']}",
+                                       extra=_extra_publica(item)))
             elif item["fonte"] == "ANP":
                 url = ANP_GEO + item["arquivo"]
                 r = sessao.get(url, timeout=(30, 300), headers=AGENTE)

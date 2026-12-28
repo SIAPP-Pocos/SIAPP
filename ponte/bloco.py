@@ -18,6 +18,7 @@ from motor import bloco_mapas as mbm
 from motor import bloco_solido as mbs
 from motor import bloco_validacao as mbv
 from motor import bloco_volumetria as mbvol
+from motor import camadas as mca
 from motor import checagem as mck
 from motor import direcionais as mdi
 from motor import falhas as mfa
@@ -172,20 +173,29 @@ class BlocoAPI:
 
     # ------------------------------------------------------------ checagem antes de montar e ficha da bacia
     def _falhas_perto(self, ids: list[str]) -> list[dict]:
+        ll = self._posicoes(ids)
+        return mfa.disponiveis(self._projeto.pasta, *zip(*ll)) if ll else []
+
+    def _posicoes(self, ids: list[str]) -> list[tuple[float, float]]:
         ll = []
         with self._banco.conexao() as c:
             for i in range(0, len(ids), 900):
                 parte = ids[i:i + 900]
                 ll += c.execute(f"SELECT lat, lon FROM pocos WHERE lat IS NOT NULL AND lon IS NOT NULL AND id IN ({','.join('?' * len(parte))})",
                                 parte).fetchall()
-        return mfa.disponiveis(self._projeto.pasta, [r[0] for r in ll], [r[1] for r in ll]) if ll else []
+        return [(r[0], r[1]) for r in ll]
 
     @resposta_segura
     def bloco_falhas(self, pocos: list):
         """As linhas de falha do projeto que passam pela área dos poços."""
         self._exigir_projeto()
-        lst = self._falhas_perto([self._id_poco(p) for p in pocos if str(p).strip()])
-        return {"falhas": [{k: f[k] for k in ("id", "nome", "origem", "restrito", "lados")} for f in lst]}
+        ll = self._posicoes([self._id_poco(p) for p in pocos if str(p).strip()])
+        lst = mfa.disponiveis(self._projeto.pasta, *zip(*ll)) if ll else []
+        cams = mca.indice(self._projeto.pasta).get("camadas") or {}
+        return {"falhas": [{k: f.get(k) for k in ("id", "nome", "origem", "restrito", "lados", "publica", "escala", "pocos", "pontos")}
+                           for f in lst], "pocos": ll, "limite": mfa.MAX_LISTA, "min_lado": mfa.MIN_LADO,
+                "publicas": [{"id": c["id"], "nome": c["nome"], "desc": c["desc"], "baixada": c["id"] in cams}
+                             for c in mca.CATALOGO if c.get("tema") == "geologia"]}
 
     @resposta_segura
     def bloco_checar(self, pocos: list, nivel: str = "formacoes"):

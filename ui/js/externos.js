@@ -169,7 +169,7 @@ function desenharCamadas() {
   const marcadas = new Set([...box.querySelectorAll("input:checked")].map((c) => c.value));
   const primeira = !box.querySelector("input");
   limpar(box);
-  for (const fonte of ["EPE", "ANP", "IBGE"]) {
+  for (const fonte of ["EPE", "ANP", "IBGE", "SGB"]) {
     box.appendChild(el("h4", "", ext.fontes[fonte] || fonte));
     for (const c of ext.camadas.filter((x) => x.fonte === fonte)) {
       const lab = el("label");
@@ -232,12 +232,14 @@ function atualizarListasCamadas(camadas) {
   ext.camadas = camadas;
   desenharCamadas();
   desenharListaMapaCamadas();
+  if ($("bl-passo-falhas").open) carregarFalhasBloco();
 }
 
-async function importarMinhaCamada(botao) {
+// `tema`: o que a tela que pediu espera do arquivo (a pessoa pode trocar).
+async function importarMinhaCamada(botao, tema = "") {
   const r = await chamar(botao, "camadas_ler_minha");
   if (!r.ok || r.cancelado) return;
-  dialogoMinhaCamada(r.previa.opcoes, r.previa);
+  dialogoMinhaCamada(tema && r.previa.opcoes ? { ...r.previa.opcoes, tema } : r.previa.opcoes, r.previa);
 }
 
 const TEMAS_CAMADA = [["dutos", "Dutos"], ["areas", "Áreas e blocos"], ["locacoes", "Locações e poços"], ["acessos", "Estradas e acessos"],
@@ -397,8 +399,12 @@ const ESTILO_CAMADA = {
   ibge_estados: { cor: "#555", peso: 1, preench: 0 },
   ibge_ferrovias: { cor: "#5d4037", peso: 1.5, traco: "2 3" },
   ibge_rodovias: { cor: "#b0b0b0", peso: 1 },
+  ibge_falhas: { cor: "#c92a2a", peso: 1.5 },
+  sgb_falhas: { cor: "#7a1f5c", peso: 1.8 },
+  sgb_gravimetria: { cor: "#5e6b75", raio: 4, valor: "bouguer_mGal", unidade: "mGal" },
+  sgb_aerogeofisica: { cor: "#4b7f52", peso: 1.2, preench: 0.06 },
 };
-const sig = { camadas: {}, vb: null };
+const sig = { camadas: {}, faixas: {}, vb: null };
 
 // Mapa da aba Viabilidade: o campo, as linhas até a infraestrutura e as áreas coloridas.
 let mapaVb = null;
@@ -433,7 +439,11 @@ function desenharListaMapaCamadas() {
     amostra.style.borderColor = e.cor;
     if (e.traco && c.tipo === "linha") amostra.style.borderTopStyle = "dashed";
     lab.append(cb, amostra, el("span", "", c.nome));
-    if (c.fonte !== "Minhas") { box.appendChild(lab); continue; }
+    if (c.fonte !== "Minhas") {
+      box.appendChild(lab);
+      if (sig.faixas[c.id]) box.appendChild(legendaFaixas(sig.faixas[c.id], e.unidade || ""));
+      continue;
+    }
     const linha = el("div", "cm-linha");
     linha.append(lab, ...(c.baixada.restrito ? [el("span", "cm-restrito", "Restrito")] : []), botaoEditarCamada(c));
     box.appendChild(linha);
@@ -478,26 +488,51 @@ function popupMinha(f, camada, n) {
   return d;
 }
 
+// Camada com número por ponto (gravimetria): cinco faixas de cor com a mesma quantidade de pontos em cada uma.
+const CORES_FAIXA = ["#2c5aa0", "#7fb2d9", "#e8e2c0", "#ee9b5a", "#b3261e"];
+function faixasDaCamada(feats, campo) {
+  const v = feats.map((f) => (f.properties || {})[campo]).filter((n) => typeof n === "number").sort((a, b) => a - b);
+  return v.length ? [0, 0.2, 0.4, 0.6, 0.8, 1].map((q) => v[Math.round(q * (v.length - 1))]) : null;
+}
+const corDaFaixa = (lim, n) => (typeof n === "number" ? CORES_FAIXA[[1, 2, 3, 4].filter((i) => n > lim[i]).length] : "#999");
+
+function legendaFaixas(lim, unidade) {
+  const d = el("div", "cm-faixas");
+  CORES_FAIXA.forEach((cor, i) => {
+    const s = el("span"), q = el("i");
+    q.style.background = cor;
+    s.append(q, `${numero(lim[i], 0)} a ${numero(lim[i + 1], 0)}`);
+    d.appendChild(s);
+  });
+  d.appendChild(el("small", "", unidade));
+  return d;
+}
+
 async function mostrarCamadaSig(id, ligar, enquadrar = false) {
   if (!mapa) return;
   if (!ligar) {
     if (sig.camadas[id]) { mapa.removeLayer(sig.camadas[id]); delete sig.camadas[id]; }
+    if (sig.faixas[id]) { delete sig.faixas[id]; desenharListaMapaCamadas(); }
     desenharNomes();
     return;
   }
+  const guardada = camadaDe(id).baixada;
+  if (guardada && guardada.bytes > 2e7) status(`Abrindo ${guardada.nome}. É a camada do país inteiro: leva alguns segundos…`);
   const r = await chamar(null, "sig_camada", id);
   if (!r.ok) return;
   if (r.camada.fonte === "Minhas") return mostrarMinhaCamada(id, r, enquadrar);
   const e = estiloCamada(id);
   const nome = r.camada.nome;
+  const lim = e.valor ? faixasDaCamada(r.geojson.features, e.valor) : null;
   const camada = L.geoJSON(r.geojson, {
-    style: () => ({ color: e.cor, weight: e.peso || 1.5, dashArray: e.traco || null,
+    style: () => (lim ? {} : { color: e.cor, weight: e.peso || 1.5, dashArray: e.traco || null,
                     fillColor: e.cor, fillOpacity: e.preench ?? 0 }),
-    pointToLayer: (f, ll) => L.circleMarker(ll, { radius: e.raio || 4, color: "#fff", weight: 1,
-                                                  fillColor: e.cor, fillOpacity: 0.95 }),
-    onEachFeature: (f, l) => l.bindPopup(popupSig(f.properties, nome)),
+    pointToLayer: (f, ll) => L.circleMarker(ll, { radius: e.raio || 4, color: "#fff", weight: lim ? 0.4 : 1,
+                                                  fillColor: lim ? corDaFaixa(lim, f.properties[e.valor]) : e.cor, fillOpacity: 0.95 }),
+    onEachFeature: (f, l) => l.bindPopup(() => popupSig(f.properties, nome)),   // montado só ao clicar: há camadas com dezenas de milhares de linhas
   });
   sig.camadas[id] = camada.addTo(mapa);
+  if (lim) { sig.faixas[id] = lim; desenharListaMapaCamadas(); }
   $("mapa-vazio").hidden = true;                 // as camadas valem mesmo sem o cadastro de poços
   status(`${nome}: ${numero(r.geojson.features.length, 0)} feições no mapa.`, "ok");
 }

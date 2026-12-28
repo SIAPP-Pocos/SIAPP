@@ -18,7 +18,7 @@ mandaria (o endereço de internet do seu computador e o pedido em si):
 |---|---|---|
 | Catálogo e download de documentos de poços | Portal REATE (ANP/SGB) | Quando você atualiza o catálogo ou baixa |
 | Mapa de fundo | OpenStreetMap ou Esri (imagem de satélite) | Ao abrir o mapa |
-| Camadas de mapa e dados de referência (como os índices de inflação e o câmbio) | Serviços públicos do governo (IBGE, INDE, EPE, Banco Central) | Quando você importa, atualiza ou pede a correção de custos |
+| Camadas de mapa e dados de referência (como os índices de inflação e o câmbio) | Serviços públicos do governo (IBGE, SGB, INDE, EPE, Banco Central) | Quando você importa, atualiza ou pede a correção de custos |
 | Modelo de leitura de texto (OCR) | GitHub (projeto Tesseract) | Na primeira leitura de um documento |
 | Saber se há versão nova | GitHub (repositório do SIAPP) | Uma vez por dia, ao abrir, se você deixar ligado em Configurações. A versão da Microsoft Store não faz isto: a loja cuida das atualizações |
 | Cadastro de poços e produção da ANP | GitHub (cópia mensal no repositório Comunidade) ou o site da ANP | Uma vez por dia, ao abrir, para trazer o que mudou (desliga em Configurações › Ao iniciar), ou quando você pede |

@@ -4,6 +4,27 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
+## [2.2.0] — 2026-12-28
+### Novidades
+- **Falhas mapeadas do Brasil inteiro.** Em 1 Acervo › Camadas geográficas, baixe as **Falhas do IBGE** (1:250.000) e as
+  **Falhas do SGB**, o Serviço Geológico do Brasil (1:1.000.000), que incluem falhas encobertas e outras interpretadas por
+  geofísica. Elas aparecem no Mapa e na Modelagem. São de áreas em terra: quase não há falha pública no mar.
+- **Gravimetria no Mapa.** A camada **Anomalia Bouguer (SGB)** mostra as estações medidas em terra, em cinco faixas de cor. Uma
+  mudança brusca de valor pode indicar falha ou borda de bacia. Há bacias com poucas estações ou nenhuma.
+- **Áreas com levantamento aerogeofísico (SGB).** Mostra onde já existe magnetometria e gamaespectrometria aéreas, com o ano e a
+  situação de cada projeto.
+
+### Mudou
+- **Falhas na Modelagem explicadas passo a passo.** Em 6 Modelagem › Montar › Falhas, a própria tela diz o que é uma falha no
+  bloco e o que fazer: trazer as linhas, marcar, informar o rejeito e montar. Dali mesmo você baixa as falhas públicas, vai
+  desenhar no Mapa ou importa um arquivo.
+- **Escolher a falha num mapa.** Um mapa pequeno mostra os poços do bloco e as linhas perto deles; clique na linha para marcar.
+  A lista diz quantos poços há de cada lado e avisa quando são poucos para estimar o rejeito.
+
+### Cuidados
+- O traço das falhas públicas é aproximado: no mapa do IBGE, 1 mm são 250 m no terreno; no do SGB, 1 km. A falha é tratada como
+  vertical, e no reservatório ela pode estar deslocada para o lado. Nenhuma vem marcada: você decide quais usar.
+
 ## [2.1.0] — 2026-12-27
 ### Novidades
 - **Modelagem em cinco telas.** No alto de 6 Modelagem ficam **Montar**, **Bloco 3D**, **Camadas**, **Validar** e
