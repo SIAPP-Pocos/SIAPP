@@ -2671,3 +2671,11 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 .si-falha { fill: var(--ambar-linha); opacity: .35; }
 .si-mira { stroke: var(--vermelho-letra); stroke-width: 1; pointer-events: none; }
 .si-leitura { font: 12px var(--mono); min-height: 1.5em; }
+
+/* temperatura dos poços, no Mapa (2.3) */
+#tg-resultado { display: grid; gap: 8px; margin-top: 8px; grid-template-columns: minmax(0, 1fr); }
+.tg-rolo { overflow-x: auto; }
+.tg-popup .linha { margin-top: 6px; }
+#tg-resultado .cm-faixas { padding-left: 0; }
+.tg-bacias { font-size: 12px; }
+.tg-bacias th, .tg-bacias td { padding: 5px 6px; }

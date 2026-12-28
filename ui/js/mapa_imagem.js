@@ -242,6 +242,8 @@ function fontesImagem(infoBase, dentro, semRestritos = false) {
   }
   for (const id of Object.keys(sig.camadas)) {
     const c = (ext.camadas || []).find((x) => x.id === id);
+    if (id === TG_ID) f.push(`Temperatura: AGP dos poços (ANP, REATE), com o terreno a ${numero(tg.dados.superficie, 1)} °C; cores pelos pontos ` +
+                             (sig.faixas[id].vista ? "à vista" : "de todas as bacias"));
     if (!c || (semRestritos && camadaRestrita(id))) continue;
     f.push(c.fonte === "Minhas" ? `${c.nome}: arquivo do usuário` : `${c.nome}: ${(ext.fontes || {})[c.fonte] || c.fonte}`);
     if (sig.faixas[id]) f.push(`Cores de ${c.nome}: divididas ${sig.faixas[id].vista ? "pelos pontos à vista no mapa" : "pelos pontos do Brasil inteiro"}`);

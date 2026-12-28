@@ -30,6 +30,7 @@ async function abrirProjetoSozinho() {
 function liberarProjeto(r) {
   const primeiraVez = !projetoAberto;
   projetoAberto = true;
+  if (tg.dados) tirarTemperatura();              // era de outro projeto
   if (r.bacia_anterior) baciaAnterior = r.bacia_anterior;
   aoAbrirProjeto(r);
   liberar("etapa-bacia");

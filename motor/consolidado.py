@@ -256,7 +256,7 @@ def _agp_item(chave: str, x: dict) -> dict:
     if chave == "temperaturas":
         if x.get("gradiente_f_m") is not None:
             return {"topo": None, "base": None, "nome": f"corrida {x.get('corrida') or '?'}",
-                    "valor": f"gradiente {_fmt(x['gradiente_f_m'])} °F/m", "detalhe": ""}
+                    "valor": f"gradiente {_fmt(x['gradiente_f_m'])} °F/m", "detalhe": "como está no AGP, contado desde 0 °F; o real é bem menor (Mapa › Temperatura dos poços)"}
         return {"topo": x.get("prof"), "base": None, "nome": f"corrida {x.get('corrida') or '?'}",
                 "valor": f"{_fmt(x.get('temperatura_f'))} °F", "detalhe": "extrapolada"}
     if chave == "litologia":

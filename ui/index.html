@@ -531,6 +531,23 @@
         <div class="cm-mapa" id="cm-mapa"></div>
         <button type="button" class="btn secundario pequeno" id="cm-importar-minha-mapa" title="Arquivo do Google Earth (.kml ou .kmz), shapefile (.shp ou .zip) ou GeoJSON, em graus ou em UTM">Importar arquivo seu…</button>
       </section>
+      <section class="etapa" id="tg-etapa">
+        <h2>Temperatura dos poços</h2>
+        <p class="ajuda">A temperatura no fundo dos poços em terra, lida dos AGPs do projeto.</p>
+        <div class="filtros">
+          <label>Mostrar <select id="tg-modo"><option value="gradiente">gradiente (°C por km)</option>
+            <option value="temperatura">temperatura numa profundidade</option></select></label>
+          <label id="tg-prof-caixa" hidden>Profundidade (m) <input type="text" id="tg-prof" value="1000" inputmode="decimal"></label>
+          <label title="25 °C é só um valor de partida. Use a média da sua região ou a que a tabela por bacia aponta.">Temperatura do terreno (°C) <input type="text" id="tg-superficie" value="25" inputmode="decimal"></label>
+          <label title="Perto da superfície, um grau a mais no terreno muda muito o gradiente">Só leituras abaixo de (m) <input type="text" id="tg-minima" value="500" inputmode="decimal"></label>
+          <label class="opcao" title="Deixa de fora as que o AGP marca como dado não revisto, que podem estar frias"><input type="checkbox" id="tg-revistas"> Só temperaturas corrigidas pela operadora</label>
+        </div>
+        <div class="linha">
+          <button type="button" class="btn secundario" id="tg-mostrar">Mostrar no mapa</button>
+          <button type="button" class="btn secundario pequeno" id="tg-tirar" hidden>Tirar do mapa</button>
+        </div>
+        <div id="tg-resultado"></div>
+      </section>
       <section class="etapa" id="mi-etapa">
         <h2>Imagem do mapa</h2>
         <p class="ajuda">Salva o que está na tela como imagem (PNG), com título, norte, escala, coordenadas, legenda e
@@ -2483,6 +2500,7 @@
   <script src="js/origem.js"></script>
   <script src="js/origem_telas.js"></script>
   <script src="js/externos.js"></script>
+  <script src="js/temperatura.js"></script>
   <script src="js/viabilidade.js"></script>
   <script src="js/comparacao.js"></script>
   <script src="js/catalogo.js"></script>

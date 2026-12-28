@@ -307,6 +307,20 @@ FICHAS: dict[str, dict] = {
     "si.resolucao": _f("Espessura mínima", CALCULADO, "Velocidade nos 10 m abaixo do topo e a frequência escolhida.",
                        "Um quarto do comprimento de onda. Camada mais fina que isso não separa o topo da base.",
                        "Saber que camada a sísmica consegue mostrar.", "λ ÷ 4 = V ÷ (4 · f)", aprox=True),
+    # ------------------------------------------------------------ temperatura no mapa
+    "tp.fundo": _f("Temperatura no fundo do poço", INTERPRETADO, "AGP do poço, temperatura extrapolada em perfilagem.",
+                   "A leitura mais funda. Lida em °F e só convertida para °C. O AGP diz se ela foi corrigida para o equilíbrio ou se é dado não "
+                   "revisto.", "Gradiente e mapa de temperatura.", "°C = (°F − 32) × 5 / 9", por=_OPERADORA),
+    "tp.gradiente": _f("Gradiente geotérmico", CALCULADO, "Temperatura no fundo do poço e a temperatura do terreno que você informou.",
+                       "Quanto a temperatura sobe por quilômetro, do terreno até a leitura mais funda. Não é o gradiente escrito no AGP, que conta desde "
+                       "0 °F.", "Mapa de temperatura.", "G = (T − Ts) ÷ z × 1000", aprox=True),
+    "tp.mediana": _f("Mediana da bacia", CALCULADO, "Poços desta bacia que estão no mapa.",
+                     "Metade dos poços fica abaixo e metade acima.", "Comparar bacias.", aprox=True),
+    "tp.faixa": _f("Metade dos poços entre", CALCULADO, "Poços desta bacia que estão no mapa.",
+                   "De 25% a 75% dos poços, em ordem. Só com 4 poços ou mais.", "Ver quanto o valor varia na bacia.", aprox=True),
+    "tp.reta": _f("Temperatura do terreno pela reta", CALCULADO, "Todas as leituras da bacia que estão no mapa.",
+                  "Onde a reta de temperatura por profundidade cruza a superfície. Só com 10 poços ou mais e 1.000 m de diferença entre a leitura mais "
+                  "rasa e a mais funda.", "Conferir a temperatura do terreno que você informou.", "T = Ts + G · z", aprox=True),
     # ------------------------------------------------------------ geoquímica e petrofísica
     "geo.valor": _f("Análise geoquímica", MEDIDO, "Planilha de geoquímica do laboratório.", _LIDO, _FICHA),
     "geo.leitura": _f("Leitura da origem do gás", CALCULADO, "δ¹³C do metano, ao lado.",

@@ -182,6 +182,12 @@ Instale por cima da versão anterior.
       legenda mudam. Arrastar o mapa continua leve?
 - [ ] Na legenda, troque para **Brasil inteiro**: as cores voltam à escala do país. Salve uma imagem: as fontes dizem qual escala
       foi usada.
+- [ ] Mapa › **Temperatura dos poços** › **Mostrar no mapa**: os poços com temperatura no AGP ganham cor, e a tabela traz um resumo
+      por bacia. Demora com muitos AGPs lidos?
+- [ ] Os valores fazem sentido? Bacias terrestres costumam ficar entre uns 20 e 40 °C por km.
+- [ ] Clique num poço e abra o **Memorial de cálculo**: a conta mostra a temperatura do AGP e a profundidade usada.
+- [ ] Mude a temperatura do terreno para a da coluna **Terreno** e atualize. O gradiente muda mais nos poços rasos?
+- [ ] Escolha **temperatura numa profundidade**, 1.000 m: some do mapa o poço que não chega lá, e a tela diz quantos são.
 
 ## 2.2.0 — falhas públicas, gravimetria e passo a passo das falhas
 

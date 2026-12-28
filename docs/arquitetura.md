@@ -39,6 +39,7 @@
     consolidado.py  dados consolidados: por tema, as fontes, a tabela onde ficam e os módulos que as usam
     consulta_banco.py  Banco do projeto: indicadores, crescimento, origem dos dados e consulta às tabelas (só leitura)
     geoquimica.py   geoquímica: δ¹³C dos gases (planilha XML 2003, xls, xlsx), geoquímica de rocha
+    temperatura.py  temperatura dos AGPs: gradiente por poço, temperatura numa profundidade e resumo por bacia
     sintetico.py    sismograma sintético: sônico e densidade → impedância, reflexão e sismograma em tempo
     checkshot.py    sísmica de poço: cabeçalhos do SEG-Y → tabela tempo × profundidade, TWT, CSV
     operador.py     perfis processados pela operadora: famílias do levantamento refeitas, pesquisa, comparação

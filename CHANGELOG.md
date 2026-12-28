@@ -14,8 +14,15 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - Se o poço tem sísmica de poço, o tempo é amarrado a ela. Sem ela, serve para comparar a forma, não o tempo.
   - Sem densidade, dá para estimá-la do sônico; a tela avisa que é estimativa.
   - Dá para exportar as tabelas em CSV e abrir o memorial de cálculo.
+- **Mapa de temperatura.** Em 4 Mapa › Temperatura dos poços, veja o gradiente geotérmico de cada poço em terra, ou a temperatura
+  numa profundidade que você escolhe, com um resumo por bacia. Vale para todas as bacias com AGP lido no projeto.
+  - Você informa a temperatura do terreno. A tabela mostra a que as leituras da própria bacia apontam, para você conferir.
+  - O SIAPP não dá temperatura abaixo da leitura mais funda do poço. Poço no mar fica de fora.
+  - Clique num poço para ver a conta dele. Dá para exportar a tabela em CSV e abrir o memorial de cálculo.
 
 ### Mudou
+- **O gradiente escrito no AGP agora traz um aviso.** Ele conta desde 0 °F na superfície e sai bem maior que o real. O mapa de
+  temperatura não o usa: refaz a conta com a temperatura do terreno.
 - **Gravimetria com cores pela área à vista.** No Mapa, as cinco cores agora se dividem entre as estações que aparecem na tela,
   e mudam quando você aproxima ou arrasta. Numa bacia só, as diferenças ficam visíveis. Para comparar bacias, escolha **Brasil
   inteiro** na legenda da camada. A imagem do mapa diz qual das duas foi usada.
