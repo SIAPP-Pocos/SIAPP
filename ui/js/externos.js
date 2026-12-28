@@ -376,6 +376,7 @@ function ligarExternos() {
   ligarViabilidade();
   ligarTemperatura();
   ligarMagnetometria();
+  ligarSismica();
 }
 
 // ---------------------------------------------------------------- camadas no mapa

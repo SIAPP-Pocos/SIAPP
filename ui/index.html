@@ -554,6 +554,14 @@
         </div>
         <div id="tg-resultado"></div>
       </section>
+      <section class="etapa" id="ls-etapa">
+        <h2>Linha sísmica</h2>
+        <p class="ajuda">Abra um arquivo SEG-Y (.sgy) do seu computador para ver a seção, pôr a linha no mapa e saber que poços passam perto dela.
+          Os que você baixou pelo SIAPP também abrem em 1 Acervo › Meus arquivos.</p>
+        <button type="button" class="btn secundario" id="ls-abrir">Abrir um SEG-Y…</button>
+        <p class="ls-aberta" id="ls-ver" hidden><span id="ls-nome"></span>
+          <button type="button" class="btn secundario pequeno" id="ls-ver-de-novo">Ver a seção</button></p>
+      </section>
       <section class="etapa" id="mi-etapa">
         <h2>Imagem do mapa</h2>
         <p class="ajuda">Salva o que está na tela como imagem (PNG), com título, norte, escala, coordenadas, legenda e
@@ -2508,6 +2516,7 @@
   <script src="js/externos.js"></script>
   <script src="js/temperatura.js"></script>
   <script src="js/magnetometria.js"></script>
+  <script src="js/sismica.js"></script>
   <script src="js/viabilidade.js"></script>
   <script src="js/comparacao.js"></script>
   <script src="js/catalogo.js"></script>

@@ -117,6 +117,30 @@ SAD69 = (6378160.0, 1 / 298.25)
 SAD69_SIRGAS = (-67.35, 3.88, -38.22)
 
 
+def de_policonica(leste, norte, mc: float = -54.0, fe: float = 5_000_000.0, fn: float = 10_000_000.0, elipsoide=SAD69):
+    """(lat, lon) em graus, no mesmo datum, da policônica com origem no Equador. Os valores iniciais são os da Policônica do
+    Brasil. Inversa por Newton, como em Snyder (1987), "Map Projections: A Working Manual"."""
+    a, f = elipsoide
+    e2 = f * (2 - f)
+    x, ya = np.asarray(leste, float) - fe, (np.asarray(norte, float) - fn) / a
+    b = (x / a) ** 2 + ya ** 2
+    c0, c2 = 1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256, 3 * e2 / 8 + 3 * e2 ** 2 / 32 + 45 * e2 ** 3 / 1024
+    c4, c6 = 15 * e2 ** 2 / 256 + 45 * e2 ** 3 / 1024, 35 * e2 ** 3 / 3072
+    phi = np.where(np.abs(ya) < 1e-9, 1e-9, ya)
+    for _ in range(12):
+        s2 = np.sin(2 * phi)
+        c = np.sqrt(1 - e2 * np.sin(phi) ** 2) * np.tan(phi)
+        m = c0 * phi - c2 * s2 + c4 * np.sin(4 * phi) - c6 * np.sin(6 * phi)
+        ml = c0 - 2 * c2 * np.cos(2 * phi) + 4 * c4 * np.cos(4 * phi) - 6 * c6 * np.cos(6 * phi)
+        d = (ya * (c * m + 1) - m - 0.5 * (m ** 2 + b) * c) / (e2 * s2 * (m ** 2 + b - 2 * ya * m) / (4 * c) +
+                                                                (ya - m) * (c * ml - 2 / s2) - ml)
+        phi = phi - d
+        if np.all(np.abs(d) < 1e-13):
+            break
+    c = np.sqrt(1 - e2 * np.sin(phi) ** 2) * np.tan(phi)
+    return np.degrees(phi), np.degrees(np.arcsin(x * c / a) / np.sin(phi)) + mc
+
+
 def sad69_para_sirgas(lat, lon):
     """(lat, lon) SAD 69 → SIRGAS 2000, em graus, pelas coordenadas geocêntricas (altitude zero)."""
     a, f = SAD69

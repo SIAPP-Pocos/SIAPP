@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 2.3.0 — sismograma sintético e mais geofísica no Mapa
+## 2.3.0 — sismograma sintético, linha sísmica e mais geofísica no Mapa
 
 Instale por cima da versão anterior.
 
@@ -191,6 +191,13 @@ Instale por cima da versão anterior.
 - [ ] Mapa › Camadas no mapa › **Magnetometria aérea, só em cores (SGB)**: a figura aparece por cima do mapa, na posição certa (compare a
       costa com o mapa de fundo). Arraste, aproxime e mude a **Força das cores**.
 - [ ] Salve uma imagem do mapa com ela ligada: a figura sai na imagem e o SGB aparece nas fontes.
+- [ ] Mapa › **Linha sísmica** › **Abrir um SEG-Y…**: abra uma linha 2D (o REATE tem, na pasta `SISMICA_2D` de cada bacia; baixe pelo
+      navegador). A seção aparece em poucos segundos.
+- [ ] Arraste um retângulo: a seção aproxima, e **Ver tudo** volta. Troque as cores, o ganho e o contraste. **Salvar a figura** grava um
+      PNG em `exportacoes\mapas`.
+- [ ] Confira o sistema, o fuso e o datum com o **Cabeçalho do arquivo** e clique em **Pôr no mapa e achar os poços**. A linha roxa cai na bacia
+      certa? Os poços da lista passam mesmo perto dela?
+- [ ] Acervo › Meus arquivos: o **Abrir** de um `.sgy` de sísmica de poço mostra os traços na mesma janela.
 
 ## 2.2.0 — falhas públicas, gravimetria e passo a passo das falhas
 

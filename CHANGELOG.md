@@ -19,6 +19,11 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - Você informa a temperatura do terreno. A tabela mostra a que as leituras da própria bacia apontam, para você conferir.
   - O SIAPP não dá temperatura abaixo da leitura mais funda do poço. Poço no mar fica de fora.
   - Clique num poço para ver a conta dele. Dá para exportar a tabela em CSV e abrir o memorial de cálculo.
+- **Ver uma linha sísmica.** Em 4 Mapa › Linha sísmica, abra um arquivo SEG-Y (.sgy) e veja a seção: arraste para aproximar, mude as
+  cores, o ganho e o contraste, leia o cabeçalho e salve a figura. Os que você baixou abrem também em Acervo › Meus arquivos.
+  - Se o arquivo traz coordenadas, a linha vai para o mapa e os poços do cadastro perto dela aparecem na seção, cada um no seu
+    lugar. Informe o sistema, o fuso e o datum: o SIAPP já preenche o que o cabeçalho disser.
+  - O eixo é o tempo de ida e volta da onda, não a profundidade. Volume 3D abre só como sequência de traços.
 - **Magnetometria aérea em cores.** Em 4 Mapa › Camadas no mapa, ligue a figura do SGB, o Serviço Geológico do Brasil, por cima do
   mapa e escolha a força das cores. Ajuda a ver falhas, diques e bordas de bacia. Precisa de internet. O SGB publica só a figura:
   não há valores nem escala, e várias áreas estão em branco, inclusive parte da Potiguar em terra.
