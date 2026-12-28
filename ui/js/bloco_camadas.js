@@ -143,6 +143,7 @@ function opcoesMapa2d(qual = bl.qual, chave = bl.sel) {
 }
 
 async function desenharTelaCamadas() {
+  clearTimeout(cam.espera);                      // a cota recém-digitada não pode atropelar o mapa escolhido em seguida
   const vista = bl.vistas.camadas;
   if (cam.ponto) { cam.ponto = null; valoresDaColuna(); }
   if (vista === "pocos") { desenharPocosLado(); carregarMapasDoBloco(); return; }

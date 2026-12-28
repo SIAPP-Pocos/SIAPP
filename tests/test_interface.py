@@ -3418,7 +3418,11 @@ def test_mapas_novos_em_camadas(janela, tmp_path):
     p.dispatch_event("#bl-m2d-corte-cota", "change")
     janela.esperar("document.getElementById('bl-m2d-area').textContent.startsWith('Acima de -250 m')", 30)
     assert p.locator("#bl-m2d-fig .corte").count() == 1
-    mapa("inclinacao", "inclinação do topo")
+    # trocar de mapa logo depois de digitar a cota, com o mapa novo demorando a chegar: vale o mapa novo
+    p.evaluate("(() => { const o = carregarTipo; carregarTipo = async (t) => { await new Promise((r) => setTimeout(r, 400)); return o(t); };"
+               " window.voltarTipo = () => { carregarTipo = o; }; mudarCorte('-250'); trocarQual('inclinacao'); })()")
+    janela.esperar("document.getElementById('bl-m2d-fig').textContent.includes('inclinação do topo')", 15)
+    p.evaluate("voltarTipo()")
     assert p.is_hidden("#bl-m2d-corte") and "°" in p.text_content("[data-camada='ACU'] small")
     mapa("net_pay", "net pay de")
     assert "nenhum poço avaliado" in p.text_content("[data-camada='JANDAI'] small")
