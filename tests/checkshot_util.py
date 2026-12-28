@@ -6,14 +6,18 @@ MAPA = ["SeismicDatumElev@57,Microseconds@205",
         "Source:SCX@73,SCY@77,SD@193,RefElev@189,S2Monitor@197",
         "Times(us):pick@209,ref@213,DatumCorr@225,ExtDelay@221,1stSamp@217",
         "SEG Y REV1", "END EBCDIC"]
+# a mesma informação como a READ Well Services escreve
+MAPA_READ = ["SEISMICDATUMELEV=57", "RECEIVER: MD=173, TVD=181, reference elev=185, RCX=81, RCY@8",
+             "SOURCE: SCX=73, SCY=77, Depth=193, reference elev=189, monitor offset=197",
+             "TIMES: pick=209, ref=213, source to datum=225, extern delay=221", "SEG Y REV1", "END EBCDIC"]
 
 
 def gerar(caminho, niveis, *, poco="1-SIAPP-1-RN", operador="1-ABC-1-RN", elev_mesa=50.0, datum=50.0,
-          elev_fonte=50.0, prof_fonte=0.0, fonte_xy=(0.0, 0.0), ts_us=0, ebcdic=True, com_mapa=True, ns=10):
+          elev_fonte=50.0, prof_fonte=0.0, fonte_xy=(0.0, 0.0), ts_us=0, ebcdic=True, com_mapa=True, ns=10, mapa=None):
     """`niveis`: [(md, tvd, pick_s, rx, ry)]; 4 componentes por nível, como no stack da Halliburton."""
     linhas = ["CLIENTE/OPERADORA: TESTE", "COMPANHIA: SINTETICA", f"POCO (SIGLA ANP): {poco}",
               f"POCO (SIGLA OPERADORA): {operador}", "CADASTRO ANP: 99999999999", "DATA: 01/02/2010"]
-    linhas += [""] * (34 - len(linhas)) + (MAPA if com_mapa else ["", "", "", "", "SEG Y REV1", "END EBCDIC"])
+    linhas += [""] * (34 - len(linhas)) + ((mapa or MAPA) if com_mapa else ["", "", "", "", "SEG Y REV1", "END EBCDIC"])
     texto = "".join(f"C{k + 1:02d} {t}".ljust(80) for k, t in enumerate(linhas[:40]))
     texto = texto.ljust(3200)
     cab = texto.encode("cp037" if ebcdic else "ascii")

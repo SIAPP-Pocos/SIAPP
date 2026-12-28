@@ -16,7 +16,8 @@ diz onde estão (Halliburton, conferido no 1-BRSA-1304-BA, 29/10/2026)::
 
 Cada campo é um inteiro de 4 bytes (big-endian); profundidades e elevações com o escalar de elevação
 (bytes 69–70), coordenadas com o de coordenadas (71–72), tempos em microssegundos. Sem esse mapa no cabeçalho, o
-arquivo é recusado (não dá para adivinhar onde está o tempo).
+arquivo é recusado (não dá para adivinhar onde está o tempo). A READ Well Services escreve o mesmo mapa com "=" e
+outros nomes ("reference elev=185"); os dois são entendidos.
 
 Cálculo de cada nível (o mesmo do relatório "FULL PROFILE DATA" da Halliburton):
 
@@ -31,8 +32,9 @@ Cálculo de cada nível (o mesmo do relatório "FULL PROFILE DATA" da Halliburto
 No 1-BRSA-1304-BA (23 níveis, 90,6 a 1.944 m), a tabela confere com a do relatório: a 1.944 m, Tcorr 0,6385 s,
 Vméd 3.032 m/s, Vint 4.264 m/s, TWT 1,277 s.
 
-O arquivo "raw" (tiro a tiro) é registrado, mas a tabela vem do "stack": os picks do bruto não têm as mesmas
-correções.
+O registro tiro a tiro é reconhecido pelo nome ("raw") ou pelo conteúdo (vários registros por profundidade) e **não vira
+tabela**: nele o pick é provisório e, nos arquivos reais, aparece no tiro ou no nível seguinte, ou com o atraso do disparo
+somado (docs/checkshot.md, conferência de 28/12/2026).
 """
 
 from __future__ import annotations
@@ -40,14 +42,25 @@ from __future__ import annotations
 import math
 import os
 import re
+import statistics
 import struct
 import unicodedata
 
-VERSAO = 1
+VERSAO = 2          # 2: tiro a tiro não vira tabela; mapa da READ, com "="
 NOME = "Sísmica de poço (checkshot/VSP em SEG-Y)"
 DOCUMENTOS = {"checkshot": "Sísmica de poço — tempo × profundidade (checkshot)",
               "vsp_bruto": "Sísmica de poço — registro de campo (tiro a tiro)"}
 PRIORIDADE = {"checkshot": 0, "vsp_bruto": 1}
+
+AVISO_TIROS = ("Este SEG-Y traz os tiros um a um, com tempos de campo provisórios, que nem sempre estão no tiro certo. Por isso o SIAPP "
+               "não monta a tabela de tempo com ele. Use a do relatório da empresa, o PDF da mesma pasta.")
+AVISO_ORDEM = ("Há níveis em que o tempo não aumenta com a profundidade. Confira com o relatório da empresa antes de usar.")
+AVISO_TEMPOS = ("Os tempos gravados neste SEG-Y não fazem sentido: um nível mais fundo aparece com tempo bem menor que um raso. Por isso o "
+                "SIAPP não monta a tabela com ele. Use a do relatório da empresa, o PDF da mesma pasta.")
+QUEDA_MAX_S = 0.005          # níveis vizinhos podem trocar de ordem por erro de leitura de poucos ms; mais que isso é outro número
+# nomes que a READ usa → os da Halliburton
+SINONIMOS = (("REFERENCE ELEV", "RefElev"), ("MONITOR OFFSET", "S2Monitor"), ("SOURCE TO DATUM", "DatumCorr"), ("EXTERN DELAY", "ExtDelay"),
+             ("1STSAMPLE", "1stSamp"), ("DEPTH", "SD"))
 
 BYTES_AMOSTRA = {1: 4, 2: 4, 3: 2, 5: 4, 6: 8, 8: 1, 9: 8, 10: 4, 11: 2, 12: 8, 16: 1}
 
@@ -85,7 +98,9 @@ def texto_cabecalho(b: bytes) -> str:
 
 
 def mapa_bytes(texto: str) -> dict[str, int]:
-    """'Receiver:MD@173,TVD@181,RefElev@185' → {'receiver_md': 173, …} (posições de 1 a 240)."""
+    """'Receiver:MD@173,TVD@181,RefElev@185' → {'receiver_md': 173, …} (posições de 1 a 240).
+
+    Posição antes do byte 29 é de número de traço ou de registro: ali só cai linha cortada na coluna 80 ("RCY@8")."""
     mapa = {}
     for linha in texto.splitlines():
         corpo = linha[3:] if re.match(r"C\s*\d+", linha) else linha
@@ -94,9 +109,14 @@ def mapa_bytes(texto: str) -> dict[str, int]:
         if m:
             grupo = m.group(1).lower()
             corpo = corpo[m.end():]
+        if re.search(r"\b(MD|PICK)\s*=\s*\d", corpo, re.I) or grupo in ("receiver", "source", "times"):
+            for de, para in SINONIMOS:
+                corpo = re.sub(rf"\b{de}\s*(?==)", para, corpo, flags=re.I)
+            corpo = re.sub(r"\s*=\s*(?=\d)", "@", corpo)
         for nome, pos in re.findall(r"([A-Za-z0-9_]+)@(\d+)", corpo):
             chave = f"{grupo}_{nome.lower()}" if grupo else nome.lower()
-            mapa[chave] = int(pos)
+            if int(pos) >= 29:
+                mapa[chave] = int(pos)
     return mapa
 
 
@@ -206,10 +226,19 @@ def niveis(tracos: list[dict]) -> list[dict]:
     return saida
 
 
+def tiro_a_tiro(tracos: list[dict]) -> bool:
+    """Há, no nível típico, mais de um registro na mesma profundidade? No empilhado é um só, com uma componente por traço."""
+    registros: dict[int, set] = {}
+    for t in tracos:
+        if "receiver_md" in t:
+            registros.setdefault(t["receiver_md"], set()).add((t["cdp"], t.get("times_pick")))
+    return bool(registros) and statistics.median(len(v) for v in registros.values()) >= 2
+
+
 def ler(caminho: str) -> dict:
     texto, binario, tracos = ler_cabecalhos(caminho)
     campos = campos_texto(texto)
-    doc = tipo_pelo_nome(caminho)
+    doc = "vsp_bruto" if tiro_a_tiro(tracos) else tipo_pelo_nome(caminho)
     dados = {"documento": doc, "titulo": DOCUMENTOS[doc], "binario": binario, "cabecalho": campos,
              "gerais": {"poco": campos.get("poco")},
              "apelidos": [campos["poco_operador"]] if campos.get("poco_operador") else []}
@@ -218,13 +247,26 @@ def ler(caminho: str) -> dict:
             mds = sorted({n["md"] for n in niveis(tracos)})
         except ErroCheckshot:
             mds = []
-        dados.update({"tiros": len(tracos), "profundidades": mds})
+        dados.update({"tiros": len(tracos), "profundidades": mds, "avisos": [AVISO_TIROS]})
         return dados
     tab = niveis(tracos)
     if not tab:
         raise ErroCheckshot("Nenhum traço com tempo de chegada (pick).")
+    if any(b["tcorr_s"] < a["tcorr_s"] - QUEDA_MAX_S for a, b in zip(tab, tab[1:])):
+        dados.update({"documento": "vsp_bruto", "titulo": DOCUMENTOS["vsp_bruto"], "tiros": len(tracos),
+                      "profundidades": [n["md"] for n in tab], "avisos": [AVISO_TEMPOS]})
+        return dados
+    avisos = [AVISO_ORDEM] if any(n["vint_m_s"] is None for n in tab) else []
     t0 = tracos[0]
     ee = t0["esc_elev"]
+    if "seismicdatumelev" in t0 and "source_refelev" in t0 and not any(n["ts_s"] for n in tab):
+        abaixo = _escala(t0["seismicdatumelev"], ee) - _escala(t0["source_refelev"], ee) + _escala(t0.get("source_sd", 0), ee)
+        if abs(abaixo) >= 1:
+            metros, lado = f"{abs(abaixo):.1f}".replace(".", ","), "abaixo" if abaixo > 0 else "acima"
+            avisos.append(f"A fonte estava {metros} m {lado} do datum sísmico e o arquivo não traz a correção de tempo até ele. "
+                          "Os tempos do relatório da empresa podem diferir em alguns milissegundos.")
+    if avisos:
+        dados["avisos"] = avisos
     dados.update({"niveis": tab,
                   "referencia": {"elev_mesa_m": _escala(t0["receiver_refelev"], ee),
                                  "datum_sismico_m": _escala(t0["seismicdatumelev"], ee) if "seismicdatumelev" in t0 else None,

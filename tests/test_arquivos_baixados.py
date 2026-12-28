@@ -49,6 +49,7 @@ def test_extensoes_e_formatos():
     assert mab.rotulo_formato(".sgy") == "SEG-Y" and mab.rotulo_formato(".xyz") == "arquivo .xyz"
     assert mab.categoria(".xls", None, None) == "planilha" and mab.categoria(".sgy", "outro", None) == "sismica"
     assert mab.categoria(".tif", "perfil", "lis") == "perfil" and mab.categoria(".tif", "documento", None) == "documento"
+    assert mab.categoria(".tif", "outro", "segy") == "sismica" and mab.rotulo_formato(".tif", "segy") == "SEG-Y (em .tif)"
     assert mab.categoria(".zip", None, None) == "compactado" and mab.categoria(".bin", None, None) == "outro"
 
 

@@ -66,6 +66,15 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - As cores de cada mapa agora são escolhidas para o que ele mostra. Em **Cores**, você ainda pode usar uma só para todos.
 - O intervalo das curvas que você digita vale só para aquele tipo de mapa.
 
+### Corrigido
+- **Sísmica de poço com tempos errados.** Alguns arquivos trazem os tiros de campo um a um, com tempos provisórios, e o SIAPP montava a
+  tabela de tempo e profundidade com eles. Isso acontecia, por exemplo, no 7-CAM-1122-RN, 3-BRSA-345-RN, 3-BRSA-393-RN e
+  6-BRSA-389-RN. Agora esses arquivos não geram tabela, e a ficha do poço diz por quê e onde está a tabela certa: no relatório da
+  empresa. Ao abrir o projeto, a tabela errada sai sozinha. **Se você usou esses tempos, confira o que fez com eles.**
+- A ficha avisa quando o arquivo de sísmica de poço não traz a correção até o datum sísmico. Nesse caso, os tempos podem diferir do
+  relatório em alguns milissegundos.
+- Um SEG-Y com extensão .tif não é mais confundido com perfil LIS.
+
 ### Cuidados
 - As dicas sobre cada poço ajudam a decidir, mas não dizem que um topo está errado: uma diferença grande pode ser falha ou estrutura.
   Acima de 400 poços no bloco, a comparação com os vizinhos não é feita.

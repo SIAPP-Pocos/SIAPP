@@ -68,6 +68,8 @@ def rotulo_formato(ext: str, formato_perfil: str | None = None) -> str:
 
 
 def categoria(ext: str, tipo_banco: str | None, formato_perfil: str | None) -> str:
+    if formato_perfil == "segy":
+        return "sismica"
     if formato_perfil or tipo_banco == "perfil" or ext in (".dlis", ".lis", ".las"):
         return "perfil"
     if tipo_banco == "documento" or ext in (".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff"):
@@ -166,7 +168,7 @@ def listar(projeto, banco: Banco) -> dict:
             formato_perfil = per["formato"] if per else None
             if not formato_perfil and ext in (".tif", ".tiff"):           # 1 KB: imagem ou perfil (DLIS/LIS)
                 real = formatos.pelo_conteudo(caminho)
-                if real in formatos.PERFIL:
+                if real in formatos.PERFIL or real == "segy":
                     formato_perfil = real
                 elif real:                                                # o conteúdo vale mais do que o tipo no banco
                     tipo_banco = formatos.tipo_de(real)

@@ -7,6 +7,8 @@ No acervo REATE a extensão engana:
   digitais. Ex.: `7CS__0016__AL_7CS__0016__AL.tif`, pasta `Perfis_digitais`.
 - `5PX__0011__RN_5PX__0011__RN.tif` (5-PX-11-RN) é um **DLIS** sem envelope.
 - `.lis` também vem dentro do envelope TIF.
+- SEG-Y (sísmica) pode vir em `.tif`, puro ou no mesmo envelope. Nos levantamentos até 28/12/2026 não há nenhum; é
+  reconhecido para não ser tomado por LIS.
 
 Por isso o SIAPP olha os primeiros bytes (1 KB basta) antes de decidir em que
 aba o arquivo abre — e o levantamento do acervo lê só esse pedaço do portal.
@@ -15,6 +17,7 @@ aba o arquivo abre — e o levantamento do acervo lê só esse pedaço do portal
 from __future__ import annotations
 
 import os
+import re
 import struct
 
 DOCUMENTO = ("pdf", "tiff", "png", "jpg")
@@ -26,7 +29,7 @@ _POR_EXTENSAO = {".pdf": "pdf", ".tif": "tiff", ".tiff": "tiff", ".png": "png", 
 # de fita, de rolo (128–133)
 _LIS_ABERTURA = range(128, 134)
 NOMES = {"tiff": "imagem TIFF", "pdf": "PDF", "png": "imagem PNG", "jpg": "imagem JPEG",
-         "dlis": "DLIS", "lis": "LIS", "las": "LAS"}
+         "dlis": "DLIS", "lis": "LIS", "las": "LAS", "segy": "SEG-Y"}
 
 
 def pela_extensao(nome: str) -> str:
@@ -46,6 +49,16 @@ def _lis(c: bytes) -> bool:
         return False
     tamanho = struct.unpack(">H", c[:2])[0]
     return 6 <= tamanho <= 16384 and c[4] in _LIS_ABERTURA and c[5] == 0
+
+
+def _segy(c: bytes) -> bool:
+    # SEG-Y: cabeçalho textual "C 1 …", "C 2 …", em EBCDIC ou ASCII. A linha tem 80 colunas; em arquivos reais da
+    # Schlumberger (1-IMET-12-RN, 1-INT-1-AL) a segunda só começa na coluna 101
+    for codigo in ("cp037", "latin-1"):
+        t = c[:240].decode(codigo, "replace")
+        if re.match(r"C ?[ 0]?1\b", t[:80]) and re.match(r"\s*C ?[ 0]?2\b", t[80:]):
+            return True
+    return False
 
 
 def pelos_bytes(c: bytes) -> dict:
@@ -68,7 +81,9 @@ def pelos_bytes(c: bytes) -> dict:
         proximo = struct.unpack("<I", c[8:12])[0]
         if proximo > 12:
             dentro = c[12:]
-            return {"formato": "dlis" if _sul_dlis(dentro) else "lis", "envelope": "tif"}
+            return {"formato": "dlis" if _sul_dlis(dentro) else "segy" if _segy(dentro) else "lis", "envelope": "tif"}
+    if _segy(c):
+        return {"formato": "segy", **sem}
     if _lis(c):
         return {"formato": "lis", **sem}
     for linha in c.lstrip(b"\xef\xbb\xbf").splitlines():   # LAS: 1ª linha útil é ~V(ersion)

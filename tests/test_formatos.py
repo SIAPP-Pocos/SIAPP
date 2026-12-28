@@ -33,6 +33,14 @@ def test_reconhece_pelo_conteudo(tmp_path):
     assert formatos.formato(escrever(t, "d.txt", b"# comentario\r\n~VERSION INFORMATION\r\n")) == "las"
     assert formatos.formato(escrever(t, "e.lis", b"\x00\x84\x00\x00")) == "lis"   # sem assinatura: extensão
     assert formatos.formato(escrever(t, "f.xyz", b"qualquer coisa")) == ""
+    # SEG-Y em .tif (simulado: nenhum real apareceu até 28/12/2026), puro e no envelope de fita, em EBCDIC e ASCII
+    for codigo in ("cp037", "ascii"):
+        for col in (80, 100):
+            segy = ("C 1 CLIENTE".ljust(col) + "C 2 LINHA").ljust(3200).encode(codigo)
+            assert formatos.pelos_bytes(segy[:1024]) == {"formato": "segy", "envelope": ""}
+            fita = bytes(8) + (3212).to_bytes(4, "little") + segy
+            assert formatos.pelos_bytes(fita[:1024]) == {"formato": "segy", "envelope": "tif"}
+    assert formatos.tipo(escrever(t, "s.tif", fita)) == "outro"
     assert formatos.tipo(os.path.join(t, "a.tif")) == "perfil"
     assert formatos.tipo(os.path.join(t, "nao-existe.tif")) == "documento"   # sem arquivo: extensão
     assert formatos.tipo(os.path.join(t, "f.xyz")) == "outro"

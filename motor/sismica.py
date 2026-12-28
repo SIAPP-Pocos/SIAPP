@@ -25,7 +25,8 @@ import struct
 import numpy as np
 
 from . import utm
-from .checkshot import texto_cabecalho
+from . import formatos
+from .checkshot import mapa_bytes, texto_cabecalho
 
 FORMATOS = {1: ("IBM de 4 bytes", "u4"), 2: ("inteiro de 4 bytes", "i4"), 3: ("inteiro de 2 bytes", "i2"), 5: ("IEEE de 4 bytes", "f4"),
             6: ("IEEE de 8 bytes", "f8"), 8: ("inteiro de 1 byte", "i1"), 10: ("inteiro sem sinal de 4 bytes", "u4"),
@@ -60,6 +61,11 @@ class Linha:
             cab = f.read(3600)
             if len(cab) < 3600:
                 raise ErroSismica("O arquivo é curto demais para ser um SEG-Y.")
+            real = formatos.pelos_bytes(cab)
+            if real["envelope"] and real["formato"] == "segy":
+                raise ErroSismica("Este SEG-Y é uma cópia de fita (.tif). O SIAPP reconhece esse formato, mas ainda não o abre.")
+            if real["envelope"]:
+                raise ErroSismica("Este arquivo é um perfil em cópia de fita, não um SEG-Y. Abra-o na aba Perfis.")
             self.texto = texto_cabecalho(cab)
             e, fmt = self._ordem(cab)
             self.ordem, self.formato = e, fmt
@@ -148,7 +154,9 @@ class Linha:
         n_cdp = len(np.unique(cdp))
         n_il, n_xl = len(np.unique(h["inline"])), len(np.unique(h["xline"]))
         troca = min(np.count_nonzero(np.diff(h[c])) for c in ("inline", "xline")) / self.n
-        if n_il > 1 and n_xl > 1 and troca < 0.2 and self.n > 0.3 * n_il * n_xl:       # há linha 2D com cota e outros números nestes bytes
+        de_poco = "receiver_md" in mapa_bytes(self.texto)          # sísmica de poço: estes bytes guardam outra coisa
+        # há linha 2D com cota e outros números nestes bytes
+        if not de_poco and n_il > 1 and n_xl > 1 and troca < 0.2 and self.n > 0.3 * n_il * n_xl:
             avisos.append(f"Parece um volume 3D ({n_il} inlines × {n_xl} crosslines). A figura mostra os traços na ordem do arquivo: escolha um trecho.")
         elif n_cdp > 1 and self.n >= 2 * n_cdp and np.any(h["offset"] != h["offset"][0]):
             avisos.append(f"Parece dado não empilhado (cerca de {self.n / n_cdp:.0f} traços por ponto). A figura não é uma seção pronta.")

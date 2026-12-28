@@ -31,7 +31,13 @@ O SEG-Y não diz a projeção, o fuso nem o datum. O SIAPP procura no cabeçalho
 Conferido em 28/12/2026 com três linhas públicas do REATE (duas do Tucano Sul, UTM em SIRGAS 2000; uma do Tucano Central, policônica em SAD 69
 com as coordenadas 100 vezes maiores) e um VSP da Potiguar, que não traz coordenadas de verdade nos traços.
 
+Abertos também, em 28/12/2026, os 110 SEG-Y de sísmica de poço dos levantamentos de Potiguar, Sergipe, Alagoas e Tucano Sul (109 em IBM, um em
+IEEE), sem erro. São dados de poço: não têm coordenadas de linha, salvo os do 7-CLD-1-RN, que repetem a da fonte. Quando o cabeçalho
+declara profundidades de receptor, os bytes de inline e crossline guardam outra coisa, e o aviso de volume 3D não aparece.
+
 ## Limites
+
+- SEG-Y dentro do envelope de fita (`.tif`) é reconhecido, mas não abre. Nenhum real foi achado.
 
 - Tempo, não profundidade. Para comparar com o poço, use a sísmica de poço ou o sismograma sintético, e confira o datum sísmico e a polaridade no
   cabeçalho: o SIAPP não os corrige.
