@@ -15,6 +15,11 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - Sem densidade, dá para estimá-la do sônico; a tela avisa que é estimativa.
   - Dá para exportar as tabelas em CSV e abrir o memorial de cálculo.
 
+### Mudou
+- **Gravimetria com cores pela área à vista.** No Mapa, as cinco cores agora se dividem entre as estações que aparecem na tela,
+  e mudam quando você aproxima ou arrasta. Numa bacia só, as diferenças ficam visíveis. Para comparar bacias, escolha **Brasil
+  inteiro** na legenda da camada. A imagem do mapa diz qual das duas foi usada.
+
 ## [2.2.0] — 2026-12-28
 ### Novidades
 - **Falhas mapeadas do Brasil inteiro.** Em 1 Acervo › Camadas geográficas, baixe as **Falhas do IBGE** (1:250.000) e as

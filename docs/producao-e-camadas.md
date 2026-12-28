@@ -120,7 +120,8 @@ escrita para essas camadas. Cite o órgão ao publicar.
 - Não há falha pública sobre os campos marítimos de Campos, Santos e Espírito Santo. Dos campos com 8 poços ou mais no
   cadastro, têm ao menos uma falha com 3 poços de cada lado: Potiguar 9 de 60, Recôncavo 7 de 59, Parnaíba 5 de 9, Alagoas 1 de 6;
   nas outras bacias, nenhum.
-- As faixas de cor da gravimetria têm o mesmo número de estações cada uma, contando o país inteiro.
+- As faixas de cor da gravimetria têm o mesmo número de estações cada uma. Desde a 2.3, contam as estações à vista no mapa
+  (ou o país inteiro, se a pessoa escolher ou se houver menos de 20 à vista). Cores de duas vistas diferentes não se comparam.
 - O SGB publica também as falhas do rifte Potiguar (`p3m:vw_cprm_rn_estr_rift`), mas em 28/12/2026 aquele servidor não abria com
   certificado válido. Dá para baixar pelo navegador e importar.
 

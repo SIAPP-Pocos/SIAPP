@@ -84,6 +84,7 @@ function criarMapa() {
   camadaDestaques = L.layerGroup().addTo(mapa);
   camadaNomes = L.layerGroup().addTo(mapa);
   mapa.on("moveend", desenharNomes);
+  mapa.on("moveend", () => recolorirFaixas());
   mapa.on("click", cliqueLinha);
   mapa.on("mousemove", moverLinha);
   desenharMarcacoes();

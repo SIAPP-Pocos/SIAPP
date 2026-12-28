@@ -404,7 +404,7 @@ const ESTILO_CAMADA = {
   sgb_gravimetria: { cor: "#5e6b75", raio: 4, valor: "bouguer_mGal", unidade: "mGal" },
   sgb_aerogeofisica: { cor: "#4b7f52", peso: 1.2, preench: 0.06 },
 };
-const sig = { camadas: {}, faixas: {}, vb: null };
+const sig = { camadas: {}, faixas: {}, escala: "vista", vb: null };
 
 // Mapa da aba Viabilidade: o campo, as linhas até a infraestrutura e as áreas coloridas.
 let mapaVb = null;
@@ -441,7 +441,7 @@ function desenharListaMapaCamadas() {
     lab.append(cb, amostra, el("span", "", c.nome));
     if (c.fonte !== "Minhas") {
       box.appendChild(lab);
-      if (sig.faixas[c.id]) box.appendChild(legendaFaixas(sig.faixas[c.id], e.unidade || ""));
+      if (sig.faixas[c.id]) box.appendChild(legendaFaixas(c.id));
       continue;
     }
     const linha = el("div", "cm-linha");
@@ -496,15 +496,71 @@ function faixasDaCamada(feats, campo) {
 }
 const corDaFaixa = (lim, n) => (typeof n === "number" ? CORES_FAIXA[[1, 2, 3, 4].filter((i) => n > lim[i]).length] : "#999");
 
-function legendaFaixas(lim, unidade) {
-  const d = el("div", "cm-faixas");
+// 2.3: as faixas são refeitas com os pontos à vista, para uma bacia só não ficar com uma ou duas cores. Com poucos
+// pontos à vista, ou se a pessoa escolher, valem os do Brasil inteiro.
+const MIN_PONTOS_VISTA = 20;
+function escalaFaixas(id) {
+  const campo = estiloCamada(id).valor, feats = [];
+  sig.camadas[id].eachLayer((l) => { if (typeof l.feature.properties[campo] === "number") feats.push(l); });
+  const area = mapa.getBounds(), vista = feats.filter((l) => area.contains(l.getLatLng()));
+  const usaVista = sig.escala === "vista" && vista.length >= MIN_PONTOS_VISTA;
+  return { lim: faixasDaCamada((usaVista ? vista : feats).map((l) => l.feature), campo), vista: usaVista,
+           n: usaVista ? vista.length : feats.length, poucos: sig.escala === "vista" && !usaVista };
+}
+
+function recolorirFaixas() {
+  for (const id of Object.keys(sig.faixas)) {
+    const campo = estiloCamada(id).valor, antes = String(sig.faixas[id].lim);
+    sig.faixas[id] = escalaFaixas(id);
+    const lim = sig.faixas[id].lim;
+    if (String(lim) !== antes) {
+      sig.camadas[id].eachLayer((l) => {
+        const cor = lim ? corDaFaixa(lim, l.feature.properties[campo]) : "#999";
+        if (l.options.fillColor !== cor) l.setStyle({ fillColor: cor });
+      });
+    }
+    const velha = document.querySelector(`.cm-faixas[data-faixas="${id}"]`);
+    if (velha) preencherFaixas(velha, id);
+  }
+}
+
+const textoFaixa = (lim, i) => {
+  const casas = lim[5] - lim[0] < 25 ? 1 : 0;
+  return `${numero(lim[i], casas)} a ${numero(lim[i + 1], casas)}`;
+};
+
+function preencherFaixas(d, id) {
+  const { lim, vista, n, poucos } = sig.faixas[id], unidade = estiloCamada(id).unidade || "";
+  let cores = d.querySelector(".cm-cores");
+  if (!cores) {
+    const rot = el("label", "cm-escala", "Cores por ");
+    const s = document.createElement("select");
+    s.append(new Option("área à vista", "vista"), new Option("Brasil inteiro", "brasil"));
+    s.value = sig.escala;
+    s.onchange = () => {
+      sig.escala = s.value;
+      for (const o of document.querySelectorAll(".cm-escala select")) o.value = s.value;
+      recolorirFaixas();
+    };
+    rot.appendChild(s);
+    cores = el("div", "cm-cores");
+    d.append(rot, cores);
+  }
+  limpar(cores);
   CORES_FAIXA.forEach((cor, i) => {
     const s = el("span"), q = el("i");
     q.style.background = cor;
-    s.append(q, `${numero(lim[i], 0)} a ${numero(lim[i + 1], 0)}`);
-    d.appendChild(s);
+    s.append(q, textoFaixa(lim, i));
+    cores.appendChild(s);
   });
-  d.appendChild(el("small", "", unidade));
+  cores.appendChild(el("small", "", `${unidade} · ${numero(n, 0)} pontos ${vista ? "à vista" : "no Brasil"}` +
+    (poucos ? `. Há menos de ${MIN_PONTOS_VISTA} à vista: valem as cores do Brasil inteiro.` : "")));
+}
+
+function legendaFaixas(id) {
+  const d = el("div", "cm-faixas");
+  d.dataset.faixas = id;
+  preencherFaixas(d, id);
   return d;
 }
 
@@ -532,7 +588,7 @@ async function mostrarCamadaSig(id, ligar, enquadrar = false) {
     onEachFeature: (f, l) => l.bindPopup(() => popupSig(f.properties, nome)),   // montado só ao clicar: há camadas com dezenas de milhares de linhas
   });
   sig.camadas[id] = camada.addTo(mapa);
-  if (lim) { sig.faixas[id] = lim; desenharListaMapaCamadas(); }
+  if (lim) { sig.faixas[id] = { lim }; recolorirFaixas(); desenharListaMapaCamadas(); }
   $("mapa-vazio").hidden = true;                 // as camadas valem mesmo sem o cadastro de poços
   status(`${nome}: ${numero(r.geojson.features.length, 0)} feições no mapa.`, "ok");
 }

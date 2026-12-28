@@ -1059,11 +1059,26 @@ def test_falhas_publicas_na_modelagem_e_gravimetria_no_mapa(janela, monkeypatch)
     p.evaluate("cancelarMarca()")
     # gravimetria: cinco faixas de cor no mapa e na legenda da imagem
     falsa.corpo = _colecao(*[{"type": "Feature", "properties": {"anom_bougu": -10.0 * i}, "geometry": {"type": "Point", "coordinates": [-36.8 + i / 100, -5.3]}}
-                             for i in range(10)])
+                             for i in range(25)],
+                           *[{"type": "Feature", "properties": {"anom_bougu": -1000.0 - i}, "geometry": {"type": "Point", "coordinates": [-55.0 + i / 100, -28.0]}}
+                             for i in range(100)])
     p.evaluate("chamar(null, 'camadas_baixar', ['sgb_gravimetria']).then((r) => atualizarListasCamadas(r.camadas)).then(() => mostrarCamadaSig('sgb_gravimetria', true))")
     janela.esperar("document.querySelectorAll('.cm-faixas i').length === 5", 30)
     assert p.evaluate("new Set(sig.camadas.sgb_gravimetria.getLayers().map((l) => l.options.fillColor)).size") == 5
     assert p.evaluate("itensLegendaImagem(Object.assign(() => true, { caixa: mapa.getBounds() })).filter((x) => x.nome.includes('mGal')).length") == 5
+    # as cores acompanham a área à vista; dá para voltar ao Brasil inteiro; com poucos pontos, vale o Brasil
+    cores_rn = ("new Set(sig.camadas.sgb_gravimetria.getLayers().filter((l) => l.getLatLng().lat > -10)"
+                ".map((l) => l.options.fillColor)).size")
+    p.evaluate("mapa.setView([-5.3, -36.68], 10, { animate: false })")
+    janela.esperar("sig.faixas.sgb_gravimetria.vista && sig.faixas.sgb_gravimetria.n === 25")
+    assert p.evaluate(cores_rn) == 5 and "25 pontos à vista" in p.text_content(".cm-faixas")
+    assert p.evaluate("fontesImagem({}, () => true).some((t) => t.includes('pelos pontos à vista'))")
+    p.evaluate("(() => { const s = document.querySelector('.cm-escala select'); s.value = 'brasil'; s.onchange(); })()")
+    assert p.evaluate(cores_rn) == 1 and "125 pontos no Brasil" in p.text_content(".cm-faixas")
+    p.evaluate("(() => { const s = document.querySelector('.cm-escala select'); s.value = 'vista'; s.onchange(); })()")
+    assert p.evaluate(cores_rn) == 5
+    p.evaluate("mapa.setView([0, -60], 10, { animate: false })")
+    assert "menos de 20 à vista" in p.text_content(".cm-faixas")
     p.evaluate("mostrarCamadaSig('sgb_gravimetria', false)")
     assert p.locator(".cm-faixas").count() == 0
     assert not janela.erros_js, janela.erros_js

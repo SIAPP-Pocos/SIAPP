@@ -225,9 +225,9 @@ function itensLegendaImagem(dentro, semRestritos = false) {
   for (const [id, camada] of Object.entries(sig.camadas)) {
     if (!mapa.hasLayer(camada) || (semRestritos && camadaRestrita(id))) continue;
     const c = (ext.camadas || []).find((x) => x.id === id) || { nome: id, tipo: "linha" };
-    const e = estiloCamada(id), lim = sig.faixas[id];
+    const e = estiloCamada(id), lim = (sig.faixas[id] || {}).lim;
     if (lim) {
-      CORES_FAIXA.forEach((cor, i) => itens.push({ tipo: "ponto", cor, nome: `${numero(lim[i], 0)} a ${numero(lim[i + 1], 0)} ${e.unidade}` }));
+      CORES_FAIXA.forEach((cor, i) => itens.push({ tipo: "ponto", cor, nome: `${textoFaixa(lim, i)} ${e.unidade}` }));
       continue;
     }
     itens.push({ tipo: c.tipo === "misto" ? "linha" : c.tipo, cor: e.cor, nome: c.nome, traco: e.traco });
@@ -244,6 +244,7 @@ function fontesImagem(infoBase, dentro, semRestritos = false) {
     const c = (ext.camadas || []).find((x) => x.id === id);
     if (!c || (semRestritos && camadaRestrita(id))) continue;
     f.push(c.fonte === "Minhas" ? `${c.nome}: arquivo do usuário` : `${c.nome}: ${(ext.fontes || {})[c.fonte] || c.fonte}`);
+    if (sig.faixas[id]) f.push(`Cores de ${c.nome}: divididas ${sig.faixas[id].vista ? "pelos pontos à vista no mapa" : "pelos pontos do Brasil inteiro"}`);
   }
   if (mk.lista.some((m) => mk.desenhos.has(m.id) && !(semRestritos && m.restrito))) f.push("Marcações: feitas pelo usuário");
   if (infoBase.base === "satelite") f.push("Imagem de satélite: © Esri, Maxar, Earthstar Geographics");

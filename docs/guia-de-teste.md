@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 2.3.0 — sismograma sintético
+## 2.3.0 — sismograma sintético e mais geofísica no Mapa
 
 Instale por cima da versão anterior.
 
@@ -178,6 +178,10 @@ Instale por cima da versão anterior.
       topo bate com o TWT que aparece ao passar o mouse no gráfico de cima.
 - [ ] Num poço sem sísmica de poço, um aviso diz que o tempo começa em zero no topo do perfil.
 - [ ] **Memorial de cálculo** abre a conta; **Exportar as tabelas (CSV)** grava duas tabelas que abrem no Excel.
+- [ ] Mapa › ligue a **Anomalia Bouguer (SGB)** e aproxime de uma bacia em terra: as cinco cores se redistribuem e os números da
+      legenda mudam. Arrastar o mapa continua leve?
+- [ ] Na legenda, troque para **Brasil inteiro**: as cores voltam à escala do país. Salve uma imagem: as fontes dizem qual escala
+      foi usada.
 
 ## 2.2.0 — falhas públicas, gravimetria e passo a passo das falhas
 
