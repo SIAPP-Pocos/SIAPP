@@ -99,6 +99,8 @@ const COMO_USAR = [
       "Em **Intervalo-alvo ou topo de formação**, dê um nome, o topo e a base e clique em **Salvar**.",
       "Em **Avaliação de formação no intervalo-alvo**, confira os parâmetros e clique em **Calcular**: argilosidade, " +
         "porosidade, saturação e net pay, com cada parâmetro registrado.",
+      "Em **Sismograma sintético**, clique em **Calcular o sismograma** para ver como cada topo apareceria na sísmica. Precisa " +
+        "do sônico do poço.",
       "Exporte as curvas marcadas em **LAS** ou **CSV**.",
     ],
     dica: "No gráfico, as linhas verdes tracejadas são os topos de formação do AGP.",

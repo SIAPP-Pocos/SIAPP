@@ -290,6 +290,23 @@ FICHAS: dict[str, dict] = {
                   "Vint = Δ TVD ÷ Δ tempo vertical"),
     "ck.referencias": _f("Referências da aquisição", MEDIDO, "Cabeçalho do SEG-Y da sísmica de poço.", _LIDO,
                          "Tempo vertical e profundidade abaixo do datum."),
+    # ------------------------------------------------------------ sismograma sintético
+    "si.twt": _f("Tempo de ida e volta do topo", CALCULADO, "Sônico do poço e, quando há, a tabela da sísmica de poço.",
+                 "Soma o tempo de cada meio pé do sônico, na vertical, e corrige para passar pelos níveis da sísmica de poço. Sem ela, conta "
+                 "a partir do topo do perfil.", "Posição do topo no sismograma.", "TWT = Σ 2.000 · Δz ÷ V"),
+    "si.z": _f("Impedância acústica", CALCULADO, "Sônico e densidade do poço.",
+               "Densidade vezes velocidade. Aqui, a média dos 10 m acima ou abaixo do topo.", "Coeficiente de reflexão.", "Z = ρ · V",
+               "V = 304.800 ÷ Δt"),
+    "si.r": _f("Coeficiente de reflexão do topo", CALCULADO, "Impedâncias ao lado.",
+               "Positivo quando a rocha de baixo tem impedância maior. Quanto mais longe de zero, mais forte o reflexo.",
+               "Força esperada do topo na sísmica.", "R = (Z₂ − Z₁) ÷ (Z₂ + Z₁)"),
+    "si.reflexo": _f("Reflexo no sismograma", CALCULADO, "Sismograma sintético desta tela.",
+                     "O pico ou o vale mais forte a até um quarto de período do topo. Forte: ao menos 50% do maior reflexo do trecho; "
+                     "média: ao menos 20%. Os dois limites são escolha do SIAPP. Camadas vizinhas somam no mesmo reflexo.",
+                     "Dizer se dá para seguir o topo na sísmica.", aprox=True),
+    "si.resolucao": _f("Espessura mínima", CALCULADO, "Velocidade nos 10 m abaixo do topo e a frequência escolhida.",
+                       "Um quarto do comprimento de onda. Camada mais fina que isso não separa o topo da base.",
+                       "Saber que camada a sísmica consegue mostrar.", "λ ÷ 4 = V ÷ (4 · f)", aprox=True),
     # ------------------------------------------------------------ geoquímica e petrofísica
     "geo.valor": _f("Análise geoquímica", MEDIDO, "Planilha de geoquímica do laboratório.", _LIDO, _FICHA),
     "geo.leitura": _f("Leitura da origem do gás", CALCULADO, "δ¹³C do metano, ao lado.",

@@ -45,6 +45,7 @@ from .perfis import PerfisAPI
 from .pocos import PocosAPI
 from .projetos import ProjetosAPI
 from .secao import SecaoAPI
+from .sintetico import SinteticoAPI
 from .tipos import TiposAPI
 from .vocabulario import VocabularioAPI
 
@@ -56,7 +57,7 @@ TIPO_CONFERIDO = "1"
 class API(BaseAPI, LoteAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, VocabularioAPI, ComunidadeAPI,
           FatosAPI, PerfisAPI, LevantamentoAPI, SecaoAPI, FerramentasAPI,
           BlocoAPI, ExternosAPI, MarcacoesAPI, TiposAPI, ArquivosAPI, ProjetosAPI, AtualizacaoAPI, EnvioAPI, ConsultaBancoAPI,
-          BasesAPI, MemorialAPI):
+          BasesAPI, MemorialAPI, SinteticoAPI):
     def __init__(self):
         self._janela = None
         self._janelas = {}            # abas destacadas em janela própria: {aba: janela}

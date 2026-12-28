@@ -164,9 +164,13 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 2.3.0 — doze mapas novos em Camadas
+## 2.3.0 — doze mapas novos e sismograma sintético
 
-Traz também tudo da 2.2.0, na seção abaixo. Use um campo em terra com três ou mais poços avaliados em 3 Perfis, se tiver.
+Instale por cima da versão anterior. Traz também tudo da 2.2.0, na seção abaixo.
+
+### Doze mapas novos em Camadas
+
+Use um campo em terra com três ou mais poços avaliados em 3 Perfis, se tiver.
 
 - [ ] Modelagem › monte um bloco › Camadas: os botões aparecem em quatro grupos (Forma, Reservatório, Confiança, Produção).
 - [ ] Passe por todos. Cada mapa abre em poucos segundos, e o texto ao lado basta para entender o que ele mostra?
@@ -184,6 +188,19 @@ Traz também tudo da 2.2.0, na seção abaixo. Use um campo em terra com três o
 - [ ] Comparar dois: ponha Net pay de um lado e Topo do outro. Todos: as miniaturas acompanham o botão escolhido.
 - [ ] Salve um dos mapas novos em PDF e em PNG: título, legenda, cores e falhas saem como na tela.
 - [ ] Exportar › Mapas para SIG, com a caixa dos outros mapas marcada: abra a inclinação e o net pay no QGIS.
+
+### Sismograma sintético
+
+- [ ] Perfis › abra um arquivo com sônico (DT, DTCO, AC). Abaixo do gráfico, o quadro **Sismograma sintético** já traz a curva de
+      sônico. Se a densidade está em outro arquivo do poço, abra os dois: as duas aparecem nas listas.
+- [ ] **Calcular o sismograma**: as curvas, a reflexão e o sismograma aparecem lado a lado, com os topos em tracejado verde. Passe
+      o mouse: a linha embaixo mostra o tempo, a profundidade e os valores.
+- [ ] A tabela diz o reflexo de cada topo (pico ou vale; forte, média ou fraca). Faz sentido com o que você sabe do poço?
+- [ ] Mude a frequência de 30 para 60 Hz: os reflexos ficam mais finos e a espessura mínima cai pela metade.
+- [ ] No 1-BRSA-1304-BA, se o perfil tiver sônico: a tela diz que o tempo será amarrado à sísmica de poço, e o tempo de cada
+      topo bate com o TWT que aparece ao passar o mouse no gráfico de cima.
+- [ ] Num poço sem sísmica de poço, um aviso diz que o tempo começa em zero no topo do perfil.
+- [ ] **Memorial de cálculo** abre a conta; **Exportar as tabelas (CSV)** grava duas tabelas que abrem no Excel.
 
 ## 2.2.0 — falhas públicas, gravimetria e passo a passo das falhas
 

@@ -21,6 +21,14 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Destacar uma cota.** No mapa de topo, escolha uma cota, como a de um contato óleo/água: o que está acima dela fica em cor, e a
   tela mostra a área e quantos poços caem ali.
 - **Mais mapas para o QGIS.** Em Exportar › Mapas para SIG, uma caixa inclui também os mapas novos que têm superfície.
+- **Sismograma sintético.** Em 3 Perfis, abaixo do gráfico, veja como cada topo de formação apareceria na sísmica. O SIAPP
+  calcula com o sônico e a densidade do poço, que podem estar em arquivos diferentes, e mostra a velocidade, a impedância, a
+  reflexão e o sismograma no mesmo eixo de tempo.
+  - Uma tabela diz, para cada topo, o tempo, se ele dá pico ou vale, se o reflexo é forte ou fraco e a menor espessura que a
+    sísmica consegue separar. Você escolhe a frequência, a polaridade e o trecho.
+  - Se o poço tem sísmica de poço, o tempo é amarrado a ela. Sem ela, serve para comparar a forma, não o tempo.
+  - Sem densidade, dá para estimá-la do sônico; a tela avisa que é estimativa.
+  - Dá para exportar as tabelas em CSV e abrir o memorial de cálculo.
 
 ### Mudou
 - As cores de cada mapa agora são escolhidas para o que ele mostra. Em **Cores**, você ainda pode usar uma só para todos.
