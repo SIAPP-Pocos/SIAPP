@@ -100,11 +100,29 @@ Guamaré") e monta o bloco. O campo da produção acompanha o campo do bloco.
 | **ANP** — dados georreferenciados | campos de produção, blocos exploratórios sob contrato | shapefiles pequenos (0,3–0,5 MB) |
 | **IBGE** — BC250 (versão mais recente) | dutos, termelétricas, linhas de transmissão, subestações, portos, cidades, estados, ferrovias, rodovias | o zip nacional tem ~800 MB: o SIAPP lê o índice e baixa **só** as camadas marcadas (HTTP Range). Os dutos do IBGE são poucos (111 trechos, sem o Nordestão nem o Gasfor) |
 
+| **IBGE** — BDiA, geologia 1:250.000 (WFS `CREN:brasil_geol_falha`, 2.2) | falhas do país: tipo, traçado (definida ou inferida, encoberta ou não), sentido, mergulho | 72.252 linhas (em 28/12/2026), ~37 MB guardados |
+| **SGB** — `geologia/Estruturas_GIS_Brasil_2004` (ArcGIS, 1:1.000.000, 2.2) | só as estruturas cujo tipo começa com "Falha", inclusive "falha ou fratura" e as interpretadas pela geofísica | 20.936 linhas, ~10 MB |
+| **SGB** — `geofisica/gravimetria` e `geofisica/aerogeofisica` (ArcGIS, 2.2) | estações com anomalia Bouguer e ar livre (densidade 2,67 g/cm³, diz a fonte); contorno dos levantamentos aéreos | 20.407 estações e 395 projetos |
+
 Cada camada vira `ambiente_teste\sig\<fonte>\<camada>.geojson` (SIRGAS 2000, EPSG 4674) e,
 quando veio como shapefile, o shapefile original fica em `sig\<fonte>\<camada>\` (abre direto
 no QGIS). `sig\camadas.json` registra a origem, a data, o número de feições e a caixa de cada uma.
 O leitor de shapefile é do SIAPP (ponto, multiponto, linha e polígono com buracos; codificação
 do `.cpg` ou do byte de idioma do `.dbf`) — sem GDAL.
+
+**Falhas e geofísica (2.2).** O IBGE e o SGB entregam a mesma falha em pedaços: `juntar_linhas` une os que têm os mesmos atributos e
+se encontram ponta com ponta, sem mover nenhum ponto; onde três ou mais se encontram, nenhum é unido. Os campos ganham nome
+legível e os vazios saem. O SIAPP baixa direto do órgão, no computador de quem usa, e não redistribui: não achamos uma licença
+escrita para essas camadas. Cite o órgão ao publicar.
+
+- As duas fontes de falhas não são independentes: no Recôncavo e Tucano Sul, 83 das 105 falhas do IBGE com mais de 5 km têm 90% do
+  traço a menos de 2 km de uma do SGB, com distância mediana de 0,09 km. Concordarem não confirma a posição.
+- Não há falha pública sobre os campos marítimos de Campos, Santos e Espírito Santo. Dos campos com 8 poços ou mais no
+  cadastro, têm ao menos uma falha com 3 poços de cada lado: Potiguar 9 de 60, Recôncavo 7 de 59, Parnaíba 5 de 9, Alagoas 1 de 6;
+  nas outras bacias, nenhum.
+- As faixas de cor da gravimetria têm o mesmo número de estações cada uma, contando o país inteiro.
+- O SGB publica também as falhas do rifte Potiguar (`p3m:vw_cprm_rn_estr_rift`), mas em 28/12/2026 aquele servidor não abria com
+  certificado válido. Dá para baixar pelo navegador e importar.
 
 ## Suas camadas: Google Earth, shapefile e GeoJSON (2.0)
 

@@ -51,7 +51,7 @@ _FORA_NOMES = {"preferencias.json", "atualizacao.json", "versao-nova.json", ".ab
 _FORA_FINAIS = (".log", ".tmp", ".part", ".sqlite-wal", ".sqlite-shm", ".sqlite-journal")
 # o que o SIAPP baixa ou lê de novo (fora da cópia `trabalho`)
 _BAIXADOS = ("pocos/", "cadastro/", "fontes/")
-_CAMADAS_PUBLICAS = ("sig/epe/", "sig/anp/", "sig/ibge/", "sig/icmbio/")
+_CAMADAS_PUBLICAS = ("sig/epe/", "sig/anp/", "sig/ibge/", "sig/icmbio/", "sig/sgb/")
 _REGISTROS = ("bruto/registro_downloads.json", "bruto/registro_downloads.mudancas.jsonl")
 _RESERVADOS = re.compile(r"^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$", re.I)
 

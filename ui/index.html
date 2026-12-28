@@ -1721,8 +1721,25 @@
       <details class="passo" id="bl-passo-falhas">
       <summary><span class="passo-nome">Falhas</span><span class="passo-resumo" id="bl-resumo-falhas"></span></summary>
       <section class="etapa">
-        <p class="ajuda">Marque as linhas que cortam o bloco. Sem o rejeito, o SIAPP estima pelos poços dos dois lados.</p>
-        <div id="bl-falhas"></div>
+        <p class="ajuda">Uma falha quebra as camadas: de um lado da linha elas ficam mais altas que do outro. O SIAPP não acha
+          falhas sozinho; você escolhe quais linhas cortam o bloco. Sem nenhuma marcada, as camadas passam lisas.</p>
+        <ol class="fa-passos">
+          <li><strong>Traga as linhas.</strong> <span class="ajuda">De um mapa público, de um desenho seu ou de um arquivo.</span>
+            <div id="fa-publicas"></div>
+            <div class="linha">
+              <button type="button" class="btn secundario pequeno" id="fa-desenhar">Desenhar no mapa</button>
+              <button type="button" class="btn secundario pequeno" id="fa-importar" title="Shapefile, Google Earth (KML ou KMZ) ou GeoJSON">Importar arquivo seu…</button>
+            </div>
+          </li>
+          <li><strong>Marque as que cortam o bloco.</strong> <span class="ajuda">Clique na linha do mapa ou na lista.</span>
+            <div id="fa-mapa"></div>
+            <div id="bl-falhas"></div>
+          </li>
+          <li><strong>Diga o rejeito, se souber.</strong> <span class="ajuda">É quanto um lado desceu, em metros. Em branco, o
+            SIAPP estima pelos topos, formação por formação, se houver ao menos 3 poços de cada lado da linha.</span></li>
+          <li><strong>Monte o bloco.</strong> <span class="ajuda">O quadro “Falhas neste bloco” mostra quanto cada
+            formação deslocou, ou por que a falha não cortou.</span></li>
+        </ol>
       </section>
       </details>
       <details class="passo" id="bl-passo-anteriores">

@@ -164,6 +164,25 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
+## 2.2.0 — falhas públicas, gravimetria e passo a passo das falhas
+
+Instale por cima da 2.1.0. Precisa de internet para baixar as camadas.
+
+- [ ] Acervo › Camadas geográficas: aparece o grupo **SGB**, com três camadas, e **Falhas (IBGE, 1:250.000)** no grupo IBGE. Nenhuma
+      delas vem marcada.
+- [ ] Baixe as quatro. As falhas do IBGE são as maiores (uns 35 MB). Ao terminar, cada uma mostra a data e o número de feições.
+- [ ] Mapa › Camadas no mapa: ligue as falhas do IBGE. O mapa continua respondendo ao arrastar e aproximar? Clique numa linha:
+      aparecem o tipo e o traçado.
+- [ ] Ligue a gravimetria: os pontos têm cinco cores e a legenda, em mGal, fica embaixo do nome da camada. Salve uma imagem do
+      mapa: a legenda da imagem traz as mesmas faixas.
+- [ ] Modelagem › Montar › escolha os poços de um campo em terra (por exemplo Buracica, no Recôncavo, ou Canto do Amaro, no
+      Potiguar) e abra **Falhas**. Os quatro passos bastam para entender o que fazer, sem ajuda de fora?
+- [ ] O mapa pequeno mostra os poços e as linhas. Clique numa linha: ela fica grossa e a caixa dela é marcada na lista.
+- [ ] A lista diz quantos poços há de cada lado. Marque uma com 3 ou mais dos dois lados, deixe o rejeito em branco e monte: o
+      quadro **Falhas neste bloco** mostra o rejeito estimado ou diz que os poços não mostram deslocamento.
+- [ ] **Desenhar no mapa** abre o Mapa já pronto para desenhar a linha. Desenhe, escolha o tipo Falha, volte: ela está na lista.
+- [ ] **Importar arquivo seu…** já vem com o tema Falhas e geologia.
+
 ## 2.1.0 — ficha do poço, Modelagem em cinco telas, reconhecimento de texto e modo escuro
 
 Instale por cima da 2.0.0. Depois desta seção, siga na 2.0.0 o que ainda não testou: os nomes das telas de lá já são os da 2.1.0.

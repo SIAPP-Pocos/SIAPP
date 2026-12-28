@@ -1029,6 +1029,46 @@ def test_falhas_no_modelo_3d(janela, tmp_path):
     assert not janela.erros_js, janela.erros_js
 
 
+def test_falhas_publicas_na_modelagem_e_gravimetria_no_mapa(janela, monkeypatch):
+    import requests
+    from test_falhas_publicas import Sessao, _colecao, _linha
+    from test_secao import poco
+    p = janela.page
+    abrir_projeto(janela)
+    b = janela.api._banco
+    for i in range(1, 5):
+        for j in range(1, 5):
+            poco(b, f"1-FP-{i}{j}-RN", -5.30 + 0.01 * i, -36.80 + 0.01 * j, 50.0, [("F", "ACU", 300, 600)], prof_final=900)
+    falsa = Sessao(_colecao(_linha([[-36.775, -5.32], [-36.775, -5.20]], classif="falha <b>normal</b>")))
+    monkeypatch.setattr(requests, "Session", lambda: falsa)
+    ir(p, "interp", "bloco")
+    janela.esperar("document.getElementById('bl-disponiveis').textContent.includes('16 poço')")
+    p.click("#bl-selecionar")
+    janela.esperar("document.getElementById('bl-n').textContent === '16'")
+    abrir_avancado(p, "bl-passo-falhas")
+    janela.esperar("!!document.querySelector('#fa-publicas [data-baixar=ibge_falhas]')")
+    p.click("#fa-publicas [data-baixar='ibge_falhas']")
+    janela.esperar("document.querySelectorAll('#bl-falhas [data-falha]').length === 1", 30)
+    texto = p.text_content("#bl-falhas")
+    assert "Falha <b>normal</b>" in texto and "1 mm no mapa de origem = 250 m" in texto and "8 a oeste" in texto
+    assert not p.is_checked("#bl-falhas [data-falha]") and p.locator("#fa-mapa .fa-poco").count() == 16
+    p.locator("#fa-mapa .fa-linha").dispatch_event("click")
+    assert p.is_checked("#bl-falhas [data-falha]") and "1 escolhida" in p.text_content("#bl-resumo-falhas")
+    p.click("#fa-desenhar")
+    janela.esperar("mk.forma === 'linha' && !document.getElementById('vista-mapa').hidden")
+    p.evaluate("cancelarMarca()")
+    # gravimetria: cinco faixas de cor no mapa e na legenda da imagem
+    falsa.corpo = _colecao(*[{"type": "Feature", "properties": {"anom_bougu": -10.0 * i}, "geometry": {"type": "Point", "coordinates": [-36.8 + i / 100, -5.3]}}
+                             for i in range(10)])
+    p.evaluate("chamar(null, 'camadas_baixar', ['sgb_gravimetria']).then((r) => atualizarListasCamadas(r.camadas)).then(() => mostrarCamadaSig('sgb_gravimetria', true))")
+    janela.esperar("document.querySelectorAll('.cm-faixas i').length === 5", 30)
+    assert p.evaluate("new Set(sig.camadas.sgb_gravimetria.getLayers().map((l) => l.options.fillColor)).size") == 5
+    assert p.evaluate("itensLegendaImagem(Object.assign(() => true, { caixa: mapa.getBounds() })).filter((x) => x.nome.includes('mGal')).length") == 5
+    p.evaluate("mostrarCamadaSig('sgb_gravimetria', false)")
+    assert p.locator(".cm-faixas").count() == 0
+    assert not janela.erros_js, janela.erros_js
+
+
 def test_ficha_da_bacia(janela):
     from motor import ficha_bacia as mfb
     p = janela.page

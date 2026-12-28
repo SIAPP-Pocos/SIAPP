@@ -225,7 +225,11 @@ function itensLegendaImagem(dentro, semRestritos = false) {
   for (const [id, camada] of Object.entries(sig.camadas)) {
     if (!mapa.hasLayer(camada) || (semRestritos && camadaRestrita(id))) continue;
     const c = (ext.camadas || []).find((x) => x.id === id) || { nome: id, tipo: "linha" };
-    const e = estiloCamada(id);
+    const e = estiloCamada(id), lim = sig.faixas[id];
+    if (lim) {
+      CORES_FAIXA.forEach((cor, i) => itens.push({ tipo: "ponto", cor, nome: `${numero(lim[i], 0)} a ${numero(lim[i + 1], 0)} ${e.unidade}` }));
+      continue;
+    }
     itens.push({ tipo: c.tipo === "misto" ? "linha" : c.tipo, cor: e.cor, nome: c.nome, traco: e.traco });
   }
   return itens;

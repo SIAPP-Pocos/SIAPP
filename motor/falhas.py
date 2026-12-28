@@ -19,6 +19,8 @@ As espessuras não mudam com a falha.
 
 from __future__ import annotations
 
+import functools
+import hashlib
 import json
 import math
 import os
@@ -31,6 +33,7 @@ MAX_LISTA = 300                # linhas oferecidas na tela, as mais perto dos po
 MARCA_RESTRITA = '"falha_restrita": true'   # no registro do bloco; a cópia de segurança procura por ela
 VIZINHOS = 8
 REJEITO_MAX_M = 5000.0
+REPETIDA_KM = 0.5               # duas fontes públicas a menos disso, em 90% do traço, são a mesma falha
 ERROS_MIN = 2.0                # abaixo disso, os topos não mostram deslocamento
 LADOS = ("norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste")
 
@@ -45,15 +48,75 @@ def _reamostrar(p: np.ndarray, n: int) -> np.ndarray:
     return np.c_[np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])]
 
 
+def _sem_repetidas(falhas: list[dict]) -> list[dict]:
+    """Tira a falha pública que outra fonte, de escala mais detalhada, já traz no mesmo lugar: as duas somariam o rejeito."""
+    publicas = [f for f in falhas if f["publica"] and f.get("escala")]
+    if len({f["escala"] for f in publicas}) < 2:
+        return falhas
+    la0 = publicas[0]["pontos"][0][0]
+    k = np.array([111.2, 111.2 * math.cos(math.radians(la0))]) / REPETIDA_KM
+
+    def celas(f):
+        p = np.asarray(f["pontos"], float) * k
+        return np.floor(_reamostrar(p, max(2, int(np.hypot(*np.diff(p, axis=0).T).sum() * 2)))).astype(int)
+    ocupadas: dict[int, set] = {}
+    fora = set()
+    for f in sorted(publicas, key=lambda f: f["escala"]):
+        c = celas(f)
+        finas = [o for e, o in ocupadas.items() if e < f["escala"]]
+        if finas and np.mean([any(tuple(x) in o for o in finas) for x in c]) >= 0.9:
+            fora.add(f["id"])
+            continue
+        o = ocupadas.setdefault(f["escala"], set())
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                o.update(map(tuple, c + (dy, dx)))
+    return [f for f in falhas if f["id"] not in fora]
+
+
+@functools.lru_cache(maxsize=4)
+def _publicas(caminho: str, _mtime: float) -> tuple[list, np.ndarray]:
+    """As linhas de uma camada pública do país, com a caixa de cada uma (oeste, sul, leste, norte)."""
+    with open(caminho, encoding="utf-8") as f:
+        feats = json.load(f)["features"]
+    linhas, caixas = [], []
+    for f in feats:
+        g = f.get("geometry") or {}
+        for c in {"LineString": [g.get("coordinates")], "MultiLineString": g.get("coordinates")}.get(g.get("type")) or []:
+            if not c or len(c) < 2:
+                continue
+            xs, ys = [p[0] for p in c], [p[1] for p in c]
+            linhas.append((c, f.get("properties") or {}))
+            caixas.append((min(xs), min(ys), max(xs), max(ys)))
+    return linhas, np.array(caixas, float).reshape(-1, 4)
+
+
+def _nome_publica(props: dict, c: list) -> str:
+    """Nome da falha na fonte; sem ele, o tipo. O comprimento ajuda a separar as que não têm nome."""
+    p = np.asarray([q[:2] for q in c], float)
+    km = float(np.hypot(np.diff(p[:, 0]) * math.cos(math.radians(p[:, 1].mean())), np.diff(p[:, 1])).sum()) * 111.2
+    nome = str(props.get("nome") or props.get("lineamento") or props.get("tipo") or "Falha").strip()
+    if str(props.get("traçado") or "").endswith("e encoberta"):
+        nome += ", encoberta"
+    return f"{nome[:1].upper()}{nome[1:]} ({km:.0f} km)" if km >= 1 else f"{nome[:1].upper()}{nome[1:]} (menos de 1 km)"
+
+
 def disponiveis(pasta_projeto: str, lats=None, lons=None) -> list[dict]:
     """As linhas do projeto que podem ser falhas: marcações do tipo "Falha" e linhas das camadas do usuário com o tema
-    "Falhas e geologia". Com os poços (`lats`, `lons`), só as que passam pela área deles, com 20% de folga.
-    [{id, nome, origem, restrito, pontos: [[lat, lon]], lados: [à esquerda, à direita]}]"""
+    "Falhas e geologia". Com os poços (`lats`, `lons`), só as que passam pela área deles, com 20% de folga, e também as das
+    camadas públicas de falhas (IBGE, SGB), que são do país inteiro e por isso só entram com os poços.
+    [{id, nome, origem, restrito, publica, escala?, pontos: [[lat, lon]], lados: [à esquerda, à direita], pocos?: [n, n]}]"""
     from . import camadas as mca                                     # só a tela usa; o cálculo não depende do mapa
     from . import marcacoes as mmk
     out = []
 
-    def por(ident, nome, origem, restrito, coords):
+    area = None
+    if lats is not None and len(lats):
+        la, lo = np.asarray(lats, float), np.asarray(lons, float)
+        folga = 0.2 * max(np.ptp(la), np.ptp(lo), 0.01)
+        area = (lo.min() - folga, la.min() - folga, lo.max() + folga, la.max() + folga)
+
+    def por(ident, nome, origem, restrito, coords, **mais):
         try:
             p = np.array([[float(c[1]), float(c[0])] for c in coords])
         except (TypeError, ValueError, IndexError):
@@ -62,7 +125,7 @@ def disponiveis(pasta_projeto: str, lats=None, lons=None) -> list[dict]:
             return
         reto = {"pts": np.c_[(p[:, 1] - p[0, 1]) * math.cos(math.radians(float(p[0, 0]))), p[:, 0] - p[0, 0]]}
         out.append({"id": ident, "nome": nome, "origem": origem, "restrito": bool(restrito), "pontos": p.tolist(),
-                    "lados": [lado_alto(reto, 1), lado_alto(reto, -1)]})
+                    "lados": [lado_alto(reto, 1), lado_alto(reto, -1)], "publica": False, **mais})
 
     try:
         for m in mmk.listar(pasta_projeto):
@@ -71,7 +134,22 @@ def disponiveis(pasta_projeto: str, lats=None, lons=None) -> list[dict]:
     except mmk.ErroMarcacoes:
         pass
     for ident, r in (mca.indice(pasta_projeto).get("camadas") or {}).items():
-        if not isinstance(r, dict) or r.get("fonte") != "Minhas" or r.get("tema") != "geologia":
+        if not isinstance(r, dict) or r.get("tema") != "geologia":
+            continue
+        if r.get("fonte") != "Minhas":
+            if area is None:
+                continue
+            try:
+                cam = os.path.join(pasta_projeto, *str(r["arquivo"]).replace("\\", "/").split("/"))
+                linhas, cx = _publicas(cam, os.path.getmtime(cam))
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            toca = (cx[:, 0] <= area[2]) & (cx[:, 2] >= area[0]) & (cx[:, 1] <= area[3]) & (cx[:, 3] >= area[1])
+            for i in np.flatnonzero(toca):
+                c, props = linhas[i]
+                marca = hashlib.sha256(json.dumps(c).encode()).hexdigest()[:12]      # o mesmo id se a camada for baixada de novo
+                por(f"camada:{ident}:{marca}", _nome_publica(props, c), str(r.get("nome") or ident), False, c, publica=True,
+                    escala=r.get("escala"), tipo=props.get("tipo"))
             continue
         try:
             with open(os.path.join(pasta_projeto, *str(r["arquivo"]).replace("\\", "/").split("/")), encoding="utf-8") as f:
@@ -85,16 +163,20 @@ def disponiveis(pasta_projeto: str, lats=None, lons=None) -> list[dict]:
             for k, c in enumerate(partes):
                 por(f"camada:{ident}:{i}:{k}", nome if len(partes) == 1 else f"{nome} (parte {k + 1})", str(r.get("nome") or ident),
                     r.get("restrito"), c)
-    if lats is not None and len(lats):
-        la, lo = np.asarray(lats, float), np.asarray(lons, float)
-        folga = 0.2 * max(np.ptp(la), np.ptp(lo), 0.01)
+    if area is not None:
         c = np.array([la.mean(), lo.mean()])
 
         def perto(f):
             q = _reamostrar(np.asarray(f["pontos"]), 200)
-            return ((q[:, 0] >= la.min() - folga) & (q[:, 0] <= la.max() + folga)
-                    & (q[:, 1] >= lo.min() - folga) & (q[:, 1] <= lo.max() + folga)).any()
-        out = sorted(filter(perto, out), key=lambda f: float(np.hypot(*(np.asarray(f["pontos"]) - c).T).min()))
+            return ((q[:, 0] >= area[1]) & (q[:, 0] <= area[3]) & (q[:, 1] >= area[0]) & (q[:, 1] <= area[2])).any()
+        out = _sem_repetidas(list(filter(perto, out)))
+        kx = 111.2 * math.cos(math.radians(c[0]))
+        pts = np.c_[(lo - c[1]) * kx, (la - c[0]) * 111.2]
+        for f in out:
+            p = np.asarray(f["pontos"])
+            f["pocos"] = list(_lados({"pts": np.c_[(p[:, 1] - c[1]) * kx, (p[:, 0] - c[0]) * 111.2]}, pts))
+        # primeiro as suas, depois as que têm poços dos dois lados para estimar o rejeito, depois as mais perto
+        out.sort(key=lambda f: (f["publica"], min(f["pocos"]) < MIN_LADO, float(np.hypot(*(np.asarray(f["pontos"]) - c).T).min())))
     return out[:MAX_LISTA]
 
 
