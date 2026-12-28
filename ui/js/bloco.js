@@ -99,6 +99,7 @@ async function selecionarPocosBloco() {
   if (modo === "secao") {
     bl.pocos = (sec.pocos || []).slice();
     bl.isolado = false;
+    pocosTrazidos();
     desenharListaBloco();
     pedirGuia();
     status(bl.pocos.length ? `${bl.pocos.length} poço(s) da aba Seção.` : "A lista da aba Seção está vazia.",
@@ -112,6 +113,7 @@ async function selecionarPocosBloco() {
   if (!r.ok) return;
   bl.pocos = r.pocos;
   bl.isolado = r.isolado;
+  pocosTrazidos();
   pedirGuia();
   // campo isolado: margem 0 (a margem infla a área de um campo delimitado)
   if (r.isolado) $("bl-margem").value = "0";
@@ -123,6 +125,7 @@ function adicionarPocoBloco(id) {
   id = (id || "").trim().toUpperCase();
   if (!id) return;
   if (bl.pocos.includes(id)) { status(`${id} já está no bloco.`); return; }
+  guardarPocosMontar();
   bl.pocos.push(id);
   desenharListaBloco();
   pedirGuia();
@@ -134,7 +137,7 @@ function desenharListaBloco() {
   const mostrar = bl.pocos.slice(0, 60);
   p.textContent = mostrar.join(", ") + (bl.pocos.length > 60 ? ` … e mais ${bl.pocos.length - 60}` : "");
   pocosMudaramFalhas();
-  desenharPocosEscolhidos();
+  pocosMudaramMapa();
 }
 
 function opcoesBloco() {
@@ -1025,6 +1028,7 @@ async function abrirBlocoAnterior(ident) {
   if (!r.ok) return;
   const p = r.modelo.parametros || {};
   bl.pocos = (p.pocos || []).slice();
+  pocosTrazidos();
   if (p.nivel) $("bl-nivel").value = p.nivel;
   $("bl-margem").value = String(p.margem_km ?? 0).replace(".", ",");
   $("bl-distmax").value = p.dist_max_km ? String(p.dist_max_km).replace(".", ",") : "";
@@ -1113,7 +1117,7 @@ function ligarBloco() {
   ligar("bl-campo", "onchange", campoEscolhidoBloco);
   ligar("bl-montar-campo", "onclick", montarCampoBloco);
   ligar("bl-selecionar", "onclick", selecionarPocosBloco);
-  ligar("bl-limpar", "onclick", () => { bl.pocos = []; desenharListaBloco(); pedirGuia(); });
+  ligar("bl-limpar", "onclick", () => { bl.pocos = []; pocosTrazidos(); desenharListaBloco(); pedirGuia(); });
   ligar("bl-ambiente", "onchange", () => {
     guardarPreferencias({ bloco: { ambiente: $("bl-ambiente").value } });
     atualizarGuia();

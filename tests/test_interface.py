@@ -1051,9 +1051,18 @@ def test_falhas_publicas_na_modelagem_e_gravimetria_no_mapa(janela, monkeypatch)
     janela.esperar("document.querySelectorAll('#bl-falhas [data-falha]').length === 1", 30)
     texto = p.text_content("#bl-falhas")
     assert "Falha <b>normal</b>" in texto and "1 mm no mapa de origem = 250 m" in texto and "8 a oeste" in texto
-    assert not p.is_checked("#bl-falhas [data-falha]") and p.locator("#fa-mapa .fa-poco").count() == 16
-    p.locator("#fa-mapa .fa-linha").dispatch_event("click")
+    assert not p.is_checked("#bl-falhas [data-falha]") and p.locator("#bl-mapa-pocos .pl-ponto.dentro").count() == 16
+    assert "camadas passam lisas" in p.text_content("#bm-corte") and "Clique numa linha" in p.text_content("#bl-escolhidos-dica")
+    p.locator("#bl-mapa-pocos .fa-linha").dispatch_event("click")
     assert p.is_checked("#bl-falhas [data-falha]") and "1 escolhida" in p.text_content("#bl-resumo-falhas")
+    assert p.locator("#bl-mapa-pocos .fa-linha.dentro").count() == 1 and "estima pelos topos" in p.text_content("#bm-corte")
+    p.fill("#bl-falhas .fa-rejeito input", "70")
+    assert "70 m, com o lado oeste mais alto" in p.text_content("#bm-corte")
+    # tirar poços de um lado muda a conta e avisa quando faltam para estimar
+    p.evaluate("mudarPocosMontar(bl.pocos.filter((x) => !/-[1-4]3-|-[1-3]4-/.test(x)))")
+    janela.esperar("document.getElementById('bl-falhas').textContent.includes('Poucos para estimar')")
+    p.click("#bm-desfazer")
+    janela.esperar("document.getElementById('bl-falhas').textContent.includes('8 a oeste')")
     p.click("#fa-desenhar")
     janela.esperar("mk.forma === 'linha' && !document.getElementById('vista-mapa').hidden")
     p.evaluate("cancelarMarca()")
@@ -1066,6 +1075,58 @@ def test_falhas_publicas_na_modelagem_e_gravimetria_no_mapa(janela, monkeypatch)
     assert p.evaluate("itensLegendaImagem(Object.assign(() => true, { caixa: mapa.getBounds() })).filter((x) => x.nome.includes('mGal')).length") == 5
     p.evaluate("mostrarCamadaSig('sgb_gravimetria', false)")
     assert p.locator(".cm-faixas").count() == 0
+    assert not janela.erros_js, janela.erros_js
+
+
+def test_escolher_os_pocos_do_bloco_no_mapa(janela):
+    from test_checagem import malha
+    from test_secao import poco
+    p = janela.page
+    abrir_projeto(janela)
+    b = janela.api._banco
+    ids = malha(b, n=5, muda={(1, 1): [("F", "JANDAI", 10, 620), ("F", "ACU", 620, 920), ("F", "ALAG", 920, 990)], (4, 4): [("F", "JANDAI", 10, 360)]})
+    poco(b, "1-SEM-1-RN", -5.285, -36.785, 50.0, [], 700)
+    poco(b, "1-LONGE-1-RN", -5.245, -36.785, 50.0, [("F", "ACU", 340, 600)], 700)
+    ir(p, "interp", "bloco")
+    janela.esperar("document.getElementById('bl-disponiveis').textContent.includes('26 poço')")
+    assert p.is_hidden("#bm") and p.is_visible("#bl-vazio")
+    p.evaluate("(ids) => { bl.pocos = ids; pocosTrazidos(); desenharListaBloco(); }", ids)
+    janela.esperar("document.querySelectorAll('#bl-mapa-pocos .pl-ponto.dentro.conferir').length === 2")
+    assert "25 poços no bloco" in p.text_content("#bm-titulo") and p.is_disabled("#bm-desfazer") and p.is_disabled("#bm-voltar")
+    conferir = p.text_content("#bm-conferir")
+    assert "1-M-11-RN" in conferir and "1-M-44-RN" in conferir and "Só 1 formação com topo; o comum neste bloco é 3" in conferir
+    # o mouse mostra; o clique tira e põe
+    ponto = "#bl-mapa-pocos [data-poco='1-M-11-RN']"
+    p.hover(ponto)
+    cartao = p.text_content("#bm-poco")
+    assert "abaixo do que os vizinhos indicam" in cartao and "Confira o AGP antes de tirar" in cartao and "700 m" not in cartao
+    assert p.locator("#bm-poco [data-procedencia='bl.desvio']").count() == 1 and p.text_content("#bl-n") == "25"
+    p.click(ponto)
+    assert p.text_content("#bl-n") == "24" and "Pôr no bloco" in p.text_content("#bm-poco")
+    p.click("#bm-desfazer")
+    assert p.text_content("#bl-n") == "25"
+    p.click("#bm-conferir [data-conferir='1-M-44-RN']")
+    assert p.text_content("#bl-n") == "24" and p.text_content("#bm-conferir [data-conferir='1-M-44-RN']") == "Pôr"
+    # pelo teclado: seta anda, Enter troca
+    p.focus("#bl-mapa-pocos svg")
+    p.keyboard.press("ArrowLeft")
+    alvo = p.evaluate("bm.sel")
+    p.keyboard.press("Enter")
+    assert alvo != "1-M-44-RN" and p.text_content("#bl-n") == "23" and p.evaluate("bl.pocos.includes(bm.sel)") is False
+    p.click("#bm-voltar")
+    assert p.text_content("#bl-n") == "25" and p.is_disabled("#bm-voltar")
+    # vizinhos: o que tem topos entra; o que não tem fica cinza e não entra
+    p.click("#bm-vizinhos")
+    janela.esperar("document.querySelectorAll('#bl-mapa-pocos .pl-ponto.sem-topos').length === 1")
+    p.locator("#bl-mapa-pocos [data-poco='1-SEM-1-RN']").click()
+    assert p.text_content("#bl-n") == "25" and p.is_disabled("#bm-trocar") and "Leia o AGP dele" in p.text_content("#bm-poco")
+    p.locator("#bl-mapa-pocos [data-poco='1-LONGE-1-RN']").click()
+    assert p.text_content("#bl-n") == "26"
+    p.click("#bm-vizinhos")
+    abrir_avancado(p, "bl-passo-1")
+    p.click("#bm-seguir")
+    janela.esperar("document.getElementById('bl-passo-falhas').open && !document.getElementById('bl-passo-1').open")
+    janela.esperar("document.getElementById('bm-conferir').hidden && !document.getElementById('bm-corte').hidden")
     assert not janela.erros_js, janela.erros_js
 
 
@@ -3288,7 +3349,7 @@ def test_modelagem_em_cinco_telas(janela, tmp_path):
         assert p.is_disabled(f"#bl-aba-{t}")                       # sem bloco, só Montar
     assert p.is_visible("#bl-receita") and p.is_visible("#bl-vazio") and p.is_hidden("#bl-unidades")
     p.click("#bl-selecionar")
-    janela.esperar("document.querySelectorAll('#bl-mapa-pocos circle').length === 5")
+    janela.esperar("document.querySelectorAll('#bl-mapa-pocos .pl-ponto.dentro').length === 5")
     p.click("#bl-montar")
     janela.esperar("window.BlocoVisor && window.BlocoVisor.estado().superficies === 2", 30)
     assert p.is_visible("#bl-visor") and p.is_hidden("#bl-receita") and "5 poços" in p.text_content("#bl-qual")
