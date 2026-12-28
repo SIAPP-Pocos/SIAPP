@@ -330,18 +330,18 @@ FICHAS: dict[str, dict] = {
                       "Agrupa as amostras da Rocha geradora.", por="por quem marcou os topos"),
     "rg.amostras": _f("Amostras e poços", CALCULADO, _GQ, "Conta as amostras do tipo escolhido que caem nesta formação.",
                       "Julgar se há medida bastante."),
-    "rg.cot": _f("COT da formação", CALCULADO, _GQ, "O valor do meio (mediana) das amostras da formação. A faixa vai das 10% mais pobres às 10% "
-                 "mais ricas. Calha mistura rochas vizinhas e costuma baixar o COT.", "Comparar as formações; Mapa."),
-    "rg.cot_acima": _f("Amostras acima do corte de COT", CALCULADO, _GQ, "Porcentagem das amostras com COT igual ou maior que o seu corte.",
-                       "Comparar as formações.", "100 × nº de amostras com COT ≥ corte ÷ nº de amostras com COT"),
-    "rg.ih": _f("IH da formação", CALCULADO, _GQ, "O valor do meio (mediana) das amostras da formação. Cai à medida que a rocha gera petróleo.",
+    "rg.cot": _f("COT típico", CALCULADO, _GQ, "Metade das amostras tem mais que isso e metade tem menos (é a mediana). COT é a quantidade de "
+                 "matéria orgânica da rocha. Calha mistura rochas vizinhas e costuma baixar o COT.", "Comparar as formações; Mapa."),
+    "rg.cot_acima": _f("Amostras ricas em matéria orgânica", CALCULADO, _GQ, "Quantas amostras têm COT igual ou maior que o limite que você escolheu.",
+                       "Comparar as formações.", "100 × nº de amostras com COT ≥ limite ÷ nº de amostras com COT"),
+    "rg.ih": _f("IH típico", CALCULADO, _GQ, "Metade das amostras tem mais que isso e metade tem menos (é a mediana). Cai à medida que a rocha gera petróleo.",
                 "Comparar as formações; Mapa.", "IH = 100 × S2 ÷ COT (já vem na planilha)"),
-    "rg.tmax": _f("Tmax da formação", CALCULADO, _GQ, "O valor do meio (mediana) das amostras com S2 igual ou maior que o seu mínimo.",
+    "rg.tmax": _f("Tmax típico", CALCULADO, _GQ, "Metade das amostras tem mais que isso e metade tem menos (é a mediana). Só entram as com S2 suficiente.",
                   "Comparar os poços."),
-    "rg.tm_acima": _f("Amostras acima do corte de Tmax", CALCULADO, _GQ, "Porcentagem das amostras com Tmax igual ou maior que o seu corte. Só "
+    "rg.tm_acima": _f("Amostras que já esquentaram", CALCULADO, _GQ, "Quantas amostras têm Tmax igual ou maior que o limite que você escolheu. Só "
                       "entram as que têm S2 igual ou maior que o mínimo: com pouco S2, o Tmax não é confiável.",
-                      "Ver onde a rocha aqueceu; Mapa.", "100 × nº com Tmax ≥ corte ÷ nº com Tmax e S2 ≥ mínimo"),
-    "rg.corte": _f("Cortes", INFORMADO, "Você, nesta tela. Os sugeridos são COT 1%, Tmax 435 °C e S2 1 mg/g.",
+                      "Ver onde a rocha aqueceu; Mapa.", "100 × nº com Tmax ≥ limite ÷ nº com Tmax e S2 ≥ mínimo"),
+    "rg.corte": _f("Os seus limites", INFORMADO, "Você, nesta tela. Os sugeridos são COT 1%, Tmax 435 °C e S2 1 mg/g.",
                    "São pontos de partida. O valor certo muda com o tipo de matéria orgânica e com a bacia.",
                    "Tabela, Mapa, ficha do poço e Perfis desta bacia."),
     "rg.conclusao": _f("A sua conclusão", INTERPRETADO, "Você, na tela Rocha geradora.", "O SIAPP mostra as medidas e não decide.",

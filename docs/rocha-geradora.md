@@ -25,14 +25,15 @@ As planilhas `GEOQUIMICA/COT_PIROLISE/GQ1_Bacia_*.xlsx` do REATE, uma ou mais po
 
 | Número | Conta |
 |---|---|
-| COT, IH, Tmax da formação | mediana das amostras |
-| faixa do COT | do valor que deixa 10% das amostras abaixo ao que deixa 10% acima |
-| acima do corte | amostras com valor igual ou maior que o corte ÷ amostras com a medida |
+| COT, IH e Tmax típicos | mediana das amostras |
+| ricas em matéria orgânica | amostras com COT igual ou maior que o limite ÷ amostras com COT |
+| já esquentaram | amostras com Tmax igual ou maior que o limite ÷ amostras com Tmax que vale |
 
 - Tmax fora de 380 a 600 °C e IH acima de 1.200 não entram: são impossíveis (há Tmax de até 737 °C e IH de até 27.478 nas planilhas).
 - Tmax só vale com S2 igual ou maior que o mínimo. Com S2 baixo, o pico é pequeno e o valor não é confiável.
-- Cortes de partida: COT 1%, Tmax 435 °C e S2 1 mg/g. São de uso geral, não da bacia. A pessoa muda, e o que ela escolhe vale em todas as telas.
-- Com menos de 10 medidas de Tmax, a tabela mostra "poucas medidas" em vez da porcentagem.
+- A tela não usa as palavras "corte" e "mediana": diz "limite" e "típico", e mostra a contagem ("300 de 971"). A explicação fica no cartão de cada número.
+- Limites de partida: COT 1%, Tmax 435 °C e S2 1 mg/g. São de uso geral, não da bacia. A pessoa muda, e o que ela escolhe vale em todas as telas.
+- Com menos de 10 medidas de Tmax, a tabela mostra "poucas" e a contagem em vez da porcentagem.
 - No mapa, poço com menos medidas que o mínimo fica vazado. Nada é pintado entre os poços.
 
 ## Por que o SIAPP não conclui

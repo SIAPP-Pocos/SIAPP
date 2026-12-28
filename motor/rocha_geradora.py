@@ -38,8 +38,8 @@ CORTES = {"cot": 1.0, "tmax": 435.0, "s2": 1.0, "tipo": ""}
 LIMITES = {"cot": (0.0, 30.0), "tmax": (380.0, 600.0), "s2": (0.0, 100.0)}
 TIPOS = {"": "Calha e testemunho", "calha": "Só calha", "testemunho": "Só testemunho"}
 CONCLUSOES = {"quente": "Geradora e já aquecida", "fria": "Geradora, mas ainda fria", "nao": "Não é geradora"}
-MEDIDAS = {"cot": ("Mediana do COT", "%", 2), "rico": ("COT das 10% mais ricas", "%", 2),
-           "ih": ("Mediana do IH", "mg HC/g COT", 0), "tm": ("Amostras com Tmax acima do corte", "%", 0)}
+MEDIDAS = {"cot": ("COT típico", "%", 2), "rico": ("COT das 10% mais ricas", "%", 2),
+           "ih": ("IH típico", "mg HC/g COT", 0), "tm": ("Amostras que já esquentaram", "%", 0)}
 TMAX_VALIDO, IH_MAX = (380.0, 600.0), 1200.0
 MIN_POCOS, MIN_TMAX, MIN_AMOSTRAS_POCO = 5, 10, 5
 _FINURA = {"S": 0, "G": 0, "F": 1, "": 1, "M": 2, "C": 3}
@@ -172,7 +172,7 @@ def mudar_cortes(banco: Banco, bacia: str, novos: dict | None) -> dict:
     else:
         if novos.get("tipo", "") not in TIPOS:
             raise ErroGeradora("Tipo de amostra desconhecido.")
-        nomes = {"cot": "O corte de COT", "tmax": "O corte de Tmax", "s2": "O S2 mínimo"}
+        nomes = {"cot": "O limite de COT", "tmax": "O limite de Tmax", "s2": "O S2 mínimo"}
         for k, (a, b) in LIMITES.items():
             v = novos.get(k)
             if not isinstance(v, (int, float)) or isinstance(v, bool) or not a <= v <= b:
@@ -321,8 +321,9 @@ def resumo(ams: list[dict], cts: dict) -> dict:
     ih = [a["ih"] for a in ams if a["ih"] is not None]
     tm = [a for a in ams if a["tmax_vale"]]
     acima = [a for a in tm if a["tmax"] >= cts["tmax"]]
+    ricas = sum(v >= cts["cot"] for v in cot)
     return {"n": len(ams), "pocos": len({a["poco"] for a in ams}), "n_cot": len(cot), "cot": _q(cot, 0.5), "cot_p10": _q(cot, 0.1),
-            "rico": _q(cot, 0.9), "cot_acima": 100 * sum(v >= cts["cot"] for v in cot) / len(cot) if cot else None,
+            "rico": _q(cot, 0.9), "n_cot_acima": ricas, "cot_acima": 100 * ricas / len(cot) if cot else None,
             "n_ih": len(ih), "ih": _q(ih, 0.5), "n_tm": len(tm), "n_tm_acima": len(acima), "tmax": _q([a["tmax"] for a in tm], 0.5),
             "tm": 100 * len(acima) / len(tm) if tm else None}
 

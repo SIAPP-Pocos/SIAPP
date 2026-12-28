@@ -139,7 +139,7 @@ const DICAS_TITO = {
       quando: () => Boolean(rg.tabela) && rg.modo === "formacoes" && rg.tabela.sem_topos > rg.tabela.amostras / 2,
       alvo: () => naTela("#rg-tabela .rg-fora button") },
     { id: "geradora-corte", tipo: "Confira", pose: "pensando",
-      texto: "Passar do corte de Tmax não prova que a rocha gerou. Veja também a profundidade e o tipo de amostra.",
+      texto: "Passar do limite de Tmax não prova que a rocha gerou. Veja também a profundidade e o tipo de amostra.",
       quando: () => Boolean(rg.tabela) && rg.modo === "formacoes" && visivel($("rg-detalhe")),
       alvo: () => naTela("#rg-cortes") },
     { id: "geradora-poco", tipo: "Atalho", pose: "testemunho", volta: true,

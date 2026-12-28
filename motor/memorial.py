@@ -615,29 +615,29 @@ def rocha_geradora(d: dict, bacia: str) -> dict:
     c = d["cortes"]
     m = Memorial("Memorial de cálculo da rocha geradora", f"{d['nome']}, {bacia}")
     onde = "Escolhido na tela Rocha geradora"
-    m.entrada("Corte de COT", c["cot"], "%", INFORMADO, onde)
-    m.entrada("Corte de Tmax", c["tmax"], "°C", INFORMADO, onde)
+    m.entrada("Limite de COT", c["cot"], "%", INFORMADO, onde)
+    m.entrada("Limite de Tmax", c["tmax"], "°C", INFORMADO, onde)
     m.entrada("S2 mínimo para usar o Tmax", c["s2"], "mg HC/g rocha", INFORMADO, onde)
     m.entrada("Amostras", {"": "calha e testemunho", "calha": "só calha", "testemunho": "só testemunho"}[c["tipo"]], "", INFORMADO, onde)
     m.entrada("COT, S2, Tmax e IH", d["n"], "amostras", MEDIDO, "Planilhas de geoquímica da bacia (ANP, REATE)")
     m.entrada("Formação de cada amostra", d["pocos"], "poços", mor.INTERPRETADO, "Topos do poço (AGP, transcrito, RFP ou calha)")
     m.secao("Riqueza (COT)")
-    m.passo("Mediana e faixa", resultado=f"{n(d['cot'])}% (80% das amostras entre {n(d['cot_p10'])}% e {n(d['rico'])}%)",
+    m.passo("COT típico (mediana) e faixa", resultado=f"{n(d['cot'])}% (80% das amostras entre {n(d['cot_p10'])}% e {n(d['rico'])}%)",
             texto=f"{n(d['n_cot'], 0)} amostras em ordem: o valor do meio, o que separa as 10% mais pobres e o que separa as 10% mais ricas.")
     if d["n_cot"]:
         k = round(d["cot_acima"] * d["n_cot"] / 100)
-        m.passo("Acima do corte", "100 × nº com COT ≥ corte ÷ nº com COT", f"100 × {n(k, 0)} ÷ {n(d['n_cot'], 0)}", f"{n(d['cot_acima'], 0)}%")
+        m.passo("Amostras ricas", "100 × nº com COT ≥ limite ÷ nº com COT", f"100 × {n(k, 0)} ÷ {n(d['n_cot'], 0)}", f"{n(d['cot_acima'], 0)}%")
     m.secao("Tipo de matéria orgânica (IH)")
-    m.passo("Mediana", resultado=f"{n(d['ih'], 0)} mg HC/g COT", texto=f"{n(d['n_ih'], 0)} amostras. IH acima de 1.200 fica fora: é impossível.")
+    m.passo("IH típico (mediana)", resultado=f"{n(d['ih'], 0)} mg HC/g COT", texto=f"{n(d['n_ih'], 0)} amostras. IH acima de 1.200 fica fora: é impossível.")
     m.secao("Aquecimento (Tmax)")
     if d["n_tm"]:
-        m.passo("Acima do corte", "100 × nº com Tmax ≥ corte ÷ nº com Tmax e S2 ≥ mínimo", f"100 × {n(d['n_tm_acima'], 0)} ÷ {n(d['n_tm'], 0)}",
+        m.passo("Amostras que já esquentaram", "100 × nº com Tmax ≥ limite ÷ nº com Tmax e S2 ≥ mínimo", f"100 × {n(d['n_tm_acima'], 0)} ÷ {n(d['n_tm'], 0)}",
                 f"{n(d['tm'], 0)}%")
-    for nome, k in (("Profundidade das amostras acima do corte", "prof_acima"), ("Profundidade das amostras abaixo do corte", "prof_abaixo")):
+    for nome, k in (("Profundidade das amostras que já esquentaram", "prof_acima"), ("Profundidade das que ainda não esquentaram", "prof_abaixo")):
         if d[k]:
             m.passo(nome, resultado=f"metade antes de {n(d[k][1], 0)} m", texto=f"80% delas entre {n(d[k][0], 0)} e {n(d[k][2], 0)} m.")
     m.nota("Calha é fragmento que sobe com a lama: mistura rochas de várias profundidades e costuma baixar o COT.")
-    m.nota("Passar do corte não prova geração. O corte certo muda com o tipo de matéria orgânica, e a conclusão é sua.")
+    m.nota("Passar do limite não prova geração. O limite certo muda com o tipo de matéria orgânica, e a conclusão é sua.")
     return m.d
 
 

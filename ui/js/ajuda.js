@@ -168,9 +168,9 @@ const COMO_USAR = [
       "Escolha a bacia e clique em **Baixar a geoquímica da bacia**. É rápido, e não precisa baixar os poços antes.",
       "Para saber de que formação é cada amostra, o SIAPP usa os topos dos poços. Se muitas ficarem sem formação, clique em " +
         "**Ler os topos dos poços** e leia os AGPs da bacia no Levantamento.",
-      "Em **Comparar as formações**, veja quanta matéria orgânica há (COT) e quantas amostras esquentaram o bastante (Tmax). " +
+      "Em **Comparar as formações**, veja quantas amostras são ricas em matéria orgânica (COT) e quantas já esquentaram (Tmax). " +
         "Clique numa formação para ver as amostras dela por profundidade e o tipo de matéria orgânica.",
-      "Os **Cortes** à esquerda são pontos de partida. Mude-os, ou veja só testemunho, em que a profundidade é certa.",
+      "**Os seus limites**, à esquerda, dizem a partir de que valor uma amostra conta como rica ou já aquecida. Mude-os, ou veja só testemunho, em que a profundidade é certa.",
       "Escolha **A sua conclusão** e clique em **Guardar a conclusão**. Ela aparece no mapa e na ficha dos poços.",
       "**Ver no mapa** colore os poços pela formação. **Ler um poço** mostra as medidas por profundidade, e em **3. Perfis** elas " +
         "aparecem ao lado das curvas.",
