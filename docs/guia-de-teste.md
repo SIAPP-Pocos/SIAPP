@@ -164,9 +164,32 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 2.3.0 — sismograma sintético
+## 2.3.0 — doze mapas novos e sismograma sintético
 
-Instale por cima da versão anterior.
+Instale por cima da versão anterior. Traz também tudo da 2.2.0, na seção abaixo.
+
+### Doze mapas novos em Camadas
+
+Use um campo em terra com três ou mais poços avaliados em 3 Perfis, se tiver.
+
+- [ ] Modelagem › monte um bloco › Camadas: os botões aparecem em quatro grupos (Forma, Reservatório, Confiança, Produção).
+- [ ] Passe por todos. Cada mapa abre em poucos segundos, e o texto ao lado basta para entender o que ele mostra?
+- [ ] **O que cada mapa pede**: a coluna "Neste bloco" confere com o que você fez? Clique num nome da lista: o mapa abre.
+- [ ] Profundidade: compare com o topo de um poço no AGP, descontando a altura da mesa.
+- [ ] Reservatório: o número ao lado do poço é o mesmo da avaliação dele em 3 Perfis. Poço sem avaliação fica em preto. Uma formação
+      com um ou dois poços avaliados mostra só os números; uma sem nenhum diz o que fazer.
+- [ ] Incerteza: num bloco com krigagem, o mapa aparece; com outro método, a tela explica que falta a krigagem.
+- [ ] Erro em cada poço: antes de medir, o botão leva a Validar. Depois de medir, volte: vermelho é "previu alto demais", azul é "baixo
+      demais", e a coluna mostra o mesmo valor de Validar.
+- [ ] Produção dos poços: baixe a produção do campo no Acervo e volte. Os círculos aparecem sem montar o bloco de novo.
+- [ ] Falhas: a que corta o bloco sai cheia, as outras tracejadas. Gravimetria: com a camada baixada, a caixa libera e as estações
+      saem com o valor; sem ela, a tela diz onde baixar.
+- [ ] Topo › **Destacar uma cota**: arraste a régua e digite uma cota. A área e o número de poços fazem sentido?
+- [ ] Comparar dois: ponha Net pay de um lado e Topo do outro. Todos: as miniaturas acompanham o botão escolhido.
+- [ ] Salve um dos mapas novos em PDF e em PNG: título, legenda, cores e falhas saem como na tela.
+- [ ] Exportar › Mapas para SIG, com a caixa dos outros mapas marcada: abra a inclinação e o net pay no QGIS.
+
+### Sismograma sintético
 
 - [ ] Perfis › abra um arquivo com sônico (DT, DTCO, AC). Abaixo do gráfico, o quadro **Sismograma sintético** já traz a curva de
       sônico. Se a densidade está em outro arquivo do poço, abra os dois: as duas aparecem nas listas.

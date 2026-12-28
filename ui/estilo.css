@@ -2646,6 +2646,30 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 #bl-sem-solido[hidden] { display: none; }
 .bl-camada-b small.tem-origem { text-decoration: none; cursor: inherit; }
 
+/* 2.3: os mapas de Camadas em grupos, com o que cada um mostra ao lado */
+.bl-grupos { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; padding-bottom: 10px;
+  margin-bottom: 10px; border-bottom: 1px solid var(--linha); }
+.bl-grupos-lista { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.bl-grupo > .ajuda { display: block; margin: 0 0 3px; }
+.bl-grupo .bl-modos { flex-wrap: wrap; margin: 0; }
+.bl-por-cima { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 4px 0; font-size: 13px; }
+.bl-por-cima .ajuda { margin: 0; }
+.bl-por-cima label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+#bl-m2d-lista { margin-left: 12px; }
+.bl-m2d-um { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 18px; }
+.bl-m2d-lado h3 { margin: 12px 0 2px; font: 600 13.5px var(--sans); }
+.bl-m2d-lado h3:first-child { margin-top: 6px; }
+.bl-m2d-lado p { margin: 0; }
+.bl-m2d-lado label { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-size: 13px; }
+.bl-m2d-lado input[type="range"] { width: 100%; }
+.bl-m2d-vazio { max-width: 60ch; padding: 30px 6px; }
+.bl-m2d-vazio[hidden], .sem-mapa .bl-m2d-barra, .sem-mapa .bl-m2d-vista { display: none; }
+.bl-lista-mapas th, .bl-lista-mapas td { text-align: left; white-space: normal; vertical-align: top; }
+.bl-todos > .ajuda { grid-column: 1 / -1; margin: 0; }
+.bl-lista-mapas .btn { white-space: nowrap; }
+.bl-mini-fig svg { display: block; width: 100%; height: auto; background: #fff; }
+@media (max-width: 1300px) { .bl-m2d-um { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+
 /* ---------- sismograma sintético (aba Perfis) ---------- */
 .si-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px; margin-bottom: 8px; }
 .si-campos label { display: grid; gap: 3px; font-size: 12px; min-width: 0; }
