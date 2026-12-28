@@ -33,7 +33,7 @@ mostra e esconde. Cada tela lembra a visão em que estava (`bl.vistas`).
 - **Coluna do bloco**: a mesma nas quatro telas, de cima para baixo, com a água e o trecho sem descrição quando há bloco
   fechado. A formação escolhida (`bl.sel`) e as desligadas (`bl.fora`) valem em todas. O número embaixo do nome muda com a tela:
   área e cotas no Bloco 3D, médias ou valor sob o mouse em Camadas, erro ou previsão em Validar, volume em Exportar.
-- **Camadas** (`ui/js/bloco_camadas.js`): Um mapa, Comparar dois, Todos e Poços lado a lado.
+- **Camadas** (`ui/js/bloco_camadas.js`): Um mapa, Comparar dois, Todos e Poços lado a lado. Os 14 mapas estão em "Os mapas de Camadas".
 - **Validar**: Quanto erra, Qual método erra menos, Um ponto sem poço.
 - **Exportar**: Figuras e tabelas, Mapas para SIG, Simulador, Volumetria, Modelo 3D. As caixas da coluna escolhem as formações
   dos arquivos; o simulador deixa o embasamento de fora, a menos que se marque **com o embasamento**.
@@ -479,6 +479,8 @@ interpolação bilinear; fora do contorno do bloco, sem dado.
   decimal), mais o `.prj`. Abre no Excel, Surfer, Petrel, QGIS (texto delimitado).
 - Sem bloco fechado, saem os topos das superfícies.
 - Só entram o terreno e as formações marcadas na coluna do bloco.
+- Com a caixa dos outros mapas (2.3), entram também os de `motor/mapas_camadas.py` que têm superfície: `profundidade_`, `inclinacao_`,
+  `residuo_`, `net_pay_`, `ntg_`, `porosidade_`, `agua_`, `hpv_`, `incerteza_<unidade>` e `distancia`. O LEIA-ME traz a unidade de cada um.
 
 ### Mapa 2D com curvas de nível (0.56)
 
@@ -492,6 +494,33 @@ A leitura sob o mouse, a coluna e as miniaturas usam a grade reduzida que `panor
 Por padrão o topo sai em cota, sem inverter as cores.
 Limites: não extrapola além do contorno (use a margem do bloco); o pixel segue o passo da grade do bloco (no máximo 200 células
 por lado).
+
+### Os mapas de Camadas (2.3)
+
+`motor/mapas_camadas.py` tem o catálogo (`CATALOGO`: grupo, unidade, cores, textos da tela) e a conta de cada mapa, na mesma grade UTM
+dos mapas para SIG. A tela lê topo e espessura de uma vez e pede os outros tipos um a um, quando a pessoa clica.
+
+| Grupo | Mapa | Conta | Pede |
+|---|---|---|---|
+| Forma | Topo, Espessura | bloco fechado ou superfícies | bloco montado |
+| Forma | Profundidade | cota do terreno (no mar, do fundo do mar) − cota do topo, no mínimo 0 | bloco montado |
+| Forma | Inclinação | arco-tangente do gradiente do topo (diferença central), em graus; a cor satura no percentil 97 | bloco montado |
+| Forma | Altos e baixos | topo − plano ajustado a ele por mínimos quadrados, no bloco todo | bloco montado |
+| Reservatório | Net pay, N/G, Porosidade, Água (Sw), HPV | a grade da propriedade, a mesma que colore o Bloco 3D | 3 poços avaliados, fora de uma reta |
+| Confiança | Distância ao poço | distância no plano UTM à boca do poço mais próximo | bloco montado |
+| Confiança | Incerteza | desvio-padrão da krigagem do topo | krigagem no topo, 8 poços ou mais |
+| Confiança | Erro em cada poço | erro da validação cruzada: o do bloco fechado ou, sem ele, o das superfícies, como em Validar | Validar |
+| Produção | Produção dos poços | soma dos meses baixados (o óleo inclui o condensado); área do círculo proporcional a óleo + água | produção da ANP |
+
+- **Sem superfície**: Erro e Produção só têm valor nos poços. Um mapa de Reservatório com menos de três poços avaliados também: sai a
+  área da formação em cinza e o número ao lado do poço. Rótulo que cairia em cima de outro não é escrito; o valor continua sob o mouse.
+- **Por cima**: falhas que cortam o bloco (cheias), as outras do projeto perto dos poços (tracejadas) e as estações de gravimetria do
+  SGB (losangos, anomalia Bouguer em mGal). Salvar com falha restrita desenhada pede confirmação.
+- **Destacar uma cota**: no topo, cinza abaixo da cota; a área é a soma das células acima dela. A régua é sempre em cota, mesmo com o
+  mapa em profundidade.
+- **Limites**: a inclinação perto de uma falha que corta o bloco mostra o degrau, não o mergulho da camada; o plano dos altos e baixos
+  muda com os poços do bloco; a incerteza da krigagem não inclui erro de leitura do topo.
+- **De fora, de propósito**: pressão (poucos testes, em anos diferentes) e gravimetria como fundo (poucas estações por campo).
 
 ### Simulador (.DATA, formato ECLIPSE)
 

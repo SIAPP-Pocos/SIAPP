@@ -4,6 +4,33 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
+## [2.3.0] — 2026-12-28
+### Novidades
+- **Doze mapas novos em 6 Modelagem › Camadas.** Além de Topo e Espessura, agora em quatro grupos de botões:
+  - **Forma**: **Profundidade** (do terreno até a formação), **Inclinação** do topo, em graus, e **Altos e baixos** (o topo sem o
+    mergulho geral da área).
+  - **Reservatório**: **Net pay**, **N/G**, **Porosidade**, **Água (Sw)** e **HPV** (volume de óleo e gás por área), a partir da
+    avaliação de formação dos poços, com o valor escrito ao lado de cada um.
+  - **Confiança**: **Distância ao poço** mais próximo, **Incerteza** do topo (em blocos com krigagem) e **Erro em cada poço**, medido
+    em Validar.
+  - **Produção**: um círculo por poço com o óleo e a água acumulados, da ANP. Passe o mouse para ver também o gás e o período.
+- **O que cada mapa pede.** O botão ao lado de Poços lado a lado abre uma lista com o que cada mapa mostra, o que ele precisa e se o
+  seu bloco já tem. Ao lado do mapa ficam as mesmas explicações. Quando falta algo, a tela diz o que fazer.
+- **Falhas e gravimetria por cima do mapa.** As falhas do projeto aparecem nos mapas: linha cheia para a que corta o bloco,
+  tracejada para a que só está desenhada. A gravimetria mostra o valor de cada estação. Baixe as duas em 1 Acervo › Camadas geográficas.
+- **Destacar uma cota.** No mapa de topo, escolha uma cota, como a de um contato óleo/água: o que está acima dela fica em cor, e a
+  tela mostra a área e quantos poços caem ali.
+- **Mais mapas para o QGIS.** Em Exportar › Mapas para SIG, uma caixa inclui também os mapas novos que têm superfície.
+
+### Mudou
+- As cores de cada mapa agora são escolhidas para o que ele mostra. Em **Cores**, você ainda pode usar uma só para todos.
+- O intervalo das curvas que você digita vale só para aquele tipo de mapa.
+
+### Cuidados
+- Com menos de três poços avaliados, ou quase em linha, os mapas de Reservatório mostram só os valores nos poços, sem superfície.
+- A produção é do poço inteiro, não de uma formação, e soma só os meses que você baixou.
+- Destacar uma cota mostra a forma do topo. Não quer dizer que haja óleo ali.
+
 ## [2.2.0] — 2026-12-28
 ### Novidades
 - **Falhas mapeadas do Brasil inteiro.** Em 1 Acervo › Camadas geográficas, baixe as **Falhas do IBGE** (1:250.000) e as

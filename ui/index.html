@@ -1552,6 +1552,7 @@
           <button class="btn secundario pequeno" data-subvista="camadas:todos">Todos</button>
           <button class="btn secundario pequeno" data-subvista="camadas:pocos">Poços lado a lado</button>
         </span>
+        <button class="btn secundario pequeno" id="bl-m2d-lista" data-em="camadas:um camadas:dois camadas:todos">O que cada mapa pede</button>
         <span class="bl-modos" role="group" aria-label="O que validar" data-em="validar">
           <button class="btn secundario pequeno" data-subvista="validar:erro">Quanto erra</button>
           <button class="btn secundario pequeno" data-subvista="validar:metodos">Qual método erra menos</button>
@@ -1859,25 +1860,29 @@
           <ul class="sec-avisos" id="bl-avisos"></ul>
         </section>
         <section class="bl-tela-parte" data-em="camadas:um camadas:dois camadas:todos">
+          <div class="bl-grupos">
+            <div class="bl-grupos-lista" id="bl-qual-mapa"></div>
+          </div>
           <div class="bl-parte-cab">
-            <span class="bl-modos" id="bl-qual-mapa" role="group" aria-label="Topo ou espessura" data-em="camadas:um camadas:todos">
-              <button class="btn secundario pequeno" data-qual="topo">Topo</button>
-              <button class="btn secundario pequeno" data-qual="isopaca">Espessura</button>
-            </span>
             <h2 id="bl-m2d-titulo-mapa" data-em="camadas:um"></h2>
             <span class="ajuda" data-em="camadas:todos">Clique num mapa para abrir grande.</span>
-            <span class="ajuda" data-em="camadas:dois">O mapa com contorno é o que muda quando você clica na coluna. A cruz marca o mesmo ponto nos dois.</span>
+            <span class="ajuda" data-em="camadas:dois">O mapa com contorno é o que muda quando você clica na coluna ou nos botões acima. A cruz marca o mesmo ponto nos dois.</span>
             <span class="linha bl-m2d-opc">
               <label>Cores <select id="bl-m2d-paleta"></select></label>
-              <label class="opcao"><input type="checkbox" id="bl-m2d-curvas" checked> <span>Curvas</span></label>
-              <label class="opcao" data-em="camadas:um camadas:dois"><input type="checkbox" id="bl-m2d-nomes"> <span>Nomes dos poços</span></label>
             </span>
             <span class="linha" data-em="camadas:um camadas:dois"><span class="ajuda">Salvar</span> <button class="btn secundario pequeno" data-salva-mapa="svg">SVG</button><button class="btn secundario pequeno" data-salva-mapa="pdf">PDF</button><button class="btn secundario pequeno" data-salva-mapa="png">PNG</button></span>
+          </div>
+          <div class="bl-por-cima" role="group" aria-label="Por cima do mapa">
+            <span class="ajuda">Por cima do mapa</span>
+            <label class="opcao" data-em="camadas:um camadas:dois"><input type="checkbox" id="bl-m2d-falhas" checked> <span>Falhas <small class="ajuda" id="bl-m2d-falhas-dica"></small></span></label>
+            <label class="opcao" data-em="camadas:um camadas:dois"><input type="checkbox" id="bl-m2d-grav"> <span>Gravimetria (SGB) <small class="ajuda" id="bl-m2d-grav-dica"></small></span></label>
+            <label class="opcao"><input type="checkbox" id="bl-m2d-curvas" checked> <span>Curvas</span></label>
+            <label class="opcao" data-em="camadas:um camadas:dois"><input type="checkbox" id="bl-m2d-nomes"> <span>Nomes dos poços</span></label>
           </div>
           <details class="bl-m2d-opcoes" data-em="camadas:um camadas:dois">
             <summary>Mais opções do desenho</summary>
             <div class="linha">
-              <label>Curvas a cada (m) <input type="text" id="bl-m2d-int" class="curto" inputmode="decimal" placeholder="auto"></label>
+              <label>Curvas a cada <span id="bl-m2d-unidade">(m)</span> <input type="text" id="bl-m2d-int" class="curto" inputmode="decimal" placeholder="auto"></label>
               <label>Rotular 1 a cada <input type="text" id="bl-m2d-rot" class="curto" inputmode="numeric" value="1"
                      title="1 = todas as curvas; 0 = sem rótulos"></label>
               <label data-em="camadas:um">Título <input type="text" id="bl-m2d-titulo" class="largo" placeholder="automático"></label>
@@ -1891,7 +1896,8 @@
             </div>
             <p class="ajuda">Para o mapa cobrir mais área além dos poços, aumente a margem em Montar e monte de novo.</p>
           </details>
-          <div data-em="camadas:um">
+          <div class="bl-m2d-um" id="bl-m2d-um" data-em="camadas:um">
+           <div class="bl-m2d-mapa">
             <div class="bl-m2d-barra">
               <button class="btn secundario pequeno" id="bl-m2d-mais" title="Aproximar (Ctrl + roda no mapa)" aria-label="Aproximar">+</button>
               <button class="btn secundario pequeno" id="bl-m2d-menos" title="Afastar" aria-label="Afastar">−</button>
@@ -1900,6 +1906,24 @@
             </div>
             <p class="ajuda" id="bl-m2d-info"></p>
             <div id="bl-m2d-vista" class="bl-m2d-vista" tabindex="0" aria-label="Mapa da camada"><div id="bl-m2d-fig" class="bl-m2d-fig"></div></div>
+            <div class="bl-m2d-vazio" id="bl-m2d-vazio" hidden>
+              <p id="bl-m2d-vazio-texto"></p>
+              <button class="btn" id="bl-m2d-medir" hidden>Medir o erro em Validar</button>
+            </div>
+           </div>
+           <div class="bl-m2d-lado">
+            <div id="bl-m2d-sobre"></div>
+            <div id="bl-m2d-corte" hidden>
+              <h3>Destacar uma cota</h3>
+              <p class="ajuda">Deixa em cor só o que está acima da cota que você escolher, como um contato óleo/água.</p>
+              <label class="opcao"><input type="checkbox" id="bl-m2d-destacar"> <span>Destacar</span></label>
+              <div id="bl-m2d-corte-campos" hidden>
+                <input type="range" id="bl-m2d-corte-regua" step="1" aria-label="Cota do destaque">
+                <label>Cota (m) <input type="text" id="bl-m2d-corte-cota" class="medio" inputmode="numeric"></label>
+                <p id="bl-m2d-area" role="status"></p>
+              </div>
+            </div>
+           </div>
           </div>
           <div class="bl-dois" id="bl-dois" data-em="camadas:dois"></div>
           <div class="bl-todos" id="bl-todos" data-em="camadas:todos"></div>
@@ -2028,6 +2052,8 @@
             <label>Pixel (m) <input type="text" id="bl-mapas-passo" class="curto" inputmode="numeric" placeholder="auto"></label>
             <button class="btn secundario pequeno" id="bl-mapas">Exportar os mapas</button>
           </div>
+          <label class="opcao"><input type="checkbox" id="bl-mapas-todos"> <span>Também os outros mapas de Camadas que têm superfície: profundidade,
+            inclinação, altos e baixos, distância ao poço e, se houver, os de reservatório e a incerteza</span></label>
         </div>
         <div class="bl-tela-parte" data-em="exportar:simulador" id="bl-ecl-box">
           <h2>Simulador (.DATA, formato ECLIPSE)</h2>
