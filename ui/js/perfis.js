@@ -152,6 +152,7 @@ function mostrarPerfil(r) {
   desenharListaCurvas();
   desenharFatosPerfil();
   carregarAvaliacao();
+  carregarSintetico();
   atualizarGrafico();
   status(`${r.inventario.arquivo}: ${pf.selecao.length} curva(s) na visão padrão.`, "ok");
 }
@@ -1002,6 +1003,7 @@ async function exportarCurvas(formato, botao) {
 
 function ligarPerfis() {
   ligarAvaliacao();
+  ligarSintetico();
   ligar("pf-lote", "onclick", abrirLote);
   ligar("pf-poco-busca", "oninput", filtrarPerfisPorPoco);
   $("pf-padrao").onclick = async () => {

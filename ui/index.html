@@ -1361,6 +1361,27 @@
               <ul class="dic-lista" id="av-hist-lista"></ul>
             </details>
           </section>
+          <section class="cartao largo si" id="si-cartao">
+            <h3>Sismograma sintético</h3>
+            <p class="ajuda">Mostra como cada topo apareceria na sísmica, calculado com o sônico e a densidade do poço. As curvas
+              podem vir de arquivos diferentes, desde que já abertos nesta aba.</p>
+            <p class="ajuda" id="si-falta" hidden></p>
+            <div id="si-form" hidden>
+              <div class="si-campos">
+                <label>Sônico <select id="si-dt"></select></label>
+                <label>Densidade <select id="si-rho"></select></label>
+                <label>Frequência (Hz) <input id="si-f" type="text" inputmode="decimal"></label>
+                <label>Polaridade <select id="si-pol">
+                  <option value="normal">normal: impedância aumenta, pico</option>
+                  <option value="inversa">inversa: impedância aumenta, vale</option></select></label>
+                <label>De (m) <input id="si-topo" type="text" inputmode="decimal" placeholder="topo comum"></label>
+                <label>Até (m) <input id="si-base" type="text" inputmode="decimal" placeholder="base comum"></label>
+              </div>
+              <p class="ajuda" id="si-tempo"></p>
+              <button class="btn" id="si-calcular" type="button">Calcular o sismograma</button>
+            </div>
+            <div id="si-resultado"></div>
+          </section>
         </div>
       </div>
     </section>
@@ -2482,6 +2503,7 @@
   <script src="js/ferramentas.js"></script>
   <script src="js/perfis.js"></script>
   <script src="js/avaliacao.js"></script>
+  <script src="js/sintetico.js"></script>
   <script src="js/avaliacao_lote.js"></script>
   <script src="js/tito.js"></script>
   <script src="js/janelas.js"></script>

@@ -2645,3 +2645,27 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 #bl-sem-solido { padding: 8px 12px; border: 1px solid var(--aviso-linha); border-radius: 6px; background: var(--aviso-fundo); }
 #bl-sem-solido[hidden] { display: none; }
 .bl-camada-b small.tem-origem { text-decoration: none; cursor: inherit; }
+
+/* ---------- sismograma sintético (aba Perfis) ---------- */
+.si-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px; margin-bottom: 8px; }
+.si-campos label { display: grid; gap: 3px; font-size: 12px; min-width: 0; }
+.si-campos select, .si-campos input { width: 100%; }
+.si-avisos { margin: 0 0 8px; padding: 8px 10px 8px 26px; border: 1px solid var(--ambar-linha); border-radius: 6px; background: var(--ambar-fundo); color: var(--ambar-letra); font-size: 13px; }
+.si-resumo { margin: 0 0 8px; }
+.si-rolo { overflow-x: auto; }
+.si-svg { width: 100%; min-width: 760px; max-width: 1200px; height: auto; display: block; }
+.si-txt { font: 11px var(--sans); fill: var(--tinta); }
+.si-txt.menor { font-size: 9.5px; fill: var(--suave); }
+.si-txt.nome { font-size: 10.5px; }
+.si-area { fill: var(--campo); stroke: var(--linha); }
+.si-grade { stroke: var(--linha); stroke-width: .6; }
+.si-curva { fill: none; stroke-width: 1; stroke: var(--tinta); }
+.si-curva.vel { stroke: var(--azul-letra); }
+.si-curva.rho { stroke: var(--vermelho-letra); }
+.si-curva.imp { stroke: var(--roxo-letra); }
+.si-traco { fill: none; stroke: var(--tinta); stroke-width: .7; }
+.si-pico { fill: var(--tinta); }
+.si-topo { stroke: var(--verde-letra); stroke-width: 1; stroke-dasharray: 4 3; }
+.si-falha { fill: var(--ambar-linha); opacity: .35; }
+.si-mira { stroke: var(--vermelho-letra); stroke-width: 1; pointer-events: none; }
+.si-leitura { font: 12px var(--mono); min-height: 1.5em; }
