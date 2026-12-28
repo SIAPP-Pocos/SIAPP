@@ -164,7 +164,7 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 2.3.0 — doze mapas novos, sismograma sintético e geofísica no Mapa
+## 2.3.0 — doze mapas novos, sismograma sintético, geofísica no Mapa e poços escolhidos no mapa
 
 Instale por cima da versão anterior. Traz também tudo da 2.2.0, na seção abaixo.
 
@@ -229,6 +229,19 @@ Use um campo em terra com três ou mais poços avaliados em 3 Perfis, se tiver.
 - [ ] Mapa › Camadas no mapa: ligue a **Sísmica 2D** e aproxime da sua bacia. O mapa continua respondendo ao arrastar? Clique numa linha:
       aparecem o levantamento, a empresa, as datas e se os dados são públicos. As confidenciais têm o traço interrompido.
 
+### Poços e falhas no mapa de Montar
+
+- [ ] Modelagem › Montar: escolha um campo que você conhece. O mapa grande mostra os poços, e o número no alto confere?
+- [ ] Passe o mouse em alguns poços. As informações ao lado ajudam a decidir quem fica? Falta alguma que você usaria?
+- [ ] Clique num poço: ele fica vazado e o número diminui. Clique de novo, ou em **Desfazer**: ele volta.
+- [ ] **Mostrar os vizinhos**: aparecem os poços em volta. Um com topos entra no bloco com um clique; um cinza não entra, e a mensagem diz o que falta.
+- [ ] **Confira estes antes de montar**: abra o AGP de um poço da lista. O aviso faz sentido?
+- [ ] **Seguir para Falhas**: as linhas aparecem no mesmo mapa. Clique numa: ela fica cheia e a caixa dela é marcada na lista.
+- [ ] Digite um rejeito e troque o lado mais alto: o desenho de exemplo acompanha.
+- [ ] Tire poços de um lado da falha até sobrarem menos de 3: a lista avisa que são poucos para estimar.
+- [ ] Monte o bloco e volte a Montar: os poços e as falhas escolhidos continuam lá.
+- [ ] Num bloco da bacia inteira, o mapa continua respondendo ao clique?
+
 ## 2.2.0 — falhas públicas, gravimetria e passo a passo das falhas
 
 Instale por cima da 2.1.0. Precisa de internet para baixar as camadas.
@@ -242,7 +255,7 @@ Instale por cima da 2.1.0. Precisa de internet para baixar as camadas.
       mapa: a legenda da imagem traz as mesmas faixas.
 - [ ] Modelagem › Montar › escolha os poços de um campo em terra (por exemplo Buracica, no Recôncavo, ou Canto do Amaro, no
       Potiguar) e abra **Falhas**. Os quatro passos bastam para entender o que fazer, sem ajuda de fora?
-- [ ] O mapa pequeno mostra os poços e as linhas. Clique numa linha: ela fica grossa e a caixa dela é marcada na lista.
+- [ ] O mapa ao lado mostra os poços e as linhas. Clique numa linha: ela fica grossa e a caixa dela é marcada na lista.
 - [ ] A lista diz quantos poços há de cada lado. Marque uma com 3 ou mais dos dois lados, deixe o rejeito em branco e monte: o
       quadro **Falhas neste bloco** mostra o rejeito estimado ou diz que os poços não mostram deslocamento.
 - [ ] **Desenhar no mapa** abre o Mapa já pronto para desenhar a linha. Desenhe, escolha o tipo Falha, volte: ela está na lista.

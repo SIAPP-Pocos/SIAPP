@@ -21,6 +21,7 @@ from motor import bloco_volumetria as mbvol
 from motor import camadas as mca
 from motor import checagem as mck
 from motor import direcionais as mdi
+from motor import escolha_pocos as mep
 from motor import falhas as mfa
 from motor import ficha_bacia as mfb
 from motor import guia_interpolacao as mguia
@@ -179,25 +180,39 @@ class BlocoAPI:
         return mfa.disponiveis(self._projeto.pasta, *zip(*ll)) if ll else []
 
     def _posicoes(self, ids: list[str]) -> list[tuple[float, float]]:
+        return list(self._com_posicao(ids).values())
+
+    def _com_posicao(self, ids: list[str]) -> dict[str, tuple[float, float]]:
         ll = []
         with self._banco.conexao() as c:
             for i in range(0, len(ids), 900):
                 parte = ids[i:i + 900]
-                ll += c.execute(f"SELECT lat, lon FROM pocos WHERE lat IS NOT NULL AND lon IS NOT NULL AND id IN ({','.join('?' * len(parte))})",
+                ll += c.execute(f"SELECT id, lat, lon FROM pocos WHERE lat IS NOT NULL AND lon IS NOT NULL AND id IN ({','.join('?' * len(parte))})",
                                 parte).fetchall()
-        return [(r[0], r[1]) for r in ll]
+        return {r[0]: (r[1], r[2]) for r in ll}
 
     @resposta_segura
     def bloco_falhas(self, pocos: list):
         """As linhas de falha do projeto que passam pela área dos poços."""
         self._exigir_projeto()
-        ll = self._posicoes([self._id_poco(p) for p in pocos if str(p).strip()])
+        ids = list(dict.fromkeys(self._id_poco(p) for p in pocos if str(p).strip()))
+        com = self._com_posicao(ids)
+        ll = list(com.values())
         lst = mfa.disponiveis(self._projeto.pasta, *zip(*ll)) if ll else []
         cams = mca.indice(self._projeto.pasta).get("camadas") or {}
-        return {"falhas": [{k: f.get(k) for k in ("id", "nome", "origem", "restrito", "lados", "publica", "escala", "pocos", "pontos")}
-                           for f in lst], "pocos": ll, "limite": mfa.MAX_LISTA, "min_lado": mfa.MIN_LADO,
+        return {"falhas": [{k: f.get(k) for k in ("id", "nome", "origem", "restrito", "lados", "publica", "escala", "pocos", "pontos", "apoio")}
+                           for f in mfa.com_apoio(lst, list(com))], "pocos": ll, "limite": mfa.MAX_LISTA, "min_lado": mfa.MIN_LADO,
                 "publicas": [{"id": c["id"], "nome": c["nome"], "desc": c["desc"], "baixada": c["id"] in cams}
                              for c in mca.CATALOGO if c.get("tema") == "geologia"]}
+
+    @resposta_segura
+    def bloco_mapa_pocos(self, pocos: list, nivel: str = "formacoes", vizinhos: bool = False):
+        """O que se sabe de cada poço do bloco e, se pedido, dos que estão em volta."""
+        self._exigir_projeto()
+        ids = [self._id_poco(p) for p in pocos if str(p).strip()]
+        nomes = mno.do_projeto(self._banco, CAMINHO_ESTRATIGRAFIA)
+        r = mep.do_bloco(self._banco, ids, nivel=nivel, nomes=nomes)
+        return {**r, "vizinhos": mep.vizinhos(self._banco, ids, nivel=nivel, nomes=nomes) if vizinhos else None}
 
     @resposta_segura
     def bloco_checar(self, pocos: list, nivel: str = "formacoes"):

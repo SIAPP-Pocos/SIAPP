@@ -52,7 +52,7 @@ Só entram poços com topos litoestratigráficos no AGP lido e coordenadas no ca
 - **um campo** (do cadastro): margem fica 0 — margem infla a área de um campo delimitado;
 - **em volta de um poço**, num raio em km;
 - **todos da bacia**: bloco regional (na Potiguar, Cat. 1 lida: 429 poços, 12.395 km²);
-- **os poços da aba Seção**; e mais um a um.
+- **os poços da aba Seção**; e mais um a um, pelo nome ou no mapa.
 
 Num campo, escolher o campo já traz os poços, e **Montar este campo** (0.24) traz, põe a escala de
 reservatório e o título e monta — um clique. A produção do campo pela ANP fica no quadro logo abaixo
@@ -60,6 +60,26 @@ reservatório e o título e monta — um clique. A produção do campo pela ANP 
 
 Um poço muito longe de todos os outros (mais de 100 km e 5× a distância mediana ao centro)
 fica de fora, com aviso — na Potiguar, o AGP do `1-BRSA-264-ES` está na pasta de um poço do RN.
+
+### O mapa de Montar (2.3)
+
+`ui/js/bloco_mapa.js`, `motor/escolha_pocos.py`, `bloco_mapa_pocos`. Um mapa só para os poços e as falhas. Clicar num poço muda
+`bl.pocos`; o mapa redesenha na hora com o que já se sabe, e a busca vem 0,2 s depois. As linhas de falha aparecem também com o passo
+Falhas fechado. O enquadramento é o dos poços como foram trazidos, para o mapa não pular a cada clique.
+
+| No cartão do poço | De onde vem |
+|---|---|
+| Formações com topo | os topos que a montagem usaria, com a ficha da bacia; "poucas" é menos da metade da mediana do bloco |
+| Diferença para os vizinhos | a mesma conta do aviso "topo fora do padrão" (abaixo), da formação que mais difere |
+| Poço mais perto no bloco | distância entre as coordenadas da ANP |
+| Profundidade, resultado, situação, ano | cadastro da ANP |
+
+**Conferir** aparece com poucas formações ou com o topo fora do limite da checagem. **Manter**: é o único num raio de 500 m ou mais e
+de pelo menos duas vezes a distância típica entre os poços do bloco; ou está num lado da falha que tem só os 3 poços do mínimo.
+**Tanto faz**: há outro poço a menos de 150 m. São limites escolhidos para ajudar, não valores publicados. Acima de 400 poços, a
+comparação não é feita, para o clique não ficar lento. Os vizinhos são até 300, os mais perto do centro.
+
+O corte de exemplo do passo Falhas tem camadas inventadas; nele, só o rejeito que a pessoa digitou é um número de verdade.
 
 ## Checagem antes de montar (2.0)
 

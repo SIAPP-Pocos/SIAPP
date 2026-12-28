@@ -47,8 +47,17 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - Clique numa linha ou área para ver o nome do levantamento, a empresa, as datas e se os dados são públicos. Traço interrompido
     quer dizer dado ainda confidencial.
   - As camadas mostram só onde houve levantamento; a sísmica em si não vem junto. A de linhas 2D baixa uns 90 MB.
+- **Escolher os poços do bloco no mapa.** Em 6 Modelagem › Montar, um mapa grande mostra os poços. Clique num poço para tirar do
+  bloco ou pôr de volta. **Desfazer** volta um passo, e **Voltar ao campo inteiro** recomeça.
+  - **Mostrar os vizinhos** traz os poços em volta. Os que já têm topos podem entrar no bloco; os cinza ainda precisam do AGP lido.
+  - Passe o mouse num poço para ver o que ajuda a decidir: quantas formações têm topo, a diferença para os vizinhos, o poço mais
+    perto e a profundidade. O SIAPP diz se vale conferir, manter ou se tanto faz, e por quê. Nenhum poço sai sozinho.
+  - **Confira estes antes de montar** lista os poços com poucos topos ou com um topo longe do que os vizinhos indicam.
 
 ### Mudou
+- **Falhas no mesmo mapa dos poços.** O mapa pequeno de Montar › Falhas saiu: clique na linha vermelha do mapa grande para usar a
+  falha. A conta de poços de cada lado muda quando você tira ou põe um poço, e um desenho de exemplo mostra o que a falha faz com as
+  camadas.
 - **O gradiente escrito no AGP agora traz um aviso.** Ele conta desde 0 °F na superfície e sai bem maior que o real. O mapa de
   temperatura não o usa: refaz a conta com a temperatura do terreno.
 - **Gravimetria com cores pela área à vista.** No Mapa, as cinco cores agora se dividem entre as estações que aparecem na tela,
@@ -58,6 +67,8 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - O intervalo das curvas que você digita vale só para aquele tipo de mapa.
 
 ### Cuidados
+- As dicas sobre cada poço ajudam a decidir, mas não dizem que um topo está errado: uma diferença grande pode ser falha ou estrutura.
+  Acima de 400 poços no bloco, a comparação com os vizinhos não é feita.
 - Com menos de três poços avaliados, ou quase em linha, os mapas de Reservatório mostram só os valores nos poços, sem superfície.
 - A produção é do poço inteiro, não de uma formação, e soma só os meses que você baixou.
 - Destacar uma cota mostra a forma do topo. Não quer dizer que haja óleo ali.

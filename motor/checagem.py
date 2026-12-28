@@ -89,8 +89,9 @@ def desvios(pts: np.ndarray, val: np.ndarray, k: int = VIZINHOS) -> tuple[np.nda
     return out, longe
 
 
-def _fora_do_padrao(ps: list[dict], nome: dict) -> list[dict]:
-    """[{poco, unidades: [(chave, desvio em m)], medidas}], do maior desvio para o menor."""
+def _fora_do_padrao(ps: list[dict], nome: dict, todos: dict | None = None) -> list[dict]:
+    """[{poco, unidades: [(chave, desvio em m)], medidas}], do maior desvio para o menor.
+    `todos`, se vier, recebe o maior desvio de cada poço, mesmo dentro do padrão: {id: (chave, desvio em m)}."""
     xy = {p["id"]: p["xy"] for p in ps}
     por_poco: dict[str, list] = {}
     n_un: Counter = Counter()
@@ -103,6 +104,8 @@ def _fora_do_padrao(ps: list[dict], nome: dict) -> list[dict]:
         lim = max(DESVIO_MIN_M, DESVIO_SIGMAS * 1.4826 * float(np.median(np.abs(r - np.median(r)))))
         for (pid, _), v, d in zip(obs, r, km):
             n_un[pid] += 1
+            if todos is not None and (pid not in todos or abs(v) > abs(todos[pid][1])):
+                todos[pid] = (ch, float(v))
             if abs(v) > lim + FOLGA_M_POR_KM * d:
                 por_poco.setdefault(pid, []).append((ch, float(v)))
     out = [{"poco": pid, "unidades": sorted(v, key=lambda t: -abs(t[1])), "medidas": n_un[pid]}

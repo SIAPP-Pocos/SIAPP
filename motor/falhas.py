@@ -174,7 +174,8 @@ def disponiveis(pasta_projeto: str, lats=None, lons=None) -> list[dict]:
         pts = np.c_[(lo - c[1]) * kx, (la - c[0]) * 111.2]
         for f in out:
             p = np.asarray(f["pontos"])
-            f["pocos"] = list(_lados({"pts": np.c_[(p[:, 1] - c[1]) * kx, (p[:, 0] - c[0]) * 111.2]}, pts))
+            f["lado_de"] = _lado_de({"pts": np.c_[(p[:, 1] - c[1]) * kx, (p[:, 0] - c[0]) * 111.2]}, pts)
+            f["pocos"] = [int((f["lado_de"] > 0).sum()), int((f["lado_de"] < 0).sum())]
         # primeiro as suas, depois as que têm poços dos dois lados para estimar o rejeito, depois as mais perto
         out.sort(key=lambda f: (f["publica"], min(f["pocos"]) < MIN_LADO, float(np.hypot(*(np.asarray(f["pontos"]) - c).T).min())))
     return out[:MAX_LISTA]
@@ -291,8 +292,8 @@ def _resto_dos_vizinhos(pts: np.ndarray, campos: np.ndarray) -> np.ndarray:
     return out
 
 
-def _lados(falha: dict, pts: np.ndarray) -> tuple[int, int]:
-    """Poços à esquerda e à direita da linha, a até um comprimento dela."""
+def _lado_de(falha: dict, pts: np.ndarray) -> np.ndarray:
+    """De que lado da linha está cada poço: 1 esquerda, −1 direita, 0 longe dela ou além das pontas."""
     p = np.asarray(falha["pts"], float)
     a, v = p[:-1], np.diff(p, axis=0)
     comp = float(np.hypot(*v.T).sum())
@@ -304,7 +305,23 @@ def _lados(falha: dict, pts: np.ndarray) -> tuple[int, int]:
     lado = v[k, 0] * d[i, k, 1] - v[k, 1] * d[i, k, 0]
     # só quem está ao lado da linha: além das pontas não há lado
     ao_lado = ~(((k == 0) & (t[i, k] <= 0)) | ((k == len(a) - 1) & (t[i, k] >= 1))) & (dist[i, k] <= comp)
-    return int((ao_lado & (lado > 0)).sum()), int((ao_lado & (lado < 0)).sum())
+    return np.where(ao_lado, np.sign(lado), 0).astype(int)
+
+
+def _lados(falha: dict, pts: np.ndarray) -> tuple[int, int]:
+    """Poços à esquerda e à direita da linha, a até um comprimento dela."""
+    s = _lado_de(falha, pts)
+    return int((s > 0).sum()), int((s < 0).sum())
+
+
+def com_apoio(lista: list[dict], ids: list[str]) -> list[dict]:
+    """Marca em `apoio` os poços de um lado que tem só o mínimo: sem um deles, o rejeito deixa de ser estimado.
+    `ids`: os poços, na ordem em que foram a `disponiveis`."""
+    for f in lista:
+        s = f.pop("lado_de", None)
+        f["apoio"] = [] if s is None or min(f["pocos"]) < MIN_LADO else \
+            [i for i, v in zip(ids, s) if v and f["pocos"][0 if v > 0 else 1] == MIN_LADO]
+    return lista
 
 
 def rejeitos(falhas: list[dict], obs: list) -> list[dict]:

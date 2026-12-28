@@ -1784,8 +1784,7 @@
               <button type="button" class="btn secundario pequeno" id="fa-importar" title="Shapefile, Google Earth (KML ou KMZ) ou GeoJSON">Importar arquivo seu…</button>
             </div>
           </li>
-          <li><strong>Marque as que cortam o bloco.</strong> <span class="ajuda">Clique na linha do mapa ou na lista.</span>
-            <div id="fa-mapa"></div>
+          <li><strong>Marque as que cortam o bloco.</strong> <span class="ajuda">Clique na linha vermelha do mapa ao lado ou na lista.</span>
             <div id="bl-falhas"></div>
           </li>
           <li><strong>Diga o rejeito, se souber.</strong> <span class="ajuda">É quanto um lado desceu, em metros. Em branco, o
@@ -1824,7 +1823,7 @@
       <section class="ck" id="bl-checagem" aria-labelledby="ck-titulo" data-em="montar" hidden></section>
       <section class="bl-tela-parte" id="bl-escolhidos" data-em="montar">
         <div class="bl-parte-cab">
-          <h2>Poços do bloco</h2>
+          <h2 id="bm-titulo">Poços do bloco</h2>
           <span class="linha">
             <button class="btn secundario pequeno" id="bl-checar" title="Nomes repetidos, ordem trocada, topos fora do padrão">Checar os poços</button>
             <button class="btn secundario pequeno" id="bl-ficha" title="Nomes, ordem das formações e anotações da bacia">Ficha da bacia</button>
@@ -1841,7 +1840,23 @@
             na pasta <code>execucoes</code> do projeto, com os poços e os parâmetros.</p>
           </details>
         </div>
-        <div class="bl-mapa-pocos" id="bl-mapa-pocos"></div>
+        <div class="bm" id="bm" hidden>
+          <div class="bm-mapa">
+            <div class="linha">
+              <button type="button" class="btn secundario pequeno" id="bm-vizinhos">Mostrar os vizinhos</button>
+              <button type="button" class="btn secundario pequeno" id="bm-desfazer">Desfazer</button>
+              <button type="button" class="btn secundario pequeno" id="bm-voltar">Voltar aos poços trazidos</button>
+            </div>
+            <div class="bl-mapa-pocos" id="bl-mapa-pocos"></div>
+            <div class="bm-legenda" id="bm-legenda"></div>
+          </div>
+          <div class="bm-lado">
+            <section class="bm-cartao" id="bm-corte" aria-label="O que a falha muda no bloco" hidden></section>
+            <section class="bm-cartao" id="bm-poco" aria-label="Poço escolhido no mapa"></section>
+            <section class="bm-cartao" id="bm-conferir" aria-label="Poços a conferir" hidden></section>
+            <button type="button" class="btn" id="bm-seguir">Seguir para Falhas</button>
+          </div>
+        </div>
       </section>
       <div id="bl-painel" hidden>
         <p class="ajuda resultado" id="bl-exportado" data-em="camadas validar exportar"></p>
@@ -2537,6 +2552,7 @@
   <script src="js/bloco_camadas.js"></script>
   <script src="js/checagem.js"></script>
   <script src="js/falhas.js"></script>
+  <script src="js/bloco_mapa.js"></script>
   <script src="js/origem.js"></script>
   <script src="js/origem_telas.js"></script>
   <script src="js/externos.js"></script>
