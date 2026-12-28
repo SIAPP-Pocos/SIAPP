@@ -123,23 +123,30 @@ const espessuraMedia = (it) => (it.c && it.c.area_km2 ? it.c.volume_km3 / it.c.a
 function valoresDaColuna() {
   if (!bl.modelo) return;
   const aqui = `${bl.tela}:${bl.vistas[bl.tela] || ""}`, porChave = new Map(colunaDoBloco().map((c) => [c.chave, c]));
+  const geral = bl.tela === "camadas" && tipoDoMapa(bl.qual).geral;
   $("bl-coluna-dica").textContent = DICA_COLUNA[aqui] || DICA_COLUNA[bl.tela] ||
-    (cam.ponto ? "Topo e espessura no ponto do mouse." : "Clique numa formação, ou use ↑ e ↓. Valores médios.");
+    (geral ? "Este mapa é o mesmo para todas as formações." : cam.ponto && bl.qual !== "erro" ? "Valores no ponto do mouse." : "Clique numa formação, ou use ↑ e ↓. Valores médios.");
   for (const b of $("bl-unidades").querySelectorAll("[data-camada]")) {
     const it = porChave.get(b.dataset.camada) || { terreno: true, chave: "terreno" };
-    const no = b.querySelector("small"), ficha = fichaDaColuna(aqui);
+    const no = b.querySelector("small"), ficha = fichaDaColuna(aqui, it.terreno);
     no.textContent = valorDaCamada(it, aqui);
     if (/\d/.test(no.textContent)) comOrigem(no, ficha, { foco: false });
     else { delete no.dataset.procedencia; no.classList.remove("tem-origem"); }
   }
 }
 
-const fichaDaColuna = (aqui) => (bl.tela === "camadas" ? (cam.ponto ? "bl.coluna_ponto" : "bl.coluna_media")
+const fichaDaColuna = (aqui, terreno) => (bl.tela === "camadas" && aqui !== "camadas:pocos" && !terreno && FICHA_MAPA[bl.qual] ? FICHA_MAPA[bl.qual] : bl.tela === "camadas" ? (cam.ponto ? "bl.coluna_ponto" : "bl.coluna_media")
   : aqui === "validar:ponto" ? (bl.prog ? "bl.coluna_ponto" : "bl.coluna_media") : bl.tela === "validar" ? "bl.val_mediana" : "bl.coluna_bloco");
+
+// O erro que Validar mede para a formação: o do bloco fechado; sem ele, o das superfícies.
+function erroDaUnidade(chave) {
+  const v = bl.modelo.validacao && bl.modelo.validacao.unidades.find((x) => x.chave === chave);
+  return v && (v.fechado.n ? v.fechado : v.superficie);
+}
 
 function valorDaCamada(it, aqui) {
   const m = bl.modelo;
-  if (bl.tela === "camadas") return textoCotaEspessura(it, cam.ponto);
+  if (bl.tela === "camadas") return MAPAS_BASE.includes(bl.qual) || aqui === "camadas:pocos" ? textoCotaEspessura(it, cam.ponto) : textoDoTipo(it, cam.ponto);
   if (aqui === "validar:ponto") {
     if (!bl.prog) return textoCotaEspessura(it, null);
     if (it.terreno) return `cota ${numero(bl.prog.terreno, 0)} m`;
@@ -148,8 +155,7 @@ function valorDaCamada(it, aqui) {
   }
   if (bl.tela === "validar") {
     if (it.terreno || !it.u) return "";
-    const v = m.validacao && m.validacao.unidades.find((x) => x.chave === it.chave);
-    const e = v && (v.fechado.n ? v.fechado : v.superficie);
+    const e = erroDaUnidade(it.chave);
     return !m.validacao ? "ainda sem medida" : e && e.n ? `erro ${numero(e.mediana, 1)} m` : "sem comparação";
   }
   if (it.terreno) return `até ${numero(m.solido.cota_topo_max, 0)} m de cota`;

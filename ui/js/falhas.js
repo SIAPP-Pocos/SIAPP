@@ -149,9 +149,24 @@ function mostrarRejeitos(m) {
 }
 
 // Exportar um bloco com falha restrita: a pessoa confirma uma vez por bloco.
+function pedirSalvarMapaRestrito(ev, b, nomes) {
+  if (fa.mapaLiberado === bl.ultimo) return;
+  ev.stopPropagation();
+  ev.preventDefault();
+  const corpo = el("div");
+  corpo.append(el("p", "", `O mapa tem falha com dado restrito desenhada por cima: ${nomes.slice(0, 5).join(", ")}${nomes.length > 5 ? "…" : ""}.`),
+    el("p", "ajuda", "Para um arquivo sem ela, desligue Falhas em “Por cima do mapa”."));
+  abrirDialogo("Salvar com dado restrito?", corpo, [botaoDialogo("Cancelar", "btn secundario", fecharDialogo),
+    botaoDialogo("Salvar", "btn", () => { fa.mapaLiberado = bl.ultimo; fecharDialogo(); b.click(); })]);
+}
+
 function pedirAntesDeExportar(ev) {
   const b = ev.target.closest("button");
-  if (!b || !bl.modelo || !bl.modelo.falha_restrita || fa.liberado === bl.ultimo) return;
+  if (!b || !bl.modelo) return;
+  // uma falha restrita que só está desenhada por cima do mapa também sairia no arquivo
+  const soDesenhadas = b.matches("[data-salva-mapa]") && $("bl-m2d-falhas").checked ? cam.porCima.restritas || [] : [];
+  if (!bl.modelo.falha_restrita && soDesenhadas.length) { pedirSalvarMapaRestrito(ev, b, soDesenhadas); return; }
+  if (!bl.modelo.falha_restrita || fa.liberado === bl.ultimo) return;
   const exporta = b.matches("[data-figura], [data-validacao], [data-comparacao], #bl-png, #bl-csv, #bl-prog-csv, [data-salva-mapa], " +
     "#bl-mapas, #bl-ecl, #bl-vol-csv, #bl-glb");
   if (!exporta) return;

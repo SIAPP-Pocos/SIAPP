@@ -174,11 +174,15 @@ def geotiff(caminho: str, z, e0: float, n1: float, passo: float, codigo_epsg: in
 
 
 # ============================================================== exportação
-def exportar(modelo: dict, pasta: str, ident: str, passo_m: float | None = None, camadas: list[str] | None = None) -> dict:
-    """Pasta `<ident>_mapas/` com um GeoTIFF por mapa, o XYZ e um LEIA-ME. `camadas`: só o terreno e estas formações."""
+def exportar(modelo: dict, pasta: str, ident: str, passo_m: float | None = None, camadas: list[str] | None = None,
+             todos_os_mapas: bool = False) -> dict:
+    """Pasta `<ident>_mapas/` com um GeoTIFF por mapa, o XYZ e um LEIA-ME. `camadas`: só o terreno e estas formações.
+    `todos_os_mapas`: também os de motor/mapas_camadas.py que têm superfície (inclinação, net pay, incerteza…)."""
+    from . import mapas_camadas as mmc                       # mapas_camadas usa este módulo
     gu = grade_utm(modelo, passo_m)
-    todos = mapas(modelo, gu)
-    ms = [m for m in todos if camadas is None or m["tipo"] == "terreno" or m["chave"] in camadas]
+    todos = [m for m in mmc.mapas(modelo, gu, mmc.BASE + mmc.GRADES_NOVAS) if m["z"] is not None]
+    ms = [m for m in todos if (camadas is None or not m["chave"] or m["tipo"] == "terreno" or m["chave"] in camadas)
+          and (todos_os_mapas or m["tipo"] in mmc.BASE)]
     if not ms:
         raise ErroMapa("Nada para exportar: o bloco não tem superfícies.")
     destino = os.path.join(pasta, f"{ident}_mapas")
@@ -202,7 +206,7 @@ def exportar(modelo: dict, pasta: str, ident: str, passo_m: float | None = None,
         dentro = np.argwhere(gu["dentro"])
         for j, i in dentro:
             w.writerow([n(gu["E"][j, i], 1), n(gu["N"][j, i], 1), n(gu["lat"][j, i], 6), n(gu["lon"][j, i], 6)]
-                       + [n(m["z"][j, i], 1) for m in ms])
+                       + [n(m["z"][j, i], m["casas"] + 1) for m in ms])
     arquivos.append(xyz)
     prj = os.path.join(destino, f"{ident}_mapas_xyz.prj")
     with open(prj, "w", encoding="ascii") as f:
@@ -214,7 +218,8 @@ def exportar(modelo: dict, pasta: str, ident: str, passo_m: float | None = None,
         f.write(f"Mapas do bloco {ident} (SIAPP)\n\n")
         f.write(f"Sistema: SIRGAS 2000 / UTM fuso {gu['fuso']}{'S' if gu['sul'] else 'N'} (EPSG:{gu['epsg']}).\n")
         f.write(f"Grade: {gu['nx']} x {gu['ny']} pixels de {gu['passo']:g} m; sem dado = {SEM_DADO:g}.\n")
-        f.write("Cotas em metros (positivas para cima, em relação ao nível do mar); espessuras em metros.\n")
+        f.write("Cotas em metros (positivas para cima, em relação ao nível do mar); espessuras em metros. "
+                "A unidade de cada mapa está na lista abaixo.\n")
         f.write("Fonte: " + ("bloco fechado (camadas empilhadas por espessura a partir dos topos do AGP)."
                              if sol.get("ok") else "superfícies de topo interpoladas entre os poços (AGP).") + "\n")
         f.write("Fora do contorno dos poços com o dado, o valor é extrapolado (ver o bloco no SIAPP).\n\n")
