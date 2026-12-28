@@ -72,6 +72,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - O intervalo das curvas que você digita vale só para aquele tipo de mapa.
 
 ### Corrigido
+- **Janela mais larga que a tela.** Uma mensagem comprida no rodapé, com um download andando, empurrava os botões da direita para fora.
 - **Sísmica de poço com tempos errados.** Alguns arquivos trazem os tiros de campo um a um, com tempos provisórios, e o SIAPP montava a
   tabela de tempo e profundidade com eles. Isso acontecia, por exemplo, no 7-CAM-1122-RN, 3-BRSA-345-RN, 3-BRSA-393-RN e
   6-BRSA-389-RN. Agora esses arquivos não geram tabela, e a ficha do poço diz por quê e onde está a tabela certa: no relatório da

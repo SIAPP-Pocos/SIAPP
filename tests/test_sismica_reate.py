@@ -224,6 +224,11 @@ def test_tela(janela, portal):
     p.click("#dlg-pe >> text=Fechar")
     p.click("#rs-tirar")
     assert p.evaluate("rs.camada === null") and not p.is_visible("#rs-no-mapa")
+    # mensagem comprida com um download andando: a janela não pode alargar
+    p.evaluate("status('O REATE está fora do ar: nenhum servidor respondeu. '.repeat(4), 'erro')")
+    p.evaluate("eventoDownload({ tipo: 'inicio', indice: 1, total: 1, nome: 'nome_comprido_'.repeat(6), poco: 'x', tamanho: 1, caminho: '/a' })")
+    assert p.evaluate("document.body.scrollWidth <= innerWidth")
+    p.evaluate("document.getElementById('dl').hidden = true")
     # da camada da ANP para o REATE, e as já baixadas
     p.evaluate(f"document.body.appendChild(popupSismicaAnp({{ nome: '{LEV}' }}, 'Sísmica 2D', '2D')).id = 'pop-teste'")
     p.evaluate("document.querySelector('#pop-teste button').click()")
