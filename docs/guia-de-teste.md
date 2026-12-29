@@ -188,6 +188,13 @@ Instale por cima da versão anterior. Precisa de internet. Traz também tudo da 
 - [ ] **Ler um poço**: escreva o nome de um poço e passe o mouse no desenho. Os valores batem com a planilha baixada (Acervo › Meus arquivos)?
 - [ ] **Memorial de cálculo** abre a conta; **Exportar as tabelas (CSV)** grava duas tabelas que abrem no Excel.
 
+### Tabelas em todas as telas
+
+- [ ] Abra tabelas de telas diferentes (Meus arquivos, ficha do poço, Validar na Modelagem, Comparar campos). O desenho é o mesmo?
+- [ ] Clique no título de uma coluna com números: ordena do maior para o menor; de novo, inverte; no terceiro clique, volta como estava.
+- [ ] Numa tabela com 15 linhas ou mais, escreva parte de um nome na busca. A contagem ao lado acompanha?
+- [ ] Na ficha do poço, a tabela cabe no painel, sem cortar a última coluna?
+
 ### No Mapa, na ficha e em Perfis
 
 - [ ] **Ver no mapa**: os poços ganham cor. Troque a medida e o mínimo de amostras por poço. Salve a imagem do mapa: a fonte aparece.

@@ -129,6 +129,7 @@ async function carregarPocosLote() {
   rot.appendChild(rw);
   linha.append(rot, el("p", "ajuda", "Um poço com Rw próprio na tabela usa o dele. Onde você já escolheu um, ele vem preenchido."));
   const t = el("table", "lt-tabela");
+  t.dataset.tlBusca = "nao";                 // um poço marcado e escondido pela busca seria avaliado sem ninguém ver
   const cab = el("tr");
   for (const [h, c] of [["", "esq"], ["Poço", "esq"], ["Intervalo", "esq"], ["Arquivo de perfil", "esq"], ["Rw", ""]]) cab.appendChild(el("th", c, h));
   t.appendChild(marcarOrigens(cab, "avaliacao"));
@@ -247,7 +248,7 @@ function mostrarLote(x) {
       t.appendChild(tr);
     }
     if (m.pocos > 1) {
-      const tr = el("tr", "lt-media");
+      const tr = el("tr", "lt-media tl-fixa");
       tr.append(el("td", "esq", m.nome), el("td", "esq", `média de ${m.pocos} poços`));
       celulas(tr, m);
       const memo = { tipo: "lote", argumentos: { id: x.id } };

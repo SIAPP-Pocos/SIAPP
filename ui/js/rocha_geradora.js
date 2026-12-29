@@ -163,7 +163,7 @@ function desenharFormacoes() {
 
 function desenharTabelaFormacoes() {
   const box = limpar($("rg-tabela")), lista = formacoesNaTela(), [col, sentido] = rg.ordem;
-  const tab = el("table", "tabela tab-lista rg-linhas"), cabeca = el("thead"), cab = el("tr"), corpo = el("tbody");
+  const tab = el("table", "tabela rg-linhas"), cabeca = el("thead"), cab = el("tr"), corpo = el("tbody");
   RG_COLUNAS.forEach(([titulo], i) => {
     const th = el("th", i > 0 && i < 5 ? "nr" : ""), b = el("button", "tl-ordem", titulo);
     th.scope = "col";
@@ -194,8 +194,6 @@ function desenharTabelaFormacoes() {
   }
   tab.append(cabeca, corpo);
   marcarOrigens(tab, "geradora", { foco: false });
-  // o botão do título também abre o cartão: parar o mouse explica, clicar ordena
-  for (const th of cabeca.querySelectorAll("th[data-procedencia]")) comOrigem(th.firstChild, th.dataset.procedencia);
   box.appendChild(tab);
   $("rg-conta").textContent = `${contar(lista.length, "formação", "formações")}. ` + (col === null
     ? "Da mais nova, em cima, para a mais antiga. Clique no título de uma coluna para ordenar."

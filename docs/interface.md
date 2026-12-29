@@ -266,3 +266,18 @@ ela mostra vem de `recursos/doacao.json` (lido por `motor/doacao.py`); sem chave
 - **Sem dinheiro**: estrela no GitHub, citar o SIAPP ("Cite this repository"), compartilhar
   correções pela Comunidade (botão que leva à aba), relatar um problema e indicar a um colega.
 - Não há mural de apoiadores (talvez no futuro, só com nomes autorizados).
+
+## Tabelas (2.4)
+
+`ui/js/tabelas.js` aplica o modelo único a toda `<table>` que entra na página (um `MutationObserver`). A tela só cria as linhas.
+
+- Com uma linha de `th` em cima, a tabela vira `tab-lista`: título parado no alto, número à direita, ordenação por clique (três ou mais
+  linhas) e busca (15 ou mais). Sem ela, vira `tab-pares` (rótulo e valor). O estilo das duas está no fim de `ui/estilo.css`.
+- Na `<table>`: `data-tl-ordem="nao"` (a ordem é a leitura), `data-tl-busca="nao"` (a tela já filtra) e `data-tl-chave="x"` (a tela
+  redesenha a tabela, e a ordem e a busca da pessoa voltam).
+- Na linha: `tl-fixa` (média, total) fica no fim; `tl-junto` acompanha a linha de cima. Na célula, `data-valor` troca o texto na ordenação.
+- Uma tabela com botão próprio no título (Banco do projeto, Comparar campos, Rocha geradora) ordena por conta dela, com a classe
+  `tl-ordem` para ter as mesmas setas.
+- Quem liga a linha da tela a um dado não pode contar pela posição: a pessoa pode ter mudado a ordem. Guarde o índice em `dataset`.
+
+Testes: `tests/test_tabelas.py`.

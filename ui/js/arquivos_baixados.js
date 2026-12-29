@@ -123,6 +123,8 @@ function desenharListaBaixados(lista) {
     return;
   }
   const t = el("table", "tabela");
+  t.dataset.tlChave = "baixados";
+  t.dataset.tlBusca = "nao";
   const cab = el("tr");
   for (const h of ["Arquivo", "Formato", "Tamanho", "Baixado em", "O que o SIAPP fez", "Onde aparece", ""]) cab.appendChild(el("th", "", h));
   t.appendChild(cab);
@@ -170,7 +172,7 @@ function desenharListaBaixados(lista) {
 }
 
 function linhaConfirmarApagar(a) {
-  const tr = el("tr", "ab-confirmar");
+  const tr = el("tr", "ab-confirmar tl-junto");
   const td = el("td");
   td.colSpan = 7;
   td.appendChild(el("p", "ajuda", "Calculando o que isso afeta…"));

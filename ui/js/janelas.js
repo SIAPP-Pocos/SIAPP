@@ -589,7 +589,7 @@ async function carregarDiagnostico() {
   const tl = el("table", "tabela");
   for (const c of r.lentas) {
     const tr = document.createElement("tr");
-    tr.append(el("td", "", c.funcao), el("td", "num", `${numero(c.ms / 1000, 1)} s`), el("td", "ajuda", c.quando.slice(11)));
+    tr.append(el("td", "", c.funcao), el("td", "nr", `${numero(c.ms / 1000, 1)} s`), el("td", "ajuda", c.quando.slice(11)));
     tl.appendChild(tr);
     linhas.push(`  ${c.funcao}: ${(c.ms / 1000).toFixed(1)} s`);
   }

@@ -50,6 +50,7 @@ function cartaoTabela(t) {
 
 function tabelaSismica(colunas) {
   const t = el("table", "ag-tabela rs-tabela"), th = el("thead"), tr = el("tr");
+  t.dataset.tlBusca = "nao";
   for (const c of colunas) tr.appendChild(el("th", c === "Tamanho" ? "rs-num" : "", c));
   th.appendChild(tr);
   t.append(th, el("tbody"));

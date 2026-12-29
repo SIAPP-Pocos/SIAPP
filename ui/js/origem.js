@@ -88,6 +88,10 @@ function alvoOrigem(no) {
   const n = no && no.closest ? no.closest("[data-procedencia], td") : null;
   if (!n) return null;
   const controle = no.closest("button, a, select");
+  if (controle && controle.classList.contains("tl-ordem")) {         // título que ordena: parar o mouse explica, clicar ordena
+    const th = controle.closest("th[data-procedencia]");
+    return th ? { no: controle, de: th, valor: "" } : null;
+  }
   if (controle && controle !== n && n.contains(controle)) return null;
   if (n.tagName !== "TD") return { no: n, de: n, valor: n.tagName === "TH" ? valorDoCabecalho(n) : "" };
   const texto = n.textContent.trim();
@@ -210,7 +214,7 @@ function ligarOrigens() {
   document.addEventListener("mouseleave", agendarFecharOrigem);
   document.addEventListener("focusin", (ev) => {
     const n = ev.target;
-    if (n.dataset && n.dataset.procedencia && n.matches(":focus-visible")) mostrarOrigem(alvoOrigem(n));
+    if (n.closest && n.closest("[data-procedencia]") && (n.dataset.procedencia || n.classList.contains("tl-ordem")) && n.matches(":focus-visible")) mostrarOrigem(alvoOrigem(n));
     else if (og.alvo && !og.cartao.contains(n)) esconderOrigem();
   });
   document.addEventListener("click", (ev) => {
@@ -302,6 +306,7 @@ function fecharMemorial() {
 
 function tabelaMemorial(cabecalho, linhas) {
   const t = el("table", "tabela"), tr = el("tr");
+  t.dataset.tlOrdem = "nao";                 // o memorial se lê na ordem da conta
   for (const h of cabecalho) tr.appendChild(el("th", "", h));
   t.appendChild(tr);
   for (const ln of linhas) {
