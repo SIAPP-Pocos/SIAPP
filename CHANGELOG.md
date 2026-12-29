@@ -8,7 +8,7 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 ### Novidades
 - **Rocha geradora.** Uma tela nova para ver que formações de uma bacia podem ter gerado petróleo. O SIAPP baixa do REATE as análises de
   carbono orgânico (COT) e pirólise da bacia inteira, num arquivo pequeno, e liga cada amostra à formação pelos topos do poço.
-  - **Comparar as formações**: quantas amostras de cada uma são ricas em matéria orgânica (COT) e quantas já esquentaram (Tmax). Clique numa
+  - **Comparar as formações**: quantas amostras de cada uma são ricas em matéria orgânica (COT) e quantas já esquentaram (Tmax). Ordene por qualquer coluna e busque pelo nome. Clique numa
     formação para ver as amostras por profundidade, o tipo de matéria orgânica e, em algumas bacias, o que a ANP publica sobre ela.
   - **Ler um poço**: COT, IH e Tmax por profundidade, ao lado das formações. Passe o mouse num gráfico para ver os valores da amostra.
   - O SIAPP não decide por você. Os limites são seus, dá para ver só testemunho, e **A sua conclusão** fica guardada com o seu nome.

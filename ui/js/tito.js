@@ -137,7 +137,7 @@ const DICAS_TITO = {
     { id: "geradora-topos", tipo: "Próximo passo", pose: "lendo",
       texto: "Muitas amostras ficaram sem formação. **Ler os topos dos poços** leva aos AGPs, que dizem onde cada uma começa.",
       quando: () => Boolean(rg.tabela) && rg.modo === "formacoes" && rg.tabela.sem_topos > rg.tabela.amostras / 2,
-      alvo: () => naTela("#rg-tabela .rg-fora button") },
+      alvo: () => naTela("#rg-fora button") },
     { id: "geradora-corte", tipo: "Confira", pose: "pensando",
       texto: "Passar do limite de Tmax não prova que a rocha gerou. Veja também a profundidade e o tipo de amostra.",
       quando: () => Boolean(rg.tabela) && rg.modo === "formacoes" && visivel($("rg-detalhe")),

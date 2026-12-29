@@ -174,6 +174,8 @@ Instale por cima da versão anterior. Precisa de internet. Traz também tudo da 
 - [ ] Sem AGP lido, a tela diz que as amostras ficaram sem formação, e **Ler os topos dos poços** leva ao Levantamento. Leia os AGPs e
       volte: as formações aparecem sem baixar de novo.
 - [ ] A tabela diz quantas amostras de cada formação são ricas em matéria orgânica e quantas já esquentaram. Dá para entender sem explicação?
+- [ ] Clique no título de uma coluna: ordena do maior para o menor; de novo, inverte; no terceiro clique, volta à ordem das camadas. Ao
+      parar o mouse no título, abre a explicação. A busca acha a formação pelo nome.
 - [ ] A tabela vai da formação mais nova para a mais antiga. A ordem está certa para a sua bacia?
 - [ ] Clique numa geradora conhecida (no Recôncavo, Gomo ou Tauá; no Paraná, Irati; na Potiguar, Pendência). Passe o mouse nos pontos: aparece o poço e os
       valores da amostra. Os gráficos e os textos ajudam

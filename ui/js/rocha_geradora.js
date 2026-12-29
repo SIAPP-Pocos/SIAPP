@@ -4,7 +4,7 @@
 
 const RG_ID = "siapp_geradora";
 const RG_CALHA = "#2a62b8", RG_TESTEMUNHO = "#d9541e", RG_CORTE = "#b3261e";       // sobre papel branco, nos dois temas
-const rg = { info: null, bacia: "", tabela: null, chave: "", formacao: null, modo: "formacoes", poucos: false, poco: null, mapa: null,
+const rg = { ordem: [null, 1], info: null, bacia: "", tabela: null, chave: "", formacao: null, modo: "formacoes", poucos: false, poco: null, mapa: null,
              mapaParams: null, vez: 0 };
 
 const rgPct = (v) => (v === null || v === undefined ? "—" : `${numero(v, 0)}%`);
@@ -96,48 +96,110 @@ function mostrarModoGeradora(modo) {
 }
 
 // ---------------------------------------------------------------- comparar as formações
-// "31%  300 de 971": quantas amostras do total. Com menos de 10 medidas a porcentagem engana, e só a contagem aparece.
-function celulaParte(quantas, total) {
-  const td = el("td");
-  if (!total) td.textContent = "sem medida";
-  else if (total < 10) td.append(el("span", "rg-parte", "poucas"), " ", el("small", "", `${quantas} de ${total}`));
-  else td.append(el("strong", "rg-parte", rgPct((100 * quantas) / total)), " ", el("small", "", `${numero(quantas, 0)} de ${numero(total, 0)}`));
+// As colunas: [título, valor que ordena, célula]. Sem coluna escolhida, vale a ordem das camadas.
+const RG_COLUNAS = [
+  ["Formação", (f) => f.nome, null],
+  ["Amostras", (f) => f.n, (f) => celulaDupla(numero(f.n, 0), `em ${contar(f.pocos, "poço", "poços")}`)],
+  ["COT típico (%)", (f) => f.cot, (f) => celulaDupla(rgNum(f.cot))],
+  ["Ricas em matéria orgânica", (f) => f.cot_acima, (f) => celulaParte(f.n_cot_acima, f.n_cot)],
+  ["Já esquentaram", (f) => (f.n_tm < 10 ? null : f.tm), (f) => celulaParte(f.n_tm_acima, f.n_tm)],
+  ["A sua conclusão", (f) => (f.conclusao && f.conclusao.conclusao ? rg.info.conclusoes[f.conclusao.conclusao] : null),
+    (f) => { const td = el("td"); td.appendChild(etiquetaConclusao(f.conclusao)); return td; }],
+];
+
+// Número em cima e a explicação curta embaixo.
+function celulaDupla(valor, embaixo) {
+  const td = el("td", "nr", valor);
+  if (embaixo) td.append(" ", el("small", "", embaixo));
   return td;
 }
 
+// "31%, 300 de 971": quantas amostras do total. Com menos de 10 medidas a porcentagem engana, e só a contagem aparece.
+function celulaParte(quantas, total) {
+  if (!total) return celulaDupla("—", "sem medida");
+  const td = celulaDupla(total < 10 ? "poucas" : rgPct((100 * quantas) / total), `${numero(quantas, 0)} de ${numero(total, 0)}`);
+  td.classList.toggle("forte", total >= 10);
+  return td;
+}
+
+function etiquetaConclusao(c) {
+  const k = c && c.conclusao;
+  return k ? el("span", `rg-etiqueta ${k}`, rg.info.conclusoes[k]) : document.createTextNode("—");
+}
+
+// Um clique põe do maior para o menor (ou de A a Z), outro inverte e o terceiro volta à ordem das camadas.
+function ordenarFormacoes(coluna) {
+  const [c, sentido] = rg.ordem, primeiro = coluna === 0 || coluna === 5 ? 1 : -1;
+  rg.ordem = c !== coluna ? [coluna, primeiro] : sentido === primeiro ? [coluna, -primeiro] : [null, 1];
+  desenharTabelaFormacoes();
+  const b = document.querySelectorAll("#rg-tabela thead button")[coluna];
+  if (b) b.focus({ preventScroll: true });
+}
+
+function formacoesNaTela() {
+  const t = rg.tabela, muitas = t.formacoes.filter((f) => !f.poucos), busca = semAcentoCp($("rg-busca").value.trim()), [c, sentido] = rg.ordem;
+  // quem procura pelo nome quer achar a formação mesmo que ela tenha poucos poços
+  const lista = (rg.poucos || busca || !muitas.length ? t.formacoes : muitas).filter((f) => !busca || semAcentoCp(f.nome).includes(busca));
+  if (c === null) return lista;
+  const v = RG_COLUNAS[c][1];
+  return [...lista].sort((a, b) => {
+    const x = v(a), y = v(b);
+    if (x === null || y === null) return (x === null) - (y === null);              // sem valor, no fim nos dois sentidos
+    return (typeof x === "string" ? x.localeCompare(y, "pt") : x - y) * sentido;
+  });
+}
+
 function desenharFormacoes() {
-  const t = rg.tabela, box = limpar($("rg-tabela")), c = t.cortes;
+  const t = rg.tabela, c = t.cortes, muitas = t.formacoes.filter((f) => !f.poucos), raras = t.formacoes.length - muitas.length;
   $("rg-titulo").textContent = `Formações da bacia: ${t.bacia}`;
-  const muitas = t.formacoes.filter((f) => !f.poucos), raras = t.formacoes.length - muitas.length;
-  const lista = rg.poucos || !muitas.length ? t.formacoes : muitas;
   $("rg-poucos-caixa").hidden = !raras || !muitas.length;
   $("rg-poucos-texto").textContent = `Mostrar também ${contar(raras, "formação", "formações")} com menos de 5 poços`;
-  if (!t.formacoes.length) box.appendChild(el("p", "ajuda", "Nenhuma amostra caiu numa formação."));
-  else {
-    const tab = el("table", "tabela rg-linhas"), cab = el("tr");
-    for (const h of ["Formação", "Amostras", "COT típico (%)", "Ricas em matéria orgânica", "Já esquentaram", "A sua conclusão"]) cab.appendChild(el("th", "", h));
-    tab.appendChild(cab);
-    for (const f of lista) {
-      const tr = el("tr", f.nivel === "M" || f.nivel === "C" ? "membro" : ""), b = el("button", "link", f.nome), nome = el("td");
-      tr.dataset.chave = f.chave;
-      tr.classList.toggle("ativa", f.chave === rg.chave);
-      b.type = "button";
-      b.setAttribute("aria-pressed", String(f.chave === rg.chave));
-      nome.appendChild(b);
-      tr.onclick = () => escolherFormacao(f.chave);
-      const co = f.conclusao && f.conclusao.conclusao;
-      tr.append(nome, el("td", "", `${numero(f.n, 0)} em ${contar(f.pocos, "poço", "poços")}`), el("td", "", rgNum(f.cot)),
-        celulaParte(f.n_cot_acima, f.n_cot), celulaParte(f.n_tm_acima, f.n_tm), el("td", "", co ? rg.info.conclusoes[co] : "—"));
-      tab.appendChild(tr);
-    }
-    const rolo = el("div", "rg-rolo");
-    rolo.appendChild(marcarOrigens(tab, "geradora"));
-    box.append(el("p", "rg-limites", `Rica: COT de ${numero(c.cot, 2)}% ou mais. Já esquentou: Tmax de ${numero(c.tmax, 0)} °C ou mais. ` +
-      "Você muda esses limites ao lado. Eles são indícios, não provas."), rolo,
-      el("p", "ajuda", "As formações vão da mais nova, em cima, para a mais antiga."));
-  }
-  box.appendChild(foraDaConta(t));
+  $("rg-limites").textContent = `Rica: COT de ${numero(c.cot, 2)}% ou mais. Já esquentou: Tmax de ${numero(c.tmax, 0)} °C ou mais. ` +
+    "Você muda esses limites ao lado. Eles são indícios, não provas.";
+  desenharTabelaFormacoes();
+  limpar($("rg-fora")).appendChild(foraDaConta(t));
   if (rg.chave) carregarDetalheGeradora(); else limpar($("rg-detalhe"));
+}
+
+function desenharTabelaFormacoes() {
+  const box = limpar($("rg-tabela")), lista = formacoesNaTela(), [col, sentido] = rg.ordem;
+  const tab = el("table", "tabela tab-lista rg-linhas"), cabeca = el("thead"), cab = el("tr"), corpo = el("tbody");
+  RG_COLUNAS.forEach(([titulo], i) => {
+    const th = el("th", i > 0 && i < 5 ? "nr" : ""), b = el("button", "tl-ordem", titulo);
+    th.scope = "col";
+    th.setAttribute("aria-sort", i !== col ? "none" : sentido > 0 ? "ascending" : "descending");
+    b.type = "button";
+    b.onclick = () => ordenarFormacoes(i);
+    th.appendChild(b);
+    cab.appendChild(th);
+  });
+  cabeca.appendChild(cab);
+  for (const f of lista) {
+    // o recuo mostra o membro embaixo da formação dele: só na ordem das camadas
+    const tr = el("tr", col === null && (f.nivel === "M" || f.nivel === "C") ? "membro" : ""), b = el("button", "link", f.nome), nome = el("td");
+    tr.dataset.chave = f.chave;
+    tr.classList.toggle("ativa", f.chave === rg.chave);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(f.chave === rg.chave));
+    nome.appendChild(b);
+    tr.onclick = () => escolherFormacao(f.chave);
+    tr.append(nome, ...RG_COLUNAS.slice(1).map((c) => c[2](f)));
+    corpo.appendChild(tr);
+  }
+  if (!lista.length) {
+    const tr = el("tr", "tl-vazia"), td = el("td", "", rg.tabela.formacoes.length ? "Nenhuma formação com esse nome." : "Nenhuma amostra caiu numa formação.");
+    td.colSpan = RG_COLUNAS.length;
+    tr.appendChild(td);
+    corpo.appendChild(tr);
+  }
+  tab.append(cabeca, corpo);
+  marcarOrigens(tab, "geradora", { foco: false });
+  // o botão do título também abre o cartão: parar o mouse explica, clicar ordena
+  for (const th of cabeca.querySelectorAll("th[data-procedencia]")) comOrigem(th.firstChild, th.dataset.procedencia);
+  box.appendChild(tab);
+  $("rg-conta").textContent = `${contar(lista.length, "formação", "formações")}. ` + (col === null
+    ? "Da mais nova, em cima, para a mais antiga. Clique no título de uma coluna para ordenar."
+    : `Em ordem de “${RG_COLUNAS[col][0]}”. Clique de novo para inverter ou voltar à ordem das camadas.`);
 }
 
 // Quantas amostras não entraram e o que dá para fazer. Nada fica de fora sem aviso.
@@ -425,8 +487,10 @@ function desenharPocoGeradora() {
 // O valor do meio por formação de um poço e, embaixo, o que a pessoa já concluiu sobre elas.
 function tabelaGeradora(p) {
   const box = el("div", "rg-medianas"), concluidas = p.formacoes.filter((f) => f.conclusao && f.conclusao.conclusao);
-  box.appendChild(marcarOrigens(tabelaSimples(["Formação", "Amostras", "COT típico (%)", "IH típico", "Tmax típico (°C)"],
-    p.formacoes.map((f) => [f.nome, numero(f.n, 0), rgNum(f.cot), numero(f.ih, 0), numero(f.tmax, 0)])), "geradora"));
+  const t = tabelaSimples(["Formação", "Amostras", "COT típico (%)", "IH típico", "Tmax típico (°C)"],
+    p.formacoes.map((f) => [f.nome, numero(f.n, 0), rgNum(f.cot), numero(f.ih, 0), numero(f.tmax, 0)]), "tab-lista");
+  for (const c of t.querySelectorAll("tr > :not(:first-child)")) c.classList.add("nr");
+  box.appendChild(marcarOrigens(t, "geradora"));
   if (concluidas.length) {
     const q = el("p");
     q.append(comOrigem(el("strong", "", "A sua conclusão"), "rg.conclusao"),
@@ -727,7 +791,7 @@ function redesenharGeradora() {
 }
 
 function ligarGeradora() {
-  ligar("rg-bacia", "onchange", () => { rg.bacia = $("rg-bacia").value; rg.chave = ""; abrirBaciaGeradora(); });
+  ligar("rg-bacia", "onchange", () => { rg.bacia = $("rg-bacia").value; rg.chave = ""; $("rg-busca").value = ""; abrirBaciaGeradora(); });
   ligar("rg-baixar", "onclick", baixarGeradora);
   for (const [id, titulo, vem] of [["rg-cot", "COT: quanta matéria orgânica", "COT é o carbono orgânico da rocha, em porcentagem do peso."],
     ["rg-tmax", "Tmax: quanto a rocha já esquentou", "Tmax é a temperatura, no laboratório, em que a amostra mais solta petróleo. Sobe com o calor que a rocha já sofreu."],
@@ -738,6 +802,7 @@ function ligarGeradora() {
   ligar("rg-sugeridos", "onclick", () => mudarCortesGeradora(true));
   for (const b of document.querySelectorAll("#rg-modos button")) b.onclick = () => mostrarModoGeradora(b.dataset.rgModo);
   ligar("rg-poucos", "onchange", () => { rg.poucos = $("rg-poucos").checked; desenharFormacoes(); });
+  ligar("rg-busca", "oninput", () => rg.tabela && desenharTabelaFormacoes());
   ligar("rg-poco", "onchange", () => abrirPocoGeradora($("rg-poco").value.trim()));
   ligar("rg-exportar-csv", "onclick", async () => {
     const r = await chamar($("rg-exportar-csv"), "geradora_exportar", rg.bacia);

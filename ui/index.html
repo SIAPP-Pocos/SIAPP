@@ -719,10 +719,20 @@
         <button type="button" data-rg-modo="poco" aria-pressed="false">Ler um poço</button>
       </div>
       <div id="rg-formacoes" hidden>
-        <h2 id="rg-titulo"></h2>
-        <p class="ajuda">Clique numa formação para ver as amostras dela.</p>
-        <label class="opcao" id="rg-poucos-caixa" hidden><input type="checkbox" id="rg-poucos"> <span id="rg-poucos-texto"></span></label>
-        <div id="rg-tabela"></div>
+        <section class="cartao rg-cartao">
+          <div class="tl-cab">
+            <div>
+              <h2 id="rg-titulo"></h2>
+              <p class="ajuda">Clique numa formação para ver as amostras dela.</p>
+            </div>
+            <input type="search" id="rg-busca" placeholder="Buscar formação" aria-label="Buscar formação">
+          </div>
+          <p id="rg-limites"></p>
+          <label class="opcao" id="rg-poucos-caixa" hidden><input type="checkbox" id="rg-poucos"> <span id="rg-poucos-texto"></span></label>
+          <div class="tl-rolo" id="rg-tabela"></div>
+          <p class="ajuda" id="rg-conta" role="status"></p>
+        </section>
+        <div id="rg-fora"></div>
         <section class="cartao rg-detalhe" id="rg-detalhe"></section>
       </div>
       <div id="rg-poco-painel" hidden>

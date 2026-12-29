@@ -239,7 +239,25 @@ def test_tela_mapa_e_ficha(janela, portal):
     p.select_option("#rg-bacia", BACIA)
     p.click("#rg-baixar")
     janela.esperar("document.querySelectorAll('#rg-tabela tr[data-chave]').length === 4 && document.getElementById('rg-g-ih')")
-    assert "2 de 122 amostras ficaram sem formação" in p.text_content("#rg-tabela") and not p.is_visible("#rg-vazio")
+    assert "2 de 122 amostras ficaram sem formação" in p.text_content("#rg-fora") and not p.is_visible("#rg-vazio")
+    # ordenar: maior para o menor, o contrário e, no terceiro clique, a ordem das camadas de volta
+    nomes = lambda: p.eval_on_selector_all("#rg-tabela tbody .link", "v => v.map((b) => b.textContent)")  # noqa: E731
+    camadas = nomes()
+    p.click("#rg-tabela th button >> text=Amostras")
+    maior = nomes()
+    assert maior[0] == "Gomo" and p.get_attribute("#rg-tabela th:nth-child(2)", "aria-sort") == "descending"
+    p.click("#rg-tabela th button >> text=Amostras")
+    assert nomes()[-1] == "Gomo"
+    p.click("#rg-tabela th button >> text=Amostras")
+    assert nomes() == camadas
+    p.fill("#rg-busca", "serg")
+    assert nomes() == ["Sergi"]
+    p.fill("#rg-busca", "zzz")
+    assert "Nenhuma formação com esse nome" in p.text_content("#rg-tabela")
+    p.fill("#rg-busca", "")
+    p.hover("#rg-tabela th button >> text=Já esquentaram")
+    janela.esperar("document.getElementById('dica-origem') && !document.getElementById('dica-origem').hidden")
+    assert "Amostras que já esquentaram" in p.text_content("#dica-origem")
     p.click("#rg-tabela >> text=Gomo")
     janela.esperar("document.getElementById('rg-detalhe').textContent.includes('Gomo: 42 amostras')")
     detalhe = p.text_content("#rg-detalhe")
