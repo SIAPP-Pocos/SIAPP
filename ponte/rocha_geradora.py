@@ -134,8 +134,8 @@ class RochaGeradoraAPI:
         self._exigir_projeto()
         try:
             if cortes is not None:
-                cortes = {"tipo": cortes.get("tipo") or "", "cot": _numero(cortes.get("cot"), "Corte de COT"),
-                          "tmax": _numero(cortes.get("tmax"), "Corte de Tmax"), "s2": _numero(cortes.get("s2"), "S2 mínimo")}
+                cortes = {"tipo": cortes.get("tipo") or "", "cot": _numero(cortes.get("cot"), "Limite de COT"),
+                          "tmax": _numero(cortes.get("tmax"), "Limite de Tmax"), "s2": _numero(cortes.get("s2"), "S2 mínimo")}
             r = mrg.mudar_cortes(self._banco, bacia, cortes)
         except mrg.ErroGeradora as e:
             raise ErroUsuario(str(e)) from e

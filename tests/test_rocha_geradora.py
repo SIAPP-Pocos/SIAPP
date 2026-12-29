@@ -115,6 +115,7 @@ def test_tabela_da_bacia(banco):
     f = por_nome(t)
     assert list(f) == ["Pojuca", "Candeias (sem membro)", "Gomo", "Sergi"]                     # da mais nova para a mais antiga
     assert (f["Gomo"]["n"], f["Gomo"]["pocos"], f["Gomo"]["tm"]) == (42, 6, 100) and f["Pojuca"]["tm"] == 0
+    assert (f["Gomo"]["n_cot_acima"], f["Gomo"]["n_tm_acima"]) == (42, 42)
     assert f["Sergi"]["n_tm"] == 0 and f["Sergi"]["tm"] is None                                # S2 abaixo do mínimo: o Tmax não vale
     assert (t["amostras"], t["sem_topos"], t["fora_dos_topos"], t["pocos_sem_topos"], t["tmax_fora"]) == (122, 1, 1, ["1-SEM-1-BA"], 1)
     assert sum(x["n"] for x in t["formacoes"]) + t["sem_topos"] + t["fora_dos_topos"] == t["amostras"]
@@ -238,15 +239,45 @@ def test_tela_mapa_e_ficha(janela, portal):
     p.select_option("#rg-bacia", BACIA)
     p.click("#rg-baixar")
     janela.esperar("document.querySelectorAll('#rg-tabela tr[data-chave]').length === 4 && document.getElementById('rg-g-ih')")
-    assert "2 de 122 amostras ficaram sem formação" in p.text_content("#rg-tabela") and not p.is_visible("#rg-vazio")
+    assert "2 de 122 amostras ficaram sem formação" in p.text_content("#rg-fora") and not p.is_visible("#rg-vazio")
+    # ordenar: maior para o menor, o contrário e, no terceiro clique, a ordem das camadas de volta
+    nomes = lambda: p.eval_on_selector_all("#rg-tabela tbody .link", "v => v.map((b) => b.textContent)")  # noqa: E731
+    camadas = nomes()
+    p.click("#rg-tabela th button >> text=Amostras")
+    maior = nomes()
+    assert maior[0] == "Gomo" and p.get_attribute("#rg-tabela th:nth-child(2)", "aria-sort") == "descending"
+    p.click("#rg-tabela th button >> text=Amostras")
+    assert nomes()[-1] == "Gomo"
+    p.click("#rg-tabela th button >> text=Amostras")
+    assert nomes() == camadas
+    p.fill("#rg-busca", "serg")
+    assert nomes() == ["Sergi"]
+    p.fill("#rg-busca", "zzz")
+    assert "Nenhuma formação com esse nome" in p.text_content("#rg-tabela")
+    p.fill("#rg-busca", "")
+    p.hover("#rg-tabela th button >> text=Já esquentaram")
+    janela.esperar("document.getElementById('dica-origem') && !document.getElementById('dica-origem').hidden")
+    assert "Amostras que já esquentaram" in p.text_content("#dica-origem")
     p.click("#rg-tabela >> text=Gomo")
     janela.esperar("document.getElementById('rg-detalhe').textContent.includes('Gomo: 42 amostras')")
     detalhe = p.text_content("#rg-detalhe")
-    assert "O que a ANP descreve" in detalhe and "42 de 42 amostras chegam ao corte" in detalhe
+    assert "O que a ANP descreve" in detalhe and "42 de 42 amostras já esquentaram" in detalhe
     foto(janela, "geradora_formacoes")
+    assert "42 de 42" in p.text_content("#rg-tabela tr.ativa") and "sem medida" in p.text_content("#rg-tabela")
+    x, y = p.evaluate("""(() => { const cv = document.getElementById('rg-g-prof'); cv.scrollIntoView({ block: 'center' });
+      const r = cv.getBoundingClientRect(), v = [];
+      for (let i = 0; i < r.width; i += 6) for (let j = 0; j < r.height; j += 6) {
+        cv.dispatchEvent(new MouseEvent('mousemove', { clientX: r.left + i, clientY: r.top + j }));
+        const c = document.getElementById('rg-leitura');
+        if (c && !c.hidden) return [r.left + i, r.top + j];
+      } return [0, 0]; })()""")
+    p.mouse.move(x, y)
+    assert "Tmax" in p.text_content("#rg-leitura") and p.is_visible("#rg-leitura")               # o cartão da amostra mais perto do mouse
+    p.mouse.move(5, 5)
+    assert not p.is_visible("#rg-leitura")
     p.fill("#rg-tmax", "440")
     p.press("#rg-tmax", "Tab")
-    janela.esperar("document.getElementById('rg-detalhe').textContent.includes('de 42 amostras chegam ao corte de Tmax de 440')")
+    janela.esperar("document.getElementById('rg-detalhe').textContent.includes('de 42 amostras já esquentaram: têm Tmax de 440')")
     p.fill("#rg-tmax", "9")
     p.press("#rg-tmax", "Tab")
     janela.esperar("document.getElementById('rg-tmax').value === '440'")                          # recusado: volta o que vale

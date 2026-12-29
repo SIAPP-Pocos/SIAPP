@@ -689,12 +689,12 @@
         </div>
       </section>
       <section class="etapa" id="rg-cortes" hidden>
-        <h2>Cortes</h2>
-        <p class="ajuda">Pontos de partida, não regras. Valem para esta bacia em todas as telas.</p>
+        <h2>Os seus limites</h2>
+        <p class="ajuda">A partir de que valor uma amostra conta como rica ou como já aquecida. São pontos de partida, não regras, e valem para esta bacia em todas as telas.</p>
         <div class="filtros">
-          <label>COT (%) <input type="text" id="rg-cot" inputmode="decimal"></label>
-          <label>Tmax (°C) <input type="text" id="rg-tmax" inputmode="decimal"></label>
-          <label>S2 mínimo para usar o Tmax (mg/g) <input type="text" id="rg-s2" inputmode="decimal"></label>
+          <label><span>Rica: COT a partir de (%)</span> <input type="text" id="rg-cot" inputmode="decimal"></label>
+          <label><span>Já esquentou: Tmax a partir de (°C)</span> <input type="text" id="rg-tmax" inputmode="decimal"></label>
+          <label><span>Usar o Tmax com S2 a partir de (mg/g)</span> <input type="text" id="rg-s2" inputmode="decimal"></label>
           <label>Amostras <select id="rg-tipo"></select></label>
         </div>
         <button type="button" class="btn secundario pequeno" id="rg-sugeridos">Voltar aos sugeridos</button>
@@ -719,10 +719,20 @@
         <button type="button" data-rg-modo="poco" aria-pressed="false">Ler um poço</button>
       </div>
       <div id="rg-formacoes" hidden>
-        <h2 id="rg-titulo"></h2>
-        <p class="ajuda">Clique numa formação para ver as amostras dela.</p>
-        <label class="opcao" id="rg-poucos-caixa" hidden><input type="checkbox" id="rg-poucos"> <span id="rg-poucos-texto"></span></label>
-        <div id="rg-tabela"></div>
+        <section class="cartao rg-cartao">
+          <div class="tl-cab">
+            <div>
+              <h2 id="rg-titulo"></h2>
+              <p class="ajuda">Clique numa formação para ver as amostras dela.</p>
+            </div>
+            <input type="search" id="rg-busca" placeholder="Buscar formação" aria-label="Buscar formação">
+          </div>
+          <p id="rg-limites"></p>
+          <label class="opcao" id="rg-poucos-caixa" hidden><input type="checkbox" id="rg-poucos"> <span id="rg-poucos-texto"></span></label>
+          <div class="tl-rolo" id="rg-tabela"></div>
+          <p class="ajuda" id="rg-conta" role="status"></p>
+        </section>
+        <div id="rg-fora"></div>
         <section class="cartao rg-detalhe" id="rg-detalhe"></section>
       </div>
       <div id="rg-poco-painel" hidden>

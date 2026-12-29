@@ -8,15 +8,15 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 ### Novidades
 - **Rocha geradora.** Uma tela nova para ver que formações de uma bacia podem ter gerado petróleo. O SIAPP baixa do REATE as análises de
   carbono orgânico (COT) e pirólise da bacia inteira, num arquivo pequeno, e liga cada amostra à formação pelos topos do poço.
-  - **Comparar as formações**: quanta matéria orgânica cada uma tem e quantas amostras esquentaram o bastante (Tmax). Clique numa
+  - **Comparar as formações**: quantas amostras de cada uma são ricas em matéria orgânica (COT) e quantas já esquentaram (Tmax). Ordene por qualquer coluna e busque pelo nome. Clique numa
     formação para ver as amostras por profundidade, o tipo de matéria orgânica e, em algumas bacias, o que a ANP publica sobre ela.
-  - **Ler um poço**: COT, IH e Tmax por profundidade, ao lado das formações.
-  - O SIAPP não decide por você. Os cortes são seus, dá para ver só testemunho, e **A sua conclusão** fica guardada com o seu nome.
+  - **Ler um poço**: COT, IH e Tmax por profundidade, ao lado das formações. Passe o mouse num gráfico para ver os valores da amostra.
+  - O SIAPP não decide por você. Os limites são seus, dá para ver só testemunho, e **A sua conclusão** fica guardada com o seu nome.
   - A tela conta as amostras que ficaram sem formação e por quê. Quanto mais AGPs lidos, menos ficam de fora.
   - Dá para exportar as tabelas em CSV e abrir o memorial de cálculo. Vale para 23 bacias; o Pantanal não tem essa planilha no REATE.
 - **Rocha geradora no Mapa.** Em 4 Mapa, colora os poços pelo COT, pelo IH ou pelo Tmax de uma formação. Poço com poucas medidas aparece só
   com o contorno, e o SIAPP não pinta entre os poços.
-- **Geoquímica na ficha do poço e em 3 Perfis.** A ficha mostra as medianas por formação. Em Perfis, COT, IH e Tmax aparecem ao lado
+- **Geoquímica na ficha do poço e em 3 Perfis.** A ficha mostra os valores típicos por formação. Em Perfis, COT, IH e Tmax aparecem ao lado
   das curvas, na mesma profundidade.
 - **Ajuda e dicas do Tito** sobre a Rocha geradora.
 

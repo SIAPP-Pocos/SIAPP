@@ -173,12 +173,16 @@ Instale por cima da versão anterior. Precisa de internet. Traz também tudo da 
 - [ ] Abra **Rocha geradora**, escolha uma bacia que você conhece e clique em **Baixar a geoquímica da bacia**. Baixa em poucos segundos?
 - [ ] Sem AGP lido, a tela diz que as amostras ficaram sem formação, e **Ler os topos dos poços** leva ao Levantamento. Leia os AGPs e
       volte: as formações aparecem sem baixar de novo.
+- [ ] A tabela diz quantas amostras de cada formação são ricas em matéria orgânica e quantas já esquentaram. Dá para entender sem explicação?
+- [ ] Clique no título de uma coluna: ordena do maior para o menor; de novo, inverte; no terceiro clique, volta à ordem das camadas. Ao
+      parar o mouse no título, abre a explicação. A busca acha a formação pelo nome.
 - [ ] A tabela vai da formação mais nova para a mais antiga. A ordem está certa para a sua bacia?
-- [ ] Clique numa geradora conhecida (no Recôncavo, Gomo ou Tauá; no Paraná, Irati; na Potiguar, Pendência). Os gráficos e os textos ajudam
+- [ ] Clique numa geradora conhecida (no Recôncavo, Gomo ou Tauá; no Paraná, Irati; na Potiguar, Pendência). Passe o mouse nos pontos: aparece o poço e os
+      valores da amostra. Os gráficos e os textos ajudam
       a chegar ao que já se sabe dela?
-- [ ] No Recôncavo, a maioria das amostras da Pojuca passa do corte de Tmax, mas a ANP diz que ela está acima da janela de geração.
-      A tela deixa claro que o corte sozinho não basta?
-- [ ] Mude o corte de COT e o de Tmax: a tabela e os gráficos acompanham. **Voltar aos sugeridos** desfaz.
+- [ ] No Recôncavo, a maioria das amostras da Pojuca aparece em "Já esquentaram", mas a ANP diz que ela está acima da janela de geração.
+      A tela deixa claro que esse número sozinho não basta?
+- [ ] Em **Os seus limites**, mude o COT e o Tmax: a tabela e os gráficos acompanham. **Voltar aos sugeridos** desfaz.
 - [ ] Em Amostras, escolha **Só testemunho**: sobram menos amostras. Volte para calha e testemunho.
 - [ ] Escolha **A sua conclusão**, escreva o porquê e guarde. Feche e abra o SIAPP: continua lá.
 - [ ] **Ler um poço**: escreva o nome de um poço e passe o mouse no desenho. Os valores batem com a planilha baixada (Acervo › Meus arquivos)?
@@ -187,7 +191,7 @@ Instale por cima da versão anterior. Precisa de internet. Traz também tudo da 
 ### No Mapa, na ficha e em Perfis
 
 - [ ] **Ver no mapa**: os poços ganham cor. Troque a medida e o mínimo de amostras por poço. Salve a imagem do mapa: a fonte aparece.
-- [ ] Clique num poço colorido e em **Abrir a ficha**: a parte **Geoquímica da rocha** mostra as medianas e a sua conclusão.
+- [ ] Clique num poço colorido e em **Abrir a ficha**: a parte **Geoquímica da rocha** mostra os valores típicos e a sua conclusão.
 - [ ] Em Perfis, abra um perfil de um poço com geoquímica: COT, IH e Tmax aparecem à direita das curvas. A caixa acima liga e desliga.
 - [ ] No tema escuro, tudo continua legível.
 - [ ] Como usar o SIAPP › **Rocha geradora**: os passos bastam para quem nunca usou? O Tito fala na tela nova.
