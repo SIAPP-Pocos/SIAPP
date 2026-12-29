@@ -19,6 +19,10 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 - **Geoquímica na ficha do poço e em 3 Perfis.** A ficha mostra os valores típicos por formação. Em Perfis, COT, IH e Tmax aparecem ao lado
   das curvas, na mesma profundidade.
 - **Ajuda e dicas do Tito** sobre a Rocha geradora.
+- **Tabelas iguais em todas as telas.** As tabelas do SIAPP seguem agora o mesmo desenho, com números à direita e linhas mais arejadas.
+  - Clique no título de uma coluna para ordenar. Outro clique inverte, e o terceiro volta à ordem original. Quem não tem valor fica no fim.
+  - Tabelas com 15 linhas ou mais ganham um campo de busca e dizem quantas linhas têm.
+  - Ficam na ordem de leitura as tabelas do memorial de cálculo, a de topos da Correlação e as divididas em partes.
 
 ## [2.3.0] — 2026-12-28
 ### Novidades

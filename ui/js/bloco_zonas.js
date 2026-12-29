@@ -151,6 +151,7 @@ function aplicarAjuste(c, campos) {
 
 function tabelaCandidatosZona(r) {
   const t = el("table", "tabela bz-tabela");
+  t.dataset.tlChave = "zonas-intervalos";
   const cab = el("tr");
   for (const h of ["Poço", "Fonte", "Descrição", "Topo (m)", "Base (m)", "Leitura", "Reservatório", "Usado"]) cab.appendChild(el("th", "", h));
   t.appendChild(cab);

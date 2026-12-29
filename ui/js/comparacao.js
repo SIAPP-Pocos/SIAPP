@@ -174,7 +174,7 @@ function tabelaComparacao(lista, pos) {
     const th = el("th"), ativa = cp.ordem[0] === id;
     th.scope = "col";
     th.setAttribute("aria-sort", !ativa ? "none" : cp.ordem[1] > 0 ? "ascending" : "descending");
-    const b = el("button", "cp-ordem", rot + (ativa ? (cp.ordem[1] > 0 ? " ↑" : " ↓") : ""));
+    const b = el("button", "tl-ordem", rot);
     b.type = "button";
     b.dataset.cpOrdem = id;
     b.onclick = () => { cp.ordem = [id, ativa ? -cp.ordem[1] : 1]; desenharComparacao(false); };

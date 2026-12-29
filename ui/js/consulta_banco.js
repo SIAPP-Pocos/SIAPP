@@ -190,7 +190,7 @@ function desenharLinhasBanco(r) {
     const th = el("th", ehNumeroBanco(c.tipo) ? "nr" : "");
     const crescente = r.ordem === c.chave, decrescente = r.ordem === "-" + c.chave;
     th.setAttribute("aria-sort", crescente ? "ascending" : decrescente ? "descending" : "none");
-    const b = el("button", "bd-ordenar", c.nome + (crescente ? " ▲" : decrescente ? " ▼" : ""));
+    const b = el("button", "tl-ordem", c.nome);
     b.type = "button";
     b.title = "Ordenar por esta coluna";
     b.onclick = () => { bd.ordem = (crescente ? "-" : "") + c.chave; bd.pagina = 1; lerTabelaBanco(); };

@@ -135,6 +135,7 @@ function desenharAgp() {
       o.appendChild(x);
     }
     tr.appendChild(o);
+    tr.dataset.i = i;
     tr.onclick = () => { ag.linha = i; marcarLinhaAgp(); desenharDetalheAgp(); };
     tb.appendChild(tr);
   });
@@ -156,9 +157,10 @@ function desenharAgp() {
 }
 
 function marcarLinhaAgp() {
-  document.querySelectorAll("#ag-centro .ag-tabela tbody tr").forEach((tr, i) => {
-    tr.classList.toggle("ativa", i === ag.linha);
-    tr.querySelector("button").setAttribute("aria-pressed", i === ag.linha);
+  document.querySelectorAll("#ag-centro .ag-tabela tbody tr").forEach((tr) => {
+    const a = Number(tr.dataset.i) === ag.linha;         // a pessoa pode ter mudado a ordem das linhas
+    tr.classList.toggle("ativa", a);
+    tr.querySelector("button").setAttribute("aria-pressed", a);
   });
 }
 

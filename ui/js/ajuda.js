@@ -51,7 +51,8 @@ const COMO_USAR = [
       "__Para ver tudo de um poço junto, com a fonte de cada dado__: **Dados consolidados**.",
       "__Para ver os números do projeto e consultar ou exportar cada tabela__: **Banco do projeto**.",
     ],
-    dica: "Os downloads correm em segundo plano e, se a internet cair, continuam de onde pararam.",
+    dica: "Os downloads correm em segundo plano e, se a internet cair, continuam de onde pararam. " +
+      "Em quase toda tabela, clique no título de uma coluna para ordenar.",
     ir: ["Ir ao Acervo", "catalogo"],
   },
   {

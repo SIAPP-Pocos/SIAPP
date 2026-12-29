@@ -719,8 +719,8 @@ function mostrarComparacao(c) {
                                                           cls: x.id === m ? "melhor" : "" }))]);
   };
   linha({ nos: [el("strong", "", `todas (${nomeCrit.replace("no ", "").replace("nas ", "")})`)] },
-        String(b.global[crit].n || ""), (x) => x.global[crit]);
-  if (crit === "fechado") linha("todas (superfícies)", String(b.global.superficie.n || ""), (x) => x.global.superficie);
+        String(b.global[crit].n || ""), (x) => x.global[crit]).classList.add("tl-fixa");
+  if (crit === "fechado") linha("todas (superfícies)", String(b.global.superficie.n || ""), (x) => x.global.superficie).classList.add("tl-fixa");
   for (const [k, u] of Object.entries(cand[0].unidades)) {
     if (!u.n) continue;
     linha(chipUnidade(u.nome, u.cor), String(u.n), (x) => x.unidades[k][crit]).dataset.camada = k;

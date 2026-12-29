@@ -346,6 +346,7 @@ function mostrarSecao(r) {
 
 function desenharTabelaSecao(pocos) {
   const t = limpar($("sec-tabela"));
+  t.dataset.tlOrdem = "nao";                 // o poço só aparece na primeira linha dele
   if (!pocos) { t.appendChild(el("caption", "ajuda", "Abra o CSV para ver os topos desta seção.")); return; }
   const cab = el("tr");
   for (const h of ["Poço", "Distância (km)", "Unidade", "Topo (m)", "Base (m)", "Cota do topo (m)", "Espessura (m)", "Fonte"]) {

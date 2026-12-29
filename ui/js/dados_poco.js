@@ -704,6 +704,7 @@ function desenharToposFicha(caixa, tp, id) {
   const fontes = Object.keys(tp.fontes);
   const presentes = fontes.filter((f) => tp.unidades.some((u) => u.fontes[f]));
   const t = el("table", "tabela tp-tabela");
+  t.dataset.tlChave = "topos-" + id;
   const cab = el("tr");
   for (const h of ["Unidade", ...presentes.map((f) => tp.fontes[f]), "Diferença (m)", "Usar"]) cab.appendChild(el("th", "", h));
   t.appendChild(cab);
