@@ -19,15 +19,15 @@ const ORIGEM_FATO = { local: "seu", pacote: "pacote", base: "comunidade" };
 
 // 1.6.0: o formulário mostra só os campos do tipo escolhido e diz onde o dado aparece.
 // nome: [rótulo, exemplo]; topo: rótulo da profundidade; base/valor/trecho: mostra o campo.
-const PERFIS_TRILHA = "Aparece como marca na trilha de profundidade em 3. Perfis.";
+const PERFIS_TRILHA = "Aparece como marca na trilha de profundidade em Perfis.";
 const CAMPOS_FATO = {
   observacao: { opcao: "Anotação: só guardar o valor", nome: ["O que é", "ex.: pressão estática, peso da lama, nível de óleo"],
                 topo: "Profundidade (m), se tiver", base: true, valor: true,
                 uso: "Só fica guardado no poço, para achar e conferir depois. Nenhuma ferramenta usa sozinha." },
   topo_formacao: { nome: ["Formação", "ex.: Formação Açu, Membro Mossoró"], topo: "Topo (m)",
-                   uso: "Usado em 5. Correlação (seção estratigráfica), nas trilhas de 3. Perfis e na comparação de topos do poço." },
+                   uso: "Usado em Correlação (seção estratigráfica), nas trilhas de Perfis e na comparação de topos do poço." },
   intervalo_alvo: { nome: ["Nome do intervalo", "ex.: Reservatório A"], topo: "Topo (m)", base: true, detalhes: true,
-                    uso: "Usado em 3. Perfis (avaliação por intervalo) e nas zonas produtoras da 6. Modelagem." },
+                    uso: "Usado em Perfis (avaliação por intervalo) e nas zonas produtoras da Modelagem." },
   propriedade_fluido: { nome: ["Propriedade", "ex.: Grau API do óleo"], topo: "Profundidade (m), se tiver", base: true, valor: true,
                         lista: true, uso: "Usado na Viabilidade (fluidos do campo)." },
   revestimento: { nome: ["Descrição", "ex.: sapata 9 5/8 pol"], topo: "Profundidade da sapata (m)", uso: PERFIS_TRILHA },

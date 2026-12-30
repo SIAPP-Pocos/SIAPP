@@ -15,13 +15,13 @@ async function abrirLote() {
   if (!r.ok) return;
   const corpo = el("div", "lt");
   corpo.appendChild(el("p", "ajuda", "A mesma formação em cada poço, com os mesmos métodos e cortes. Cada poço ganha também a sua " +
-    "avaliação, que você abre em 3 Perfis."));
+    "avaliação, que você abre em Perfis."));
   if (r.nao_lidos.length) corpo.appendChild(avisoNaoLidos(r.nao_lidos));
   if (!r.formacoes.length) {
     corpo.appendChild(el("p", "aviso-apagar", r.pocos
       ? "Os poços com perfil lido não têm formação com topo e base no AGP nem intervalo-alvo marcado. Leia os AGPs em Acervo › " +
         "Levantamento ou marque o intervalo no gráfico de cada poço."
-      : "Nenhum perfil lido ainda. Abra os perfis em 3 Perfis ou leia todos com o botão acima."));
+      : "Nenhum perfil lido ainda. Abra os arquivos em Perfis ou leia todos com o botão acima."));
   } else {
     corpo.append(el("h4", "", "Formações"), escolhaFormacoes(r.formacoes));
     const pocos = el("div", "lt");

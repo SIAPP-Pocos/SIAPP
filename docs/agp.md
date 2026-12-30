@@ -172,7 +172,7 @@ Acrescentar uma unidade é editar o JSON (sigla, código, nome, nível, bacias, 
 - **Ficha do poço** (Mapa): parte *AGP: dados gerais do poço* com cabeçalho, tabela de
   unidades (topo, base, fonte; o mouse mostra qualidade e método), corridas com Rm/Rmf/BHT,
   testes com salinidade e o botão **Abrir o AGP** (abre a cópia local).
-- **Leitor de AGP** (2 Documentos, 2.0.0): ver abaixo.
+- **Leitor de AGP** (Documentos, 2.0.0): ver abaixo.
 - **Avaliação de formação** (Perfis): as unidades com topo e base e as zonas-reservatório
   viram **intervalos candidatos** ("Do AGP: topos interpretados pela operadora"),
   desmarcados por padrão. O painel mostra Rm, Rmf, BHT e gradiente do AGP como
@@ -185,7 +185,7 @@ Acrescentar uma unidade é editar o JSON (sigla, código, nome, nível, bacias, 
 
 ## Leitor de AGP (2.0.0)
 
-Tela em 2 Documentos › **Leitor de AGP** (e botão **Ver no Leitor de AGP** na ficha do poço). `motor/leitor_agp.py` monta as
+Tela em Documentos › **Leitor de AGP** (e botão **Ver no Leitor de AGP** na ficha do poço). `motor/leitor_agp.py` monta as
 seções a partir do que o levantamento já gravou no banco; `ui/js/leitor_agp.js` só desenha. Cada linha de tabela leva:
 
 | Campo | O que é |

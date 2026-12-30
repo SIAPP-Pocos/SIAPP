@@ -164,9 +164,21 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
-## 2.4.0 — rocha geradora
+## 2.4.0 — barra por área, rocha geradora e tabelas
 
 Instale por cima da versão anterior. Precisa de internet. Traz também tudo da 2.3.0, na seção abaixo.
+
+### Barra por área, Início, Ajuda e Tito
+
+- [ ] No alto: Início, Dados, Mapa, Perfis, Geologia e Reservatório, Viabilidade e Comunidade, sem números. Tudo cabe numa linha na sua tela?
+- [ ] Clique em **Dados** e em **Geologia e Reservatório**: a lista abre, com uma linha dizendo o que cada tela faz. Esc fecha.
+- [ ] Abra a Modelagem: o botão da área acende e mostra "Geologia e Reservatório · Modelagem" (em janela estreita, só acende).
+- [ ] Ctrl+1 a Ctrl+6 abrem Acervo, Documentos, Perfis, Mapa, Correlação e Modelagem. Se você tinha trocado algum atalho, ele continua valendo?
+- [ ] Divida a janela (menu ⋯) com uma tela de cada área: as duas áreas ficam marcadas.
+- [ ] Início › Módulos: os números de cada tela batem com o seu projeto? O botão de cada linha abre a tela certa?
+- [ ] Como usar o SIAPP: leia **Primeiros passos** e **Geofísica**. Os caminhos batem com a tela?
+- [ ] Clique no Tito no Mapa, em Perfis, em Documentos e na Modelagem. As dicas servem para o que está na tela? **Mostrar onde** aponta o lugar certo?
+- [ ] Repita uma volta rápida no tema escuro.
 
 ### Tela Rocha geradora
 

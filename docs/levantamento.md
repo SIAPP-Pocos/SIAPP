@@ -1,6 +1,6 @@
 # Levantamento do acervo
 
-Aba **1 Acervo → Levantamento** (botão **Ver o que cada poço tem**). Usa a **bacia conectada** no Catálogo do REATE
+Aba **Acervo → Levantamento** (botão **Ver o que cada poço tem**). Usa a **bacia conectada** no Catálogo do REATE
 (1.8: a bacia é escolhida uma vez só; para levantar outra, conecte-se a ela). Responde, para uma bacia inteira ou
 algumas categorias: **quais poços têm perfil digital, quais só têm imagem e quais não têm perfil** —
 olhando o conteúdo dos arquivos, sem baixá-los.

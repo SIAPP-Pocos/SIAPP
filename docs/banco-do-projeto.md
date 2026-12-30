@@ -1,6 +1,6 @@
 # Banco do projeto: indicadores e consulta às tabelas
 
-Tela em **1 Acervo › Banco do projeto**. Código: `motor/consulta_banco.py`, `ponte/consulta_banco.py` e
+Tela em **Acervo › Banco do projeto**. Código: `motor/consulta_banco.py`, `ponte/consulta_banco.py` e
 `ui/js/consulta_banco.js`. É só leitura: o motor abre o `projeto.sqlite` em modo de leitura, e a tela continua respondendo
 enquanto um download ou o OCR grava.
 

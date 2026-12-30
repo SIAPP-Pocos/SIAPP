@@ -20,17 +20,17 @@ num cartão, ao passar o mouse; a conta inteira fica no memorial de cálculo.
 
 | Memorial | Onde abre | O que mostra |
 |---|---|---|
-| Avaliação de formação | 3 Perfis, resultado da avaliação | uma leitura do perfil do começo ao fim (Vsh, φ, Sw) e as somas de cada intervalo |
-| Vários poços | 3 Perfis, tabela de vários poços | os valores de cada poço e as médias ponderadas por formação |
-| Volumetria | 6 Modelagem, Volumetria | rocha, volume poroso, hidrocarboneto, óleo in place e CO₂ de cada formação |
-| Validação cruzada | 6 Modelagem, Validação | topo previsto e observado de cada poço, erro, viés e percentis |
-| Seção | 5 Correlação, Topos usados | distâncias, cota de cada topo e espessuras |
+| Avaliação de formação | Perfis, resultado da avaliação | uma leitura do perfil do começo ao fim (Vsh, φ, Sw) e as somas de cada intervalo |
+| Vários poços | Perfis, tabela de vários poços | os valores de cada poço e as médias ponderadas por formação |
+| Volumetria | Modelagem, Volumetria | rocha, volume poroso, hidrocarboneto, óleo in place e CO₂ de cada formação |
+| Validação cruzada | Modelagem, Validação | topo previsto e observado de cada poço, erro, viés e percentis |
+| Seção | Correlação, Topos usados | distâncias, cota de cada topo e espessuras |
 | Produção | ficha do poço; produção do campo | soma por ano e total do período |
 | Gradiente de pressão | ficha do poço, Pressões | a reta de cada grupo, a densidade e o contato |
 | Sísmica de poço | ficha do poço | a conta de um nível e a tabela de todos |
-| Temperatura | 4 Mapa | a temperatura e o gradiente de um poço, e o resumo por bacia |
+| Temperatura | Mapa | a temperatura e o gradiente de um poço, e o resumo por bacia |
 | Rocha geradora | Rocha geradora, embaixo de uma formação | os seus limites, quantas amostras entraram, os valores típicos (medianas) e a parte acima de cada limite |
-| Sismograma sintético | 3 Perfis | do perfil ao tempo, a reflexão e a ondícula, e um topo de exemplo |
+| Sismograma sintético | Perfis | do perfil ao tempo, a reflexão e a ondícula, e um topo de exemplo |
 | PVT | ficha do poço | a pressão de saturação e a compressibilidade |
 
 A Viabilidade continua com a memória dela, que tem fórmulas editáveis.

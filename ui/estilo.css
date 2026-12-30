@@ -1565,9 +1565,6 @@ td.tp-diverge { color: var(--erro); font-weight: 600; }
 .topo .marca { flex: none; align-items: center; }
 .abas { flex-wrap: nowrap; min-width: 0; gap: 2px; align-items: center; }
 .aba { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
-.aba-num { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px; border-radius: 50%;
-  font: 700 11px var(--sans); background: var(--fundo); color: var(--suave); border: 1px solid var(--linha); }
-.aba.ativa .aba-num { background: var(--destaque); color: var(--painel); border-color: var(--destaque); }
 .topo-acoes { flex-wrap: nowrap; flex: none; }
 .projeto-topo { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; margin-left: 4px; padding: 4px 10px;
   border: 1px solid var(--linha); border-radius: 6px; background: var(--painel);
@@ -1593,20 +1590,22 @@ td.tp-diverge { color: var(--erro); font-weight: 600; }
   .projeto-topo { max-width: 150px; }
 }
 @media (max-width: 1180px) { .topo, .abas { flex-wrap: wrap; } }
-/* 1.3: a aba Comunidade, com nome, cabe porque os rótulos dos botões da direita somem antes (1.700 px). Nas duas
-   faixas em que não sobra lugar (1.381–1.480 px e abaixo de 1.270 px), ela fica só com o desenho: o nome continua para
-   leitores de tela e na dica */
+/* 1.3: abaixo de 1.100 px, a Comunidade fica só com o desenho; o nome continua para leitores de tela e na dica */
 @media (max-width: 1700px) {
   .abas { margin-left: 12px; }
   .aba { padding-left: 7px; padding-right: 7px; }
 }
-@media (min-width: 1381px) and (max-width: 1480px), (max-width: 1270px) {
+@media (max-width: 1100px) {
   .aba-com-nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .aba-com { padding-left: 9px; padding-right: 9px; }
 }
 @media (max-width: 1380px) {
   .aba { padding-left: 6px; padding-right: 6px; }
   .projeto-topo { max-width: 130px; }
+}
+/* 2.4: sem espaço, a área acende mas não diz a tela (ela está na dica e no menu) */
+@media (max-width: 1320px) {
+  .area-onde { display: none; }
 }
 
 /* menus: botão + lista que abre embaixo */
@@ -1616,7 +1615,12 @@ td.tp-diverge { color: var(--erro); font-weight: 600; }
   box-shadow: 0 8px 24px rgba(0, 0, 0, .16); }
 .menu-pop[hidden] { display: none; }
 .menu-pop .acao { justify-content: flex-start; width: 100%; }
-.abas-mais .menu-pop { left: 0; right: auto; min-width: 170px; }
+/* 2.4: as áreas (Dados, Geologia e Reservatório) são menus na própria barra */
+.menu-area .menu-pop { left: 0; right: auto; width: 290px; }
+.area-onde { font-weight: 400; }
+.aba.menu-item { white-space: normal; }
+.aba-nome { display: block; font-weight: 600; }
+.aba-desc { display: block; font-size: 12px; font-weight: 400; color: var(--suave); }
 .menu-pop .div-dir { display: flex; justify-content: space-between; padding: 4px 4px 4px 10px; }
 .menu-pop .div-dir select { max-width: none; }
 #btn-janelas.on { color: var(--destaque); border-color: var(--destaque); background: var(--destaque-claro); }
@@ -1734,12 +1738,20 @@ details.avancado > .etapa { border-bottom: 0; padding-top: 0; }
 .mod-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--destaque-claro);
   color: var(--destaque); flex: none; }
 .mod-ic svg { width: 17px; height: 17px; }
-.mod-num { font: 700 11px var(--sans); color: var(--suave); }
 .mod-linhas { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; color: var(--suave); flex: 1; }
 .mod-linhas li:first-child { color: var(--tinta); }
 .mod-linhas li.alerta::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
   background: var(--destaque); margin-right: 6px; vertical-align: 1px; }
 .mod .btn { align-self: flex-start; }
+/* 2.4: módulos por área. As que têm várias telas ocupam meia largura, com uma linha por tela */
+.mod-areas { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.mod-areas .mod { grid-column: span 2; }
+.mod-areas .mod.varias { grid-column: span 3; }
+.mod-tela { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--linha); }
+.mod-tela > div { flex: 1; min-width: 0; }
+.mod-tela strong { display: block; font-size: 14px; margin-bottom: 2px; }
+.mod-tela .btn { flex: none; align-self: center; }
+@media (max-width: 900px) { .mod-areas .mod, .mod-areas .mod.varias { grid-column: 1 / -1; } }
 .mod-extras { display: flex; gap: 10px; flex-wrap: wrap; }
 .mod-extra { display: grid; text-align: left; gap: 1px; padding: 8px 12px; border: 1px solid var(--linha); border-radius: 8px;
   background: none; cursor: pointer; color: var(--tinta); font: inherit; font-size: 13px; }
@@ -2409,7 +2421,7 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 .bd-longo { white-space: pre-wrap; max-height: 240px; overflow: auto; font: 12px/1.45 var(--mono); }
 @media (max-width: 1000px) { .bd-grade { grid-template-columns: minmax(0, 1fr); } }
 
-/* Leitor de AGP (2 Documentos, ui/js/leitor_agp.js) */
+/* Leitor de AGP (Documentos, ui/js/leitor_agp.js) */
 #vista-docs:not(.modo-agp) :is(.ag-lateral, .ag-painel) { display: none; }
 #vista-docs.modo-agp > .lateral > :not(.ag-lateral, .recolher),
 #vista-docs.modo-agp > .principal > :not(.ag-modos, .ag-painel),
@@ -2708,7 +2720,7 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 .ls-mapa { display: grid; gap: 6px; border-top: 1px solid var(--linha); padding-top: 8px; }
 .ls-mapa h3 { margin: 0; }
 .ls-mapa .linha { flex-wrap: wrap; align-items: end; }
-/* linhas sísmicas do REATE (2 Documentos, ui/js/sismica_reate.js) */
+/* linhas sísmicas do REATE (Documentos, ui/js/sismica_reate.js) */
 .rs-lateral .btn { margin-top: 6px; }
 #rs-lista-box { margin-top: 12px; display: grid; gap: 6px; }
 #rs-lista-box[hidden] { display: none; }

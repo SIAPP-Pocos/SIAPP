@@ -283,7 +283,7 @@ def lote(reg: dict) -> dict:
     for g in reg["medias"]:
         ls = [x for x in reg["linhas"] if x["formacao"] == g["formacao"]]
         com = [x for x in ls if x["net_pay_m"] and x["phi_media_pay"] is not None]
-        m.secao(g["nome"], "Cada linha é um poço. O memorial do poço está na avaliação dele, em 3 Perfis.")
+        m.secao(g["nome"], "Cada linha é um poço. O memorial do poço está na avaliação dele, em Perfis.")
         m.passo("Valores dos poços", com_aproximacao=True, tabela=_tabela(
             ["Poço", "Com dados (m)", "Reserv. (m)", "Net pay (m)", "φ", "Sw", "HPV (m)"],
             [[x["poco"], n(x["com_dados_m"]), n(x["reservatorio_m"]), n(x["net_pay_m"]), n(x["phi_media_pay"], 4), n(x["sw_media_pay"], 4),

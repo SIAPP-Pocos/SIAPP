@@ -65,10 +65,11 @@ chegam sozinhas ([como vai funcionar](docs/loja.md)).
 ## Primeiros passos
 
 1. **Início › Abrir o projeto**: o diálogo já abre no *Projeto principal*; é só confirmar.
-2. **1 Acervo › Catálogo do REATE**: escolha uma bacia, uma categoria e um poço; marque o que quer e baixe.
-3. **2 Documentos** e **3 Perfis**: o que foi baixado abre ali, com busca, OCR e gráfico das curvas.
-4. **4 Mapa**: veja os poços no mapa e abra a ficha de cada um.
-5. **5 Correlação** e **6 Modelagem**: monte a seção e o bloco com os topos de formação.
+2. **Dados › Acervo › Catálogo do REATE**: escolha uma bacia, uma categoria e um poço; marque o que quer e baixe.
+3. **Dados › Documentos** e **Perfis**: o que foi baixado abre ali, com busca, OCR e gráfico das curvas.
+4. **Mapa**: veja os poços no mapa e abra a ficha de cada um.
+5. **Geologia e Reservatório**: monte a seção em **Correlação** e o bloco em **Modelagem**, com os topos de formação, e compare as
+   formações em **Rocha geradora**.
 
 Nada vem marcado para download: você escolhe o que baixar. Na dúvida, clique no **Tito**, o
 guaxinim no canto do Início: ele abre o passo a passo de cada etapa (também em **Ajuda › Como usar o SIAPP**). Nas outras

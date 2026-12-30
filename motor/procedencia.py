@@ -38,7 +38,7 @@ _GQ = "Planilhas de geoquímica da bacia (COT e pirólise) da ANP, no REATE."
 _BANCO = "Banco de dados do projeto aberto."
 
 FICHAS: dict[str, dict] = {
-    # ------------------------------------------------------------ avaliação de formação (3 Perfis)
+    # ------------------------------------------------------------ avaliação de formação (Perfis)
     "av.bruto": _f("Espessura bruta", CALCULADO, "Topo e base do intervalo-alvo.", "Base menos topo, em profundidade medida. "
                    "Em poço inclinado, é maior que a espessura vertical.", "Comparação com o reservatório e o net pay.",
                    "bruto = base − topo"),
@@ -351,7 +351,7 @@ FICHAS: dict[str, dict] = {
     "geo.leitura": _f("Leitura da origem do gás", CALCULADO, "δ¹³C do metano, ao lado.",
                       "O SIAPP aplica as faixas de Schoell (1983) e Whiticar (1999). É indício, não prova.", _FICHA),
     "plug.valor": _f("Ensaio em plug", MEDIDO, "Planilha de petrofísica básica do laboratório.", _LIDO,
-                     "A porosidade é comparada com a da avaliação, em 3 Perfis."),
+                     "A porosidade é comparada com a da avaliação, em Perfis."),
     "plug.gama": _f("Gama do testemunho", MEDIDO, "Planilha COREGAMA do laboratório.", _LIDO,
                     "Casar a profundidade do testemunho com a do perfil."),
     # ------------------------------------------------------------ dados transcritos e curvas do poço

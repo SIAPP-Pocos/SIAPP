@@ -1,4 +1,4 @@
-// SIAPP — checagem dos poços antes de montar o bloco (aba 6 Modelagem) e ficha da bacia (6 Modelagem e 5 Correlação).
+// SIAPP — checagem dos poços antes de montar o bloco (aba Modelagem) e ficha da bacia (Modelagem e Correlação).
 "use strict";
 
 const ck = { chave: "", r: null, aberto: null, escolhas: {}, feitos: [] };

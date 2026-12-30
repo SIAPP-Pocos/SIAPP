@@ -1,6 +1,6 @@
 # Linha sísmica em SEG-Y (2.3)
 
-2 Documentos › **Linhas sísmicas**, Mapa › **Linha sísmica** ou Acervo › Meus arquivos › **Abrir** num `.sgy`. Código: `motor/sismica.py`, `ponte/sismica.py`,
+Documentos › **Linhas sísmicas**, Mapa › **Linha sísmica** ou Acervo › Meus arquivos › **Abrir** num `.sgy`. Código: `motor/sismica.py`, `ponte/sismica.py`,
 `ui/js/sismica.js`. Testes: `tests/test_sismica.py`, com arquivos inventados.
 
 ## O que lê
@@ -37,7 +37,7 @@ declara profundidades de receptor, os bytes de inline e crossline guardam outra 
 
 ## Baixar do REATE
 
-2 Documentos › **Linhas sísmicas**. Código: `motor/sismica_reate.py`, `ponte/sismica_reate.py`, `ui/js/sismica_reate.js`. Testes:
+Documentos › **Linhas sísmicas**. Código: `motor/sismica_reate.py`, `ponte/sismica_reate.py`, `ui/js/sismica_reate.js`. Testes:
 `tests/test_sismica_reate.py`.
 
 - **Lista.** `SISMICA_2D` e `SISMICA_3D` ficam na raiz de cada bacia, uma pasta por levantamento, com o mesmo nome da camada da ANP na maioria dos

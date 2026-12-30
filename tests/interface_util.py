@@ -174,3 +174,11 @@ def foto(jt, nome: str):
     if pasta:
         os.makedirs(pasta, exist_ok=True)
         jt.page.screenshot(path=os.path.join(pasta, nome + ".png"))
+
+
+def clicar_aba(p, ident):
+    """Clica numa tela da barra do alto. Desde a 2.4, algumas ficam no menu de uma área: abre o menu antes."""
+    menu = p.locator(f".menu-area:has(#aba-{ident}) > .aba")
+    if menu.count():
+        menu.click()
+    p.click(f"#aba-{ident}")

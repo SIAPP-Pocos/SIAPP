@@ -1,4 +1,4 @@
-// SIAPP — 6 Modelagem › Camadas: os mapas do bloco (um, dois lado a lado ou todos) e o mapa em que se escolhe um ponto sem
+// SIAPP — Modelagem › Camadas: os mapas do bloco (um, dois lado a lado ou todos) e o mapa em que se escolhe um ponto sem
 // poço, em Validar. Quem calcula e desenha é o motor (motor/mapas_camadas.py, motor/bloco_mapa2d.py); as miniaturas saem da grade.
 "use strict";
 
@@ -81,7 +81,7 @@ function desenharPorCima() {
   $("bl-m2d-falhas").disabled = !nf;
   $("bl-m2d-falhas-dica").textContent = nf ? "" : "nenhuma perto destes poços";
   $("bl-m2d-grav").disabled = !p.estacoes;
-  $("bl-m2d-grav-dica").textContent = p.estacoes ? "" : p.estacoes === 0 ? "nenhuma estação nesta área" : "baixe em 1 Acervo › Camadas geográficas";
+  $("bl-m2d-grav-dica").textContent = p.estacoes ? "" : p.estacoes === 0 ? "nenhuma estação nesta área" : "baixe em Acervo › Camadas geográficas";
 }
 
 // O que cada mapa mostra, o que pede e o que este bloco já tem.

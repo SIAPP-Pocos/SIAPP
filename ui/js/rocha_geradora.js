@@ -607,7 +607,7 @@ function desenharFaixasPoco() {
   cv.onmouseleave = esconderLeituraGq;
 }
 
-// ---------------------------------------------------------------- 3 Perfis: as mesmas faixas ao lado das curvas
+// ---------------------------------------------------------------- Perfis: as mesmas faixas ao lado das curvas
 const gqPerfil = { poco: null, dados: null };
 async function carregarGeoquimicaPerfil() {
   const poco = pf.poco;
@@ -678,7 +678,7 @@ function secaoGeradoraFicha(secoes, p) {
   corpo.appendChild(b);
 }
 
-// ---------------------------------------------------------------- 4 Mapa
+// ---------------------------------------------------------------- Mapa
 function tirarGeradoraDoMapa() {
   rg.mapa = null;
   if (sig.camadas[RG_ID]) mapa.removeLayer(sig.camadas[RG_ID]);

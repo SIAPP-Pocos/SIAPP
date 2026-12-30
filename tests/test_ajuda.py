@@ -16,8 +16,7 @@ def _sem_espacos(texto):
 
 
 def _texto_da_interface():
-    """Texto visível do index.html (sem as tags) e os textos escritos pelos scripts, sem espaços: "1 Acervo" no
-    guia bate com <span class="aba-num">1</span>Acervo."""
+    """Texto visível do index.html (sem as tags) e os textos escritos pelos scripts, sem espaços."""
     html = _ler(os.path.join(UI, "index.html"))
     partes = [re.sub(r"<[^>]+>", "", html)]
     pasta_js = os.path.join(UI, "js")
@@ -31,10 +30,10 @@ def test_rotulos_da_ajuda_existem_na_interface():
     js = _ler(os.path.join(UI, "js", "ajuda.js"))
     rotulos = set(re.findall(r"\*\*(.+?)\*\*", js))
     assert len(rotulos) > 40
-    assert not any(re.match(r"\d ", r) for r in rotulos), "abas com ponto depois do número: **4. Mapa**"
+    assert not any(re.match(r"\d\.? ", r) for r in rotulos), "2.4: as abas não têm número"
+    assert "Mais" not in rotulos
     tela = _texto_da_interface()
-    # "4. Mapa" na ajuda = <span class="aba-num">4</span>Mapa na tela
-    faltando = sorted(r for r in rotulos if _sem_espacos(re.sub(r"^(\d)\.", r"\1", r)) not in tela)
+    faltando = sorted(r for r in rotulos if _sem_espacos(r) not in tela)
     assert not faltando, f"rótulos do guia que não aparecem na tela: {faltando}"
 
 

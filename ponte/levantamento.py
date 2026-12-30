@@ -106,7 +106,7 @@ class LevantamentoAPI:
         self._exigir_projeto()
         r = mla.ler(self._banco, self._projeto.pasta, str(poco or ""), str(caminho or ""))
         if r is None:
-            raise ErroUsuario(f"O projeto não tem AGP lido do poço {poco}. Leia em 1 Acervo › Levantamento, com Ler os AGPs marcado.")
+            raise ErroUsuario(f"O projeto não tem AGP lido do poço {poco}. Leia em Acervo › Levantamento, com Ler os AGPs marcado.")
         return r
 
     @resposta_segura

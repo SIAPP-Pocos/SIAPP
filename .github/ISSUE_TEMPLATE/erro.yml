@@ -23,12 +23,13 @@ body:
       options:
         - Instalação, abertura ou atualização
         - Início e projetos
-        - 1 Acervo (catálogo, download, levantamento)
-        - 2 Documentos (PDF, TIF, OCR, transcrição)
-        - 3 Perfis (DLIS, LIS, LAS, avaliação)
-        - 4 Poços (mapa, ficha)
-        - 5 Correlação (seção estratigráfica)
-        - 6 Modelo 3D
+        - Acervo (catálogo, download, levantamento)
+        - Documentos (PDF, TIF, OCR, transcrição, linhas sísmicas)
+        - Mapa (poços, ficha, camadas, temperatura)
+        - Perfis (DLIS, LIS, LAS, avaliação)
+        - Correlação (seção estratigráfica)
+        - Modelagem (bloco 3D, camadas, falhas)
+        - Rocha geradora
         - Viabilidade
         - Comunidade
         - Outro
@@ -39,7 +40,7 @@ body:
     attributes:
       label: Passo a passo para repetir o erro
       placeholder: |
-        1. Abrir 1 Acervo › Catálogo do REATE, bacia Potiguar
+        1. Abrir Dados › Acervo › Catálogo do REATE, bacia Potiguar
         2. Abrir o poço 7-GMR-13-RN
         3. ...
     validations:
