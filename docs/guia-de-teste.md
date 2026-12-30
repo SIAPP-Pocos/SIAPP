@@ -200,6 +200,21 @@ Instale por cima da versão anterior. Precisa de internet. Traz também tudo da 
 - [ ] **Ler um poço**: escreva o nome de um poço e passe o mouse no desenho. Os valores batem com a planilha baixada (Acervo › Meus arquivos)?
 - [ ] **Memorial de cálculo** abre a conta; **Exportar as tabelas (CSV)** grava duas tabelas que abrem no Excel.
 
+### Topos dos poços em cima da sísmica
+
+Use uma bacia com linha sísmica e AGPs lidos. O Recôncavo e o Paraná têm mais poços com tabela de tempo.
+
+- [ ] Mapa › Linha sísmica: abra uma linha, confira o sistema de coordenadas e clique em **Pôr no mapa e achar os poços**. Aparecem três abas?
+- [ ] **Poços na linha**: os topos caem perto de refletores? Linha cheia é tempo medido no poço; tracejada, emprestado de um vizinho.
+- [ ] Escolha uma formação em **Topos** e passe o mouse sobre um poço: o cartão mostra a profundidade, o tempo e de onde ele vem.
+- [ ] **Tempo de cada poço**: dá para entender de onde veio o tempo de cada um e quanto pode estar errado? Troque o vizinho de um poço e volte à
+      primeira aba: os topos dele mudam.
+- [ ] **Ajustar com o sismograma**: escolha um poço com sônico já aberto em Perfis. Mova o ajuste, use **Achar o mais parecido** e confira com os olhos.
+      Guarde, feche a linha e abra de novo: o ajuste continua.
+- [ ] **Salvar a figura** grava a seção com os topos. O memorial de cálculo bate com a tela?
+- [ ] Em Perfis, abra um DLIS que antes era recusado por ser medido em tempo (no Recôncavo, o do 1-FBL-1-BA). Ele abre, com um aviso no alto?
+- [ ] No tema escuro, as três abas continuam legíveis.
+
 ### Tabelas em todas as telas
 
 - [ ] Abra tabelas de telas diferentes (Meus arquivos, ficha do poço, Validar na Modelagem, Comparar campos). O desenho é o mesmo?

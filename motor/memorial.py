@@ -575,6 +575,32 @@ def sintetico(r: dict, poco: str) -> dict:
     return m.d
 
 
+# ================================================================ o sismograma contra a linha sísmica
+def amarracao(r: dict, linha: str, ajuste_ms: float, comparar: dict, valor: float | None) -> dict:
+    """`r`: {poco, sismograma, fonte, tabela}; `comparar`: {de, ate, tracos}; `valor`: a semelhança com o ajuste."""
+    from .tempo import SENTIDOS
+    s, f, t = r["sismograma"], r["fonte"], r["tabela"]
+    d = sintetico(s, r["poco"])
+    m = Memorial("Memorial de cálculo do ajuste com a linha sísmica", f"Poço {r['poco']}, linha {linha}", d["avisos"])
+    m.d["entradas"] = d["entradas"]
+    proprio = f["de"] == r["poco"]
+    m.entrada("Tabela de tempo", f"{len(t['niveis'])} de {t['total']} níveis", "", MEDIDO if proprio else APROXIMADO,
+              ("Do próprio poço" if proprio else f"Emprestada do {f['de']}, a {n(f['km'], 1)} km") +
+              (", tabela do AGP" if t["fonte"] == "agp" else ", sísmica de poço em SEG-Y"))
+    if t["fonte"] == "agp":
+        m.entrada("O tempo do AGP é", SENTIDOS[t["sentido"]], "", INFORMADO if t["escolhido"] else CALCULADO,
+                  "Escolhido na tela" if t["escolhido"] else f"Pela velocidade média até o fundo: {n(t['velocidade_ida'], 0)} m/s, contando como só ida")
+    m.entrada("Ajuste do tempo", n(ajuste_ms, 0), "ms", INFORMADO, "Escolhido na tela; vale para todos os poços da linha")
+    m.d["secoes"] = d["secoes"]
+    m.secao("Do sismograma à linha")
+    m.passo("Tempo na linha", "t(linha) = t(poço) + ajuste")
+    m.passo("Semelhança", "r = Σ(s − s̄)(t − t̄) ÷ √(Σ(s − s̄)² · Σ(t − t̄)²)", resultado="—" if valor is None else n(valor, 2),
+            texto=f"s é o sismograma e t, a média dos traços {comparar['tracos'][0]} a {comparar['tracos'][1]} da linha. Compara de "
+                  f"{n(comparar['de'], 0)} a {n(comparar['ate'], 0)} ms do sismograma, de 1 em 1 ms.", com_aproximacao=True)
+    m.d["notas"] = d["notas"]
+    m.nota("Reflexos se repetem: mais de um ajuste pode dar semelhança parecida. O ajuste é uma decisão de quem interpreta.")
+    return m.d
+
 # ================================================================ temperatura
 def temperatura(r: dict, poco: str = "") -> dict:
     """A conta de um poço (o pedido ou o mais fundo) e a tabela por bacia."""

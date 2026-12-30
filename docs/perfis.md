@@ -19,6 +19,10 @@ como `0.1 in` (ou `.1IN`, como aparece em LIS). Índice em unidade de tempo ou
 desconhecida é recusado com mensagem clara. Valores `-999.25`, `-9999`, `-999` viram
 falha (NaN), nunca zero.
 
+Um DLIS ou LIS pode trazer quadros medidos em tempo ao lado dos medidos em profundidade. Desde a 2.4, só os em tempo (ou com índice de unidade
+desconhecida) ficam de fora, com aviso no alto da tela; antes, o arquivo inteiro era recusado. Se todos forem em tempo, é teste a cabo e continua recusado
+em Perfis.
+
 > **Armadilha:** os DLIS da Schlumberger gravam a profundidade em **décimos de
 > polegada**. 848520 nesse índice são 2.155,2 m. Ler esse número como metro ou pé
 > produz um poço de 848 km.

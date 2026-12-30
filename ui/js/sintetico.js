@@ -31,7 +31,8 @@ async function carregarSintetico() {
   $("si-f").value = numero(r.frequencia, 1);
   $("si-topo").value = $("si-base").value = "";
   $("si-tempo").textContent = r.checkshot > 1
-    ? `Este poço tem sísmica de poço (${r.checkshot} níveis): o tempo será amarrado a ela.`
+    ? (r.fonte_tempo === "agp" ? `O AGP deste poço traz uma tabela de tempo (${r.checkshot} níveis bons): o tempo será amarrado a ela.`
+      : `Este poço tem sísmica de poço (${r.checkshot} níveis): o tempo será amarrado a ela.`)
     : "Este poço não tem sísmica de poço lida: o tempo começará em zero no topo do perfil. Dá para comparar a forma com a sísmica, não o tempo.";
 }
 

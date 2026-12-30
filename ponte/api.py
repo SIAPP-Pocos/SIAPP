@@ -48,6 +48,7 @@ from .rocha_geradora import RochaGeradoraAPI
 from .secao import SecaoAPI
 from .sintetico import SinteticoAPI
 from .sismica import SismicaAPI
+from .amarracao import AmarracaoAPI
 from .sismica_reate import SismicaReateAPI
 from .temperatura import TemperaturaAPI
 from .tipos import TiposAPI
@@ -62,7 +63,7 @@ class API(BaseAPI, LoteAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, Vo
           FatosAPI, PerfisAPI, LevantamentoAPI, SecaoAPI, FerramentasAPI,
           BlocoAPI, ExternosAPI, MarcacoesAPI, TiposAPI, ArquivosAPI, ProjetosAPI, AtualizacaoAPI, EnvioAPI, ConsultaBancoAPI,
           BasesAPI, MemorialAPI, SinteticoAPI, TemperaturaAPI,
-          SismicaAPI, SismicaReateAPI, RochaGeradoraAPI):
+          SismicaAPI, AmarracaoAPI, SismicaReateAPI, RochaGeradoraAPI):
     def __init__(self):
         self._janela = None
         self._janelas = {}            # abas destacadas em janela própria: {aba: janela}

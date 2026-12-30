@@ -95,6 +95,43 @@ def test_formato_desconhecido(tmp_path, cl):
         mpf.inventariar(str(f), cl, str(tmp_path / "c"))
 
 
+def test_quadro_em_tempo_nao_derruba_o_dlis(tmp_path, cl, monkeypatch):
+    """O 1-FBL-1-BA tem 12 quadros em profundidade e um em tempo: até a 2.3, o arquivo inteiro era recusado."""
+    import contextlib
+
+    from dlisio import dlis
+
+    import pressoes_util as pu
+
+    class Quadro:
+        name = "2:GR"
+
+        def __init__(self):
+            self._d = np.zeros(50, dtype=[("FRAMENO", "i4"), ("DEPT", "f8"), ("GR", "f8")])
+            self._d["DEPT"], self._d["GR"] = 100 + np.arange(50), 60
+            self.channels = [pu._Canal("DEPT", "m"), pu._Canal("GR", "gAPI")]
+
+        def curves(self):
+            return self._d
+
+    for c in (pu._Canal,):
+        monkeypatch.setattr(c, "dimension", [1], raising=False)
+        monkeypatch.setattr(c, "long_name", "", raising=False)
+    tempo = pu.dlis_falso()[0]
+    monkeypatch.setattr(pu._Quadro, "name", "1:TEMPO", raising=False)
+    tempo.origins, tempo.tools = [], []
+
+    def com(quadros):
+        tempo.frames = quadros
+        monkeypatch.setattr(dlis, "load", lambda _c: contextlib.nullcontext([tempo]))
+        return mpf.ler_dlis("x.dlis")
+    em_tempo = tempo.frames[0]
+    quadros, cab = com([em_tempo, Quadro()])
+    assert [q["nome"] for q in quadros] == ["2:GR"] and "1:TEMPO é medido em tempo" in cab["avisos"][0]
+    with pytest.raises(mpf.ErroPerfil, match="indexado por tempo"):        # só em tempo: teste a cabo, como antes
+        com([em_tempo])
+
+
 DLIS_REAL = os.environ.get("SIAPP_DLIS_REAL")
 
 

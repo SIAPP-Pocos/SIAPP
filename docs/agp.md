@@ -68,6 +68,7 @@ O AGP cobre bem os pioneiros e as extensões e pouco os poços de desenvolviment
 | PERFIS: REGISTRO DE CABECALHO | por corrida: Rm, Rmf, Rmc com as temperaturas, BHT, tipo e densidade da lama, salinidade, prof. alcançada, data |
 | PERFIS: AQUISICAO/PROCESSAMENTO | perfis corridos (IEL, CDL, …) e intervalo |
 | TEMPERATURA EXTRAPOLADA | temperatura, profundidade, gradiente |
+| DADOS DE REFERENCIA SISMICA (2.4) | profundidade medida, cota e tempo, como estão no arquivo; ida ou ida e volta e limpeza em [sismica.md](sismica.md) |
 | ZONAS RESERVATORIO | código, topo, base, fonte |
 | UNIDADES MEDIDAS | topo e base em profundidade medida (ver "Medida, vertical e cota") |
 | TESTES DE FORMACAO | intervalo, resultado, observações, fluido recuperado, pressão estática extrapolada, Rw a 75 °F, salinidade (campo próprio, em mg/L, ou `SAL= 20.000 PPM` nas observações) |
@@ -75,8 +76,8 @@ O AGP cobre bem os pioneiros e as extensões e pouco os poços de desenvolviment
 | Teste a cabo | pré-testes (profundidade, pressões estática e hidrostática, qualidade) e amostras (fluido, salinidade) |
 | LITOLOGIA | camadas (topo, base, rocha, descrição) |
 
-Seções que existem no arquivo e o SIAPP conhece mas não lê (tamponamento, falhas, perdas de circulação, referência
-sísmica, amostras laterais, objetivos e resultados…) ficam em `nao_lidas`; títulos nunca vistos, em `desconhecidas`. A
+Seções que existem no arquivo e o SIAPP conhece mas não lê (tamponamento, falhas, perdas de circulação,
+amostras laterais, objetivos e resultados…) ficam em `nao_lidas`; títulos nunca vistos, em `desconhecidas`. A
 ficha do poço mostra as duas listas.
 
 ### Medida, vertical e cota (2.0.0)

@@ -13,6 +13,7 @@ import re
 from . import agp as magp
 from . import nomes as mno
 from . import origem as mor
+from . import tempo as mte
 from .banco import Banco
 from .pocos import chave
 
@@ -195,6 +196,29 @@ def _salinidade(x: dict) -> tuple[str, str]:
     return "—", "O arquivo não traz a salinidade da água recuperada."
 
 
+def _sismica(d: dict, t: _Texto) -> list[dict]:
+    tab = mte.do_agp(d)
+    if not tab:
+        return []
+    volta = {n["md"]: n["twt"] for n in tab["niveis"]}
+    fora = {(x["md"], x["tempo"]): x["motivo"] for x in tab["fora"]}
+    saida = []
+    for x in sorted((x for x in d["sismica"] if x["prof"] is not None and x["tempo"] is not None), key=lambda x: (x["prof"], x["tempo"])):
+        motivo = fora.get((x["prof"], x["tempo"]))
+        if motivo:
+            como = "Outro valor quase igual na mesma profundidade: só um entra." if motivo == "repetido" else \
+                "O tempo não cresce com a profundidade, como teria de ser: parece erro do arquivo e não é usado."
+        elif not volta:
+            como = f"A tabela não é usada: {tab['motivo']}."
+        else:
+            como = f"O arquivo não diz se o tempo é só de ida. Pela velocidade média até o fundo, o SIAPP o tomou como {mte.SENTIDOS[tab['sentido']]}" + \
+                (" e dobrou." if tab["sentido"] == mte.IDA else ".") + " Dá para trocar em Documentos › Linhas sísmicas."
+        saida.append(_linha([_n(x["prof"]), _n(x["tempo"]), "fora" if motivo else _n(volta.get(x["prof"]))], f"{_n(x['tempo'])} ms a {_n(x['prof'])} m",
+                            "AGP, seção “Dados de referência sísmica”.", como, "Topos na linha sísmica e tempo do sismograma sintético.",
+                            t.achar(x["prof"], x["tempo"])))
+    return saida
+
+
 def _testes(d: dict, t: _Texto) -> list[dict]:
     saida = []
     mistura = " A amostra pode ter fluido de perfuração misturado."
@@ -292,6 +316,7 @@ def secoes(d: dict, texto: str, info: dict) -> list[dict]:
                    "Extrapolada pela operadora. Não é a leitura direta no fundo do poço.",
                    "Referência na avaliação de formação.", t.achar(x["temperatura_f"], x.get("prof")),
                    mor.INTERPRETADO) for x in d.get("temperaturas") or [] if x.get("temperatura_f") is not None], ""),
+        ("sismica", "Referência sísmica", ["Profundidade (m)", "Tempo no arquivo (ms)", "Ida e volta (ms)"], _sismica(d, t), ""),
         ("revestimentos", "Revestimentos", ["Tipo", "Profundidade (m)", "Diâmetro (pol)"], [
             _linha([_frase(x.get("tipo")), _n(x.get("prof")), x.get("diametro") or "—"], f"sapata a {_n(x.get('prof'))} m",
                    "AGP, seção “Revestimentos”.", REGISTRO, "Ficha do poço.", t.achar(r"REV", x.get("prof")))

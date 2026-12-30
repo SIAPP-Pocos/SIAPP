@@ -308,6 +308,27 @@ FICHAS: dict[str, dict] = {
     "si.resolucao": _f("Espessura mínima", CALCULADO, "Velocidade nos 10 m abaixo do topo e a frequência escolhida.",
                        "Um quarto do comprimento de onda. Camada mais fina que isso não separa o topo da base.",
                        "Saber que camada a sísmica consegue mostrar.", "λ ÷ 4 = V ÷ (4 · f)", aprox=True),
+    # ------------------------------------------------------------ poços na linha sísmica, em tempo
+    "am.distancia": _f("Distância da linha", CALCULADO, "Coordenadas do poço no cadastro da ANP e as da linha, no sistema que você informou.",
+                       "Da cabeça do poço até o traço mais próximo. Poço inclinado sai do lugar em profundidade.", "Escolher que poços entram na linha."),
+    "am.tempo": _f("Tempo do poço", MEDIDO, "Sísmica de poço, em SEG-Y ou na tabela “Dados de referência sísmica” do AGP.",
+                   "Medido quando a tabela é do próprio poço; aproximado quando vem de outro. O AGP não diz se o tempo é só de ida: o SIAPP decide pela "
+                   "velocidade média e dobra o de ida. Tempo que não cresce com a profundidade fica de fora.",
+                   "Colocar os topos e o sismograma na linha sísmica.", "ida e volta = 2 × ida"),
+    "am.fonte": _f("De onde vem o tempo", INFORMADO, "A tabela do próprio poço; sem ela, a do poço que você escolher.",
+                   "Até você trocar, vale a do poço mais perto, a no máximo 20 km. A tabela emprestada entra pela profundidade vertical.",
+                   "Tempo dos topos na linha."),
+    "am.erro": _f("Quanto pode errar", CALCULADO, "As tabelas de tempo dos poços deste projeto.",
+                  "Compara as tabelas duas a duas, na mesma profundidade vertical, e mostra a maior diferença entre poços tão próximos quanto este e "
+                  "o que emprestou. Tabela que ainda precisa de conferência não entra.", "Barra vertical dos topos na linha.",
+                  "metros = ms × velocidade média ÷ 2.000", aprox=True),
+    "am.ajuste": _f("Ajuste do tempo", INTERPRETADO, "Você, ao comparar o poço com a linha.",
+                    "Soma o mesmo tempo a todos os poços desta linha. Serve quando o zero do tempo da linha não é o mesmo do poço. Fica guardado com o "
+                    "nome de quem usa o SIAPP.", "Topos e sismograma nesta linha.", por="por você"),
+    "am.semelhanca": _f("Semelhança", CALCULADO, "Sismograma do poço e os traços da linha ao lado dele.",
+                        "Correlação entre as duas curvas no trecho comparado, com o ajuste atual. Um número alto por si só não prova a amarração: "
+                        "reflexos se repetem, e mais de um ajuste pode dar valores parecidos.", "Ajudar a escolher o ajuste.",
+                        "soma(s · t) ÷ √(soma(s²) · soma(t²)), sem as médias", aprox=True),
     # ------------------------------------------------------------ temperatura no mapa
     "tp.fundo": _f("Temperatura no fundo do poço", INTERPRETADO, "AGP do poço, temperatura extrapolada em perfilagem.",
                    "A leitura mais funda. Lida em °F e só convertida para °C. O AGP diz se ela foi corrigida para o equilíbrio ou se é dado não "

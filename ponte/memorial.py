@@ -18,6 +18,7 @@ from motor import projeto as mp
 
 from .base import ErroUsuario, resposta_segura
 from .comunidade import _abrir_no_sistema
+from .sintetico import _numero
 
 PASTA_MEMORIAIS = os.path.join("exportacoes", "memoriais")
 
@@ -87,6 +88,13 @@ class MemorialAPI:
         poco, r = self._calcular_sintetico(a.get("rel") or "", a.get("parametros"))
         return mme.sintetico(r, poco)
 
+    def _memorial_amarracao(self, a: dict) -> dict:
+        r = self._sismograma_na_linha(a)
+        traco, ajuste = _numero(a.get("traco"), "Traço"), _numero(a.get("ajuste_ms"), "Ajuste") or 0.0
+        c = self._comparar(r, int(traco or 0), _numero(a.get("de"), "De"), _numero(a.get("ate"), "Até"))
+        k = next((i for i, x in enumerate(c["ajustes"]) if abs(x - ajuste) < 1e-6), None)
+        return mme.amarracao(r, os.path.basename(self._linha_sismica().caminho), ajuste, c, None if k is None else c["valores"][k])
+
     def _memorial_temperatura(self, a: dict) -> dict:
         return mme.temperatura(self._calcular_temperatura(a.get("parametros")), a.get("poco") or "")
 
@@ -102,7 +110,7 @@ class MemorialAPI:
         fn = {"avaliacao": self._memorial_avaliacao, "lote": self._memorial_lote, "volumetria": self._memorial_volumetria,
               "validacao": self._memorial_validacao, "secao": self._memorial_secao, "producao_campo": self._memorial_producao_campo,
               "producao_poco": self._memorial_producao_poco, "gradiente": self._memorial_gradiente, "checkshot": self._memorial_checkshot,
-              "pvt": self._memorial_pvt, "sintetico": self._memorial_sintetico,
+              "pvt": self._memorial_pvt, "sintetico": self._memorial_sintetico, "amarracao": self._memorial_amarracao,
               "temperatura": self._memorial_temperatura, "geradora": self._memorial_geradora}.get(tipo)
         if fn is None:
             raise ErroUsuario("Memorial desconhecido.")

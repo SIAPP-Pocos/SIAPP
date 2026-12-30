@@ -59,6 +59,34 @@ do SEG-Y (SAD 69, convertidas pelo SIAPP) ficou a menos de 1 m nas pontas.
 
 O portal responde erro 503 de vez em quando em algumas bacias. Ao procurar um levantamento, a tela diz em quais ele não respondeu.
 
+## Poços na linha, em tempo (2.4)
+
+Ao pôr a linha no mapa, a janela dela ganha três abas. Código: `motor/tempo.py`, `ponte/amarracao.py`, `ui/js/amarracao.js`. Testes:
+`tests/test_tempo.py`. O sistema de coordenadas confirmado fica guardado por linha.
+
+- **Poços na linha.** Os topos de cada poço no tempo deles, sobre a seção. Linha cheia: tempo medido no poço. Tracejada: emprestado.
+- **Tempo de cada poço.** De onde vem o tempo, quantos níveis valem e o que ficou de fora. Dá para trocar o vizinho ou não mostrar o poço.
+- **Ajustar com o sismograma.** O sismograma do poço ao lado da linha, um ajuste único em ms para a linha toda (até ±200 ms) e a semelhança.
+
+De onde vem o tempo, em ordem: sísmica de poço, tabela "DADOS DE REFERENCIA SISMICA" do AGP, tabela do vizinho mais perto (até 20 km sozinho; mais
+longe, só se a pessoa escolher). O empréstimo é pela profundidade vertical. Nada é esticado para fora da tabela.
+
+Limpeza da tabela do AGP: fica a maior sequência em que o tempo cresce com a profundidade, para um valor alto errado não levar os bons seguintes. Vale
+com 4 níveis bons, 200 m de extensão e 60% de aproveitamento; senão, a tela diz por que não serve.
+
+Ida ou ida e volta: o AGP não diz. O SIAPP supõe só ida e dobra, salvo quando isso daria velocidade média abaixo de 2.300 m/s (1.600 m/s em tabela
+com menos de 1.000 m), descontada a lâmina d'água a 1.500 m/s. Perto do limite, a tela pede para conferir. A pessoa pode trocar.
+
+Erro do empréstimo: a maior diferença, na mesma profundidade, entre pares de poços do projeto com tabela, a até 5, 10 e 20 km. Sem pares, a tela diz
+que não dá para estimar. Semelhança: correlação normalizada do sismograma com a média de cinco traços em volta do poço. Ela não decide sozinha: a tela
+avisa quando há outro ajuste quase tão bom.
+
+Conferido em 30/12/2026 com a linha 0026-1161 (R0018_RECONCAVO_2006) e 13 tabelas do Recôncavo: os topos do 1-FBL-1-BA caem junto do refletor forte
+sem ajuste, com o mais parecido em +6 ms e semelhança baixa (0,25). Diferença entre poços: 77 ms até 5 km (2 pares), 116 ms até 10 km (6) e 222 ms
+até 20 km (11). A tabela existe em poucos AGPs: 13 de 256 no Recôncavo, 24 de 104 no Paraná e 1 de 40 na Potiguar, nas amostras lidas.
+
+Não corrige a diferença de datum entre a linha e o poço (o ajuste único serve para isso) nem o desvio lateral de poço inclinado.
+
 ## Limites
 
 - SEG-Y dentro do envelope de fita (`.tif`) é reconhecido, mas não abre. Nenhum real foi achado.

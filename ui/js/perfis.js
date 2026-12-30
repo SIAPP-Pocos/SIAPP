@@ -132,6 +132,8 @@ function mostrarPerfil(r) {
     c.cadastro && (/^\d{6,}$/.test(c.cadastro.trim()) ? `cadastro ANP ${c.cadastro}` : `UWI ${c.cadastro}`),
     `${numero(pf.limites[0], 1)} a ${numero(pf.limites[1], 1)} m`,
     `${r.inventario.quadros.length} quadro(s)`].filter(Boolean).join(" · ");
+  $("pf-avisos").hidden = !(c.avisos || []).length;             // quadro em tempo ou estragado: os outros valem
+  limpar($("pf-avisos")).append(...(c.avisos || []).map((a) => el("li", "", a.charAt(0).toUpperCase() + a.slice(1))));
   const co = r.corrida;
   $("pf-corrida").hidden = !(co && co.rotulo);
   $("pf-corrida").textContent = co && co.rotulo
