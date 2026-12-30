@@ -26,7 +26,7 @@ def test_rotulos_das_dicas_existem_na_interface():
 
 def test_dicas_curtas_com_pose_que_existe():
     ids = re.findall(r'\{ id: "([\w-]+)", tipo: "([^"]+)", pose: "(\w+)"', JS)
-    assert len(ids) == 42 and len({i for i, _, _ in ids}) == 42
+    assert len(ids) == 43 and len({i for i, _, _ in ids}) == 43
     assert {t for _, t, _ in ids} == {"Próximo passo", "Atalho", "Confira"}
     for pose in {p for _, _, p in ids} | set(re.findall(r'pose: "(\w+)"', JS)) | {"espiando"}:
         caminho = os.path.join(UI, "img", "mascote", f"{pose}.png")

@@ -44,6 +44,7 @@
     rocha_geradora.py  geoquímica da bacia inteira (REATE): amostra ligada à formação, contas, cortes e conclusões
     temperatura.py  temperatura dos AGPs: gradiente por poço, temperatura numa profundidade e resumo por bacia
     sintetico.py    sismograma sintético: sônico e densidade → impedância, reflexão e sismograma em tempo
+    tempo.py        tempo × profundidade de cada poço (sísmica de poço, AGP ou vizinho), ajuste da linha e semelhança
     checkshot.py    sísmica de poço: cabeçalhos do SEG-Y → tabela tempo × profundidade, TWT, CSV
     operador.py     perfis processados pela operadora: famílias do levantamento refeitas, pesquisa, comparação
     pag.py          PAG: zonas de gás e salinidade da lama (LAS), descrição de calha (xls): litologia, topos, fluorescência

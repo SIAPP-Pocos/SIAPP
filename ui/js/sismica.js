@@ -1,8 +1,9 @@
 // SIAPP — linha sísmica em SEG-Y: a seção numa janela, a linha no Mapa e os poços perto dela (motor/sismica.py).
 "use strict";
 
-const ls = { info: null, figura: null, mapa: null, pocos: [], camada: null, vez: 0, imagem: null, arrasto: null, sistema: {} };
-const LS_M = { e: 62, d: 12, t: 58, b: 8 };                    // margens do desenho: esquerda, direita, topo, base
+const ls = { info: null, figura: null, mapa: null, pocos: [], camada: null, vez: 0, imagem: null, arrasto: null, sistema: {},
+  aba: 0, ateKm: "1", formacao: "", comSis: false, semTopos: false, opcoes: { cores: "cinza", ganho: "nenhum", corte: "99" } };
+const LS_M = { e: 62, d: 12, t: 66, b: 8 };                    // margens do desenho: esquerda, direita, topo, base
 const LS_PALETAS = {
   cinza: (v) => { const g = Math.round(127.5 - v * 1.004); return [g, g, g]; },
   cores: (v) => { const f = 1 - Math.abs(v) / 127, a = Math.round(255 * f); return v > 0 ? [255, a, a] : [a, a, 255]; },
@@ -12,7 +13,9 @@ async function abrirSismica(rel = null, botao = null) {
   const r = await chamar(botao, "sismica_abrir", rel);
   if (!r.ok || r.cancelado) return;
   tirarSismicaDoMapa();
-  Object.assign(ls, { info: r.linha, figura: null, mapa: null, pocos: [], imagem: null });
+  esquecerAmarracao();
+  Object.assign(ls, { info: r.linha, figura: null, mapa: null, pocos: [], imagem: null, aba: 0, comSis: false });
+  if (r.linha.guardado) ls.sistema = r.linha.guardado;
   $("ls-ver").hidden = false;
   $("ls-nome").textContent = r.linha.nome;
   janelaSismica();
@@ -44,11 +47,13 @@ function janelaSismica() {
     for (const a of i.avisos) ul.appendChild(el("li", "", a));
     corpo.appendChild(ul);
   }
-  const barra = el("div", "linha ls-barra");
+  const partes = AM_ABAS.map(() => el("div", "ls-parte"));
+  if (amPorTempo()) corpo.appendChild(abasAmarracao(partes));
+  const barra = el("div", "linha ls-barra"), op = ls.opcoes;
   barra.append(
-    escolhaLs("Cores", "ls-cores", [["cinza", "cinza"], ["cores", "azul e vermelho"]], "cinza"),
-    escolhaLs("Ganho", "ls-ganho", [["nenhum", "como está no arquivo"], ["traco", "igualar os traços"], ["agc", "igualar ao longo do tempo"]], "nenhum"),
-    escolhaLs("Contraste", "ls-corte", [["99.9", "fraco"], ["99", "médio"], ["95", "forte"], ["90", "muito forte"]], "99"),
+    escolhaLs("Cores", "ls-cores", [["cinza", "cinza"], ["cores", "azul e vermelho"]], op.cores),
+    escolhaLs("Ganho", "ls-ganho", [["nenhum", "como está no arquivo"], ["traco", "igualar os traços"], ["agc", "igualar ao longo do tempo"]], op.ganho),
+    escolhaLs("Contraste", "ls-corte", [["99.9", "fraco"], ["99", "médio"], ["95", "forte"], ["90", "muito forte"]], op.corte),
     campoLs("Traços de", "ls-traco0", "1"), campoLs("até", "ls-traco1", String(i.tracos)),
     campoLs(i.unidade === "m" ? "Profundidade de" : "Tempo de", "ls-t0", numero(i.inicio_ms, 0)), campoLs("até", "ls-t1", numero(i.fim_ms, 0)));
   const ver = botaoDialogo("Ver o trecho", "btn secundario pequeno", () => desenharSismica());
@@ -57,22 +62,31 @@ function janelaSismica() {
   const tela = document.createElement("canvas");
   tela.id = "ls-tela";
   tela.width = 1140; tela.height = 560;
-  corpo.append(barra, tela);
-  const leitura = el("p", "ajuda ls-leitura", "Arraste um retângulo no desenho para aproximar.");
+  const am0 = el("div", "ls-am");
+  am0.id = "ls-am"; am0.hidden = true;
+  partes[0].append(barra, am0, tela);
+  const leitura = el("p", "ajuda ls-leitura", "Arraste um retângulo no desenho para aproximar." + (amPorTempo() ? " Pare o mouse perto de um poço para ler a profundidade." : ""));
   leitura.id = "ls-leitura";
-  corpo.append(leitura, blocoMapaSismica(), comoLer("Cada coluna é um traço. " + (i.unidade === "m" ? "A profundidade cresce para baixo, " +
+  partes[0].append(leitura, blocoMapaSismica(), comoLer("Cada coluna é um traço. " + (i.unidade === "m" ? "A profundidade cresce para baixo, " +
     "calculada por quem processou a partir de um modelo de velocidades. " : "O tempo cresce para baixo: é o de ida e volta da onda, não a profundidade. ") + "Uma faixa contínua é um contraste de rocha que se repete de um traço ao outro; faixa interrompida e deslocada pode ser falha. " +
     "Em cinza, o positivo é escuro; em cores, é vermelho. O ganho e o contraste mudam só a figura: com ganho, não compare a força dos reflexos."));
   const cab = el("details", "fi-como"), pre = el("pre", "ls-texto", i.texto);
   cab.append(el("summary", "", "Cabeçalho do arquivo"), pre);
-  corpo.appendChild(cab);
-  for (const s of barra.querySelectorAll("#ls-ganho, #ls-corte")) s.onchange = () => desenharSismica();
-  barra.querySelector("#ls-cores").onchange = pintarSismica;
+  partes[0].appendChild(cab);
+  corpo.append(...partes);
+  const guardar = () => { ls.opcoes = { cores: $("ls-cores").value, ganho: $("ls-ganho").value, corte: $("ls-corte").value }; am.sis = null; ls.comSis = false; };
+  for (const s of barra.querySelectorAll("#ls-ganho, #ls-corte")) s.onchange = () => { guardar(); mostrarControlesAm(); desenharSismica(); };
+  barra.querySelector("#ls-cores").onchange = () => { ls.opcoes.cores = $("ls-cores").value; pintarSismica(); };
   for (const c of barra.querySelectorAll("input")) c.onkeydown = (e) => { if (e.key === "Enter") desenharSismica(); };
   ligarTelaSismica(tela);
+  aoFecharDialogo = null;
   abrirDialogo(`Linha sísmica: ${i.nome}`, corpo, [botaoDialogo("Salvar a figura", "btn secundario", salvarSismica),
     botaoDialogo("Fechar", "btn", fecharDialogo)], "ls-dlg");
   if (ls.figura) { preencherTrecho(ls.figura); pintarSismica(); } else desenharSismica();
+  aoFecharDialogo = esconderCartaoAm;
+  if (!amPorTempo()) return;
+  irAbaLs(ls.aba);
+  if (!ls.mapa && i.guardado) porSismicaNoMapa(null);                 // o sistema que a pessoa já informou para esta linha
 }
 
 const numeroLs = (id) => $(id).value.trim().replace(/\.(?=\d{3}(\D|$))/g, "");
@@ -110,17 +124,24 @@ function passoRedondo(faixa, n) {
 
 const xDoTraco = (n, w) => LS_M.e + (n - ls.figura.traco0 + 0.5) / (ls.figura.traco1 - ls.figura.traco0 + 1) * w;
 
-function pintarSismica() {
-  const f = ls.figura, tela = $("ls-tela");
-  if (!f || !tela) return;
-  const cor = LS_PALETAS[$("ls-cores").value], bytes = Uint8Array.from(atob(f.pontos), (c) => c.charCodeAt(0));
+// a seção em cores, guardada: mexer no ajuste redesenha só o que vai por cima
+function imagemSismica(f, paleta) {
+  if (f.img && f.img.paleta === paleta) return f.img.tela;
+  const cor = LS_PALETAS[paleta], bytes = Uint8Array.from(atob(f.pontos), (c) => c.charCodeAt(0));
   const tabela = Array.from({ length: 256 }, (_, k) => cor(k > 127 ? k - 256 : k));
   const img = document.createElement("canvas");
   img.width = f.colunas; img.height = f.linhas;
   const gi = img.getContext("2d"), d = gi.createImageData(f.colunas, f.linhas);
   bytes.forEach((b, k) => { d.data.set(tabela[b], k * 4); d.data[k * 4 + 3] = 255; });
   gi.putImageData(d, 0, 0);
-  const g = tela.getContext("2d"), w = tela.width - LS_M.e - LS_M.d, h = tela.height - LS_M.t - LS_M.b;
+  f.img = { paleta, tela: img };
+  return img;
+}
+
+function pintarSismica() {
+  const f = ls.figura, tela = $("ls-tela");
+  if (!f || !tela) return;
+  const img = imagemSismica(f, ls.opcoes.cores), g = tela.getContext("2d"), w = tela.width - LS_M.e - LS_M.d, h = tela.height - LS_M.t - LS_M.b;
   g.fillStyle = "#fff"; g.fillRect(0, 0, tela.width, tela.height);
   g.imageSmoothingEnabled = f.colunas > w || f.linhas > h;
   g.drawImage(img, LS_M.e, LS_M.t, w, h);
@@ -142,11 +163,13 @@ function pintarSismica() {
   }
   g.textAlign = "left";
   g.fillText(ls.info.unidade, 6, LS_M.t - 8);
-  g.fillText("traço", LS_M.e - 34, LS_M.t - 20);
+  g.fillText("traço", 6, LS_M.t - 22);
   // os poços perto: uma linha no traço mais próximo, com o nome quando cabe
   let livre = -Infinity;
   g.font = "600 11px Segoe UI, Arial, sans-serif";
-  for (const p of ls.pocos) {
+  if (am.dados) {
+    pintarPocosAm(g, (n) => xDoTraco(n, w), (t) => LS_M.t + (t - f.t0) / faixaT * h, { esq: LS_M.e, dir: LS_M.e + w, topo: LS_M.t, base: LS_M.t + h }, f);
+  } else for (const p of ls.pocos) {
     if (p.traco < f.traco0 || p.traco > f.traco1) continue;
     const x = xDoTraco(p.traco, w), larg = g.measureText(p.poco).width;
     g.strokeStyle = "#c26a1b"; g.lineWidth = 1.5; g.setLineDash([6, 4]);
@@ -155,7 +178,7 @@ function pintarSismica() {
     const x0 = Math.min(Math.max(x - larg / 2, 2), tela.width - larg - 2);
     if (x0 > livre) { g.fillStyle = "#8a4208"; g.fillText(p.poco, x0, LS_M.t - 28); livre = x0 + larg + 8; }
   }
-  if (ls.mapa) { g.fillStyle = "#1c2227"; g.font = "11px Segoe UI, Arial, sans-serif"; g.fillText(`${ls.info.nome} · ${numero(ls.mapa.km, 1)} km`, 6, 14); }
+  if (ls.mapa) { g.fillStyle = "#1c2227"; g.font = "11px Segoe UI, Arial, sans-serif"; g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillText(`${ls.info.nome} · ${numero(ls.mapa.km, 1)} km`, 6, 14); }
   ls.imagem = g.getImageData(0, 0, tela.width, tela.height);
 }
 
@@ -181,7 +204,9 @@ function ligarTelaSismica(tela) {
     }
     const [n, t] = valor(p);
     $("ls-leitura").textContent = `Traço ${numero(n, 0)} · ${numero(t, 0)} ${ls.info.unidade}`;
+    lerPocoAm(e, n, t, tela.getBoundingClientRect().width / (ls.figura.traco1 - ls.figura.traco0 + 1));
   };
+  tela.onpointerleave = esconderCartaoAm;
   tela.onpointerup = (e) => {
     const de = ls.arrasto, ate = ponto(e);
     ls.arrasto = null;
@@ -196,7 +221,8 @@ function ligarTelaSismica(tela) {
 
 async function salvarSismica() {
   if (!ls.figura) return;
-  const r = await chamar(null, "mapa_salvar_png", $("ls-tela").toDataURL("image/png"), `sismica ${ls.info.nome}`);
+  const ajuste = ls.aba === 2 && Boolean($("am-tela"));                // salva o que está na tela
+  const r = await chamar(null, "mapa_salvar_png", (ajuste ? $("am-tela") : $("ls-tela")).toDataURL("image/png"), `${ajuste ? `sismograma ${am.sis.poco} na linha` : "sismica"} ${ls.info.nome}`);
   if (r.ok) status(`Figura salva na pasta do projeto: ${r.arquivo}.`, "ok");
 }
 
@@ -227,7 +253,7 @@ function blocoMapaSismica() {
   linha.append(sis, fuso, escolhaLs("Datum", "ls-datum", [["", "escolha"], ["sirgas", "SIRGAS 2000 ou WGS 84"], ["sad69", "SAD 69"]],
     s.datum || g.datum || ""));
   mudar(inicial);
-  linha.append(campoLs("Poços até (km)", "ls-km", "1"));
+  linha.append(campoLs("Poços até (km)", "ls-km", ls.ateKm));
   linha.append(botaoDialogo("Pôr no mapa e achar os poços", "btn secundario pequeno", (e) => porSismicaNoMapa(e.currentTarget)));
   const lista = el("p", "ajuda ls-pocos");
   lista.id = "ls-pocos";
@@ -248,15 +274,18 @@ function textoPocosSismica() {
 
 async function porSismicaNoMapa(botao) {
   const fuso = $("ls-fuso").value, sul = $("ls-hem").value === "S", datum = $("ls-datum").value, sistema = $("ls-sistema").value;
-  const r = await chamar(botao, "sismica_no_mapa", { datum, sistema, fuso, sul, ate_km: $("ls-km").value.trim() });
+  const ateKm = $("ls-km").value.trim();
+  const r = await chamar(botao, "sismica_no_mapa", { datum, sistema, fuso, sul, ate_km: ateKm });
   if (!$("ls-pocos")) return;
   if (!r.ok) { $("ls-pocos").textContent = r.erro; return; }
   ls.sistema = { datum, sistema, fuso: Number(fuso) || null, sul };
   ls.mapa = r.mapa;
   ls.pocos = r.pocos;
+  ls.ateKm = ateKm;
   textoPocosSismica();
   pintarSismica();
   if (mapa) mostrarSismicaNoMapa();
+  if (await carregarAmarracao() && $("ls-parte-0")) irAbaLs(ls.aba);
 }
 
 function tirarSismicaDoMapa() {
@@ -266,6 +295,7 @@ function tirarSismicaDoMapa() {
 
 function esquecerSismica() {
   tirarSismicaDoMapa();
+  esquecerAmarracao();
   Object.assign(ls, { info: null, figura: null, mapa: null, pocos: [], imagem: null });
   $("ls-ver").hidden = true;
 }

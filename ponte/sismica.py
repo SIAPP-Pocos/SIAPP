@@ -6,6 +6,7 @@ import base64
 import os
 
 from motor import sismica as mss
+from motor import tempo as mte
 
 from .base import ErroUsuario, resposta_segura
 from .sintetico import _numero
@@ -55,7 +56,8 @@ class SismicaAPI:
             caminho = escolha[0] if isinstance(escolha, (list, tuple)) else escolha
         if not os.path.isfile(caminho):
             raise ErroUsuario("O arquivo não está mais no disco (apagado ou movido).")
-        info = self._abrir_linha(caminho).info()
+        linha = self._abrir_linha(caminho)
+        info = {**linha.info(), "guardado": mte.ajuste_da_linha(self._banco, self._chave_linha(linha)).get("sistema")}
         self._projeto.registrar("abriu_sismica", arquivo=info["nome"], tracos=info["tracos"])
         return {"linha": info}
 
@@ -97,6 +99,8 @@ class SismicaAPI:
         with self._banco.conexao() as c:
             pocos = [dict(r) for r in c.execute("SELECT id AS poco, campo, lat, lon FROM pocos WHERE lat IS NOT NULL AND lon IS NOT NULL")]
         try:
-            return {"mapa": mss.no_mapa(linha, *args), "pocos": mss.pocos_perto(linha, pocos, *args, ate_km=1.0 if ate is None else ate)}
+            mapa = mss.no_mapa(linha, *args)
+            mte.guardar_linha(self._banco, self._chave_linha(linha), sistema=dict(zip(("datum", "sistema", "fuso", "sul"), args)))
+            return {"mapa": mapa, "pocos": mss.pocos_perto(linha, pocos, *args, ate_km=1.0 if ate is None else ate)}
         except mss.ErroSismica as e:
             raise ErroUsuario(str(e)) from e

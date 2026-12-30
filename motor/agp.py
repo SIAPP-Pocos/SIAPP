@@ -74,7 +74,7 @@ _RE_CADA_SECAO = {k: re.compile(v) for k, v in SECOES.items()}      # uma busca 
 NAO_LIDAS = {"tampoes": "intervalos tamponados", "falhas": "falhas",
              "perdas": "perdas de circulação", "objetivos": "objetivos e resultados",
              "amostras_laterais": "amostras laterais", "cabo_observacoes": "observações do teste a cabo",
-             "cabo_interpretacao": "interpretação do teste a cabo", "sismica": "referência sísmica"}
+             "cabo_interpretacao": "interpretação do teste a cabo"}
 NUM = r"(?:-?\d+(?:\.\d*)?|-?\.\d+)"
 _PROF_COTA = rf"(?P<{{n}}>{NUM})\s*\(\s*(?P<{{n}}_cota>{NUM})\s*\)"
 
@@ -98,7 +98,7 @@ TIPOS_UNIDADE["Q"] = "sequência estratigráfica"
 SECOES_UNIDADES_NOVO = {"UNIDADES LITOESTRATIGRAFICAS": "L", "UNIDADES CRONOESTRATIGRAFICAS": "C",
                         "SEQUENCIAS ESTRATIGRAFICAS": "Q", "DISCORDANCIAS": "D", "MARCOS ESTRATIGRAFICOS": "M"}
 # muda quando a leitura muda: AGPs lidos por um leitor mais antigo são relidos da cópia local
-VERSAO_LEITOR = 3
+VERSAO_LEITOR = 4
 # de onde saiu a profundidade medida da unidade (campo `referencia`)
 ORIGEM_PROFUNDIDADE = {"medida": "tabela medida do AGP", "trajetoria": "vertical do AGP, convertida pela trajetória",
                        "aproximada": "aproximada, entre unidades vizinhas do AGP", "vertical": "vertical (sem conversão)"}
@@ -393,6 +393,20 @@ def temperaturas(linhas: list[str]) -> list[dict]:
         if m:
             saida.append({"corrida": m["corrida"], "metodo": " ".join(m["metodo"].split()),
                           "temperatura_f": _num(m["temp"]), "prof": _num(m["prof"]), "gradiente_f_m": _num(m["grad"])})
+    return saida
+
+
+_RE_SISMICA = re.compile(rf"^\s+(?:\d+\s+)?(?:\w+\s+)?(?:[A-Z]\s+)?(?P<prof>{NUM})\s*\(\s*(?P<cota>{NUM})\s*\)\s+(?P<tempo>{NUM})\s*$")
+
+
+def referencia_sismica(linhas: list[str]) -> list[dict]:
+    """DADOS DE REFERENCIA SISMICA: a tabela de profundidade e tempo da sísmica de poço, como está no arquivo. O arquivo não diz se o tempo é
+    só de ida ou de ida e volta, e traz tempos errados: quem confere é motor/tempo.py. Os dois leiautes têm as mesmas colunas."""
+    saida = []
+    for ln in linhas:
+        m = _RE_SISMICA.match(ln)
+        if m:
+            saida.append({"prof": _num(m["prof"]), "cota": _num(m["cota"]), "tempo": _num(m["tempo"])})
     return saida
 
 
@@ -834,9 +848,9 @@ CONHECIDAS_NOVO = set(SECOES_UNIDADES_NOVO) | {
     "REVESTIMENTOS", "DIAMETROS DAS FASES DO POCO", "TESTE DE FORMACAO A CABO", "LITOLOGIA INTERPRETADA",
     "INDICIOS DE HIDROCARBONETOS", "DADOS DE TESTES (AMOSTRAGEM E ANALISE)", "DADOS DE PRE-TESTES (REGISTROS DE PRESSAO)",
     "DADOS DE PRE-TESTES (TOMADAS DE PRESSAO)", "OBSERVACOES DE PERFILAGEM", "TEMPERATURA EXTRAPOLADA EM PERFILAGEM",
-    "TESTE DE FORMACAO", "INDICADORES", "OUTRAS INFORMACOES", "DADOS GERAIS DE POCOS", "DADOS DE LOCACAO"}
+    "TESTE DE FORMACAO", "INDICADORES", "DADOS DE REFERENCIA SISMICA", "OUTRAS INFORMACOES", "DADOS GERAIS DE POCOS", "DADOS DE LOCACAO"}
 NAO_LIDAS_NOVO = {"DADOS DE TAMPONAMENTO": "tamponamento", "PERDAS DE CIRCULACAO": "perdas de circulação",
-                  "DADOS DE REFERENCIA SISMICA": "referência sísmica", "FALHAS POCO": "falhas",
+                  "FALHAS POCO": "falhas",
                   "CONDICIONAMENTO": "condicionamento"}
 
 
@@ -857,6 +871,7 @@ def ler_novo(texto: str, estratigrafia: dict | None = None) -> dict:
         "pressoes_cabo": pressoes_cabo([ln for k, v in s.items() if k.startswith("DADOS DE PRE-TESTES") for ln in v]),
         "amostras_cabo": amostras_cabo(s.get("DADOS DE TESTES (AMOSTRAGEM E ANALISE)", [])),
         "litologia": litologia_novo(s.get("LITOLOGIA INTERPRETADA", [])),
+        "sismica": referencia_sismica(s.get("DADOS DE REFERENCIA SISMICA", [])),
         "nao_lidas": sorted(v for k, v in NAO_LIDAS_NOVO.items() if k in s),
         "desconhecidas": sorted(k for k in s if k != "cabecalho" and k not in CONHECIDAS_NOVO and k not in NAO_LIDAS_NOVO),
         "secoes": sorted(k for k in s if k != "cabecalho"),
@@ -887,6 +902,7 @@ def ler(texto: str, estratigrafia: dict | None = None) -> dict:
         "pressoes_cabo": pressoes_cabo(s.get("cabo_pressoes", [])),
         "amostras_cabo": amostras_cabo(s.get("cabo_amostras", [])),
         "litologia": litologia(s.get("litologia", [])),
+        "sismica": referencia_sismica(s.get("sismica", [])),
         "nao_lidas": sorted(v for k, v in NAO_LIDAS.items() if k in s),
         "desconhecidas": secoes_desconhecidas(texto),
         "secoes": sorted(k for k in s if k != "cabecalho"),

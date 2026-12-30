@@ -9,7 +9,7 @@ Código: `motor/sintetico.py`, `ponte/sintetico.py`, `ui/js/sintetico.js`.
 |---|---|---|
 | Sônico (Δt) | qualquer perfil já aberto do poço | não há sismograma |
 | Densidade | qualquer perfil já aberto do poço, mesmo em outro arquivo | dá para estimar do sônico pela correlação de Gardner, com aviso |
-| Tempo × profundidade | [sísmica de poço](checkshot.md) lida | o tempo começa em zero no topo do perfil, com aviso |
+| Tempo × profundidade | [sísmica de poço](checkshot.md) lida; sem ela, a tabela do [AGP](agp.md) do próprio poço (2.4) | o tempo começa em zero no topo do perfil, com aviso |
 | Profundidade vertical | direcional do poço; sem ele, a tabela da sísmica de poço | usa a profundidade medida, com aviso |
 | Topos | os que você marcou e os do AGP; sem AGP, os do RFP com nome | o sismograma sai sem topos |
 
@@ -22,8 +22,8 @@ A frequência vem em 30 Hz só como ponto de partida: troque pela da sísmica qu
    aparece sombreado.
 2. V = 304.800 ÷ Δt e Z = ρ · V.
 3. TWT = Σ 2.000 · Δz ÷ V, com Δz vertical.
-4. Com dois ou mais níveis de sísmica de poço, a diferença entre o tempo dela e o do sônico é repartida em linha reta entre os
-   níveis. Se isso fizesse o tempo andar para trás, vale só a sísmica de poço.
+4. Com dois ou mais níveis de tempo medido (sísmica de poço ou AGP), a diferença entre o tempo dele e o do sônico é repartida em linha reta entre os
+   níveis. Se isso fizesse o tempo andar para trás, vale só o tempo medido.
 5. Z vai para intervalos de 1 ms (média geométrica) e R = (Z₂ − Z₁) ÷ (Z₂ + Z₁).
 6. R convoluído com a ondícula de Ricker de fase zero: w(t) = (1 − 2π²f²t²) · e^(−π²f²t²).
 

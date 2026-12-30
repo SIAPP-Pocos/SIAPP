@@ -43,6 +43,7 @@ const ORIGENS_TELA = {
     "TWT (ms)": "ck.twt", "Vméd (m/s)": "ck.vmed", "Vint (m/s)": "ck.vint" },
   sintetico: { "TWT (ms)": "si.twt", "Z acima": "si.z", "Z abaixo": "si.z", R: "si.r", Reflexo: "si.reflexo",
     "Espessura mínima (m)": "si.resolucao" },
+  amarracao: { "Distância da linha": "am.distancia", Tempo: "am.tempo", "De onde vem": "am.fonte", "Quanto pode errar": "am.erro" },
   temperatura: { "Temperatura no fundo": "tp.fundo", Gradiente: "tp.gradiente", "Mediana*": "tp.mediana", "Metade entre": "tp.faixa",
     "Terreno (°C)": "tp.reta" },
   geradora: { Formação: "rg.formacao", Amostras: "rg.amostras", "COT típico (%)": "rg.cot", "COT das 10%*": "rg.cot",

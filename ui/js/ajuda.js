@@ -135,6 +135,9 @@ const COMO_USAR = [
         "**Abrir um SEG-Y…** se o arquivo já está no computador. Você vê a seção, a linha no mapa e os poços perto dela.",
       "__Para saber como um topo aparece na sísmica__: em **Perfis**, use o **Sismograma sintético**. Ele é calculado com o " +
         "sônico e a densidade do poço.",
+      "__Para ver os topos dos poços em cima da sísmica__: abra a linha, confira o sistema de coordenadas e clique em " +
+        "**Pôr no mapa e achar os poços**. Em **Poços na linha**, cada topo aparece no tempo dele. **Tempo de cada poço** diz se esse tempo foi " +
+        "medido no poço ou emprestado de um vizinho, e **Ajustar com o sismograma** ajuda a conferir.",
       "__Para saber onde o subsolo é mais quente__: em **Temperatura dos poços**, escolha o gradiente ou a temperatura numa " +
         "profundidade e clique em **Mostrar no mapa**. As leituras vêm dos AGPs que você já leu.",
       "__Para ver a gravimetria__: baixe a do SGB em **Dados** › **Acervo** › **Camadas geográficas** e ligue-a em " +

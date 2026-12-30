@@ -26,10 +26,20 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   com o contorno, e o SIAPP não pinta entre os poços.
 - **Geoquímica na ficha do poço e em Perfis.** A ficha mostra os valores típicos por formação. Em Perfis, COT, IH e Tmax aparecem ao lado
   das curvas, na mesma profundidade.
+- **Topos dos poços em cima da sísmica.** Abra uma linha sísmica, ponha-a no mapa e veja, na própria seção, em que tempo está cada formação.
+  - **Poços na linha**: os topos dos poços perto da linha. Escolha a formação e passe o mouse para ver a profundidade e o tempo.
+  - **Tempo de cada poço**: diz se o tempo foi medido no poço ou emprestado de um vizinho, a que distância e com que erro. Você pode trocar.
+  - **Ajustar com o sismograma**: o sismograma do poço ao lado da linha. Mova-o até bater e guarde o ajuste, que vale para a linha toda.
+  - O SIAPP agora lê a tabela de tempo dos AGPs, que poucos poços têm. Os AGPs que você já baixou são relidos sozinhos.
+  - A linha lembra o sistema de coordenadas que você confirmou. Há também o memorial de cálculo.
+- **Mais poços com sismograma no tempo certo.** O Sismograma sintético, em Perfis, usa a tabela de tempo do AGP quando não há sísmica de poço.
 - **Tabelas iguais em todas as telas.** As tabelas do SIAPP seguem agora o mesmo desenho, com números à direita e linhas mais arejadas.
   - Clique no título de uma coluna para ordenar. Outro clique inverte, e o terceiro volta à ordem original. Quem não tem valor fica no fim.
   - Tabelas com 15 linhas ou mais ganham um campo de busca e dizem quantas linhas têm.
   - Ficam na ordem de leitura as tabelas do memorial de cálculo, a de topos da Correlação e as divididas em partes.
+### Correções
+- **Perfis DLIS que o SIAPP recusava agora abrem.** Bastava uma parte do arquivo estar medida em tempo para o arquivo inteiro ser recusado. Agora
+  só essa parte fica de fora, e a tela diz qual.
 
 ## [2.3.0] — 2026-12-28
 ### Novidades

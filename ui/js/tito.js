@@ -126,6 +126,10 @@ const DICAS_TITO = {
       texto: "Uma linha sísmica também entra no mapa. Em **Escolher no REATE**, você acha as da sua bacia.",
       quando: () => $("mapa-vazio").hidden && pocosMapa.length > 0 && !ls.info,
       alvo: () => naTela("#ls-reate") },
+    { id: "pocos-amarrar", tipo: "Próximo passo", pose: "campo",
+      texto: "Com a linha no mapa, abra a seção em **Ver a seção**: os topos dos poços perto dela aparecem em tempo.",
+      quando: () => Boolean(ls.info && ls.pocos.length),
+      alvo: () => naTela("#ls-ver") },
   ],
   secao: [
     { id: "secao-topos", tipo: "Próximo passo", pose: "campo",

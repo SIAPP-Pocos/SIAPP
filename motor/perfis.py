@@ -110,16 +110,34 @@ def _limpar(a: np.ndarray) -> np.ndarray:
     return a
 
 
+class QuadroFora(ErroPerfil):
+    """Um quadro que não serve ao gráfico (em tempo ou em unidade desconhecida). Os outros do mesmo arquivo continuam valendo."""
+
+    def __init__(self, texto: str, aviso: str):
+        super().__init__(texto)
+        self.aviso = aviso
+
+
+def _juntar(quadros: list, fora: list, cab: dict, *quadro) -> None:
+    try:
+        quadros.append(_quadro(*quadro))
+    except QuadroFora as e:
+        fora.append(e)
+        cab.setdefault("avisos", []).append(e.aviso)
+
+
 def _quadro(nome, indice_mnem, indice_unid, prof_bruta, curvas_brutas, descricoes):
     """Monta um quadro padronizado (profundidade em m, crescente)."""
     fator = fator_metros(indice_unid)
     if fator is None and (indice_unid or "").strip().lower() in ("ms", "s", "sec", "msec", "min", "us", "0.5ms", "0.1ms"):
-        raise ErroPerfil(f"Quadro {nome}: indexado por tempo ({indice_mnem} em {indice_unid}), não por profundidade. "
+        raise QuadroFora(f"Quadro {nome}: indexado por tempo ({indice_mnem} em {indice_unid}), não por profundidade. "
                          "É o registro de um teste de formação a cabo (pressão × tempo em cada estação): veja a "
-                         "ficha do poço › Pressões.")
+                         "ficha do poço › Pressões.",
+                         f"O quadro {nome} é medido em tempo ({indice_mnem} em {indice_unid}), não em profundidade, e ficou de fora.")
     if fator is None:
-        raise ErroPerfil(f"Quadro {nome}: índice {indice_mnem!r} em unidade desconhecida "
-                         f"{indice_unid!r} (só profundidade é suportada).")
+        raise QuadroFora(f"Quadro {nome}: índice {indice_mnem!r} em unidade desconhecida "
+                         f"{indice_unid!r} (só profundidade é suportada).",
+                         f"O quadro {nome} tem o índice em uma unidade que o SIAPP não conhece ({indice_unid or 'sem unidade'}) e ficou de fora.")
     prof = _limpar(prof_bruta) * fator
     ordem = np.argsort(prof, kind="stable")
     prof = prof[ordem]
@@ -148,7 +166,7 @@ def _texto(v) -> str:
 
 def ler_dlis(caminho: str):
     from dlisio import dlis
-    quadros, cab = [], {}
+    quadros, fora, cab = [], [], {}
     with dlis.load(caminho) as arquivos:
         varios = len(arquivos) > 1
         for i, lf in enumerate(arquivos):
@@ -182,13 +200,15 @@ def ler_dlis(caminho: str):
                     curvas[ch.name] = (dados[campo] if dim == 1 else None, ch.units or "", dim)
                     desc[ch.name] = ch.long_name if isinstance(ch.long_name, str) else _texto(ch.long_name)
                 nome = f"{i}:{fr.name}" if varios else fr.name
-                quadros.append(_quadro(nome, idx.name, idx.units, dados[nomes[1]], curvas, desc))
+                _juntar(quadros, fora, cab, nome, idx.name, idx.units, dados[nomes[1]], curvas, desc)
+    if fora and not quadros:                                  # só há quadro em tempo: teste a cabo
+        raise fora[0]
     return quadros, cab
 
 
 def ler_lis(caminho: str):
     from dlisio import lis
-    quadros, cab = [], {}
+    quadros, fora, cab = [], [], {}
     with lis.load(caminho) as arquivos:
         for i, lf in enumerate(arquivos):
             for k, dfsr in enumerate(lf.data_format_specs()):
@@ -209,8 +229,9 @@ def ler_lis(caminho: str):
                     col = dados[mn]
                     dim = 1 if col.ndim == 1 else int(np.prod(col.shape[1:]))
                     curvas[mn] = (col if dim == 1 else None, (sb.units or "").strip(), dim)
-                quadros.append(_quadro(f"{i}.{k}", indice, (dfsr.index_units or "").strip(),
-                                       dados[indice], curvas, {}))
+                _juntar(quadros, fora, cab, f"{i}.{k}", indice, (dfsr.index_units or "").strip(), dados[indice], curvas, {})
+    if fora and not quadros:
+        raise fora[0]
     return quadros, cab
 
 
