@@ -4,8 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
-## [2.4.0] — 2026-12-28
+## [2.4.0] — 2026-12-30
 ### Novidades
+- **A barra do alto agora é por área, sem números.** As telas de um mesmo assunto ficam juntas:
+  - **Dados** abre Acervo e Documentos. **Geologia e Reservatório** abre Correlação, Modelagem e Rocha geradora.
+  - **Mapa**, **Perfis**, **Viabilidade** e **Comunidade** têm botão próprio. O menu Mais deixou de existir.
+  - Cada item do menu diz em uma linha o que a tela faz, e a área mostra qual delas está aberta.
+  - Ctrl+1 a Ctrl+6 continuam abrindo as mesmas telas de antes.
+- **Início por área.** Os módulos seguem a mesma divisão da barra, e a Rocha geradora e a Viabilidade também mostram como estão no projeto.
+- **Ajuda e Tito em dia.** Como usar o SIAPP ganhou os assuntos **Geofísica** (linha sísmica, sismograma, temperatura, gravimetria e
+  magnetometria) e **Rocha geradora**. O Tito passou a dar dicas também sobre isso e sobre as falhas.
 - **Rocha geradora.** Uma tela nova para ver que formações de uma bacia podem ter gerado petróleo. O SIAPP baixa do REATE as análises de
   carbono orgânico (COT) e pirólise da bacia inteira, num arquivo pequeno, e liga cada amostra à formação pelos topos do poço.
   - **Comparar as formações**: quantas amostras de cada uma são ricas em matéria orgânica (COT) e quantas já esquentaram (Tmax). Ordene por qualquer coluna e busque pelo nome. Clique numa
@@ -14,11 +22,10 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - O SIAPP não decide por você. Os limites são seus, dá para ver só testemunho, e **A sua conclusão** fica guardada com o seu nome.
   - A tela conta as amostras que ficaram sem formação e por quê. Quanto mais AGPs lidos, menos ficam de fora.
   - Dá para exportar as tabelas em CSV e abrir o memorial de cálculo. Vale para 23 bacias; o Pantanal não tem essa planilha no REATE.
-- **Rocha geradora no Mapa.** Em 4 Mapa, colora os poços pelo COT, pelo IH ou pelo Tmax de uma formação. Poço com poucas medidas aparece só
+- **Rocha geradora no Mapa.** Em Mapa, colore os poços pelo COT, pelo IH ou pelo Tmax de uma formação. Poço com poucas medidas aparece só
   com o contorno, e o SIAPP não pinta entre os poços.
-- **Geoquímica na ficha do poço e em 3 Perfis.** A ficha mostra os valores típicos por formação. Em Perfis, COT, IH e Tmax aparecem ao lado
+- **Geoquímica na ficha do poço e em Perfis.** A ficha mostra os valores típicos por formação. Em Perfis, COT, IH e Tmax aparecem ao lado
   das curvas, na mesma profundidade.
-- **Ajuda e dicas do Tito** sobre a Rocha geradora.
 - **Tabelas iguais em todas as telas.** As tabelas do SIAPP seguem agora o mesmo desenho, com números à direita e linhas mais arejadas.
   - Clique no título de uma coluna para ordenar. Outro clique inverte, e o terceiro volta à ordem original. Quem não tem valor fica no fim.
   - Tabelas com 15 linhas ou mais ganham um campo de busca e dizem quantas linhas têm.

@@ -24,20 +24,25 @@
     </div>
     <nav class="abas" id="abas" role="tablist">
       <button class="aba ativa" id="aba-projeto" data-vista="projeto" role="tab" aria-selected="true">Início</button>
-      <button class="aba" id="aba-dados" data-vista="dados" role="tab" aria-selected="false"><span class="aba-num">1</span>Acervo</button>
-      <button class="aba" id="aba-docs" data-vista="docs" role="tab" aria-selected="false"><span class="aba-num">2</span>Documentos</button>
-      <button class="aba" id="aba-perfis" data-vista="perfis" role="tab" aria-selected="false"><span class="aba-num">3</span>Perfis</button>
-      <button class="aba" id="aba-mapa" data-vista="mapa" role="tab" aria-selected="false"><span class="aba-num">4</span>Mapa</button>
-      <button class="aba" id="aba-interp" data-vista="interp" data-sub-interp="secao" role="tab" aria-selected="false"><span class="aba-num">5</span>Correlação</button>
-      <button class="aba" id="aba-modelo" data-vista="interp" data-sub-interp="bloco" role="tab" aria-selected="false"><span class="aba-num">6</span>Modelagem</button>
-      <button class="aba aba-com" id="aba-comunidade" data-vista="comunidade" data-titulo="Comunidade: contribuir, painel e biblioteca" role="tab" aria-selected="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="5.5" cy="5.5" r="2.2"></circle><circle cx="11" cy="6.3" r="1.8"></circle><path d="M1.5 13.5c.4-2.4 2-3.7 4-3.7s3.6 1.3 4 3.7M10 9.9c2 0 3.6.9 4.2 3.1"></path></svg><span class="aba-com-nome">Comunidade</span><span class="aba-aviso" id="aba-comunidade-aviso" hidden aria-label="(base nova)"></span></button>
-      <div class="menu abas-mais">
-        <button class="aba" id="aba-mais" type="button" aria-haspopup="menu" aria-expanded="false"><span id="aba-mais-nome">Mais</span> ▾</button>
-        <div class="menu-pop" role="menu" hidden>
-          <button class="aba menu-item" id="aba-viab" data-vista="viab" role="menuitem">Viabilidade</button>
-          <button class="aba menu-item" id="aba-geradora" data-vista="geradora" role="menuitem">Rocha geradora</button>
+      <div class="menu menu-area">
+        <button class="aba" id="area-dados" type="button" aria-haspopup="menu" aria-expanded="false">Dados<span class="area-onde"></span> ▾</button>
+        <div class="menu-pop" role="menu" aria-label="Dados" hidden>
+          <button class="aba menu-item" id="aba-dados" data-vista="dados" role="menuitem"><span class="aba-nome">Acervo</span><span class="aba-desc">Baixar do REATE e da ANP, e o que já está no projeto</span></button>
+          <button class="aba menu-item" id="aba-docs" data-vista="docs" role="menuitem"><span class="aba-nome">Documentos</span><span class="aba-desc">PDFs e imagens, Leitor de AGP e linhas sísmicas</span></button>
         </div>
       </div>
+      <button class="aba" id="aba-mapa" data-vista="mapa" role="tab" aria-selected="false">Mapa</button>
+      <button class="aba" id="aba-perfis" data-vista="perfis" role="tab" aria-selected="false">Perfis</button>
+      <div class="menu menu-area">
+        <button class="aba" id="area-geologia" type="button" aria-haspopup="menu" aria-expanded="false">Geologia e Reservatório<span class="area-onde"></span> ▾</button>
+        <div class="menu-pop" role="menu" aria-label="Geologia e Reservatório" hidden>
+          <button class="aba menu-item" id="aba-interp" data-vista="interp" data-sub-interp="secao" role="menuitem"><span class="aba-nome">Correlação</span><span class="aba-desc">Seção estratigráfica entre poços</span></button>
+          <button class="aba menu-item" id="aba-modelo" data-vista="interp" data-sub-interp="bloco" role="menuitem"><span class="aba-nome">Modelagem</span><span class="aba-desc">Bloco 3D, camadas, falhas, volumetria e simulador</span></button>
+          <button class="aba menu-item" id="aba-geradora" data-vista="geradora" role="menuitem"><span class="aba-nome">Rocha geradora</span><span class="aba-desc">COT e pirólise por formação</span></button>
+        </div>
+      </div>
+      <button class="aba" id="aba-viab" data-vista="viab" role="tab" aria-selected="false">Viabilidade</button>
+      <button class="aba aba-com" id="aba-comunidade" data-vista="comunidade" data-titulo="Comunidade: contribuir, painel e biblioteca" role="tab" aria-selected="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="5.5" cy="5.5" r="2.2"></circle><circle cx="11" cy="6.3" r="1.8"></circle><path d="M1.5 13.5c.4-2.4 2-3.7 4-3.7s3.6 1.3 4 3.7M10 9.9c2 0 3.6.9 4.2 3.1"></path></svg><span class="aba-com-nome">Comunidade</span><span class="aba-aviso" id="aba-comunidade-aviso" hidden aria-label="(base nova)"></span></button>
     </nav>
     <div class="topo-acoes">
       <button class="acao" id="btn-busca" type="button" title="Buscar poço (Ctrl+K)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span>Buscar poço</span><kbd class="tecla" id="btn-busca-tecla">Ctrl+K</kbd></button>
@@ -105,7 +110,7 @@
 
         <section class="ini-sec" id="ini-sec-modulos" hidden>
           <h2 class="ini-sec-titulo">Módulos</h2>
-          <div class="mod-grade" id="ini-modulos"></div>
+          <div class="mod-grade mod-areas" id="ini-modulos"></div>
           <div class="mod-extras" id="ini-extras"></div>
         </section>
 
@@ -576,7 +581,7 @@
       </section>
       <section class="etapa" id="ls-etapa">
         <h2>Linha sísmica</h2>
-        <p class="ajuda">Baixe uma linha do REATE em 2 Documentos › Linhas sísmicas, ou abra um arquivo SEG-Y (.sgy) do seu computador.
+        <p class="ajuda">Baixe uma linha do REATE em Documentos › Linhas sísmicas, ou abra um arquivo SEG-Y (.sgy) do seu computador.
           Dá para ver a seção, pôr a linha no mapa e saber que poços passam perto dela.</p>
         <button type="button" class="btn secundario" id="ls-reate">Escolher no REATE</button>
         <button type="button" class="btn secundario" id="ls-abrir">Abrir um SEG-Y…</button>
@@ -1270,7 +1275,7 @@
           <section class="transcrever" id="tr-box" role="tabpanel" aria-labelledby="pg-aba-dados" hidden>
             <p class="ajuda tr-intro">Guarde aqui números e nomes do poço que estão escritos nesta página. Cada dado
               leva junto a página e o lugar na imagem, para qualquer pessoa conferir depois. Todo dado aparece na ficha
-              do poço (4. Mapa) e vai na sua contribuição, se você enviar para a comunidade.</p>
+              do poço (Mapa) e vai na sua contribuição, se você enviar para a comunidade.</p>
             <form class="tr-form" id="tr-form">
               <div class="tr-passo largo"><span class="tr-num">1</span><div>
                 <strong>Marque na imagem</strong>

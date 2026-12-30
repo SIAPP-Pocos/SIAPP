@@ -46,6 +46,12 @@ def test_api_abrir_outro_projeto_e_resumo_dos_modulos(api, tmp_path, monkeypatch
     assert api.escolher_pasta()["ok"]
     r = api.inicio_resumo()
     assert r["ok"] and r["docs"]["total"] == 0 and r["secao"]["ultima"] is None and r["bloco"]["ultimo"] is None
+    assert r["geradora"] == {"bacias": [], "amostras": 0, "pocos": 0} and r["viab"] == {"n": 0, "ultima": None}
+    contas = os.path.join(api._projeto.pasta, "execucoes", "viabilidade")
+    os.makedirs(contas, exist_ok=True)
+    for nome in ("20261229-080000_comparacao_x.json", "20261230-101500_areas_a_b.json", "outro.json"):
+        open(os.path.join(contas, nome), "w").close()
+    assert api.inicio_resumo()["viab"] == {"n": 2, "ultima": "2026-12-30T10:15:00"}      # só contas, pela data do nome
     novo = api.projeto_criar("Sergipe", ["Sergipe"])
     assert novo["ok"] and os.path.isdir(novo["pasta"])
     lista = api.projetos()

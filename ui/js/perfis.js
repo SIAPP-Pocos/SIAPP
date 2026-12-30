@@ -60,9 +60,9 @@ function itemTesteCabo(p) {
   b.append(el("span", "d-nome", p.nome), info);
   b.title = "Teste de formação a cabo (RFT, SFT, MDT…): a sonda para em cada profundidade e mede a pressão da " +
             "formação. Não é um perfil ao longo do poço, por isso não abre aqui. Clique para ver as pressões na " +
-            "ficha do poço (4. Mapa).";
+            "ficha do poço (Mapa).";
   b.onclick = () => {
-    if (!p.poco) { status("Não sei de que poço é este teste. Abra o poço em 4. Mapa.", "erro"); return; }
+    if (!p.poco) { status("Não sei de que poço é este teste. Abra o poço no Mapa.", "erro"); return; }
     status(`${p.nome}: teste de formação a cabo. As pressões estão na ficha do poço ${p.poco}, em "Pressões".`, "ok");
     irPara("mapa", "abrirFicha", p.poco);
   };

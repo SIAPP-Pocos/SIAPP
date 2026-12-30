@@ -6,6 +6,8 @@ import zipfile
 
 import pytest
 
+from interface_util import clicar_aba
+
 pytestmark = pytest.mark.interface
 
 
@@ -30,16 +32,14 @@ def conectar(janela, bacia="Potiguar"):
 
 def ir(p, aba, sub=None):
     """Vai até uma aba (e uma sub-aba do Acervo). Correlação e Modelagem são abas próprias no topo
-    (ir(p, "interp", "bloco") clica em "6 Modelagem"); a Rocha geradora e a Viabilidade ficam no menu "Mais" e, desde a 1.3, a Comunidade
-    é aba própria no topo."""
+    (ir(p, "interp", "bloco") abre a Modelagem). Desde a 2.4, o que fica numa área (Dados, Geologia e Reservatório) é um
+    item do menu dela."""
     if aba == "interp":
-        p.click("#aba-modelo" if sub == "bloco" else "#aba-interp")
+        clicar_aba(p, "modelo" if sub == "bloco" else "interp")
         if sub == "bloco":       # 0.59: os passos vêm recolhidos (receita); os testes mexem em tudo
             p.evaluate("document.querySelectorAll('#vista-bloco details.passo').forEach(d => d.open = true)")
         return
-    if p.evaluate(f"Boolean(document.querySelector('.abas-mais #aba-{aba}'))"):
-        p.click("#aba-mais")
-    p.click(f"#aba-{aba}")
+    clicar_aba(p, aba)
     if sub and aba == "dados":
         p.click(f".sub-nav [data-sub='{sub}']")
 
@@ -66,17 +66,21 @@ def test_abre_no_inicio_e_abre_projeto(janela):
     assert re.match(r"v\d+\.\d+\.\d+", p.text_content("#versao"))
     assert p.is_visible("#vista-projeto") and not p.is_visible("#vista-dados")
     abrir_projeto(janela)
-    janela.esperar("document.querySelectorAll('#ini-modulos .mod').length === 6")     # 0.58: módulos com estado
+    janela.esperar("document.querySelectorAll('#ini-modulos .mod').length === 5")     # 2.4: módulos por área
+    assert p.locator("#ini-modulos [data-modulo]").evaluate_all("l => l.map(e => e.dataset.modulo)") == [
+        "dados", "docs", "secao", "bloco", "geradora", "mapa", "perfis", "viab"]
+    assert "nenhuma bacia" in p.text_content("#ini-modulos [data-modulo=geradora]")
+    assert "Nenhuma conta" in p.text_content("#ini-modulos [data-modulo=viab]")
     assert "Nenhum documento baixado" in p.text_content("#ini-modulos [data-modulo=docs]")
     assert p.text_content("#ini-nome") == "Projeto principal"
-    p.click("#aba-dados")
+    clicar_aba(p, "dados")
     assert not p.is_visible("#etapa-bacia.bloqueada")
     assert not janela.erros_js, janela.erros_js
 
 
 def test_abas_trocam_de_vista(janela):
     p = janela.page
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     assert p.is_visible("#vista-docs") and not p.is_visible("#vista-projeto")
     assert "Abra primeiro o projeto" in p.text_content("#docs-resumo")
     ir(p, "comunidade")
@@ -112,7 +116,7 @@ def test_comunidade_autor_exportar_importar(janela):
     p.click("#previa .btn:not(.secundario)")
     janela.esperar("document.querySelectorAll('#lista-pacotes li button').length === 1")
     api._janela.create_file_dialog = original
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.getElementById('n-com').textContent === '1'")
     assert not janela.erros_js, janela.erros_js
 
@@ -188,7 +192,7 @@ def test_transcricao_com_caixa_e_sugestao(janela, tmp_path):
     r = md.processar_arquivo(str(pasta / "rev.pdf"), tessdata=str(tmp_path))
     api._projeto.salvar_texto(rel, r)
     api._indice.substituir_documento(rel, "Potiguar", "7-GMR-13-RN", "rev.pdf", r["paginas"], api._corretor)
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 1")
     p.click("#lista-docs button")
     janela.esperar("document.getElementById('pg-num').textContent.includes('1 de 1')")
@@ -223,7 +227,7 @@ def test_tif_sem_processar_abre_amplia_e_arquivo_qualquer_abre_fora(janela, tmp_
     pasta.mkdir(parents=True)
     folhas = [Image.new("RGB", (500, 7000), "white"), Image.new("RGB", (500, 700), "gray")]
     folhas[0].save(str(pasta / "perfil.tif"), save_all=True, append_images=folhas[1:])
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 1")
     assert "sem texto" in p.text_content("#lista-docs")
     p.click("#lista-docs button")
@@ -1848,7 +1852,7 @@ def test_correcao_fica_colorida_a_vista_no_texto_e_na_imagem(janela, tmp_path):
     r = md.processar_arquivo(str(pasta / "p.pdf"), tessdata=str(tmp_path))
     api._projeto.salvar_texto(rel, r)
     api._indice.substituir_documento(rel, "Potiguar", "7-GMR-13-RN", "p.pdf", r["paginas"], api._corretor)
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 1")
     p.click("#lista-docs button")
     janela.esperar("document.getElementById('pg-num').textContent.includes('1 de 1')")
@@ -2042,7 +2046,7 @@ def test_documentos_por_tipo_ler_corrigir_e_buscar(janela):
     p = janela.page
     abrir_projeto(janela)
     ttd.montar(janela.api)
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 5")
     # reconhecer texto: a janela abre no tipo da lista, com nada marcado; ao marcar, o tempo aparece como aproximação
     p.click("[data-tipo=pasta_poco]")
@@ -2101,7 +2105,7 @@ def test_documentos_nao_rolam_sozinhos(janela):
     p = janela.page
     abrir_projeto(janela)
     _muitos_documentos(janela)
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.querySelectorAll('.tipo-doc').length > 3")
     coluna = "document.querySelector('#vista-docs > .lateral')"
 
@@ -2138,7 +2142,7 @@ def test_reconhecer_texto_marcar_todos_avisa_quando_sao_muitos(janela):
     _muitos_documentos(janela)
     pedidos = []
     janela.api.processar_documentos = lambda rels, segunda=True: pedidos.append(rels) or {"ok": True, "enfileirados": len(rels)}
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.querySelectorAll('.tipo-doc').length > 3")
     p.click(".tipo-doc[data-tipo='pasta_poco']")
     p.click("#btn-ocr")
@@ -2196,7 +2200,7 @@ def test_lista_agrupada_filtro_e_busca_no_escopo(janela, tmp_path):
     p = janela.page
     abrir_projeto(janela)
     rels = _docs_de_teste(janela, tmp_path)
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 3")
     # agrupado por bacia › poço, com o campo do cadastro
     assert p.locator(".grupo-docs.bacia").count() == 2
@@ -2243,7 +2247,7 @@ def test_editar_texto_da_pagina_e_possiveis_erros(janela, tmp_path):
     p = janela.page
     abrir_projeto(janela)
     rels = _docs_de_teste(janela, tmp_path)
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 3")
     p.evaluate(f"abrirPagina({rels[2]!r}, 2, '')")
     janela.esperar("document.getElementById('pg-num').textContent === 'pág 2 de 2'")
@@ -2290,7 +2294,7 @@ def test_transcrever_trecho_de_texto_livre(janela, tmp_path):
     p = janela.page
     abrir_projeto(janela)
     rels = _docs_de_teste(janela, tmp_path)
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 3")
     p.evaluate(f"abrirPagina({rels[0]!r}, 1, '')")
     janela.esperar("document.getElementById('pg-num').textContent === 'pág 1 de 3'")
@@ -2313,7 +2317,7 @@ def test_intervalo_alvo_com_o_que_o_documento_diz(janela, tmp_path):
     p = janela.page
     abrir_projeto(janela)
     rels = _docs_de_teste(janela, tmp_path)
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 3")
     p.evaluate(f"abrirPagina({rels[0]!r}, 1, '')")
     janela.esperar("document.getElementById('pg-num').textContent === 'pág 1 de 3'")
@@ -3489,7 +3493,7 @@ def test_mapas_novos_em_camadas(janela, tmp_path):
     assert "nenhum poço avaliado" in p.text_content("[data-camada='JANDAI'] small")
     assert p.get_attribute("[data-camada='ACU'] small", "data-procedencia") == "bl.mapa_net_pay"
     p.click("[data-camada='JANDAI']")
-    janela.esperar("document.getElementById('bl-m2d-vazio-texto').textContent.includes('3 Perfis')")
+    janela.esperar("document.getElementById('bl-m2d-vazio-texto').textContent.includes('em Perfis')")
     assert p.is_hidden("#bl-m2d-vista")
     # o erro pede a medida em Validar, e a tela leva até lá
     p.click("[data-camada='ACU']")
@@ -3540,9 +3544,11 @@ def test_mapas_novos_em_camadas(janela, tmp_path):
 def test_abas_pelo_fluxo_menus_e_ajuda(janela):
     p = janela.page
     rotulos = [t.strip() for t in p.locator("#abas > .aba").all_text_contents()]
-    assert rotulos == ["Início", "1Acervo", "2Documentos", "3Perfis", "4Mapa", "5Correlação", "6Modelagem",
-                       "Comunidade"]                     # 1.3: a Comunidade saiu do Mais
-    assert p.is_hidden("#aba-viab") and p.is_hidden("#btn-dividir") and p.is_hidden("#versao")
+    assert rotulos == ["Início", "Mapa", "Perfis", "Viabilidade", "Comunidade"]
+    areas = p.locator("#abas > .menu-area")                # 2.4: áreas no lugar dos números e do Mais
+    assert [areas.nth(i).locator(".aba-nome").all_text_contents() for i in range(areas.count())] == [
+        ["Acervo", "Documentos"], ["Correlação", "Modelagem", "Rocha geradora"]]
+    assert p.is_hidden("#aba-dados") and p.is_hidden("#aba-modelo") and p.is_hidden("#btn-dividir") and p.is_hidden("#versao")
     abrir_projeto(janela)
     janela.esperar("document.getElementById('projeto-nome').textContent === 'Projeto principal'")
     # Correlação e Modelagem: abas próprias, cada uma marcada sozinha
@@ -3551,10 +3557,15 @@ def test_abas_pelo_fluxo_menus_e_ajuda(janela):
     assert "ativa" not in p.get_attribute("#aba-interp", "class")
     ir(p, "interp", "secao")
     assert p.is_visible("#vista-secao") and "ativa" not in p.get_attribute("#aba-modelo", "class")
-    # "Mais" leva a Viabilidade e mostra o nome dela
+    # a área acende e diz a tela aberta; o item também; ao escolher, o menu fecha
+    onde = "#area-geologia .area-onde"
+    assert "ativa" in p.get_attribute("#area-geologia", "class") and p.text_content(onde) == " · Correlação"
+    assert p.get_attribute("#aba-interp", "aria-current") == "page" and p.is_hidden("#aba-interp")
+    ir(p, "geradora")
+    assert p.is_visible("#vista-geradora") and p.text_content(onde) == " · Rocha geradora"
     ir(p, "viab")
-    assert p.is_visible("#vista-viab") and p.text_content("#aba-mais-nome") == "Viabilidade"
-    assert p.is_hidden("#aba-viab")                       # o menu fechou
+    assert p.is_visible("#vista-viab") and p.text_content(onde) == ""
+    assert "ativa" not in p.get_attribute("#area-geologia", "class")
     # Acervo: subabas no topo; sem lateral vazia
     ir(p, "dados", "cadastro")
     assert "sem-lateral" in p.get_attribute("#vista-dados", "class") and p.is_hidden("#vista-dados > .lateral")
@@ -3618,15 +3629,15 @@ def test_atalhos_de_teclado_editaveis(janela):
     assert p.is_visible("#vista-bloco")
     p.keyboard.press("Control+0")
     assert p.is_visible("#vista-projeto")
-    # muda "3 · Perfis" para Ctrl+Alt+P
+    # muda "Perfis" para Ctrl+Alt+P
     p.click("#btn-ajuda")
     p.click("[data-ajuda='atalhos']")
-    linha = p.locator(".tabela-atalhos tr", has_text="3 · Perfis")
+    linha = p.locator(".tabela-atalhos tr", has_text="Perfis")
     linha.locator("button").click()
     p.keyboard.press("Control+Alt+p")
     janela.esperar("prefs.atalhos.m3 === 'Ctrl+Alt+P'")
-    # dar a "1 · Acervo" a tecla que já é da busca: as duas trocam
-    p.locator(".tabela-atalhos tr", has_text="1 · Acervo").locator("button").click()
+    # dar a "Acervo" a tecla que já é da busca: as duas trocam
+    p.locator(".tabela-atalhos tr", has_text="Acervo").locator("button").click()
     p.keyboard.press("Control+k")
     janela.esperar("prefs.atalhos.m1 === 'Ctrl+K' && prefs.atalhos.busca === 'Ctrl+1'")
     assert "trocaram de tecla" in p.text_content("#status")
@@ -3686,7 +3697,7 @@ def test_projeto_aberto_recarrega_a_aba_visivel(janela, tmp_path):
     """E1 da revisão: o aviso "projeto aberto" chega antes da resposta (como no pywebview) e a aba
     que está na tela tem de recarregar."""
     p = janela.page
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     assert "Abra primeiro o projeto" in p.text_content("#docs-resumo")
     janela.api._abrir_projeto(str(tmp_path / "ambiente_teste"))      # só o aviso chega à página
     janela.esperar("!document.getElementById('docs-resumo').textContent.includes('Abra primeiro')")
@@ -3794,7 +3805,7 @@ def test_novidades_e_configuracao_de_atualizar(janela):
 def test_modelo_3d_em_receita(janela):
     p = janela.page
     abrir_projeto(janela)
-    p.click("#aba-modelo")
+    clicar_aba(p, "modelo")
     # só o passo 1 aberto; os outros com uma linha do que está escolhido; Montar sempre à vista
     assert p.evaluate("[...document.querySelectorAll('#vista-bloco details.passo')].map(d => d.open)") == \
         [True, False, False, False, False]
@@ -3813,7 +3824,7 @@ def test_modelo_3d_em_receita(janela):
 def test_largura_da_barra_lateral(janela):
     p = janela.page
     abrir_projeto(janela)
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     lat = p.locator("#vista-docs > .lateral")
     caixa = lat.bounding_box()
     x, y = caixa["x"] + caixa["width"] - 2, caixa["y"] + 200
@@ -4295,9 +4306,7 @@ def test_comunidade_no_topo_avisa_base_nova_e_liga_o_dado_a_pagina(janela, monke
     from motor import comunidade as mc
     p = janela.page
     assert p.is_visible("#aba-comunidade") and p.is_hidden("#aba-comunidade-aviso")
-    p.click("#aba-mais")
-    assert not p.locator(".menu-pop #aba-comunidade").count()             # saiu do menu Mais
-    p.keyboard.press("Escape")
+    assert not p.locator(".menu-pop #aba-comunidade").count()             # botão próprio, fora dos menus
     # alguém transcreveu um dado no documento x.pdf; a base com o pacote foi publicada
     outro = mb.Banco(str(tmp_path / "outro.sqlite"))
     outro.registrar_arquivo("bruto/P/x.pdf", bacia="Potiguar", poco_id="7-GMR-13-RN", sha256="cd" * 32,
@@ -4519,7 +4528,7 @@ def test_leitura_lado_a_lado_linha_a_linha_editor_e_dados_do_poco(janela, tmp_pa
     p = janela.page
     abrir_projeto(janela)
     rels = _docs_de_teste(janela, tmp_path)
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 3")
     p.evaluate(f"abrirPagina({rels[0]!r}, 1, '')")
     janela.esperar("document.getElementById('pg-num').textContent === 'pág 1 de 3'")
@@ -4568,7 +4577,7 @@ def test_tirar_o_que_nao_e_texto_e_juntar_so_nesta_pagina(janela, tmp_path):
     p = janela.page
     abrir_projeto(janela)
     rels = _docs_de_teste(janela, tmp_path)
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("document.querySelectorAll('#lista-docs button').length === 3")
     p.evaluate(f"abrirPagina({rels[0]!r}, 1, '')")
     janela.esperar("document.getElementById('pg-num').textContent === 'pág 1 de 3'")

@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from interface_util import abrir_destacada, foto
+from interface_util import abrir_destacada, clicar_aba, foto
 from motor import preferencias as mpf
 from test_ajuda import UI, _ler, _sem_espacos, _texto_da_interface
 
@@ -26,7 +26,7 @@ def test_rotulos_das_dicas_existem_na_interface():
 
 def test_dicas_curtas_com_pose_que_existe():
     ids = re.findall(r'\{ id: "([\w-]+)", tipo: "([^"]+)", pose: "(\w+)"', JS)
-    assert len(ids) == 30 and len({i for i, _, _ in ids}) == 30
+    assert len(ids) == 42 and len({i for i, _, _ in ids}) == 42
     assert {t for _, t, _ in ids} == {"Próximo passo", "Atalho", "Confira"}
     for pose in {p for _, _, p in ids} | set(re.findall(r'pose: "(\w+)"', JS)) | {"espiando"}:
         caminho = os.path.join(UI, "img", "mascote", f"{pose}.png")
@@ -77,19 +77,19 @@ def test_tito_fala_uma_vez_em_cada_aba(janela):
     assert _dica(janela) == "inicio-acervo"
     assert not p.is_visible("#tito") and not p.is_visible("#mascote-ajuda")      # um Tito só na tela
     p.click("#tito-mostrar")
-    assert p.evaluate("document.querySelector('.tito-alvo').closest('.mod').dataset.modulo") == "dados"
+    assert p.evaluate("document.querySelector('.tito-alvo').closest('[data-modulo]').dataset.modulo") == "dados"
     foto(janela, "tito-inicio")
     p.click("#tito-entendi")
     assert p.evaluate("!document.querySelector('.tito-alvo')") and p.is_visible("#mascote-ajuda")
 
-    p.click("#aba-dados")
+    clicar_aba(p, "dados")
     janela.esperar(FALANDO)
     assert _dica(janela) == "acervo-conectar" and p.is_visible("#tito-pose")
     assert "Conectar" in p.text_content("#tito-texto") and "*" not in p.text_content("#tito-texto")
     foto(janela, "tito-acervo")
-    p.click("#aba-docs")                                          # trocar de aba cala na hora
+    clicar_aba(p, "docs")                                          # trocar de aba cala na hora
     assert p.evaluate(CALADO)
-    p.click("#aba-dados")
+    clicar_aba(p, "dados")
     p.wait_for_timeout(1600)
     assert p.evaluate(CALADO)                                    # já falou aqui
     p.click("#tito")                                              # clicar traz a dica de volta
@@ -108,7 +108,7 @@ def test_tito_ponto_quando_a_situacao_muda(janela):
     _ligar(janela)
     janela.esperar(FALANDO)
     p.click("#tito-entendi")
-    p.click("#aba-dados")
+    clicar_aba(p, "dados")
     janela.esperar(FALANDO)
     p.evaluate("baciaConectada = 'Sergipe'; atualizarBaciaLevantamento(); titoConferir(0)")
     janela.esperar(CALADO)                                       # conectou: a dica de conectar não vale mais
@@ -126,7 +126,7 @@ def test_tito_ponto_quando_a_situacao_muda(janela):
 def test_tito_nao_interrompe(janela):
     p = janela.page
     _abrir_projeto(janela)
-    p.click("#aba-dados")
+    clicar_aba(p, "dados")
     p.evaluate("abrirConfig('config')")
     _ligar(janela)
     p.wait_for_timeout(1500)
@@ -177,7 +177,7 @@ def test_tito_varias_dicas_e_segunda_visita(janela):
     p.click("#tito")
     assert _dica(janela) == "bloco-validar" and not p.is_visible("#tito-contador")
     p.click("#tito-entendi")
-    p.click("#aba-dados")
+    clicar_aba(p, "dados")
     janela.esperar("tito.vista === 'dados'")
     p.evaluate("trocarAba('bloco')")
     janela.esperar("tito.vista === 'bloco' && tito.voltou")
@@ -194,12 +194,11 @@ def test_tito_situacoes_que_dependem_do_projeto(janela):
     _abrir_projeto(janela)
     ids = "titoDicas().map((d) => d.id)"
     p.evaluate("titoAvaliar(); resumoInicio.dados.pocos = 3; resumoInicio.dados.bacias = ['Sergipe']")
-    assert p.evaluate(ids) == ["inicio-busca"]
+    assert p.evaluate(ids) == ["inicio-busca", "inicio-areas"]
     assert "Ctrl+K" in p.evaluate("DICAS_TITO.projeto[1].texto()")
     p.evaluate("prefs.atalhos.busca = ''")
     assert "**Buscar poço**" in p.evaluate("DICAS_TITO.projeto[1].texto()")
 
-    p.click("#aba-mais")
     p.click("#aba-viab")
     janela.esperar("tito.vista === 'viab' && ext.camadas.length > 0")
     assert p.evaluate(ids) == ["viab-camadas"]
@@ -209,7 +208,7 @@ def test_tito_situacoes_que_dependem_do_projeto(janela):
     p.evaluate("novidadeBase = {ha_novidade: true, versao: '9', pacotes_novos: []}")
     assert p.evaluate(ids) == ["com-base"]
 
-    p.click("#aba-docs")
+    clicar_aba(p, "docs")
     janela.esperar("tito.vista === 'docs'")
     p.evaluate("""$('painel-pagina').hidden = false; $('pg-aviso').hidden = false;
                   paginaAtual = {processado: true}; tr.fatos = []""")
@@ -221,3 +220,44 @@ def test_tito_situacoes_que_dependem_do_projeto(janela):
                        "return [r.left, r.right, r.top]; })()")
     assert caixa[0] > 0 and caixa[1] <= 620 and caixa[2] > 0          # cabe na janela estreita, com texto grande
     foto(janela, "tito-estreito")
+
+
+@pytest.mark.interface
+def test_tito_dicas_de_geofisica_e_falhas(janela):
+    """2.4: sismograma, linhas sísmicas, temperatura, gravimetria, magnetometria e falhas, cada uma na sua situação."""
+    p = janela.page
+    _abrir_projeto(janela)
+    ids = "titoDicas().map((d) => d.id)"
+
+    clicar_aba(p, "docs")
+    janela.esperar("tito.vista === 'docs'")
+    assert p.evaluate(ids) == []
+    p.evaluate("tito.voltou = true")
+    assert p.evaluate(ids) == ["docs-sismica"]
+    p.click("#docs-modo-sismica")
+    assert p.evaluate(ids) == ["docs-sismica-bacia"] and p.evaluate("DICAS_TITO.docs[4].alvo().id") == "rs-listar"
+
+    clicar_aba(p, "mapa")
+    janela.esperar("tito.vista === 'mapa'")
+    p.evaluate("$('mapa-vazio').hidden = true; pocosMapa = [{}]; sec.ultima = {}; tito.voltou = false")
+    assert p.evaluate(ids) == []
+    p.evaluate("tito.voltou = true")
+    assert p.evaluate(ids) == ["pocos-temperatura", "pocos-sismica"]
+    p.evaluate("tg.dados = {}; mg.camada = {}; sig.faixas.sgb_gravimetria = {}; ls.info = {}")
+    assert p.evaluate(ids) == ["pocos-terreno", "pocos-gravimetria", "pocos-magnetometria"]
+    p.fill("#tg-superficie", "28")
+    assert "pocos-terreno" not in p.evaluate(ids)
+
+    p.evaluate("tg.dados = mg.camada = ls.info = null; delete sig.faixas.sgb_gravimetria; trocarAba('bloco')")
+    janela.esperar("tito.vista === 'bloco'")
+    p.evaluate("fa.lista = [{id: 'f1'}]")
+    assert "bloco-falhas" in p.evaluate(ids)
+    p.evaluate("fa.escolhas = {f1: {rejeito_m: '', alto: 0}}")
+    assert "bloco-falhas" not in p.evaluate(ids)
+
+    p.evaluate("""trocarAba('perfis'); for (let e = $('si-calcular'); e; e = e.parentElement) e.hidden = false;
+                  si.info = {}; pf.fatos = pf.fatos || []""")
+    janela.esperar("tito.vista === 'perfis'")
+    assert "perfis-sismograma" in p.evaluate(ids)
+    p.evaluate("si.dados = {gardner: true}")
+    assert "perfis-sismograma" not in p.evaluate(ids) and "perfis-sismograma-densidade" in p.evaluate(ids)

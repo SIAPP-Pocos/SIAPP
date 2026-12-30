@@ -60,7 +60,7 @@ function desenharTemperatura() {
   const deFora = faltas.length ? ` Ficaram de fora: ${faltas.join("; ")}.` : "";
   if (!m.pocos.length) {
     box.appendChild(el("p", "ajuda", m.lidos ? `Nenhum poço serve com estas escolhas.${deFora}`
-      : "Nenhum AGP lido traz temperatura. Leia os AGPs da bacia em 1 Acervo e volte aqui."));
+      : "Nenhum AGP lido traz temperatura. Leia os AGPs da bacia em Acervo e volte aqui."));
     return;
   }
   Object.assign(ESTILO_CAMADA, { [TG_ID]: { cor: CORES_FAIXA[4], raio: 6, valor: "valor", unidade } });

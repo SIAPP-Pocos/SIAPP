@@ -29,10 +29,10 @@ from . import utm
 GRAVIMETRIA = "sgb_gravimetria"
 PERCENTIL_INCLINACAO = 97       # a cor satura aí: uma falha ou um cone de poços não apaga o resto do mapa
 
-_AVALIACAO = "Avaliação de formação dos poços, feita em 3 Perfis."
+_AVALIACAO = "Avaliação de formação dos poços, feita em Perfis."
 _TRES = "Três poços ou mais com a formação avaliada, fora de uma linha reta. Com menos, aparece só o valor em cada poço."
 _SEM_AVALIACAO = ("Nenhum poço do bloco tem esta formação avaliada. Calcule a avaliação de formação de pelo menos três poços, "
-                  "em 3 Perfis, e monte o bloco de novo.")
+                  "em Perfis, e monte o bloco de novo.")
 
 
 def _t(tipo, grupo, botao, titulo, unidade, casas, paleta, mostra, vem, pede, falta="", prop="", geral=False, rotular=True):
@@ -82,8 +82,8 @@ CATALOGO = [
        "Validar › Quanto erra.", "Medir o erro antes, em Validar.", "O erro deste topo ainda não foi medido."),
     _t("producao", "Produção", "Produção dos poços", "produção acumulada por poço", "mil m³", 1, "viridis",
        "Círculo maior, mais óleo e água produzidos. A fatia escura é óleo e a azul é água.", "Produção mensal da ANP.",
-       "Baixar a produção do campo, em 1 Acervo. É do poço inteiro, não de uma formação.",
-       "Nenhum poço do bloco tem produção guardada. Baixe a produção do campo em 1 Acervo › Produção da ANP.", geral=True),
+       "Baixar a produção do campo, em Acervo. É do poço inteiro, não de uma formação.",
+       "Nenhum poço do bloco tem produção guardada. Baixe a produção do campo em Acervo › Produção da ANP.", geral=True),
 ]
 POR_TIPO = {c["tipo"]: c for c in CATALOGO}
 BASE = ("terreno", "topo", "isopaca")

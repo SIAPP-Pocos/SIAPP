@@ -1,9 +1,9 @@
-// SIAPP — Leitor de AGP (2 Documentos): cada valor do AGP com a origem, como foi obtido, onde é usado e a linha do arquivo.
+// SIAPP — Leitor de AGP (Documentos): cada valor do AGP com a origem, como foi obtido, onde é usado e a linha do arquivo.
 "use strict";
 
 const ag = { dados: null, secao: "", linha: 0, pedido: 0, espera: null };
 
-// As três telas de 2 Documentos: "docs" (PDFs e imagens), "agp" (Leitor de AGP) e "sismica" (linhas sísmicas)
+// As três telas de Documentos: "docs" (PDFs e imagens), "agp" (Leitor de AGP) e "sismica" (linhas sísmicas)
 function mostrarModoDocs(modo) {
   for (const m of ["docs", "agp", "sismica"]) {
     $("vista-docs").classList.toggle("modo-" + m, m === modo);
@@ -24,7 +24,7 @@ async function listarAgps() {
   const ul = limpar($("ag-pocos"));
   $("ag-resumo").textContent = r.total > r.agps.length ? `Mostrando ${r.agps.length} de ${numero(r.total, 0)}. Filtre para achar o seu.`
     : r.total ? `${numero(r.total, 0)} poço(s) com AGP` : $("ag-filtro").value ? "Nenhum poço com AGP bate com o filtro."
-      : "Nenhum AGP lido. Em 1 Acervo › Levantamento, marque Ler os AGPs e levante a bacia.";
+      : "Nenhum AGP lido. Em Acervo › Levantamento, marque Ler os AGPs e levante a bacia.";
   for (const x of r.agps) {
     const b = el("button", "ag-poco");
     b.type = "button";

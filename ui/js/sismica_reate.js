@@ -1,4 +1,4 @@
-// SIAPP — linhas sísmicas do REATE: escolher e baixar em 2 Documentos › Linhas sísmicas, ver o traçado no Mapa (motor/sismica_reate.py).
+// SIAPP — linhas sísmicas do REATE: escolher e baixar em Documentos › Linhas sísmicas, ver o traçado no Mapa (motor/sismica_reate.py).
 "use strict";
 
 const rs = { bacia: "", levs: [], lev: null, arquivos: [], estados: new Map(), vez: 0, noMapa: null, camada: null, tracos: [] };

@@ -61,7 +61,7 @@ POCO/
 
 Fora de `POCO`, a raiz da bacia pode ter `SISMICA_2D`, `SISMICA_3D` e `NAO_SISMICOS` (28/12/2026). Na sísmica, a estrutura é
 `<levantamento>/TEMPO ou PROFUNDIDADE/` com as pastas `SISMICA` (SEG-Y, às vezes sem extensão), `NAVEGACAO` (UKOOA P1/90) e outras. O SIAPP
-baixa a sísmica em 2 Documentos › Linhas sísmicas: ver [`sismica.md`](sismica.md).
+baixa a sísmica em Documentos › Linhas sísmicas: ver [`sismica.md`](sismica.md).
 
 ### Nomes de pasta encontrados
 

@@ -21,7 +21,7 @@ CAMINHO_ESTRATIGRAFIA = os.path.join(os.path.dirname(os.path.dirname(os.path.abs
 LIMITE_LISTA = 200
 MAX_COLUNAS = 200
 
-USO_TOPO = ("Linha do topo em 3 Perfis; unidades em 5 Correlação e 6 Modelagem; intervalo sugerido na avaliação de "
+USO_TOPO = ("Linha do topo em Perfis; unidades em Correlação e Modelagem; intervalo sugerido na avaliação de "
             "formação. Vale a fonte escolhida em Fontes e prioridade.")
 USO_FICHA = "Só na ficha do poço e aqui."
 USO_RW = "Referência para escolher o Rw na avaliação de formação. O SIAPP não preenche o Rw sozinho."
@@ -305,7 +305,7 @@ def secoes(d: dict, texto: str, info: dict) -> list[dict]:
             _linha([_frase(x.get("rocha")), _faixa(x.get("topo"), x.get("base")), _frase(x.get("descricao")) or "—"],
                    f"{_faixa(x.get('topo'), x.get('base'))} m", "AGP, seção “Litologia”.",
                    "Descrição das amostras de calha feita pelo geólogo do poço.",
-                   "Trilha de litologia em 3 Perfis e em 5 Correlação.",
+                   "Trilha de litologia em Perfis e em Correlação.",
                    t.achar(x.get("base"), re.escape((x.get("rocha") or "?").split()[0])), mor.INTERPRETADO)
             for x in d.get("litologia") or []], ""),
     ]

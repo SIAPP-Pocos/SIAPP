@@ -9,14 +9,16 @@ const ICONES_MODULO = {
   mapa: '<path d="M8 14s-4.5-4.4-4.5-7.5a4.5 4.5 0 0 1 9 0C12.5 9.6 8 14 8 14z"/><circle cx="8" cy="6.5" r="1.6"/>',
   secao: '<path d="M3 2v12M8 2v12M13 2v12"/><path d="M3 5l5 1.5 5-1M3 9.5l5 1 5-.5"/>',
   bloco: '<path d="M8 1.8 13.5 5v6L8 14.2 2.5 11V5z"/><path d="M2.5 5 8 8.2 13.5 5M8 8.2v6"/>',
+  viab: '<path d="M8 2 4.5 14M8 2l3.5 12M6 9h4M5.2 11.8h5.6M3 14h10"/>',
 };
-const MODULOS = [
-  ["dados", "1", "Acervo"], ["docs", "2", "Documentos"], ["perfis", "3", "Perfis"],
-  ["mapa", "4", "Mapa"], ["secao", "5", "Correlação"], ["bloco", "6", "Modelagem"],
+// 2.4: as áreas da barra do alto. Primeiro as que têm várias telas, depois as de uma tela só.
+const AREAS_INICIO = [
+  ["Dados", "dados", [["dados", "Acervo"], ["docs", "Documentos"]]],
+  ["Geologia e Reservatório", "secao", [["secao", "Correlação"], ["bloco", "Modelagem"], ["geradora", "Rocha geradora"]]],
+  ["Mapa", "mapa", [["mapa", "Mapa"]]], ["Perfis", "perfis", [["perfis", "Perfis"]]],
+  ["Viabilidade", "viab", [["viab", "Viabilidade"]]],
 ];
-const EXTRAS = [["geradora", "Rocha geradora", "Que formações podem ter gerado petróleo"],
-                ["viab", "Viabilidade", "Distância à infraestrutura e custo do duto"],
-                ["comunidade", "Comunidade", "Correções e dados compartilhados"]];
+const EXTRAS = [["comunidade", "Comunidade", "Correções e dados compartilhados"]];
 
 function svgIcone(caminhos) {
   return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" ' +
@@ -71,28 +73,59 @@ function estadoModulo(k, r) {
     return { linhas: [`Última: ${dataCurta(d.ultima.quando)}, ${d.ultima.pocos} poço(s)`, `${d.n} seção(ões) no projeto`],
              acao: "Abrir" };
   }
+  if (k === "geradora") {
+    const d = r.geradora;
+    if (!d.bacias.length) return { linhas: ["Geoquímica de nenhuma bacia baixada"], acao: "Começar" };
+    return { linhas: [`${d.bacias.join(", ")}: geoquímica baixada`, `${numInicio(d.amostras)} amostras de ${numInicio(d.pocos)} poços`], acao: "Abrir" };
+  }
+  if (k === "viab") {
+    const d = r.viab;
+    if (!d.ultima) return { linhas: ["Distância à infraestrutura e custo do duto", "Nenhuma conta guardada"], acao: "Abrir" };
+    return { linhas: [`Última conta guardada: ${dataCurta(d.ultima)}`, `${d.n} conta(s) no projeto`], acao: "Abrir" };
+  }
   const d = r.bloco;
   if (!d.ultimo) return { linhas: ["Nenhum modelo montado"], acao: "Montar" };
   return { linhas: [`Último: ${dataCurta(d.ultimo.quando)}, ${d.ultimo.pocos} poço(s)`, `${d.n} modelo(s) no projeto`],
            acao: "Abrir" };
 }
 
+function linhasModulo(e) {
+  const ul = el("ul", "mod-linhas");
+  e.linhas.forEach((t, i) => ul.appendChild(el("li", i === 1 && e.alerta ? "alerta" : "", t)));
+  return ul;
+}
+function botaoModulo(k, nome, e) {
+  const b = el("button", "btn secundario pequeno", e.acao);
+  b.type = "button";
+  b.setAttribute("aria-label", `${e.acao}: ${nome}`);
+  b.onclick = () => trocarAba(e.ir || k);
+  return b;
+}
+
 function desenharModulos(r) {
   const grade = limpar($("ini-modulos"));
-  for (const [k, num, nome] of MODULOS) {
-    const e = estadoModulo(k, r);
-    const c = el("div", "mod");
-    c.dataset.modulo = k;
+  for (const [area, icone, telas] of AREAS_INICIO) {
+    const c = el("div", "mod" + (telas.length > 1 ? " varias" : ""));
     const topo = el("div", "mod-topo");
     const ic = el("span", "mod-ic");
-    ic.innerHTML = svgIcone(ICONES_MODULO[k]);
-    topo.append(ic, el("span", "mod-num", num), el("strong", "", nome));
-    const ul = el("ul", "mod-linhas");
-    e.linhas.forEach((t, i) => ul.appendChild(el("li", i === 1 && e.alerta ? "alerta" : "", t)));
-    const b = el("button", "btn secundario pequeno", e.acao);
-    b.type = "button";
-    b.onclick = () => trocarAba(e.ir || k);
-    c.append(topo, ul, b);
+    ic.innerHTML = svgIcone(ICONES_MODULO[icone]);
+    topo.append(ic, el("strong", "", area));
+    c.appendChild(topo);
+    if (telas.length === 1) {
+      const [k, nome] = telas[0], e = estadoModulo(k, r);
+      c.dataset.modulo = k;
+      c.append(linhasModulo(e), botaoModulo(k, nome, e));
+    } else {
+      const lista = el("div");
+      for (const [k, nome] of telas) {
+        const e = estadoModulo(k, r), linha = el("div", "mod-tela"), texto = el("div");
+        linha.dataset.modulo = k;
+        texto.append(el("strong", "", nome), linhasModulo(e));
+        linha.append(texto, botaoModulo(k, nome, e));
+        lista.appendChild(linha);
+      }
+      c.appendChild(lista);
+    }
     grade.appendChild(c);
   }
   const extras = limpar($("ini-extras"));

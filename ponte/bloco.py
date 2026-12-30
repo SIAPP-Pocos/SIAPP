@@ -233,7 +233,7 @@ class BlocoAPI:
                 "SELECT bacia, count(DISTINCT poco_id) FROM agp_unidades WHERE tip = 'L' AND topo IS NOT NULL "
                 "GROUP BY bacia ORDER BY 2 DESC")]
             if not bacias:
-                raise ErroUsuario("Nenhuma bacia com topos de formação. Leia os AGPs em 1 Acervo.")
+                raise ErroUsuario("Nenhuma bacia com topos de formação. Leia os AGPs em Acervo.")
             if not bacia and pocos:
                 ids = [self._id_poco(p) for p in pocos if str(p).strip()][:900]
                 r = c.execute(f"SELECT bacia FROM agp WHERE poco_id IN ({','.join('?' * len(ids))}) "

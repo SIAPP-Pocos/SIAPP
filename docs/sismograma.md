@@ -1,6 +1,6 @@
 # Sismograma sintético
 
-Como as camadas do poço apareceriam na sísmica. Fica em 3 Perfis, no quadro **Sismograma sintético**, abaixo do gráfico.
+Como as camadas do poço apareceriam na sísmica. Fica em Perfis, no quadro **Sismograma sintético**, abaixo do gráfico.
 Código: `motor/sintetico.py`, `ponte/sintetico.py`, `ui/js/sintetico.js`.
 
 ## O que entra

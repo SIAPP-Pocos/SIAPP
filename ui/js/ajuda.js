@@ -2,8 +2,8 @@
 // Ajuda › Como usar o SIAPP. Um assunto por etapa do trabalho, com o caminho de botões e um atalho para a aba.
 //
 // Os nomes entre ** ** são os rótulos que aparecem na tela: se um botão mudar de nome, mude aqui também
-// (tests/test_ajuda.py confere que cada um existe na tela). As abas vão com ponto depois do número ("4. Mapa"),
-// para não parecer quantidade.
+// (tests/test_ajuda.py confere que cada um existe na tela). Tela que fica dentro de uma área da barra vai com o caminho
+// inteiro na primeira vez: **Dados** › **Acervo**.
 "use strict";
 
 const COMO_USAR = [
@@ -14,24 +14,25 @@ const COMO_USAR = [
       "seu computador. O caminho mais comum é este:",
     passos: [
       "Em **Início**, abra um projeto ou crie um em **Novo projeto**. Tudo o que você baixar e fizer fica na pasta dele.",
-      "Em **1. Acervo** › **Catálogo do REATE**, escolha a bacia, clique em **Conectar** e escolha uma categoria de poço " +
+      "Em **Dados** › **Acervo** › **Catálogo do REATE**, escolha a bacia, clique em **Conectar** e escolha uma categoria de poço " +
         "(Categoria-1 a Categoria-7: o número é o primeiro do nome do poço, como 1 = pioneiro e 7 = desenvolvimento).",
       "Abra um poço para ver as pastas e os arquivos dele, marque o que quer e clique em **Baixar selecionados**.",
       "Cada tipo de arquivo tem o seu lugar. Os documentos, em PDF ou em imagem escaneada (relatórios, boletins, " +
-        "perfis em papel), abrem em **2. Documentos**. Os perfis digitais, em DLIS, LIS ou LAS, abrem em **3. Perfis**. " +
+        "perfis em papel), abrem em **Dados** › **Documentos**. Os perfis digitais, em DLIS, LIS ou LAS, abrem em **Perfis**. " +
         "Planilhas e outros formatos ficam guardados em **Meus arquivos**, no Acervo.",
-      "Em **4. Mapa**, verifique o posicionamento dos poços no mapa em relação a outros pontos de interesse e abra a " +
+      "Em **Mapa**, verifique o posicionamento dos poços no mapa em relação a outros pontos de interesse e abra a " +
         "ficha de cada um.",
-      "Com as informações registradas nas etapas anteriores, monte a seção estratigráfica em **5. Correlação** e o " +
-        "bloco 3D em **6. Modelagem**.",
+      "Com as informações registradas nas etapas anteriores, abra **Geologia e Reservatório**: monte a seção " +
+        "estratigráfica em **Correlação** e o bloco 3D em **Modelagem**, e compare as formações em **Rocha geradora**.",
+      "Em **Viabilidade**, meça a distância do campo até a infraestrutura e o custo do duto.",
     ],
-    dica: "Os números do topo (1 a 6) seguem a ordem do trabalho, mas você pode ir direto à aba que quiser.",
+    dica: "Na barra do alto, **Dados** e **Geologia e Reservatório** abrem uma lista de telas. Não há ordem obrigatória: vá direto à que quiser.",
     ir: ["Ir ao Catálogo do REATE", "catalogo"],
   },
   {
     id: "acervo", titulo: "Achar dados no acervo", pose: "lupa", porObjetivo: true,   // lista por objetivo, sem ordem
     fala: "Dá para saber o que cada poço tem antes de baixar um único arquivo.",
-    intro: "Tudo o que se baixa está em **1. Acervo**. O caminho depende do que você procura:",
+    intro: "Tudo o que se baixa está em **Dados** › **Acervo**. O caminho depende do que você procura:",
     passos: [
       "__Para achar um poço pelo nome__: clique em **Buscar poço** (Ctrl+K), no alto da tela, e escreva o nome em " +
         "qualquer grafia. O SIAPP abre a ficha do poço no mapa.",
@@ -44,7 +45,7 @@ const COMO_USAR = [
         "levantamento, em **Buscar por tipo**, marque os tipos, escolha **todos os tipos marcados** em " +
         "**Mostrar poços que têm**, escreva o campo, se quiser, e clique em **Procurar**. Nada é baixado para procurar.",
       "__Para achar uma informação dentro dos documentos__ (por exemplo, perda de circulação ou cimentação): baixe os " +
-        "documentos do poço e use a busca de **2. Documentos**.",
+        "documentos do poço e use a busca de **Documentos**.",
       "__Para rever o que já baixou__: **Meus arquivos** lista tudo o que está no projeto, de qualquer formato.",
       "__Para cadastro, produção e mapas da ANP__: use **Cadastro da ANP**, **Produção da ANP** e " +
         "**Camadas geográficas** (baixados uma vez, valem para todos os projetos do computador).",
@@ -58,7 +59,7 @@ const COMO_USAR = [
   {
     id: "documentos", titulo: "Ler documentos", pose: "apontando",
     fala: "O OCR encontra a página. O número, você confere na imagem.",
-    intro: "Relatórios, boletins e perfis escaneados abrem em **2. Documentos**.",
+    intro: "Relatórios, boletins e perfis escaneados abrem em **Dados** › **Documentos**.",
     passos: [
       "Os PDFs e as imagens baixados aparecem separados por **tipo**: formulários da ANP, pasta do poço, esquema de " +
         "ferramentas, perfil composto e gráfico, acompanhamento geológico, rocha e fluidos. Escolha um tipo para ver só os dele.",
@@ -94,7 +95,7 @@ const COMO_USAR = [
   {
     id: "perfis", titulo: "Perfis e avaliação", pose: "pensando",
     fala: "Escolha as curvas, marque o intervalo e calcule.",
-    intro: "Os perfis digitais (DLIS, LIS e LAS) abrem em **3. Perfis**, já em metros e com as curvas separadas por família.",
+    intro: "Os perfis digitais (DLIS, LIS e LAS) abrem em **Perfis**, já em metros e com as curvas separadas por família.",
     passos: [
       "Em **Arquivos de perfil**, escolha um arquivo baixado.",
       "**Visão padrão** mostra uma curva de cada família. Roda do mouse rola, Ctrl + roda aproxima e arrastar na " +
@@ -112,9 +113,9 @@ const COMO_USAR = [
   {
     id: "pocos", titulo: "Poços no mapa", pose: "apontando",
     fala: "Clique num poço: a ficha junta tudo o que já se sabe dele.",
-    intro: "A aba **4. Mapa** mostra os poços no mapa, com cores pelo que há no acervo.",
+    intro: "A aba **Mapa** mostra os poços no mapa, com cores pelo que há no acervo.",
     passos: [
-      "O mapa usa o cadastro de poços da ANP. Baixe uma vez em **1. Acervo** › **Cadastro da ANP**, no " +
+      "O mapa usa o cadastro de poços da ANP. Baixe uma vez em **Dados** › **Acervo** › **Cadastro da ANP**, no " +
         "botão **Baixar o cadastro**. Depois disso, ele se atualiza sozinho quando a ANP muda a tabela.",
       "Use os **Filtros** para ver só os poços que interessam.",
       "Clique num poço para abrir a ficha: cadastro, pastas no REATE, arquivos baixados, curvas, AGP e esquemas de " +
@@ -126,11 +127,30 @@ const COMO_USAR = [
     ir: ["Ir ao Mapa", "mapa"],
   },
   {
+    id: "geofisica", titulo: "Geofísica", pose: "campo", porObjetivo: true,
+    fala: "Sísmica, temperatura, gravimetria e magnetometria: dá para ver tudo junto dos poços.",
+    intro: "Os dados de geofísica aparecem na aba **Mapa**, na barra ao lado. O que fazer depende do que você procura:",
+    passos: [
+      "__Para ver uma linha sísmica__: em **Linha sísmica**, clique em **Escolher no REATE** para achar e baixar uma, ou em " +
+        "**Abrir um SEG-Y…** se o arquivo já está no computador. Você vê a seção, a linha no mapa e os poços perto dela.",
+      "__Para saber como um topo aparece na sísmica__: em **Perfis**, use o **Sismograma sintético**. Ele é calculado com o " +
+        "sônico e a densidade do poço.",
+      "__Para saber onde o subsolo é mais quente__: em **Temperatura dos poços**, escolha o gradiente ou a temperatura numa " +
+        "profundidade e clique em **Mostrar no mapa**. As leituras vêm dos AGPs que você já leu.",
+      "__Para ver a gravimetria__: baixe a do SGB em **Dados** › **Acervo** › **Camadas geográficas** e ligue-a em " +
+        "**Camadas no mapa**. Em **Modelagem** › **Camadas**, a caixa **Gravimetria (SGB)** põe as estações por cima do mapa do bloco.",
+      "__Para ver a magnetometria__: em **Camadas no mapa**, ligue **Magnetometria aérea, só em cores (SGB)**. Não precisa " +
+        "baixar, mas precisa de internet. Compare áreas vizinhas: a figura não traz valores.",
+    ],
+    dica: "Gravimetria e magnetometria ajudam a ver bordas de bacia e falhas grandes. Não dizem se há petróleo.",
+    ir: ["Ir ao Mapa", "mapa"],
+  },
+  {
     id: "correlacao", titulo: "Montar uma seção", pose: "apontando",
     fala: "Os topos de formação ligam um poço ao outro.",
-    intro: "A seção estratigráfica de **5. Correlação** usa os topos de formação do AGP de cada poço.",
+    intro: "A seção estratigráfica, em **Geologia e Reservatório** › **Correlação**, usa os topos de formação do AGP de cada poço.",
     passos: [
-      "Os topos vêm do AGP: leia os AGPs no **Levantamento** do acervo.",
+      "Os topos vêm do AGP: leia os AGPs em **Dados** › **Acervo** › **Levantamento**.",
       "Em **Poços da seção**, escreva o nome do poço e clique em **Adicionar** (até 20 poços). Ou, em " +
         "**Achar poços ao longo de uma linha**, escolha os poços das pontas e clique em **Buscar poços na linha**.",
       "Clique em **Montar a seção**. Ela pode ficar em cota ou nivelada num datum.",
@@ -142,7 +162,7 @@ const COMO_USAR = [
   {
     id: "modelo", titulo: "Modelagem", pose: "joinha",
     fala: "Um clique monta o bloco de um campo.",
-    intro: "Em **6. Modelagem**, os topos de formação viram superfícies e um bloco em três dimensões.",
+    intro: "Em **Geologia e Reservatório** › **Modelagem**, os topos de formação viram superfícies e um bloco em três dimensões.",
     passos: [
       "Em **Poços do bloco**, escolha de onde vêm os poços (um campo, em volta de um poço, a bacia toda ou os poços da " +
         "seção) e clique em **Trazer os poços**.",
@@ -163,7 +183,7 @@ const COMO_USAR = [
   {
     id: "geradora", titulo: "Rocha geradora", pose: "laboratorio",
     fala: "Que formações podem ter gerado petróleo? As amostras ajudam, e quem conclui é você.",
-    intro: "A tela **Rocha geradora** junta as análises de COT e pirólise que a ANP publica no REATE, da bacia inteira, e liga " +
+    intro: "A tela **Geologia e Reservatório** › **Rocha geradora** junta as análises de COT e pirólise que a ANP publica no REATE, da bacia inteira, e liga " +
       "cada amostra à formação em que ela está.",
     passos: [
       "Escolha a bacia e clique em **Baixar a geoquímica da bacia**. É rápido, e não precisa baixar os poços antes.",
@@ -173,7 +193,7 @@ const COMO_USAR = [
         "Clique numa formação para ver as amostras dela por profundidade e o tipo de matéria orgânica.",
       "**Os seus limites**, à esquerda, dizem a partir de que valor uma amostra conta como rica ou já aquecida. Mude-os, ou veja só testemunho, em que a profundidade é certa.",
       "Escolha **A sua conclusão** e clique em **Guardar a conclusão**. Ela aparece no mapa e na ficha dos poços.",
-      "**Ver no mapa** colore os poços pela formação. **Ler um poço** mostra as medidas por profundidade, e em **3. Perfis** elas " +
+      "**Ver no mapa** colore os poços pela formação. **Ler um poço** mostra as medidas por profundidade, e em **Perfis** elas " +
         "aparecem ao lado das curvas.",
     ],
     dica: "COT baixo em amostra de calha não descarta a formação: a calha mistura rochas de várias profundidades.",
@@ -182,8 +202,8 @@ const COMO_USAR = [
   {
     id: "viabilidade", titulo: "Viabilidade", pose: "pensando",
     fala: "Quão longe o campo está da infraestrutura, e quanto custa o duto?",
-    intro: "Em **Mais** › **Viabilidade**, o SIAPP mede o campo contra a infraestrutura. Ele usa as camadas e a " +
-      "produção baixadas no Acervo.",
+    intro: "Em **Viabilidade**, o SIAPP mede o campo contra a infraestrutura. Ele usa as camadas e a " +
+      "produção baixadas em **Dados** › **Acervo**.",
     passos: [
       "Em **Um campo**, escreva o campo, escolha o fluido e até onde vai o duto, e clique em **Calcular a viabilidade**. " +
         "O resultado aparece ao lado do mapa: distância, custo do duto, quanto o campo comporta e a faixa em que o número pode variar.",
@@ -193,7 +213,7 @@ const COMO_USAR = [
         "Baixe uma vez a produção de todos os campos, filtre por bacia e clique num campo para abrir a conta completa.",
       "Em **Blocos e campos**, **Medir todas** mede todas as áreas de uma vez.",
     ],
-    dica: "Antes, baixe as camadas em **1. Acervo** › **Camadas geográficas**.",
+    dica: "Antes, baixe as camadas em **Dados** › **Acervo** › **Camadas geográficas**.",
     ir: ["Ir a Viabilidade", "viab"],
   },
   {
@@ -208,7 +228,7 @@ const COMO_USAR = [
         "Se uma correção do pacote discordar de uma sua, a sua continua valendo.",
       "Quando sai uma base comunitária nova, a aba **Comunidade** ganha um ponto azul e mostra quem mandou o quê. " +
         "**Atualizar pela internet** traz tudo; **Procurar base nova** confere na hora.",
-      "Em **4. Mapa**, o anel azul marca os poços com dados da comunidade. Na ficha, clique na página " +
+      "Em **Mapa**, o anel azul marca os poços com dados da comunidade. Na ficha, clique na página " +
         "do dado para abrir o documento, se você já o tiver baixado.",
       "**Painel de preenchimento** mostra quanto do acervo já foi preenchido e quem contribuiu. " +
         "**Biblioteca de interpretações** guarda avaliações de perfil para comparar.",

@@ -3,19 +3,32 @@
 Desde a 0.57 (Início e projetos: 0.58). Código em `ui/js/interface.js` (menus, diálogo, ajuda, busca, atalhos, avisos), `ui/js/janelas.js` (abas e
 layout) e `ui/estilo.css` (seção "interface (0.57)").
 
-## Abas pelo fluxo do trabalho
+## Abas por área (2.4)
 
-| Aba | O que tem | Antes da 0.57 |
+Até a 2.3, as abas eram numeradas de 1 a 6, na ordem do trabalho, e o resto ficava num menu **Mais**. Desde a 2.4 não há número nem
+Mais: as telas de um mesmo assunto ficam no menu da área.
+
+| Botão da barra | Telas | O que tem |
 |---|---|---|
-| Início | abrir o projeto, números, últimas mensagens | Projeto |
-| 1 Acervo | catálogo e levantamento do REATE, busca por tipo, meus arquivos, dados consolidados, banco do projeto, cadastro da ANP, produção da ANP, camadas geográficas | Dados |
-| 2 Documentos | ler (imagem e texto lado a lado), buscar, corrigir e ensinar palavras, guardar dados do poço | Documentos |
-| 3 Perfis | curvas, intervalo-alvo, avaliação | Perfis |
-| 4 Mapa | mapa, filtros, ficha do poço | Mapa |
-| 5 Correlação | seção estratigráfica | Interpretação › Seção |
-| 6 Modelagem | bloco 3D | Interpretação › Bloco 3D |
-| Comunidade | contribuir, painel, biblioteca (aba própria desde a 1.3, com um ponto azul quando há base nova) | Comunidade |
-| Mais ▾ | Viabilidade | aba solta |
+| Início | | projetos e módulos por área |
+| Dados ▾ | Acervo | catálogo e levantamento do REATE, busca por tipo, meus arquivos, dados consolidados, banco do projeto, cadastro da ANP, produção da ANP, camadas geográficas |
+| | Documentos | ler (imagem e texto lado a lado), buscar, corrigir e ensinar palavras, guardar dados do poço, Leitor de AGP, linhas sísmicas |
+| Mapa | | mapa, filtros, ficha do poço, camadas, temperatura, linha sísmica |
+| Perfis | | curvas, intervalo-alvo, avaliação, sismograma sintético |
+| Geologia e Reservatório ▾ | Correlação | seção estratigráfica |
+| | Modelagem | bloco 3D, camadas, falhas, volumetria e exportação para simulador |
+| | Rocha geradora | COT e pirólise por formação |
+| Viabilidade | | campo × infraestrutura |
+| Comunidade | | contribuir, painel, biblioteca (com um ponto azul quando há base nova) |
+
+- **Área** (`.menu-area`, em `ui/index.html`): um botão que abre a lista de telas, cada uma com uma linha que diz o que ela tem. A
+  área acende com a tela aberta e escreve o nome dela ("Dados · Acervo"); abaixo de 1.320 px o nome fica só na dica e no menu
+  (`aplicarLayout`, em `janelas.js`). O item da tela aberta leva `aria-current`.
+- **Tela nova**: entra na área do assunto. Só vira botão próprio se for um assunto à parte. Também entra em `AREAS_INICIO`
+  (`inicio.js`), com o estado dela em `inicio_resumo`.
+- **Nos textos**: a tela vai pelo nome, sem número ("em Acervo › Levantamento"). A ajuda usa o caminho inteiro
+  ("**Dados** › **Acervo**").
+- **Nos testes de interface**: `clicar_aba` (`tests/interface_util.py`) abre o menu da área antes de clicar.
 
 Por dentro, Correlação e Modelagem continuam sendo a mesma aba (`interp`, com `ui.subInterp`): a divisão da janela, as janelas
 destacadas e as preferências não mudaram. Cada botão do topo tem `data-sub-interp` e só fica marcado com a sua sub-aba.
@@ -41,7 +54,7 @@ teclado, Diagnóstico, Novidades, Sobre (com a versão, que saiu da barra) e Apo
 |---|---|
 | Buscar poço | Ctrl+K |
 | Início | Ctrl+0 |
-| Abas 1 a 6 | Ctrl+1 … Ctrl+6 |
+| Acervo, Documentos, Perfis, Mapa, Correlação e Modelagem | Ctrl+1 … Ctrl+6, nessa ordem |
 | Ação principal da tela (Conectar, Processar, Calcular, Montar…) | Ctrl+Enter |
 | Pastas | Ctrl+E |
 | Configurações | Ctrl+, |
@@ -111,7 +124,8 @@ O Início mostra o **projeto aberto** (nome, bacias, pasta), os **projetos** em 
 - **Abrir outro projeto**: com um projeto aberto, o SIAPP fecha e abre de novo já no outro (pelo lançador, quando existe):
   tudo começa limpo, sem dado de um projeto vazando para o outro. Com downloads ou OCR em andamento, recusa e explica.
   O escolhido fica em `projeto_atual` (preferências) e é o que abre da próxima vez.
-- **Módulos**: uma ou duas linhas com números do projeto (API `inicio_resumo`) e o botão do próximo passo. O ponto antes da
+- **Módulos**: agrupados pelas áreas da barra (2.4). Dados e Geologia e Reservatório têm uma linha por tela; Mapa, Perfis e
+  Viabilidade, um cartão cada. Cada tela tem uma ou duas linhas com números do projeto (API `inicio_resumo`) e o botão do próximo passo. O ponto antes da
   linha marca o que está esperando você (documentos sem texto, cadastro da ANP não baixado).
 
 As preferências (cores, atalhos, arranjo, lista de projetos) são do computador, não do projeto: ficam em
@@ -213,11 +227,11 @@ manual (`desenharConexao`, `desenharListaPocos`, catalogo.js) e abre a gaveta (`
 - **Tito** (nome desde a 2.0; nos arquivos e ids, "mascote"): o guaxinim de capacete, no canto de baixo à direita do Início (`#mascote-ajuda`, fora do fluxo da página;
   o Início ganha espaço embaixo para nada ficar atrás dele). Em janela estreita (até 1.000 px), fica menor e sem o
   balão. Nas outras abas, ele fica no rodapé (seção seguinte).
-- **Como usar o SIAPP** (`ui/js/ajuda.js`): clicar no Tito do Início ou em Ajuda › Como usar o SIAPP. Dez assuntos, um por
-  etapa do trabalho; cada um com uma pose dele, uma fala curta, os passos e, quando cabe, um botão que fecha a
+- **Como usar o SIAPP** (`ui/js/ajuda.js`): clicar no Tito do Início ou em Ajuda › Como usar o SIAPP. Um assunto por
+  tela ou etapa do trabalho; cada um com uma pose dele, uma fala curta, os passos e, quando cabe, um botão que fecha a
   ajuda e leva à aba (`trocarAba`). Os rótulos de botão aparecem entre `**` no texto e saem em negrito;
   `tests/test_ajuda.py` confere que cada um existe na tela, então renomear um botão sem atualizar a ajuda quebra o teste.
-  As abas aparecem com ponto depois do número ("4. Mapa"), para não parecer quantidade. "Achar dados no acervo" é
+  "Achar dados no acervo" é
   organizado por objetivo ("Para achar um poço pelo nome", "Para mapear o que existe numa bacia inteira"…), em lista
   sem números; os objetivos vão entre `__` (negrito, mas não são rótulos da tela).
 - **Poses** em `ui/img/mascote/` (acenando, apontando, pensando, joinha, lupa, ops e, desde a 2.0, lendo, anotando, caixa, mapa,
@@ -234,7 +248,7 @@ manual (`desenharConexao`, `desenharListaPocos`, catalogo.js) e abre a gaveta (`
 `ui/js/tito.js`. Quieto, ele espia do rodapé (`#tito`, à esquerda de Histórico) e não cobre nada; falando, fica em pé sobre
 o rodapé, com o balão ao lado (`#tito-fala`). No Início não há Tito no rodapé: o do canto dá a dica no próprio lugar.
 
-- **Dicas**: 25, em `DICAS_TITO`, por aba. Cada uma tem `quando` (a situação em que vale), `alvo` (o que **Mostrar onde**
+- **Dicas**: 42, em `DICAS_TITO`, por aba. Cada uma tem `quando` (a situação em que vale), `alvo` (o que **Mostrar onde**
   contorna; sem alvo à vista, o botão some), `tipo` (Próximo passo, Atalho, Confira) e pose. `volta: true` só vale da
   segunda visita à aba em diante. `quando` olha o que a tela já carregou e nunca chama o motor. Rótulos de botão vão entre
   `**`, e `tests/test_tito.py` confere que existem na tela.

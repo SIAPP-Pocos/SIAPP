@@ -162,16 +162,22 @@ function aplicarLayout(recarregar = new Set()) {
     b.classList.toggle("ativa", a === visiveis[0] && esta);
     b.classList.toggle("direita", visiveis[1] === a && esta);
     b.classList.toggle("fora", ui.fora.has(a));
-    b.setAttribute("aria-selected", a === visiveis[0] && esta);
+    // dentro de uma área, o botão é item de menu: quem está aberto vai em aria-current
+    if (b.classList.contains("menu-item")) b.setAttribute("aria-current", a === visiveis[0] && esta ? "page" : "false");
+    else b.setAttribute("aria-selected", a === visiveis[0] && esta);
     b.title = ui.fora.has(a) ? "Está numa janela própria: clique para trazê-la para a frente"
       : visiveis[1] === a && esta ? "Aberta na área da direita" : b.dataset.titulo || "";
   }
-  // "Mais" mostra o nome da aba de dentro dele que estiver aberta
-  const extra = [...document.querySelectorAll(".abas-mais .aba[data-vista]")].map((b) => b.dataset.vista).find((a) => visiveis.includes(a));
-  if ($("aba-mais")) {
-    $("aba-mais").classList.toggle("ativa", extra === visiveis[0]);
-    $("aba-mais").classList.toggle("direita", Boolean(extra) && extra === visiveis[1]);
-    $("aba-mais-nome").textContent = extra ? NOMES_ABAS[extra] : "Mais";
+  // 2.4: a área (Dados, Geologia e Reservatório) acende com a tela dela que estiver aberta e diz qual é
+  for (const m of document.querySelectorAll(".menu-area")) {
+    const bt = m.querySelector(":scope > .aba"), telas = [...m.querySelectorAll(".menu-pop .aba")];
+    const esquerda = telas.find((b) => b.classList.contains("ativa")), direita = telas.find((b) => b.classList.contains("direita"));
+    const aberta = esquerda || direita;
+    bt.classList.toggle("ativa", Boolean(esquerda));
+    bt.classList.toggle("direita", Boolean(direita) && !esquerda);
+    const nome = aberta ? aberta.querySelector(".aba-nome").textContent : "";
+    bt.querySelector(".area-onde").textContent = nome ? ` · ${nome}` : "";
+    bt.title = nome ? `Tela aberta: ${nome}` : "";
   }
   for (const b of document.querySelectorAll(".sub-nav [data-sub]")) b.classList.toggle("ativa", b.dataset.sub === ui.subDados);
   for (const p of document.querySelectorAll("[data-sub-painel]")) p.hidden = p.dataset.subPainel !== ui.subDados;

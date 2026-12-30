@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -267,10 +268,20 @@ class ProjetosAPI:
         cadastro = um("SELECT count(*) FROM pocos")
         com_topos = um("SELECT count(DISTINCT poco_id) FROM agp_unidades WHERE poco_id IS NOT NULL")
         from motor import bloco as mbl
+        from motor import rocha_geradora as mrg
         from motor import secao as msc
         pasta_exec = self._projeto.pasta_de("execucoes")
         secoes, blocos = msc.execucoes(pasta_exec), mbl.execucoes(pasta_exec)
+        geo = mrg.bacias(b)
+        # as contas guardadas (comparação de campos, blocos e campos) começam pela data: 20261230-101500_...
+        pasta_viab = os.path.join(pasta_exec, "viabilidade")
+        contas = sorted(n[:15] for n in (os.listdir(pasta_viab) if os.path.isdir(pasta_viab) else [])
+                        if n.endswith(".json") and re.match(r"\d{8}-\d{6}_", n))
+        ultima = f"{contas[-1][:4]}-{contas[-1][4:6]}-{contas[-1][6:8]}T{contas[-1][9:11]}:{contas[-1][11:13]}:{contas[-1][13:15]}" if contas else None
         return {
+            "geradora": {"bacias": [g["bacia"] for g in geo], "amostras": sum(g["amostras"] for g in geo),
+                         "pocos": sum(g["pocos"] for g in geo)},
+            "viab": {"n": len(contas), "ultima": ultima},
             "dados": {"bacias": [x for x in bacias if x], "pocos": lev, "listados": listados, "baixados": baixados},
             "docs": {"total": docs, "com_texto": com_texto, "sem_texto": max(0, docs - com_texto)},
             "perfis": {"total": perfis, "lidos": min(lidos, perfis) if perfis else lidos},

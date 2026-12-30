@@ -1,4 +1,4 @@
-// SIAPP — poços lado a lado no bloco montado (6 Modelagem › Camadas › Poços lado a lado): a mesma figura da checagem, com os
+// SIAPP — poços lado a lado no bloco montado (Modelagem › Camadas › Poços lado a lado): a mesma figura da checagem, com os
 // poços que a pessoa escolher no mapinha ou na lista.
 "use strict";
 
