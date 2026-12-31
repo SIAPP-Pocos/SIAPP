@@ -186,7 +186,8 @@ def test_curva_memorial_e_csv(banco):
     f = pelo_nome(b)["Água Grande"]
     d = mme.armazenamento(f, BACIA, mar.limites(banco))
     texto = json.dumps(d, ensure_ascii=False)
-    assert "a favor de 1.000 a 2.500 m; atenção abaixo de 800 m ou acima de 2.500 m" in texto and "ieaghg.org" in texto
+    assert "a favor de 1.000 a 2.500 m; atenção abaixo de 800 m ou acima de 2.500 m" in texto
+    assert mar.FONTES["chadwick"]["endereco"] in texto
     linhas = mar.csv_formacoes(mar.formacoes(b)).splitlines()
     assert len(linhas) == 5 and len({ln.count(";") for ln in linhas}) == 1 and "Calculado" in linhas[1]
     assert len(mar.csv_pocos(b).splitlines()) == 1 + 4 * 4
