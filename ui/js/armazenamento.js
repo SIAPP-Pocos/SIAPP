@@ -2,6 +2,9 @@
 // A tela conta o que está a favor, o que pede atenção e o que falta; quem conclui é a pessoa.
 "use strict";
 
+// o cartão de origem de cada medida
+const AR_FICHAS = { prof: "ar.prof", res: "ar.res", selo: "ar.selo", phi: "ar.phi", k: "ar.k", sal: "ar.sal", p: "ar.p", gp: "ar.gp", t: "ar.t",
+  rocha: "ar.rocha", estado: "ar.estado" };
 const ar = { info: null, bacia: "", tabela: null, curva: null, chave: "", formacao: null, todas: false, vez: 0 };
 const AR_CO2 = "#2a62b8", AR_H2 = "#1e7b45";                    // sobre papel branco, nos dois temas
 
@@ -48,7 +51,7 @@ function celulaMedidaArmaz(f, k, casas) {
   if (!x) { td.dataset.valor = ""; return td; }
   td.dataset.valor = String(x.v);
   if (x.origem === "informado" || x.origem === "aproximado") td.append(" ", el("small", "", x.origem === "informado" ? "seu valor" : "aproximado"));
-  return comOrigem(td, `ar.${k}`, origemMedidaArmaz(x));
+  return comOrigem(td, AR_FICHAS[k], origemMedidaArmaz(x));
 }
 
 function origemMedidaArmaz(x) {
@@ -145,7 +148,7 @@ function tabelaCriteriosArmaz(f) {
   const linha = (k, nome, valor, x, extra) => {
     const tr = el("tr"), td = el("td");
     tr.dataset.medida = k;
-    td.append(comOrigem(el("span", "ar-valor", valor), `ar.${k}`, extra || {}));
+    td.append(comOrigem(el("span", "ar-valor", valor), AR_FICHAS[k], extra || {}));
     if (x) td.append(" ", seloOrigem(x.origem, x.origem === "calculado" && (k === "p" || k === "t")));
     if (x && x.pocos) td.append(el("small", "", `em ${contar(x.pocos, "poço", "poços")}`));
     tr.append(el("td", "", nome), td, celulaSituacaoArmaz(f, "co2", k), celulaSituacaoArmaz(f, "h2", k));

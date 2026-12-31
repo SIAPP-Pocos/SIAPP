@@ -2814,7 +2814,7 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
 .ar-linhas tr[data-chave] { cursor: pointer; }
 .ar-linhas .link { font-size: 13.5px; font-weight: 600; text-align: left; }
 .ar-linhas small.ar-linha { display: block; white-space: nowrap; }
-.ar-inteira { max-height: none; }
+.tl-rolo.ar-inteira { max-height: none; }
 .ar-criterios td { vertical-align: top; }
 .ar-criterios small { display: block; margin-top: 2px; color: var(--suave); }
 .ar-valor { font-weight: 600; margin-right: 6px; }
