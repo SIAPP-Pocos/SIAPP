@@ -210,9 +210,13 @@ const COMO_USAR = [
     passos: [
       "Em **Um campo**, escreva o campo, escolha o fluido e até onde vai o duto, e clique em **Calcular a viabilidade**. " +
         "O resultado aparece ao lado do mapa: distância, custo do duto, quanto o campo comporta e a faixa em que o número pode variar.",
+      "Em **Custo completo**, o SIAPP soma ao duto os poços, a compressão e a operação e mostra quanto custa cada tonelada. " +
+        "Embaixo ficam o baixo, o médio, o alto e **O que mais pesa** no resultado.",
+      "Se os documentos dos poços do campo já foram lidos, a conta usa as profundidades, as pressões e as temperaturas deles. " +
+        "Sem isso, usa valores típicos, marcados como aproximados.",
       "Leia **Antes de confiar** e abra os itens de **De onde vem cada número**: cada valor diz se foi medido, calculado, " +
         "aproximado ou informado por você. O resto se muda em **Ajustes avançados**.",
-      "Em **Comparar campos**, veja todos os campos do país numa tabela, do menor custo por unidade de espaço para o maior. " +
+      "Em **Comparar campos**, veja todos os campos do país numa tabela, do menor custo por unidade de capacidade para o maior. " +
         "Baixe uma vez a produção de todos os campos, filtre por bacia e clique num campo para abrir a conta completa.",
       "Em **Blocos e campos**, **Medir todas** mede todas as áreas de uma vez.",
     ],

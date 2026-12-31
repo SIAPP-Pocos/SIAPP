@@ -6,7 +6,8 @@
 // opcoes: listas do motor; preenchido: campo cujos valores guardados estão na tela; usados: os valores do último cálculo
 const vbEco = { opcoes: null, preenchido: null, preenchendo: null, rel: null, av: null, erro: "", memoria: null, usados: null,
   metodo: "simples", modo: "campo", apiSuposto: null };
-const METODOS_VB = { simples: "Volume produzido", poroso: "Espaço poroso", molecula: "Massa do fluido" };
+const METODOS_VB = { simples: "Volume produzido", poroso: "Espaço poroso", molecula: "Massa do fluido", completo: "Custo completo" };
+const passoFinalVb = (l, k) => l.memoria.find((s) => (k === "completo" ? s.id === "custo_nivelado" : s.id === "indicador" && s.metodo === k));
 
 async function carregarViabilidade() {
   criarMapaVb();
@@ -28,6 +29,8 @@ function ligarViabilidade() {
   ligar("vb-fonte-custo", "onchange", aplicarReferenciaCusto);
   ligar("vb-custo", "oninput", () => { $("vb-fonte-custo").value = "manual"; ajudaCustoVb(); });
   ligar("vb-diametro", "oninput", ajudaCustoVb);
+  ligar("vb-cambio", "onclick", atualizarCambioVb);
+  for (const id of ["vb-usd", "vb-eur"]) ligar(id, "oninput", () => { $("vb-data-cambio").value = ""; mostrarCambioVb(); });
   ligar("vb-fluido", "onchange", ajudaCustoVb);
   ligar("vb-eq-padrao", "onclick", () => preencherParametrosVb({ ...lerParametrosVb(), constantes: {}, equacoes: {} }));
   ligar("vb-mem-abrir", "onclick", () => vbEco.memoria && chamar($("vb-mem-abrir"), "viabilidade_abrir_memoria", vbEco.memoria.html));
@@ -103,7 +106,7 @@ async function avaliarViabilidade() {
   carregarFluidos();
   if (!r.ok) return;                        // a mensagem do motor já está na barra e no resultado
   const feitos = Object.values(r.avaliacao.metodos).filter((m) => m.valor).length;
-  status(`Viabilidade de ${campo}: ${feitos} de 3 métodos com dados suficientes.`, "ok");
+  status(`Viabilidade de ${campo}: ${feitos} de ${Object.keys(METODOS_VB).length} resultados com dados suficientes.`, "ok");
 }
 
 function marcarMudancaVb(e) {
@@ -184,8 +187,11 @@ async function desenharResultadoVb() {
       (SITUACOES_VB[d.situacao] ? ` (${SITUACOES_VB[d.situacao]})` : ""), "calculado", false));
     if (linha) {
       g.appendChild(cartaoVb("Custo do duto", linha.toca_o_campo ? "sem duto novo" : `R$ ${numero(linha.custo_r / 1e6, linha.custo_r < 1e7 ? 2 : 0)} mi`,
-        `${numero(av.custo.diametro_pol, 1)} pol, R$ ${numero(av.custo.r_por_km / 1e6, 2)} mi por km`, passo.origem, passo.com_aproximacao));
-      g.appendChild(cartaoVb("Quanto o campo comporta", textoCapacidade(m) || "sem dados", detalheCapacidade(m), m.origem, m.com_aproximacao));
+        `${numero(av.custo.diametro_pol, 1)} pol, R$ ${numero(av.custo.r_por_km / 1e6, 2)} mi por km` +
+        (av.custo.ambiente_referencia === "mar" ? ", referência de duto no mar" : ""), passo.origem, passo.com_aproximacao));
+      const cap = vbEco.metodo === "completo" ? av.metodos.molecula : m;
+      const f = cap.incerteza && cap.valor ? ` · pode ir de ${textoCapacidade(cap, cap.incerteza.baixo)} a ${textoCapacidade(cap, cap.incerteza.alto)}` : "";
+      g.appendChild(cartaoVb("Quanto o campo comporta", textoCapacidade(cap) || "sem dados", detalheCapacidade(cap) + f, cap.origem, cap.com_aproximacao));
     }
     box.appendChild(g);
     if (vbEco.erro) box.appendChild(el("p", "vb-nota", vbEco.erro));
@@ -206,10 +212,11 @@ async function desenharResultadoVb() {
 
 function desenharIndicadorVb(box, l, m) {
   const sec = el("section", "vb-bloco");
-  sec.appendChild(el("h3", "", "Custo do duto ÷ capacidade"));
+  const completo = vbEco.metodo === "completo";
+  sec.appendChild(el("h3", "", completo ? "Custo completo por tonelada" : "Custo do duto ÷ capacidade"));
   const grupo = el("div", "vb-metodos");
   grupo.setAttribute("role", "group");
-  grupo.setAttribute("aria-label", "Jeito de medir a capacidade");
+  grupo.setAttribute("aria-label", "O que calcular");
   for (const [k, rot] of Object.entries(METODOS_VB)) {
     const b = el("button", "btn secundario pequeno" + (k === vbEco.metodo ? " ativa" : ""), rot);
     b.type = "button";
@@ -220,33 +227,102 @@ function desenharIndicadorVb(box, l, m) {
   }
   sec.appendChild(grupo);
   const v = l.indicadores[vbEco.metodo], un = vbEco.av.unidades_indicador[vbEco.metodo];
-  if (l.toca_o_campo) {
+  if (l.toca_o_campo && !completo) {
     sec.appendChild(el("p", "vb-nota", "Esta infraestrutura já cruza o campo: não há duto novo a pagar e o indicador não se aplica. " +
-      "Antes de dizer que é viável, confira se ela aceita o fluido e se tem capacidade livre."));
+      "Antes de dizer que é viável, confira se ela aceita o fluido e se tem capacidade livre. O Custo completo mostra o que ainda se paga."));
   } else if (v == null) {
     sec.appendChild(el("p", "vb-nota", m.falta ? `Faltam dados para este jeito de medir: ${m.falta.join(", ")}. Preencha em Ajustes avançados.`
       : "Não sobra espaço no campo por este método."));
   } else {
-    const passo = l.memoria.find((s) => s.id === "indicador" && s.metodo === vbEco.metodo);
+    const passo = passoFinalVb(l, vbEco.metodo);
     const r = el("p", "vb-indicador");
     r.append(el("b", "", reais(v)), document.createTextNode(` ${un} `), seloOrigem(passo.origem, passo.com_aproximacao));
     sec.appendChild(r);
     if (l.r_por_mwh != null && vbEco.metodo === "molecula") sec.appendChild(el("p", "ajuda", `Por energia útil: ${reais(l.r_por_mwh)} R$/MWh.`));
-    if (l.faixa[vbEco.metodo]) sec.appendChild(faixaVb(l.faixa[vbEco.metodo], v, un));
-    sec.appendChild(el("p", "ajuda", "Menor é melhor: menos investimento em duto por unidade de espaço. Serve para comparar campos."));
+    if (completo) sec.appendChild(tabelaCustosVb(l, m));
+    sec.appendChild(el("p", "ajuda", completo ? textoCompletoVb(m)
+      : "Menor é melhor: menos investimento em duto por unidade de espaço. Serve para comparar campos."));
+    if (l.incerteza[vbEco.metodo]) sec.appendChild(faixaVb(l.incerteza[vbEco.metodo], v, un));
   }
   box.appendChild(sec);
 }
 
-function faixaVb([menor, maior], v, un) {
+// O investimento e o que se paga por ano, para o Custo completo.
+function tabelaCustosVb(l, m) {
+  const { av } = vbEco, passo = (id) => (l.memoria.find((s) => s.id === id) || av.memoria.passos.find((s) => s.id === id) || {}).resultado;
+  const mi = (v) => numero(v / 1e6, Math.abs(v) < 1e7 ? 2 : 0), inv = l.investimento_r, parcela = inv * passo("recuperacao");
+  const t = el("table", "vb-ind vb-custos"), cab = el("tr");
+  t.dataset.tlOrdem = "nao";
+  for (const h of ["O que se paga", "R$ milhões", "Detalhe"]) cab.appendChild(el("th", "", h));
+  t.appendChild(cab);
+  const linha = (rot, v, det, forte) => {
+    const tr = el("tr", forte ? "vb-soma" : "");
+    tr.append(el("th", "", rot), el("td", "vb-km", mi(v)), el("td", "vb-det", det));
+    t.appendChild(tr);
+  };
+  linha("Duto", l.custo_r, l.toca_o_campo ? "a infraestrutura já cruza o campo" : `${numero(l.comprimento_km, 1)} km`);
+  linha("Poços", m.pocos_r, `${numero(m.n_pocos, 0)} ${m.n_pocos === 1 ? "poço novo" : "poços novos"}`);
+  linha("Compressão", m.compressao_r, m.potencia_mw < 0.1 ? "menos de 0,1 MW" : `${numero(m.potencia_mw, 1)} MW`);
+  linha("Investimento", inv, "a soma das três linhas", true);
+  linha("Parcela do investimento, por ano", parcela, `${numero(av.parametros.anos, 0)} anos a ${numero(av.parametros.taxa, 2)}% ao ano`);
+  linha("Operação e manutenção, por ano", passo("operacao"), "uma fração do investimento");
+  linha("Energia da compressão, por ano", m.energia_r_ano, "");
+  linha("Custo por ano", passo("custo_ano"), `para ${numero(m.massa_ano_t, 0)} t por ano`, true);
+  const rol = el("div", "vb-rol pr-resumo");
+  rol.appendChild(t);
+  return rol;
+}
+
+function textoCompletoVb(m) {
+  const co2 = vbEco.av.parametros.fluido === "co2";
+  return (co2 ? "É o custo de transportar e guardar cada tonelada, enchendo o campo ao longo dos anos de operação. "
+    : "É o custo de estocar cada tonelada, com o estoque entrando e saindo uma vez por ano. ") +
+    `Não entram: ${m.nao_inclui.join("; ")}.`;
+}
+
+function faixaVb(inc, v, un) {
   const f = el("div", "vb-faixa"), tr = el("div", "vb-trilho"), barra = el("i"), marca = el("u");
-  const pos = (x) => (maior > 0 ? Math.max(0, Math.min(100, (x / maior) * 100)) : 0);
-  barra.style.left = `${pos(menor)}%`;
-  barra.style.width = `${100 - pos(menor)}%`;
+  const ini = Math.min(inc.baixo, v), fim = Math.max(inc.alto, v), pos = (x) => (fim > ini ? ((x - ini) / (fim - ini)) * 100 : 0);
+  barra.style.left = `${pos(inc.baixo)}%`;
+  barra.style.width = `${pos(inc.alto) - pos(inc.baixo)}%`;
   marca.style.left = `${pos(v)}%`;
   tr.append(barra, marca);
-  f.append(el("p", "", `Pode ir de ${reais(menor)} a ${reais(maior)} ${un}`), tr,
-    el("p", "ajuda", `A faixa muda só isto: ${vbEco.av.faixa_premissas.join("; ")}. O que falta saber do campo não está nela.`));
+  const niveis = el("div", "vb-niveis");
+  for (const [k, rot] of [["baixo", "Baixo"], ["medio", "Médio"], ["alto", "Alto"]]) {
+    const n = el("span", "", rot);
+    n.appendChild(el("b", "", reais(inc[k])));
+    niveis.appendChild(n);
+  }
+  f.append(el("h4", "", "Quanto este número pode mudar"), niveis, tr, el("p", "ajuda", "O SIAPP refaz a conta mil vezes, mudando os valores que supôs. " +
+    `Em 8 de cada 10 vezes o resultado fica entre o baixo e o alto (${un}). A marca é o número de cima.` +
+    (v < inc.baixo ? " Ele fica antes da faixa porque usa os valores mais favoráveis, como o duto em linha reta."
+      : v > inc.alto ? " Ele fica depois da faixa porque usa os valores menos favoráveis." : "")));
+  if (inc.pesos.length) {
+    f.appendChild(el("h4", "", "O que mais pesa"));
+    const t = el("table", "vb-ind vb-pesos"), cab = el("tr");
+    t.dataset.tlOrdem = "nao";
+    for (const h of ["Valor", "Se for de", "O resultado vai de"]) cab.appendChild(el("th", "", h));
+    t.appendChild(cab);
+    const curto = (x) => Number(x).toLocaleString("pt-BR", { maximumSignificantDigits: 3 });
+    for (const w of inc.pesos.slice(0, 5)) {
+      const tr2 = el("tr"), uni = w.unidade && w.unidade !== "—" ? ` ${w.unidade}` : "";
+      tr2.append(el("th", "", w.rotulo[0].toUpperCase() + w.rotulo.slice(1)), el("td", "vb-km", `${curto(w.de)} a ${curto(w.ate)}${uni}`),
+        el("td", "vb-km", `${reais(w.no_min)} a ${reais(w.no_max)}`));
+      t.appendChild(tr2);
+    }
+    const rol = el("div", "vb-rol pr-resumo");
+    rol.appendChild(t);
+    f.appendChild(rol);
+  }
+  const det = el("details", "vb-avancado"), { av } = vbEco;
+  det.appendChild(el("summary", "", "O que muda nesta conta e o que ficou parado"));
+  const ul = el("ul", "vb-avisos");
+  for (const x of av.faixa_premissas) ul.appendChild(el("li", "", x[0].toUpperCase() + x.slice(1) + "."));
+  det.appendChild(ul);
+  if (av.fora_da_faixa.length) {
+    det.appendChild(el("p", "ajuda", `Também são aproximados, mas ficaram parados por falta de uma faixa publicada: ${av.fora_da_faixa.join("; ")}.`));
+  }
+  f.appendChild(det);
   return f;
 }
 
@@ -272,7 +348,7 @@ function desenharTabelaVb() {
   const fluido = av ? vbEco.opcoes.fluidos.find((f) => f.id === av.parametros.fluido).rotulo : "";
   const temMwh = av && av.linhas.some((l) => l.r_por_mwh != null);
   const rol = el("div", "vb-rol"), t = el("table", "vb-ind"), cab = el("tr");
-  for (const h of ["Até", "Distância"].concat(av ? ["Duto (R$ mi)", "R$/m³ oe", "R$/m³ res", `R$/t ${fluido}`] : [], temMwh ? ["R$/MWh"] : [])) {
+  for (const h of ["Até", "Distância"].concat(av ? ["Duto (R$ mi)", "R$/m³ oe", "R$/m³ res", `R$/t ${fluido}`] : [], temMwh ? ["R$/MWh"] : [], av ? ["Completo (R$/t)"] : [])) {
     cab.appendChild(el("th", "", h));
   }
   t.appendChild(cab);
@@ -291,6 +367,7 @@ function desenharTabelaVb() {
       tr.appendChild(el("td", "", l.toca_o_campo ? "—" : numero(l.custo_r / 1e6, l.custo_r < 1e7 ? 2 : 0)));
       for (const k of ["simples", "poroso", "molecula"]) tr.appendChild(el("td", "vb-km", reais(l.indicadores[k])));
       if (temMwh) tr.appendChild(el("td", "vb-km", reais(l.r_por_mwh)));
+      tr.appendChild(el("td", "vb-km", reais(l.indicadores.completo)));
     }
     t.appendChild(tr);
   }
@@ -364,7 +441,7 @@ function cadeiaOrigem(av, linha, metodo) {
     const x = av.memoria.entradas.find((e) => e.simbolo === simb);
     if (x) pedir(`e:${simb}`, () => deEntrada(x), por);
   };
-  const raiz = linha.memoria.find((s) => s.id === "indicador" && s.metodo === metodo);
+  const raiz = passoFinalVb(linha, metodo);
   if (raiz) pedir("raiz", () => ({ ...dePasso(raiz, passos.length), aberto: true,
     valor: `${num6(raiz.resultado)} ${av.unidades_indicador[metodo]}` }), "");
   else for (const s of ["custo", "capacidade"]) buscar(s, passos.length, "");
@@ -479,10 +556,14 @@ async function carregarOpcoesViabilidade() {
     fl.appendChild(o);
   }
   const fc = limpar($("vb-fonte-custo"));
-  for (const f of r.fontes_custo) {
-    const o = el("option", "", `${f.rotulo} — R$ ${numero(f.r_mil_pol_km, 0)} mil/pol·km`);
-    o.value = f.id;
-    fc.appendChild(o);
+  fc.appendChild(new Option("automático: duto em terra ou no mar, conforme o campo", "auto"));
+  for (const [amb, rot] of [["terra", "Dutos em terra"], ["mar", "Dutos no mar"]]) {
+    const g = document.createElement("optgroup");
+    g.label = rot;
+    for (const f of r.fontes_custo.filter((x) => x.ambiente === amb)) {
+      g.appendChild(new Option(`${f.rotulo} — R$ ${numero(f.r_mil_pol_km, 0)} mil/pol·km`, f.id));
+    }
+    fc.appendChild(g);
   }
   const m = el("option", "", "informado por mim");
   m.value = "manual";
@@ -575,6 +656,7 @@ function preencherParametrosVb(guardados) {
     e.value = x == null ? "" : typeof x === "number" ? String(x).replace(".", ",") : String(x);
   }
   if (g.custo_mil_pol_km == null || g.custo_mil_pol_km === "") aplicarReferenciaCusto();
+  mostrarCambioVb();
   const cs = g.constantes || {};
   for (const e of document.querySelectorAll("[data-vbc]")) {
     const x = cs[e.dataset.vbc];
@@ -594,19 +676,41 @@ function preencherParametrosVb(guardados) {
 function aplicarReferenciaCusto() {
   const f = vbEco.opcoes.fontes_custo.find((x) => x.id === $("vb-fonte-custo").value);
   if (f) $("vb-custo").value = String(f.r_mil_pol_km);
+  else if ($("vb-fonte-custo").value === "auto") $("vb-custo").value = "";
   ajudaCustoVb();
 }
 
 function ajudaCustoVb() {
   if (!vbEco.opcoes) return;
   const fl = vbEco.opcoes.fluidos.find((x) => x.id === $("vb-fluido").value);
-  const custo = numeroBr($("vb-custo").value), d = numeroBr($("vb-diametro").value);
+  const d = numeroBr($("vb-diametro").value), auto = $("vb-fonte-custo").value === "auto";
+  const daRef = (amb) => vbEco.opcoes.fontes_custo.find((x) => x.id === vbEco.opcoes.referencia_auto[amb]).r_mil_pol_km;
+  const custo = auto ? daRef("terra") : numeroBr($("vb-custo").value);
   if (!fl || custo == null || d == null) { $("vb-custo-ajuda").textContent = ""; return; }
   const alt = document.querySelector(`[data-vbc="f_${fl.id}"]`);
   const fator = (alt && numeroBr(alt.value)) || fl.fator;
-  $("vb-custo-ajuda").textContent = `R$ ${numero(custo * d * fator / 1000, 2)} milhões por km pela equação padrão ` +
+  const porKm = (c) => `R$ ${numero(c * d * fator / 1000, 2)} milhões por km`;
+  $("vb-custo-ajuda").textContent = `${porKm(custo)}${auto ? ` em terra e ${porKm(daRef("mar"))} no mar` : ""} pela equação padrão ` +
     `(×${numero(fator, 2)} por ser ${fl.rotulo}${fator === fl.fator ? "" : ", alterado por você"}).`;
   $("vb-custo-ajuda").title = fl.motivo;
+}
+
+async function atualizarCambioVb() {
+  const r = await chamar($("vb-cambio"), "viabilidade_cambio");
+  if (!r.ok) return;
+  $("vb-usd").value = String(r.cambio.usd).replace(".", ",");
+  $("vb-eur").value = String(r.cambio.eur).replace(".", ",");
+  $("vb-data-cambio").value = r.cambio.data;
+  mostrarCambioVb();
+  contarAjustesVb();
+  $("vb-desatualizado").hidden = !vbEco.rel;
+}
+
+function mostrarCambioVb() {
+  const o = vbEco.opcoes, data = $("vb-data-cambio").value;
+  const padrao = numeroBr($("vb-usd").value) === o.padroes.cambio_usd && numeroBr($("vb-eur").value) === o.padroes.cambio_eur;
+  $("vb-cambio-texto").textContent = data || padrao ? `Cotação de venda de ${data || o.data_cambio_padrao}, do Banco Central (PTAX).`
+    : "Cotação informada por você.";
 }
 
 function lerParametrosVb() {
@@ -628,14 +732,14 @@ function lerParametrosVb() {
 
 const reais = (v) => (v == null ? "—" : numero(v, v < 1 ? 3 : v < 100 ? 2 : 0));
 
-function textoCapacidade(m) {
+function textoCapacidade(m, v = m.valor) {
   if (m.valor == null) return null;
   if (m.metodo === "molecula") {
-    if (m.massa_mt != null) return `${numero(m.massa_mt, m.massa_mt < 1 ? 3 : 2)} Mt de CO₂`;
-    if (m.energia_util_mwh != null) return `${numero(m.valor, 0)} t de H₂ úteis`;
-    return `${numero(m.volume_padrao_util_milhoes_m3, 1)} milhões de m³ úteis`;
+    if (m.massa_mt != null) return `${numero(v / 1e6, v < 1e6 ? 3 : 2)} Mt de CO₂`;
+    if (m.energia_util_mwh != null) return `${numero(v, 0)} t de H₂ úteis`;
+    return `${numero(m.volume_padrao_util_milhoes_m3 * v / m.valor, 1)} milhões de m³ úteis`;
   }
-  return m.valor >= 1e6 ? `${numero(m.valor / 1e6, 3)} milhões de ${m.unidade}` : `${numero(m.valor, 0)} ${m.unidade}`;
+  return m.valor >= 1e6 ? `${numero(v / 1e6, 3)} milhões de ${m.unidade}` : `${numero(v, 0)} ${m.unidade}`;
 }
 
 function detalheCapacidade(m) {
@@ -655,7 +759,8 @@ function detalheCapacidade(m) {
 
 // memória de cálculo na tela (a mesma que vai para o HTML e o JSON em execucoes/viabilidade)
 const NOMES_METODO = { custo: "Custo do duto por km", simples: "Método simples (PIBIC)", poroso: "Espaço poroso",
-  molecula: "Pela molécula", condicoes: "Condições do reservatório", pvt: "Propriedades dos fluidos (correlações)" };
+  molecula: "Pela molécula", condicoes: "Condições do reservatório", pvt: "Propriedades dos fluidos (correlações)",
+  completo: "Custos além do duto" };
 
 function passoMemoria(s, curto) {
   const d = el("div", "passo");

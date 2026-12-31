@@ -166,6 +166,20 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 
 ## 2.5.0 — viabilidade completa e reservatórios para CO₂ e hidrogênio
 
+### Viabilidade: custo completo, faixa e dados dos poços
+
+- [ ] Em **Viabilidade** › **Um campo**, calcule um campo em terra que você conhece e clique em **Custo completo**. A tabela separa duto, poços e
+      compressão. Dá para entender sem explicação?
+- [ ] Leia **Quanto este número pode mudar** e **O que mais pesa**. O primeiro da lista faz sentido para esse campo?
+- [ ] Num campo com documentos já lidos, abra **De onde vem cada número**: a profundidade, a pressão e a temperatura dizem o poço e o documento?
+      Confira uma delas no documento.
+- [ ] Em **Ajustes avançados** › **Pela molécula**, troque **Usar o que foi lido nos poços** para não e calcule: voltam os valores típicos.
+- [ ] Em **Ajustes avançados** › **Custos além do duto**, clique em **Atualizar o câmbio**: aparecem a cotação e a data. Mude os poços novos para 5 e
+      calcule: o custo sobe.
+- [ ] Calcule um campo no mar: o cartão do duto diz que usou uma referência de duto no mar.
+- [ ] Em **Comparar campos**, clique em **Custo completo**. Os campos que a infraestrutura já cruza também têm número?
+- [ ] Num campo que você já tinha calculado antes, os valores que você digitou continuam lá?
+
 ## 2.4.0 — barra por área, rocha geradora e tabelas
 
 Instale por cima da versão anterior. Precisa de internet. Traz também tudo da 2.3.0, na seção abaixo.
