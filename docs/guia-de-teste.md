@@ -166,6 +166,18 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 
 ## 2.5.0 — viabilidade completa e reservatórios para CO₂ e hidrogênio
 
+### Análises especiais de testemunho
+
+- [ ] Em Dados › Acervo, **Procurar por tipo de dado**, marque **Petrofísica avançada** e baixe os arquivos de um poço. Na Potiguar, o 7-PTS-5-RN
+      serve. Em Sergipe, o 7-CL-44-SE.
+- [ ] Abra a ficha do poço, **Formulários da ANP, testes e análises**: aparecem **Permeabilidade relativa** e **Pressão capilar** (e
+      **Propriedades elétricas**, no 7-CL-44-SE).
+- [ ] No gráfico, passe o mouse nos pontos: o cartão mostra os valores. Troque a amostra na lista.
+- [ ] No 7-PTS-5-RN, escolha a amostra de 1.180,58 m que diz "1ª vez na planilha": o aviso explica o que está estranho. A "2ª vez" não tem aviso.
+- [ ] Pare o mouse nos títulos das colunas: a explicação ajuda quem não conhece o ensaio?
+- [ ] Clique em **Exportar as curvas (CSV)** e abra no Excel: os números vêm certos, um ponto por linha.
+- [ ] Em Perfis, **Avaliação de formação**, num poço de Sergipe: abaixo de a, m e n aparece o que o laboratório mediu. Clique em **Usar** e calcule.
+
 ### Viabilidade: custo completo, faixa e dados dos poços
 
 - [ ] Em **Viabilidade** › **Um campo**, calcule um campo em terra que você conhece e clique em **Custo completo**. A tabela separa duto, poços e

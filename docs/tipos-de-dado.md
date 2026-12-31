@@ -46,8 +46,8 @@ Um arquivo pode contar em mais de um tipo (o perfil digital processado é també
 ## Limites
 
 - A pasta diz que **há** arquivos desse tipo, não que estão completos nem que o SIAPP sabe lê-los. Hoje o SIAPP lê
-  petrofísica básica, PVT, geoquímica, sísmica de poço, PAG, perfis, direcionais, AGP e esquemas; os demais tipos
-  (petrofísica avançada, petrografia, fotos…) só aparecem na busca e no download.
+  petrofísica básica e avançada, PVT, geoquímica, sísmica de poço, PAG, perfis, direcionais, AGP e esquemas; os demais tipos
+  (petrografia, geomecânica, fotos…) só aparecem na busca e no download.
 - Pastas fora do padrão (`Dados de Rochas e Fluidos` sem subpasta, 15 poços no levantamento atual) não entram em
   nenhum tipo.
 - Baixar muitos poços de um tipo grande (perfis digitais: centenas de GB) pede cuidado; a tela avisa acima de 2 GB.

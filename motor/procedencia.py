@@ -34,6 +34,7 @@ _PROD = "Dados abertos de produção da ANP, por poço e por mês, baixados em A
 _SOMA = "Soma dos meses baixados. Mês sem registro na ANP não entra; se faltar baixar algum período, a soma fica menor."
 _PD = "Sumário executivo do Plano de Desenvolvimento do campo, publicado pela ANP."
 _OPERADORA, _INTERPRETE = "pela operadora", "pelo intérprete do teste"
+_PA = "Planilha de petrofísica avançada do laboratório (REATE)."
 _GQ = "Planilhas de geoquímica da bacia (COT e pirólise) da ANP, no REATE."
 _BANCO = "Banco de dados do projeto aberto."
 
@@ -375,6 +376,24 @@ FICHAS: dict[str, dict] = {
                      "A porosidade é comparada com a da avaliação, em Perfis."),
     "plug.gama": _f("Gama do testemunho", MEDIDO, "Planilha COREGAMA do laboratório.", _LIDO,
                     "Casar a profundidade do testemunho com a do perfil."),
+    "pa.medido": _f("Ensaio especial em plug", MEDIDO, _PA, _LIDO, _FICHA),
+    "pa.k": _f("Permeabilidade absoluta da amostra", MEDIDO, _PA, "Muitas planilhas escrevem % no título desta coluna. O valor é em mD: os mesmos "
+               "ensaios aparecem em outra planilha com mD.", _FICHA),
+    "pa.extremo": _f("Maior pressão do ensaio", MEDIDO, _PA, "O ponto de maior pressão da curva medida.", _FICHA),
+    "pa.inicio": _f("Saturação no começo do ensaio", MEDIDO, _PA, "Do fluido que entra, no primeiro ponto da curva. Com água entrando, é a água que já "
+                    "estava presa na rocha.", _FICHA),
+    "pa.kr": _f("Maior permeabilidade relativa", MEDIDO, _PA, "A de quem sai é lida no primeiro ponto da curva, e a de quem entra, no último. Em % da "
+                "permeabilidade absoluta da amostra.", _FICHA),
+    "pa.sobra": _f("O que sobra na rocha", CALCULADO, _PA, "Saturação do fluido que sai no fim do ensaio. É o que não foi possível empurrar.", _FICHA,
+                   "sobra = 100 − saturação final do fluido que entra"),
+    "pa.s_de": _f("Saturação na maior pressão", MEDIDO, _PA,
+                  "Entre parênteses, de que fluido ela é. A planilha não diz, e o SIAPP deduz pelo sentido da curva. A do fluido que molha a rocha cai quando a pressão sobe; a do outro sobe.", _FICHA),
+    "pa.entrada": _f("Pressão de entrada", INTERPRETADO, _PA, "Pressão em que o mercúrio começa a entrar de verdade nos poros, escolhida pelo laboratório na "
+                     "curva.", _FICHA, por="pelo laboratório"),
+    "pa.amn": _f("a, m e n", MEDIDO, _PA, "Ajustados pelo laboratório às resistividades medidas no plug. " + _LIDO,
+                 "Sugestão na avaliação de formação, em Perfis, se você aceitar."),
+    "pa.avisos": _f("Avisos", CALCULADO, "Os pontos da própria curva.", "Quantas coisas estranhas o SIAPP achou no ensaio: curva que volta, saturação "
+                    "impossível, fluxo que não combina. O valor não é corrigido.", "Só para você julgar o ensaio."),
     # ------------------------------------------------------------ dados transcritos e curvas do poço
     "fato.valor": _f("Dado transcrito", MEDIDO, "Página do documento indicada em Fonte.",
                      "Alguém leu na página e digitou, com ou sem ajuda do OCR. Confira na imagem antes de usar.",
