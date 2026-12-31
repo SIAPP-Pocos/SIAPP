@@ -68,7 +68,7 @@ def test_abre_no_inicio_e_abre_projeto(janela):
     abrir_projeto(janela)
     janela.esperar("document.querySelectorAll('#ini-modulos .mod').length === 5")     # 2.4: módulos por área
     assert p.locator("#ini-modulos [data-modulo]").evaluate_all("l => l.map(e => e.dataset.modulo)") == [
-        "dados", "docs", "secao", "bloco", "geradora", "mapa", "perfis", "viab"]
+        "dados", "docs", "secao", "bloco", "geradora", "armaz", "mapa", "perfis", "viab"]
     assert "nenhuma bacia" in p.text_content("#ini-modulos [data-modulo=geradora]")
     assert "Nenhuma conta" in p.text_content("#ini-modulos [data-modulo=viab]")
     assert "Nenhum documento baixado" in p.text_content("#ini-modulos [data-modulo=docs]")
@@ -3547,7 +3547,7 @@ def test_abas_pelo_fluxo_menus_e_ajuda(janela):
     assert rotulos == ["Início", "Mapa", "Perfis", "Viabilidade", "Comunidade"]
     areas = p.locator("#abas > .menu-area")                # 2.4: áreas no lugar dos números e do Mais
     assert [areas.nth(i).locator(".aba-nome").all_text_contents() for i in range(areas.count())] == [
-        ["Acervo", "Documentos"], ["Correlação", "Modelagem", "Rocha geradora"]]
+        ["Acervo", "Documentos"], ["Correlação", "Modelagem", "Rocha geradora", "CO₂ e hidrogênio"]]
     assert p.is_hidden("#aba-dados") and p.is_hidden("#aba-modelo") and p.is_hidden("#btn-dividir") and p.is_hidden("#versao")
     abrir_projeto(janela)
     janela.esperar("document.getElementById('projeto-nome').textContent === 'Projeto principal'")

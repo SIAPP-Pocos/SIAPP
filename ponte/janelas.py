@@ -28,7 +28,7 @@ from . import base, icone
 from .base import ErroUsuario, resposta_segura
 
 NOMES_ABAS = {"projeto": "Projeto", "dados": "Dados", "mapa": "Mapa", "docs": "Documentos",
-              "perfis": "Perfis", "interp": "Interpretação", "geradora": "Rocha geradora", "viab": "Viabilidade",
+              "perfis": "Perfis", "interp": "Interpretação", "geradora": "Rocha geradora", "armaz": "CO₂ e hidrogênio", "viab": "Viabilidade",
               "comunidade": "Comunidade"}
 _FUNCAO_JS = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,60}$")
 

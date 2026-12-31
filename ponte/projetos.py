@@ -273,6 +273,8 @@ class ProjetosAPI:
         pasta_exec = self._projeto.pasta_de("execucoes")
         secoes, blocos = msc.execucoes(pasta_exec), mbl.execucoes(pasta_exec)
         geo = mrg.bacias(b)
+        from motor import armazenamento as mar
+        armaz = mar.bacias(b)
         # as contas guardadas (comparação de campos, blocos e campos) começam pela data: 20261230-101500_...
         pasta_viab = os.path.join(pasta_exec, "viabilidade")
         contas = sorted(n[:15] for n in (os.listdir(pasta_viab) if os.path.isdir(pasta_viab) else [])
@@ -281,6 +283,7 @@ class ProjetosAPI:
         return {
             "geradora": {"bacias": [g["bacia"] for g in geo], "amostras": sum(g["amostras"] for g in geo),
                          "pocos": sum(g["pocos"] for g in geo)},
+            "armaz": {"bacias": len(armaz), "pocos": sum(x["pocos"] for x in armaz), "conclusoes": mar.quantas_conclusoes(b)},
             "viab": {"n": len(contas), "ultima": ultima},
             "dados": {"bacias": [x for x in bacias if x], "pocos": lev, "listados": listados, "baixados": baixados},
             "docs": {"total": docs, "com_texto": com_texto, "sem_texto": max(0, docs - com_texto)},

@@ -10,7 +10,7 @@ qual fonte vale; a regra de cada módulo está na coluna "Onde é usado".
 
 | Tema | Fonte | Onde fica | Onde é usado |
 |---|---|---|---|
-| Topos de formação | AGP da ANP | `agp_unidades` | Seção estratigráfica e bloco 3D: o topo efetivo de cada unidade — o que você escolheu na ficha do poço ou o da primeira fonte da ordem do projeto (padrão: AGP → transcrito → RFP → calha)<br>Perfis: AGP (verde tracejado), RFP (marrom pontilhado), transcritos (roxo)<br>Ficha do poço: todos; os topos sem nome do RFP ganham o nome da calha a até 10 m<br>Avaliação: as unidades do AGP como intervalos candidatos |
+| Topos de formação | AGP da ANP | `agp_unidades` | Seção estratigráfica e bloco 3D: o topo efetivo de cada unidade — o que você escolheu na ficha do poço ou o da primeira fonte da ordem do projeto (padrão: AGP → transcrito → RFP → calha)<br>Perfis: AGP (verde tracejado), RFP (marrom pontilhado), transcritos (roxo)<br>Ficha do poço: todos; os topos sem nome do RFP ganham o nome da calha a até 10 m<br>Avaliação: as unidades do AGP como intervalos candidatos<br>CO₂ e hidrogênio: a profundidade e a espessura de cada formação |
 |  | RFP (topos constatados) | `dados_poco · topo` |  |
 |  | Descrição de calha (PAG) | `dados_poco · topo_calha` |  |
 |  | Transcritos (você e a comunidade) | `fatos · topo_formacao` |  |
@@ -21,10 +21,10 @@ qual fonte vale; a regra de cada módulo está na coluna "Onde é usado".
 |  | Teste de formação (TFR) | `dados_poco · teste_tfr` |  |
 |  | Gás na lama (PAG) | `dados_poco · gas_lama` |  |
 |  | Indícios (RFP) | `dados_poco · indicio` |  |
-| Temperatura | AGP — corridas de perfilagem (BHT) | `agp · dados.corridas` | Avaliação: nota de referência para o Rw (o SIAPP não converte sozinho)<br>Ficha do poço |
+| Temperatura | AGP — corridas de perfilagem (BHT) | `agp · dados.corridas` | Avaliação: nota de referência para o Rw (o SIAPP não converte sozinho)<br>CO₂ e hidrogênio: a temperatura da formação<br>Ficha do poço |
 |  | AGP — temperatura extrapolada e gradiente | `agp · dados.temperaturas` |  |
 |  | RFP, teste a cabo e TFR | `dados_poco · temperatura` |  |
-| Pressão | Teste a cabo (estações do DLIS) | `dados_poco · pressao_formacao` | Ficha › Pressões × profundidade: gradiente por grupo, fluido compatível e contato<br>Ficha › relatório do TFR (k, skin, IP, estática) |
+| Pressão | Teste a cabo (estações do DLIS) | `dados_poco · pressao_formacao` | Ficha › Pressões × profundidade: gradiente por grupo, fluido compatível e contato<br>CO₂ e hidrogênio: a pressão da formação<br>Ficha › relatório do TFR (k, skin, IP, estática) |
 |  | Testes do RFP | `dados_poco · teste_formacao` |  |
 |  | Relatório do TFR | `dados_poco · teste_tfr` |  |
 |  | Manômetros do TFR | `dados_poco · manometro` |  |
@@ -35,7 +35,7 @@ qual fonte vale; a regra de cada módulo está na coluna "Onde é usado".
 | Lama e filtrado | AGP — Rm, Rmf, Rmc por corrida | `agp · dados.corridas` | Avaliação: nota de referência para o Rw e o Rmf<br>Ficha do poço |
 |  | Perfuração — fluido e peso por fase | `dados_poco · fase` |  |
 |  | PAG — salinidade | `dados_poco · salinidade_lama` |  |
-| Litologia | AGP — litologia das amostras | `agp · dados.litologia` | Perfis: trilha de litologia (a do AGP; sem ela, a da calha)<br>Ficha do poço |
+| Litologia | AGP — litologia das amostras | `agp · dados.litologia` | Perfis: trilha de litologia (a do AGP; sem ela, a da calha)<br>CO₂ e hidrogênio: metros de reservatório e de rocha selante (só a do AGP)<br>Ficha do poço |
 |  | Descrição de calha (PAG) | `dados_poco · litologia_calha` |  |
 |  | Fluorescência e corte (PAG) | `dados_poco · indicio_calha` |  |
 | Curvas de perfil | Perfis abertos (DLIS, LIS, LAS) | `perfis, curvas` | Perfis e avaliação de formação<br>Avaliação × operadora (com o perfil processado aberto)<br>Levantamento e mapa: quais poços têm cada curva no portal, sem baixar |

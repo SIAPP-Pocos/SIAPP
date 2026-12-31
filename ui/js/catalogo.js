@@ -32,6 +32,7 @@ function liberarProjeto(r) {
   projetoAberto = true;
   if (tg.dados) tirarTemperatura();              // era de outro projeto
   esquecerGeradora();
+  esquecerArmazenamento();
   if (ls.info) esquecerSismica();
   esquecerLevantamentos();
   if (r.bacia_anterior) baciaAnterior = r.bacia_anterior;

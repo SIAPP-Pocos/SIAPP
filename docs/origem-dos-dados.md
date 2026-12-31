@@ -30,6 +30,7 @@ num cartão, ao passar o mouse; a conta inteira fica no memorial de cálculo.
 | Sísmica de poço | ficha do poço | a conta de um nível e a tabela de todos |
 | Temperatura | Mapa | a temperatura e o gradiente de um poço, e o resumo por bacia |
 | Rocha geradora | Rocha geradora, embaixo de uma formação | os seus limites, quantas amostras entraram, os valores típicos (medianas) e a parte acima de cada limite |
+| CO₂ e hidrogênio | CO₂ e hidrogênio, embaixo de uma formação | as medidas com a fonte, o estado e a densidade, cada critério com o limite e a capacidade de CO₂ por km² |
 | Sismograma sintético | Perfis | do perfil ao tempo, a reflexão e a ondícula, e um topo de exemplo |
 | PVT | ficha do poço | a pressão de saturação e a compressibilidade |
 

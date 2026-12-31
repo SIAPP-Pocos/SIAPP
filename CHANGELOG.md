@@ -15,6 +15,13 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - Dá para exportar as curvas em CSV.
 - **a, m e n do laboratório na avaliação de formação.** Em Perfis, os valores medidos aparecem ao lado dos campos. Sem medida no poço, aparecem os
   de outros poços da bacia. Só entram na conta se você clicar em **Usar**.
+- **CO₂ e hidrogênio.** Uma tela nova em Geologia e Reservatório para ver que formações de uma bacia poderiam guardar CO₂ ou hidrogênio.
+  - Para cada formação, ela junta profundidade, espessura de reservatório, porosidade, permeabilidade, salinidade, pressão, temperatura e a rocha
+    selante que fica em cima. Tudo sai do que o projeto já leu nos poços.
+  - Cada valor aparece ao lado de limites publicados, com a fonte. A tela conta o que está a favor, o que pede atenção e o que está sem dado.
+  - Você pode mudar os limites, usar os seus próprios valores e guardar a sua conclusão. O SIAPP não decide.
+  - Mostra a que profundidade o CO₂ fica denso na bacia e quanto CO₂ caberia por km², com a faixa de incerteza.
+  - Tem memorial de cálculo, os valores poço por poço e exportação em CSV.
 
 ## [2.4.0] — 2026-12-30
 ### Novidades
