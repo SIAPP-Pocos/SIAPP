@@ -47,6 +47,7 @@ ROTULOS_EXT = {".pdf": "PDF", ".xls": "Excel (.xls)", ".xlsx": "Excel (.xlsx)", 
 ONDE_LEITOR = {"cdpe": "Ficha do poço (formulários da ANP)", "pressoes": "Ficha do poço › Pressões",
                "pvt": "Ficha do poço › PVT", "pag": "Ficha do poço › PAG (lama e calha)",
                "checkshot": "Ficha do poço › Sísmica de poço; Perfis (tempo)", "geoquimica": "Ficha do poço › Geoquímica",
+               "petrofisica_avancada": "Ficha do poço › Permeabilidade relativa, pressão capilar e a, m, n; Avaliação (a, m, n)",
                "petrofisica": "Ficha do poço › Petrofísica de testemunho; Avaliação (comparação)"}
 ONDE_PERFIL = "Aba Perfis; Avaliação de formação; Seção"
 LEVANTAMENTO = {"agp": ("AGP lido pelo levantamento (topos de formação, lama, testes)", "Seção; Bloco 3D; Ficha (topos); Avaliação"),

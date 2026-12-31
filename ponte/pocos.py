@@ -356,6 +356,24 @@ class PocosAPI:
         return {"arquivo": self._projeto.rel(saida).replace(os.sep, "/"), "niveis": len(cks[0]["niveis"])}
 
     @resposta_segura
+    def exportar_petrofisica_avancada(self, poco: str):
+        """Os pontos das curvas de laboratório do poço (permeabilidade relativa, pressão capilar, a, m, n) em CSV."""
+        from motor import petrofisica_avancada as mpa
+        self._exigir_projeto()
+        pid = mpo.resolver(self._banco, poco)
+        por_tipo = {t: mdp.itens_do_poco(self._banco, pid, t) for t in (mpa.KR, mpa.PC, mpa.ELETRICA)}
+        if not any(por_tipo.values()):
+            raise ErroUsuario("Este poço não tem petrofísica avançada lida (pasta PETROFISICAAVANCADA).")
+        pasta = os.path.join(self._projeto.pasta_de("exportacoes"), mp.nome_seguro(pid))
+        os.makedirs(pasta, exist_ok=True)
+        saida = os.path.join(pasta, "petrofisica_avancada.csv")
+        texto = mpa.csv(por_tipo, pid)
+        with open(saida, "w", encoding="utf-8-sig", newline="\n") as f:
+            f.write(texto)
+        self._projeto.registrar("exportou_petrofisica_avancada", poco=pid, saida=self._projeto.rel(saida))
+        return {"arquivo": self._projeto.rel(saida).replace(os.sep, "/"), "pontos": texto.count("\n") - 1}
+
+    @resposta_segura
     def reler_dados_poco(self, poco: str):
         """Lê de novo os formulários do poço (ex.: depois de um leitor melhor)."""
         self._exigir_projeto()

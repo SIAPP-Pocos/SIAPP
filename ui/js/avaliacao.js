@@ -158,6 +158,7 @@ function desenharIntervalosAv() {
 
 // Referência para o Rw: o que o AGP registra da lama de cada corrida (°F).
 function desenharLamaAv() {
+  desenharAmnAv();
   const p = $("av-lama");
   if (!p) return;
   const cs = (av.info && av.info.lama_agp) || [];
