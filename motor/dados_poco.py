@@ -27,12 +27,12 @@ import json
 import os
 
 from . import pocos as mpo
-from . import checkshot, geoquimica, pag, petrofisica, pressoes, pvt, rfp
+from . import checkshot, geoquimica, pag, petrofisica, petrofisica_avancada, pressoes, pvt, rfp
 from . import registro
 from .banco import Banco, agora
 
 LEITORES = {"cdpe": rfp, "pressoes": pressoes, "pvt": pvt, "pag": pag, "checkshot": checkshot,
-            "geoquimica": geoquimica, "petrofisica": petrofisica}
+            "geoquimica": geoquimica, "petrofisica": petrofisica, "petrofisica_avancada": petrofisica_avancada}
 
 TIPOS = {
     "topo": "Topo estratigráfico", "indicio": "Indício de petróleo/gás", "testemunho": "Testemunho",
@@ -49,6 +49,7 @@ TIPOS = {
     "topo_calha": "Topo pela calha (PAG)", "checkshot": "Tempo × profundidade (checkshot)",
     "isotopo_gas": "Isótopos de carbono do gás", "geoquimica_rocha": "Geoquímica de rocha (COT, pirólise)",
     "plug_testemunho": "Plug de testemunho (porosidade, permeabilidade)", "gama_testemunho": "Gama do testemunho",
+    "perm_relativa": "Permeabilidade relativa", "pressao_capilar": "Pressão capilar", "eletrica_testemunho": "Propriedades elétricas (a, m, n)",
 }
 
 
@@ -168,7 +169,8 @@ def _sem_repeticao(itens: list[dict]) -> list[dict]:
         else:
             k = (i["tipo"], None if i["prof_topo"] is None else round(i["prof_topo"], 1),
                  None if i["prof_base"] is None else round(i["prof_base"], 1),
-                 (i.get("nome") or "") if i["tipo"] in ("temperatura", "teste_formacao", "plug_testemunho") else "")
+                 (i.get("nome") or "") if i["tipo"] in ("temperatura", "teste_formacao", "plug_testemunho") else
+                 i["extra"].get("chave", "") if i["tipo"] in ("perm_relativa", "pressao_capilar", "eletrica_testemunho") else "")
         atual = melhor.get(k)
         if atual is None:
             melhor[k] = i

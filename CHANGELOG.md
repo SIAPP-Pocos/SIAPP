@@ -6,6 +6,15 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
 ## [2.5.0] — em preparo
 ### Novidades
+- **Análises especiais de testemunho na ficha do poço.** O SIAPP agora lê as planilhas de petrofísica avançada do REATE. As que você já
+  baixou são lidas sozinhas ao abrir o projeto.
+  - **Permeabilidade relativa**: como a rocha deixa passar água, óleo e gás quando estão juntos, e quanto sobra preso nela.
+  - **Pressão capilar**: a curva de cada amostra. Nos ensaios que a trazem, também a pressão de entrada, que ajuda a julgar um folhelho.
+  - **a, m e n**: os valores medidos em laboratório para calcular a saturação de água.
+  - O SIAPP avisa quando os números da planilha não combinam, como uma curva que volta ou uma vírgula perdida. Ele não corrige nada.
+  - Dá para exportar as curvas em CSV.
+- **a, m e n do laboratório na avaliação de formação.** Em Perfis, os valores medidos aparecem ao lado dos campos. Sem medida no poço, aparecem os
+  de outros poços da bacia. Só entram na conta se você clicar em **Usar**.
 
 ## [2.4.0] — 2026-12-30
 ### Novidades

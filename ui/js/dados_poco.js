@@ -120,6 +120,7 @@ function desenharDadosPoco(caixa, dp, id) {
                                                secaoCheckshot(ck, id, k));
   secaoGeoquimica(caixa, it);
   secaoPetrofisica(caixa, it);
+  secaoPetrofisicaAvancada(caixa, it, id);
 
   const testes = it.teste_formacao || [];
   if (testes.length) {

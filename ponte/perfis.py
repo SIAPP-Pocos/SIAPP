@@ -8,6 +8,7 @@ from datetime import datetime
 from motor import agp as magp
 from motor import avaliacao as mav
 from motor import dados_poco as mdp
+from motor import petrofisica_avancada as mpa
 from motor import operador as mop
 from motor import formatos
 from motor import perfis as mpf
@@ -316,6 +317,7 @@ class PerfisAPI:
                     for f in mdp.itens_do_poco(self._banco, poco, "fase") if f["valor"] or f["texto"]],
                 "lama_agp": [c for g in magp.do_poco(self._banco, poco)[:1] for c in g["dados"].get("corridas", [])],
                 "testes_agp": self._agua_dos_testes(poco),
+                "laboratorio_amn": mpa.amn(self._banco, poco),
                 "temperaturas_agp": [t for g in magp.do_poco(self._banco, poco)[:1]
                                      for t in g["dados"].get("temperaturas", [])],
                 "ultima": historico[0] if historico else None,

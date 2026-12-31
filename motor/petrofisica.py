@@ -45,8 +45,10 @@ def tipo_pelo_nome(rel: str) -> str | None:
     nome = _norm(bruto.rsplit("/", 1)[-1])
     # A pasta do REATE tem várias grafias (PETROFISICA_BASICA, PETROFISICABASICA, Petrofisica_basica e até
     # "Petrofica_basica"): compara sem espaços nem pontuação. A "PETROFISICAAVANCADA" (permeabilidade relativa,
-    # pressão capilar) é outra coisa e não casa.
+    # pressão capilar) é de outro leitor (petrofisica_avancada.py), menos o COREGAMA, que às vezes é guardado nela.
     compacto = "".join(c for c in _norm(bruto) if c.isalnum())
+    if "COREGAMA" in nome and "PETROFISICAAVANCADA" in compacto:
+        return "petrofisica_gama"
     if "PETROFISICABASICA" not in compacto and "PETROFICABASICA" not in compacto:
         return None
     return "petrofisica_gama" if "COREGAMA" in nome else "petrofisica_plugs"
@@ -155,7 +157,7 @@ def ler_gama_linhas(linhas: list[list]) -> dict:
 
     def achar(*nomes):
         return next((j for j, h in enumerate(cab) if any(h == n or h.startswith(n) for n in nomes)), None)
-    j_poco, j_test, j_topo, j_base = achar("POCO ANP", "POCO"), achar("TEST"), achar("TOPO"), achar("BASE")
+    j_poco, j_test, j_topo, j_base = achar("POCO ANP") if "POCO ANP" in cab else achar("POCO"), achar("TEST", "NR TESTEMUNHO"), achar("TOPO"), achar("BASE")
     j_prof, j_gr = achar("PROF ANALISADA", "PROFUNDIDADE"), achar("RAIOS GAMA")
     if j_prof is None:
         raise ErroPetrofisica("A planilha COREGAMA não tem a profundidade analisada.")

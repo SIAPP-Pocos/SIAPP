@@ -22,7 +22,7 @@ dados e quais são os limites.
 |---|---|
 | Acervo e download | [Levantamento do acervo](levantamento.md) · [Procurar por tipo de dado](tipos-de-dado.md) · [Arquivos baixados](arquivos-baixados.md) · [Banco do projeto](banco-do-projeto.md) |
 | Documentos | [OCR e correção de texto](ocr.md) · [AGP](agp.md) · [Formulários da ANP](formularios-anp.md) · [PAG](pag.md) · [Esquemas de ferramentas](ferramentas.md) |
-| Perfis | [Perfis DLIS, LIS e LAS](perfis.md) · [Perfis da operadora](perfis-processados.md) · [Avaliação de formação](avaliacao.md) · [Sismograma sintético](sismograma.md) · [Petrofísica de testemunho](petrofisica.md) |
+| Perfis | [Perfis DLIS, LIS e LAS](perfis.md) · [Perfis da operadora](perfis-processados.md) · [Avaliação de formação](avaliacao.md) · [Sismograma sintético](sismograma.md) · [Petrofísica de testemunho](petrofisica.md) · [Análises especiais de testemunho](petrofisica-avancada.md) |
 | Dados do poço | [Pressões](pressoes.md) · [PVT](pvt.md) · [Geoquímica](geoquimica.md) · [Checkshot](checkshot.md) · [Dados consolidados](dados-consolidados.md) |
 | Correlação | [Topos de formação](topos.md) · [Fontes e prioridade](fontes.md) · [Seção estratigráfica](secao.md) |
 | Modelagem | [Bloco 3D](bloco.md) · [Zonas produtoras](zonas-produtoras.md) |

@@ -116,7 +116,7 @@ def _origem_parametro(k: str, reg: dict) -> tuple[str, str]:
                 "pickett": (CALCULADO, "Gráfico de Pickett, escolhido por você")}.get(quem, (INFORMADO, "Digitado por você"))
     if reg["parametros"][k] == mav.PADRAO.get(k):
         return APROXIMADO, "Valor típico do SIAPP, não alterado"
-    return INFORMADO, "Digitado por você"
+    return INFORMADO, "Digitado por você ou aceito da sugestão do laboratório" if k in ("a", "m", "n") else "Digitado por você"
 
 
 def _leitura(reg: dict, curvas: dict, k: int, cache: str | None) -> dict | None:
