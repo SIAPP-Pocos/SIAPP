@@ -7,7 +7,7 @@ Tudo entra na **memória de cálculo** (entradas com fonte, equação, números 
 
 - **Um campo**: à esquerda, campo, fluido, destino e diâmetro; o resto em Ajustes avançados. "Calcular a viabilidade" mede as
   distâncias e calcula, numa vez só. Sem produção guardada, as distâncias aparecem mesmo assim, com o motivo da falta.
-- Trocar o destino ou o jeito de medir a capacidade não recalcula: o resultado já traz todos.
+- Trocar o destino ou o resultado (os três jeitos de medir a capacidade e o custo completo) não recalcula: o resultado já traz todos.
 - **Comparar campos**: todos os campos do país contra um destino, com custo e capacidade (seção abaixo).
 - **Blocos e campos**: todas as áreas de uma camada contra um destino.
 
@@ -28,7 +28,7 @@ novo, e o ano inteiro é trocado. Em cada campo vale a série mais completa, a d
 | Valor | De onde vem na comparação |
 |---|---|
 | Fluido, destino, diâmetro, custo, traçado, constantes e equações | os mesmos para todos os campos |
-| Pressão, temperatura, profundidade, densidades, Bo, Bg, Rs e grau API | só o que você já usou em cada campo; o que falta sai das correlações, como em Um campo |
+| Pressão, temperatura, profundidade, densidades, Bo, Bg, Rs e grau API | o que você já usou em cada campo; depois o lido nos poços e as correlações, como em Um campo |
 | Grau API suposto | digitado na tela; vale só para o campo sem API seu nem lido nos documentos, e a tabela marca quais usaram |
 
 Conferência com dados reais (dezembro de 2026, 428 campos): em 25 campos sorteados, a comparação e a tela de Um campo deram o
@@ -36,7 +36,7 @@ mesmo resultado nos três jeitos de medir a capacidade.
 
 **Limites**
 - A ordem compara campos com a mesma conta; não diz que um campo é viável.
-- O custo de referência é de dutos em terra. No mar, serve só para comparar.
+- Com a referência automática, o campo no mar usa um custo de duto no mar; o que está em terra e mar usa o de terra.
 - O campo que mudou de nome pode aparecer sem produção ou com a série incompleta: a ANP publica a produção antiga com um nome
   e a camada de campos com outro. A coluna Atenção avisa quando a série começa depois do início da produção do campo.
 - A camada da ANP pode trazer mais de uma área para o mesmo campo; cada área é uma linha.
@@ -72,17 +72,103 @@ As categorias ficam em `motor/origem.py` e valem para o SIAPP inteiro: **Medido*
 - "Medido" diz de onde o número veio, não que ele está certo: a produção é a declarada à ANP, e um valor lido por OCR
   continua com o aviso para conferir.
 
-## Faixa do indicador (2.0)
+## O que foi lido nos poços (2.5)
 
-Varia só o que o SIAPP aproxima: o custo por pol·km, da menor à maior referência da EPE (325 a 694 mil), e o traçado, da
-linha reta até 30% mais longo. Os 30% são premissa do SIAPP, não norma. Custo ou traçado informado por você fica fixo; com
-correção pela inflação o custo também fica fixo, porque cada referência tem a sua data-base. Não é intervalo de confiança:
-a incerteza do volume, da pressão e da profundidade não está nela.
+`motor/condicoes.py`. Sem valor digitado, a conta procura no campo, nesta ordem. Cada valor leva o poço e o documento de onde saiu,
+e **Usar o que foi lido nos poços: não** volta aos valores típicos.
+
+| Valor | Primeiro | Depois | Por fim |
+|---|---|---|---|
+| Profundidade | meio dos intervalos lidos nos documentos | topo da formação mais produtora | onde os poços terminam |
+| Pressão | medidas de poços anteriores à produção do campo, levadas à profundidade da conta | — | hidrostática (0,1 bar/m) |
+| Temperatura | temperaturas lidas, com o gradiente do campo | — | superfície + 30 °C/km |
+
+- Medida de poço terminado depois do início da produção pode estar abaixo da pressão original. Só entra se não houver outra e se
+  estiver na hidrostática ou acima dela.
+- No mar, a profundidade conta a partir do nível do mar e o gradiente térmico começa no fundo. A temperatura do fundo é uma
+  aproximação do SIAPP: cai em linha reta da superfície até 4 °C a 1.000 m de lâmina d'água.
+- `condicoes.em_profundidade` dá pressão e temperatura numa profundidade qualquer, para outras telas.
+
+## Quanto o número pode mudar (2.5)
+
+`motor/incerteza.py`. O SIAPP refaz a conta mil vezes, mudando ao mesmo tempo todos os valores que ele supôs. **Baixo** e **alto**
+deixam entre eles 8 de cada 10 resultados; **médio** é o do meio. **O que mais pesa** move um valor por vez, de ponta a ponta. Os
+sorteios são sempre os mesmos: a mesma entrada dá a mesma faixa.
+
+| O que muda | De | Até | Fonte |
+|---|---|---|---|
+| Custo do duto em terra | 325 mil | 694 mil R$/pol·km | EPE, PIG 2019, 2022 e 2024 |
+| Custo do duto no mar | 473 mil | 1.032 mil R$/pol·km | EPE, PIPE 2023, tabelas 5, 11, 14 e 15 |
+| Traçado | linha reta | 30% mais longo | premissa do SIAPP, sem fonte |
+| Eficiência | 0,45 | 1 | IEAGHG 2009/01 |
+| Gás de colchão | 50% | 80% | NETL, projeto SHASTA (2022) |
+| Gradiente de pressão | 0,0979 | 0,1052 bar/m | SLB Energy Glossary |
+| Gradiente geotérmico | 19 | 33 °C/km | Gomes e Hamza (2005) |
+| Poço no mar | 13.555 | 17.347 US$/m | ANP, exploração 2025 (pós-sal e pré-sal) |
+| Compressão, CO₂ e CH₄ | 4,77 | 5,45 mi €/MW | ACER (2026), 3 estações |
+| Compressão, H₂ | 2,2 | 6,7 mi €/MW | European Hydrogen Backbone (2021) |
+| Energia elétrica | 40 | 90 €/MWh | European Hydrogen Backbone (2021) |
+
+- Profundidade, pressão e temperatura lidas em mais de um poço variam conforme a diferença entre os poços.
+- Valor informado por você fica parado, e o custo do duto também, quando há correção pela inflação. O que é aproximado mas não tem
+  faixa publicada fica parado e aparece na lista "O que muda nesta conta e o que ficou parado".
+- O número principal pode ficar antes da faixa: a linha reta e o colchão de 50% são os valores mais favoráveis.
+- Os valores variam cada um por si. Se dois sobem juntos na prática (câmbio e preço do aço, por exemplo), a faixa real é maior.
+
+## Custo completo (2.5)
+
+Custo por tonelada (R$/t), com duto, poços, compressão, operação e energia:
+`(investimento · recuperação + operação + energia) ÷ toneladas por ano`. As fórmulas estão na memória e se trocam em Equações.
+
+- **CO₂**: a capacidade do campo é enchida em partes iguais ao longo dos anos de operação.
+- **H₂ e CH₄**: o gás útil entra e sai uma vez por ano, com 200 dias de injeção. É custo por tonelada estocada em cada ciclo.
+- Com vazão informada, vale a menor das duas massas por ano.
+- **Compressão**: cinco estágios (McCollum e Ogden, 2006). O CO₂ é comprimido até a pressão crítica e bombeado daí em diante.
+- Onde a infraestrutura já cruza o campo o duto custa zero, e o resto continua sendo pago.
+- Se o diâmetro não comporta a vazão da conta, um aviso diz o diâmetro aproximado.
+
+| Valor | Padrão | Fonte |
+|---|---|---|
+| Duto no mar | 581 mil R$/pol·km | EPE, PIPE 2023, Bacalhau–Mexilhão (abr/2023) |
+| Poço em terra / no mar | 2.074 / 16.469 US$/m | ANP, Relatório Anual de Exploração 2025, tabela 2.2 |
+| Compressão, CO₂ e CH₄ / H₂ | 5,10 / 3,4 mi €/MW | ACER (2026), tabela I.4 / European Hydrogen Backbone (2021), tabela 2 |
+| Energia elétrica | 50 €/MWh | European Hydrogen Backbone (2021), tabela 2 |
+| Manutenção: duto e poços / compressão | 2,5% / 4% ao ano | McCollum e Ogden (2006) |
+| Taxa de desconto | 7,63% ao ano, sem inflação | ANP, transporte de gás, ciclo 2026–2030 |
+| Anos de operação | 30 | European Hydrogen Backbone (2021), dutos de 30 a 55 anos |
+| Câmbio | US$ 5,6768 e € 6,0288 | PTAX de venda de 30/12/2026; "Atualizar o câmbio" busca a última |
+
+**Não entram:** gás de colchão, reaproveitamento ou fechamento de poços antigos, monitoramento, captura do CO₂ ou produção do
+hidrogênio, licenças e impostos. No mar, também não entra a plataforma. As datas-base das fontes são diferentes e não são igualadas.
+
+Fontes: [EPE, PIPE 2023](https://www.epe.gov.br/sites-pt/publicacoes-dados-abertos/publicacoes/PublicacoesArquivos/publicacao-798/EPE%202023%20-%20PIPE%202023_08.04.24_SPG.pdf) ·
+[ANP, exploração 2025](https://www.gov.br/anp/pt-br/assuntos/exploracao-e-producao-de-oleo-e-gas/fase-de-exploracao/relatorio-anual-exploracao-2025.pdf) ·
+[ANP, taxa do transporte de gás](https://www.gov.br/anp/pt-br/centrais-de-conteudo/apresentacoes-palestras/2026/arquivos/2026.04.simrevisaotarifariaciclo20262030.pdf) ·
+[European Hydrogen Backbone](https://www.ehb.eu/files/downloads/European-Hydrogen-Backbone-April-2021-V3.pdf) ·
+[McCollum e Ogden](https://escholarship.org/uc/item/1zg00532).
+
+## Escolhas para rever
+
+Decididas sem o Ruan em 31/12/2026, para ele conferir quando puder. Todas se mudam na tela ou num só lugar do código.
+
+1. **Eficiência de 0,75 em vez de 1.** A capacidade em massa ficou 25% menor que na 2.4 (IEAGHG 2009/01, campos de óleo e gás).
+2. **Custo do duto automático.** Em terra, EPE PIG 2024 (488); no mar, Bacalhau–Mexilhão (581). Campo em terra e mar usa a de terra.
+3. **Pressões medidas depois do início da produção ficam de fora** quando estão abaixo da hidrostática.
+4. **Profundidade do reservatório**: meio dos intervalos lidos, depois o topo da formação mais produtora, depois o fim dos poços.
+5. **Temperatura do fundo do mar** estimada em linha reta até 4 °C a 1.000 m, sem fonte.
+6. **Faixa de 8 em cada 10 combinações**, com valores do meio mais prováveis que os das pontas. O traçado até 30% mais longo não tem fonte.
+7. **Um poço novo.** É o mínimo; o número certo depende da injetividade.
+8. **30 anos e 7,63% ao ano.** A taxa é a do transporte de gás; armazenamento de CO₂ pode pedir outra.
+9. **Um ciclo por ano para H₂ e CH₄**, com 200 dias de injeção.
+10. **Pressão na chegada à compressão**: 30 bar (H₂) e 40 bar (CH₄), estimativas do SIAPP.
+11. **Energia e compressão com preços europeus**, por falta de fonte brasileira aberta por MW.
+12. **Diâmetro de 8 pol como padrão**, igual ao de antes. O SIAPP avisa quando é pequeno, mas não troca sozinho.
+13. **O indicador do PIBIC não mudou**: custo do duto ÷ volume produzido. O custo completo é um resultado a mais.
 
 ## Avisos do campo (2.0)
 
 - **Raso para CO₂**: profundidade menor que 800 m (IPCC, 2005, relatório especial sobre captura e armazenamento de CO₂). Sem
-  profundidade informada, usa a mediana do fim dos poços, que não é a profundidade do reservatório.
+  profundidade informada nem lida nos poços, usa a mediana de onde eles terminam, que não é a do reservatório.
 - **No mar**: pela ficha da ANP, senão pela camada de campos, senão pelo cadastro de poços.
 - **Área protegida dentro do campo**: malha de 60 × 60 pontos; a parte do campo é aproximada.
 - **Np · Rs maior que Gp**: o Rs não combina com a produção; o gás livre fica em zero.

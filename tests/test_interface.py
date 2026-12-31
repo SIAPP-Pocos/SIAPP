@@ -1706,7 +1706,7 @@ def test_camadas_no_mapa_e_distancias_do_campo(janela, tmp_path, monkeypatch):
     texto = p.text_content("#vb-saida")
     assert "ANP — vértices" in texto and "10,1%" in texto                        # polígono e depleção do PD
     assert "Sem a camada" in texto and "Porto" in texto
-    assert p.input_value("#vb-custo") == "488" and p.input_value("#vb-diametro") == "8"
+    assert p.input_value("#vb-custo") == "" and p.input_value("#vb-fonte-custo") == "auto" and p.input_value("#vb-diametro") == "8"
     # só com a produção: o método simples (PIBIC); os outros dizem o que falta
     # o gasoduto cruza o campo: sem indicador, com a explicação; o projeto de H₂ fica fora e tem número e faixa
     t = p.text_content("#vb-eco-resultado")
@@ -1726,7 +1726,7 @@ def test_camadas_no_mapa_e_distancias_do_campo(janela, tmp_path, monkeypatch):
     janela.esperar("document.getElementById('vb-eco-resultado').textContent.includes('Distância até Hidrogênio')", 30)
     t = p.text_content("#vb-eco-resultado")
     assert "R$/m³ oe" in t and not p.is_visible("#vb-desatualizado")
-    assert "Pode ir de" in t and "30% mais longo" in t
+    assert "8 de cada 10" in t and "O que mais pesa" in t and "30% mais longo" in t
     assert "Gasoduto de transporte" in p.text_content("#vb-resultado")
     p.click("[data-vb-metodo='poroso']")
     assert "Faltam dados" in p.text_content("#vb-eco-resultado") and "Bo (ou o grau API" in p.text_content("#vb-eco-resultado")
@@ -1787,6 +1787,26 @@ def test_camadas_no_mapa_e_distancias_do_campo(janela, tmp_path, monkeypatch):
     p.select_option("[data-vbe-sel='espaco_poroso']", "__padrao")
     p.click("#vb-avaliar")
     janela.esperar("!document.getElementById('vb-eco-csv').hidden", 30)
+    # custo completo: investimento aberto, o que não entra, a faixa e o câmbio
+    p.fill("[data-vb='profundidade_m']", "1500")
+    p.click("[data-vb-metodo='completo']")
+    assert "Faltam dados" in p.text_content("#vb-eco-resultado")
+    p.click("#vb-avaliar")
+    janela.esperar("document.getElementById('vb-eco-resultado').textContent.includes('Custo por ano')", 30)
+    t = p.text_content("#vb-eco-resultado")
+    assert "Custo completo por tonelada" in t and "Poços" in t and "Compressão" in t and "Custo por ano" in t
+    assert "Não entram:" in t and "O que mais pesa" in t and "8 de cada 10" in t
+    assert "Custo nivelado" in p.text_content("#vb-origem") or "Custo completo" in p.text_content("#vb-origem")
+    from motor import indices as mix
+    monkeypatch.setattr(mix, "baixar_cambio", lambda: {"usd": 5.5, "eur": 6.1, "data": "15/01/2027"})
+    p.click("summary:has-text('Custos além do duto')")
+    assert "30/12/2026" in p.text_content("#vb-cambio-texto")
+    p.click("#vb-cambio")
+    janela.esperar("document.getElementById('vb-cambio-texto').textContent.includes('15/01/2027')", 30)
+    assert p.input_value("#vb-usd") == "5,5" and p.is_visible("#vb-desatualizado")
+    p.fill("#vb-eur", "7")
+    assert "informada por você" in p.text_content("#vb-cambio-texto") and p.input_value("#vb-data-cambio") == ""
+    p.click("[data-vb-metodo='molecula']")
     p.click("#vb-eco-csv")
     janela.esperar("document.getElementById('status').textContent.includes('viabilidade_campo_teste.csv')", 30)
     # os parâmetros ficam guardados no campo

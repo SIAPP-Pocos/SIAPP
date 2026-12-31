@@ -22,6 +22,19 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   - Você pode mudar os limites, usar os seus próprios valores e guardar a sua conclusão. O SIAPP não decide.
   - Mostra a que profundidade o CO₂ fica denso na bacia e quanto CO₂ caberia por km², com a faixa de incerteza.
   - Tem memorial de cálculo, os valores poço por poço e exportação em CSV.
+- **Viabilidade: custo completo por tonelada.** Além do duto, a conta agora soma poços, compressão, operação e energia.
+  - Uma tabela mostra cada parte do investimento e do custo por ano, e a tela diz o que não entra.
+  - Poços novos, anos, taxa e câmbio ficam em Ajustes avançados. **Atualizar o câmbio** busca a última cotação do Banco Central.
+  - Vale também em **Comparar campos**, inclusive para os campos que a infraestrutura já cruza.
+- **Viabilidade: quanto o número pode mudar.** O SIAPP refaz a conta mil vezes, mudando o que ele supôs, e mostra o baixo, o médio e o
+  alto. **O que mais pesa** diz qual valor vale a pena descobrir primeiro.
+- **Viabilidade: usa o que já foi lido nos poços.** Profundidades, pressões e temperaturas dos documentos do campo entram na conta no
+  lugar dos valores típicos, com o poço e o documento de cada uma. Dá para desligar.
+- **Viabilidade no mar.** O custo do duto passa a usar referências de dutos no mar, e a temperatura do reservatório conta a partir do
+  fundo do mar.
+### Mudanças
+- **A massa que o campo comporta ficou menor.** O SIAPP supõe agora que 75% do espaço é aproveitado, e não 100%, com base em estudo publicado
+  sobre campos de óleo e gás. Se você tinha informado a eficiência, vale a sua.
 
 ## [2.4.0] — 2026-12-30
 ### Novidades

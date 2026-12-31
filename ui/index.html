@@ -821,7 +821,7 @@
                 <option value="todas">também o planejado e o fora de operação</option></select></label>
               <label>Custo de referência <select id="vb-fonte-custo" data-vb="fonte_custo"></select></label>
               <label title="Custo de um gasoduto de gás natural por polegada de diâmetro e por km">R$ mil por pol·km
-                <input type="text" class="curto" inputmode="decimal" id="vb-custo" data-vb="custo_mil_pol_km"></label>
+                <input type="text" class="curto" inputmode="decimal" id="vb-custo" data-vb="custo_mil_pol_km" placeholder="automático"></label>
               <label title="Comprimento real do duto ÷ distância em linha reta (1 = a distância, como no PIBIC)">Fator de traçado
                 <input type="text" class="curto" inputmode="decimal" data-vb="fator_tracado"></label>
               <label title="Usada pelas equações alternativas de custo (afim ou valor por km informado)">Parcela fixa (R$ mil/km)
@@ -889,21 +889,42 @@
           <details class="vb-avancado">
             <summary>Pela molécula — pressão, temperatura, eficiência</summary>
             <div class="filtros vb-form">
-              <label title="Profundidade do reservatório. Vazio: a mediana da profundidade final dos poços do campo">Profundidade (m)
+              <label title="Profundidade dos intervalos do reservatório, pressões medidas e temperaturas lidas nos documentos dos poços do campo. O que você digitar aqui vale antes">Usar o que foi lido nos poços
+                <select data-vb="usar_lidos"><option value="sim">sim, quando houver</option>
+                  <option value="nao">não, só valores típicos</option></select></label>
+              <label title="Profundidade do reservatório. Vazio: a dos intervalos lidos nos poços; sem eles, a mediana de onde os poços terminam">Profundidade (m)
                 <input type="text" class="curto" inputmode="decimal" data-vb="profundidade_m" placeholder="dos poços"></label>
-              <label title="Pressão a que o reservatório volta com a injeção. Vazio: hidrostática pela profundidade">Pressão (bar)
+              <label title="Pressão a que o reservatório volta com a injeção. Vazio: pelas pressões medidas nos poços; sem elas, hidrostática">Pressão (bar)
                 <input type="text" class="curto" inputmode="decimal" data-vb="pressao_bar" placeholder="gradiente"></label>
               <label>Temperatura (°C) <input type="text" class="curto" inputmode="decimal" data-vb="temperatura_c" placeholder="gradiente"></label>
               <label>Gradiente de pressão (bar/m) <input type="text" class="curto" inputmode="decimal" data-vb="gradiente_p_bar_m"></label>
-              <label>Temperatura na superfície (°C) <input type="text" class="curto" inputmode="decimal" data-vb="t_superficie_c"></label>
+              <label title="No mar, sem valor seu, o SIAPP estima a do fundo do mar pela lâmina d'água">Temperatura na superfície (°C) <input type="text" class="curto" inputmode="decimal" data-vb="t_superficie_c"></label>
               <label>Gradiente geotérmico (°C/km) <input type="text" class="curto" inputmode="decimal" data-vb="gradiente_t_c_km"></label>
-              <label title="Fração do espaço que o fluido de fato ocupa (1 = capacidade teórica)">Eficiência
+              <label title="Fração do espaço que o fluido de fato ocupa. 0,75 é a capacidade efetiva de campos de óleo e gás (IEAGHG, 2009); 1 é a teórica">Eficiência
                 <input type="text" class="curto" inputmode="decimal" data-vb="eficiencia"></label>
               <label title="H₂ e CH₄ armazenados: fração que fica no reservatório para manter a pressão (usual ~0,5)">Gás de colchão
                 <input type="text" class="curto" inputmode="decimal" data-vb="colchao"></label>
               <label title="Vazio: Peng-Robinson. Preenchida: usa este valor no lugar da equação de estado">Densidade (kg/m³)
                 <input type="text" class="curto" inputmode="decimal" data-vb="densidade_kg_m3" placeholder="Peng-Robinson"></label>
             </div>
+          </details>
+          <details class="vb-avancado" id="vb-det-custos">
+            <summary>Custos além do duto — poços, compressão e operação</summary>
+            <p class="ajuda">Entram no resultado <b>Custo completo</b>. Custo do poço por metro, da compressão por MW, preço da energia e
+              manutenção estão em Constantes, com a fonte de cada um.</p>
+            <div class="filtros vb-form">
+              <label title="1 é o mínimo. O número certo depende de quanto cada poço consegue injetar. 0 se você só vai reaproveitar poços do campo">Poços novos
+                <input type="text" class="curto" inputmode="decimal" data-vb="n_pocos"></label>
+              <label title="Por quantos anos se injeta e se paga o investimento">Anos de operação
+                <input type="text" class="curto" inputmode="decimal" data-vb="anos"></label>
+              <label title="Real, sem inflação. 7,63% é a taxa que a ANP aprovou para o transporte de gás de 2026 a 2030">Taxa de desconto (% ao ano)
+                <input type="text" class="curto" inputmode="decimal" data-vb="taxa"></label>
+              <label>Dólar (R$) <input type="text" class="curto" inputmode="decimal" id="vb-usd" data-vb="cambio_usd"></label>
+              <label>Euro (R$) <input type="text" class="curto" inputmode="decimal" id="vb-eur" data-vb="cambio_eur"></label>
+              <input type="hidden" id="vb-data-cambio" data-vb="data_cambio">
+            </div>
+            <div class="linha"><button class="btn secundario pequeno" id="vb-cambio">Atualizar o câmbio</button></div>
+            <p class="ajuda" id="vb-cambio-texto"></p>
           </details>
           <details class="vb-avancado">
             <summary>Constantes — valor padrão e fonte</summary>
@@ -927,7 +948,7 @@
       </section>
       <section class="etapa" id="cp-etapa" hidden>
         <h2>Comparar campos</h2>
-        <p class="ajuda">Todos os campos do país, do menor custo de duto por unidade de espaço para o maior.</p>
+        <p class="ajuda">Todos os campos do país, do menor custo por unidade de capacidade para o maior.</p>
         <div class="filtros vb-principais" id="cp-form">
           <label>Fluido injetado <select id="cp-fluido"></select></label>
           <label>Até <select id="cp-alvo"></select></label>

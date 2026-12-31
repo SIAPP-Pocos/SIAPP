@@ -698,10 +698,11 @@ async function medirAreas() {
 
 function desenharAreas(res) {
   const box = limpar($("ba-resultado"));
-  const c = res.custo;
+  const c = res.custo, mar = (res.por_ambiente || {}).terra && res.por_ambiente.mar;
   box.appendChild(el("p", "ajuda", `${res.rotulo_areas} até ${res.rotulo_alvo}. Duto: R$ ${numero(c.r_por_km / 1e6, 2)} ` +
     `milhões por km (${c.referencia}${c.data_base ? ", " + c.data_base : ""}; ${numero(c.diametro_pol, 1)}″, ` +
-    `×${numero(c.fator_fluido, 2)} pelo fluido). ${res.formulas.comprimento}; ${res.formulas.custo_duto}.`));
+    `×${numero(c.fator_fluido, 2)} pelo fluido). ` + (mar ? `Nas áreas no mar: R$ ${numero(mar.custo.r_por_km / 1e6, 2)} milhões por km (${mar.custo.referencia}). ` : "") +
+    `${res.formulas.comprimento}; ${res.formulas.custo_duto}.`));
   const cont = CLASSES_DIST.map(() => 0);
   for (const l of res.linhas) {
     const k = classeDist(l.distancia_km);

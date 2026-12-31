@@ -24,6 +24,12 @@ Capacidade de injeção — três níveis, do que funciona para todo campo ao ma
     3. **Pela molécula**: V × ρ(P, T) × eficiência [× (1 − colchão) para H₂ e CH₄]; ρ por
        Peng-Robinson com translação de volume de Peneloux, ou informada.
 
+Custo completo (2.5): soma ao duto os poços, a compressão e a operação, espalha o investimento pelos anos de operação e divide
+pela massa injetada por ano (R$/t). Usa a capacidade "pela molécula". O que não entra está em FORA_DO_COMPLETO.
+
+Incerteza (2.5): cada valor que o SIAPP supôs tem uma faixa publicada (FAIXAS) ou a diferença entre os poços; a conta é refeita
+muitas vezes em `incerteza.py`.
+
 Nada aqui substitui simulação: o limite real pode ser pressão ou injetividade, não espaço.
 É uma triagem para comparar campos.
 """
@@ -49,20 +55,39 @@ from .banco import Banco
 # ====================================================================== custo do duto
 # R$ mil por polegada de diâmetro por km, calculado de projetos reais da EPE (CAPEX total ÷
 # (extensão × diâmetro)); valores da data-base de cada estudo, sem correção.
+URL_PIPE2023 = ("https://www.epe.gov.br/sites-pt/publicacoes-dados-abertos/publicacoes/PublicacoesArquivos/publicacao-798/"
+                "EPE%202023%20-%20PIPE%202023_08.04.24_SPG.pdf")
 FONTES_CUSTO = [
-    {"id": "pig2024", "r_mil_pol_km": 488, "data_base": "jun/2024",
+    {"id": "pig2024", "ambiente": "terra", "r_mil_pol_km": 488, "data_base": "jun/2024",
      "rotulo": "EPE PIG 2024 — Porto Murtinho–Campo Grande (392 km, 32″, R$ 6,12 bi)",
      "url": "https://www.epe.gov.br/pt/publicacoes-dados-abertos/publicacoes/plano-indicativo-de-gasodutos-de-transporte-pig"},
-    {"id": "pig2022", "r_mil_pol_km": 694, "data_base": "2022",
+    {"id": "pig2022", "ambiente": "terra", "r_mil_pol_km": 694, "data_base": "2022",
      "rotulo": "EPE PIG 2022 — Brasil Central, São Carlos–Brasília (893 km, 18–20″, R$ 11,15 bi)",
      "url": "https://www.epe.gov.br/pt/publicacoes-dados-abertos/publicacoes/plano-indicativo-de-gasodutos-de-transporte-pig"},
-    {"id": "pig2019_plano", "r_mil_pol_km": 325, "data_base": "jun/2019",
+    {"id": "pig2019_plano", "ambiente": "terra", "r_mil_pol_km": 325, "data_base": "jun/2019",
      "rotulo": "EPE PIG 2019 — Uruguaiana–Triunfo (594 km, 24″, relevo plano, R$ 4,63 bi)",
      "url": "https://www.epe.gov.br/pt/publicacoes-dados-abertos/publicacoes/plano-indicativo-de-gasodutos-de-transporte-pig"},
-    {"id": "pig2019_serra", "r_mil_pol_km": 457, "data_base": "jun/2019",
+    {"id": "pig2019_serra", "ambiente": "terra", "r_mil_pol_km": 457, "data_base": "jun/2019",
      "rotulo": "EPE PIG 2019 — Siderópolis–Porto Alegre (249 km, 16″, Serra do Mar, R$ 1,82 bi)",
      "url": "https://www.epe.gov.br/pt/publicacoes-dados-abertos/publicacoes/plano-indicativo-de-gasodutos-de-transporte-pig"},
+    # dutos submarinos de escoamento: só o duto, sem a UPGN (Plano Indicativo de Processamento e Escoamento)
+    {"id": "pipe2023_mexilhao", "ambiente": "mar", "r_mil_pol_km": 581, "data_base": "abr/2023",
+     "rotulo": "EPE PIPE 2023 — Bacalhau–Mexilhão (112 km, 16″, R$ 1,04 bi)", "url": URL_PIPE2023},
+    {"id": "pipe2023_merluza", "ambiente": "mar", "r_mil_pol_km": 549, "data_base": "abr/2023",
+     "rotulo": "EPE PIPE 2023 — Bacalhau–Merluza (141 km, 16″, R$ 1,24 bi)", "url": URL_PIPE2023},
+    {"id": "pipe2023_gato", "ambiente": "mar", "r_mil_pol_km": 490, "data_base": "abr/2023",
+     "rotulo": "EPE PIPE 2023 — Gato do Mato–Mexilhão (135 km, 20″, R$ 1,32 bi)", "url": URL_PIPE2023},
+    {"id": "pipe2023_raia", "ambiente": "mar", "r_mil_pol_km": 602, "data_base": "abr/2023",
+     "rotulo": "EPE PIPE 2023 — Raia–Cabiúnas (200 km, 16″, R$ 1,93 bi)", "url": URL_PIPE2023},
+    {"id": "pipe2023_rpbc", "ambiente": "mar", "r_mil_pol_km": 473, "data_base": "abr/2023",
+     "rotulo": "EPE PIPE 2023 — Bacalhau–Cubatão (360 km, 16″, R$ 2,73 bi)", "url": URL_PIPE2023},
+    {"id": "pipe2023_foz", "ambiente": "mar", "r_mil_pol_km": 646, "data_base": "abr/2023",
+     "rotulo": "EPE PIPE 2023 — Foz do Amazonas (350 km, 32″, R$ 7,24 bi)", "url": URL_PIPE2023},
+    {"id": "pipe2023_seap", "ambiente": "mar", "r_mil_pol_km": 1032, "data_base": "abr/2023",
+     "rotulo": "EPE PIPE 2023 — Sergipe Águas Profundas (131 km, 16 e 18″, conta com 17″, R$ 2,30 bi)", "url": URL_PIPE2023},
 ]
+# a referência que vale quando ninguém escolhe outra: no mar, a do meio entre as sete
+REFERENCIA_AUTO = {"terra": "pig2024", "mar": "pipe2023_mexilhao"}
 
 # ====================================================================== constantes (editáveis)
 # valor padrão, unidade, rótulo, fonte, faixa aceita, grupo
@@ -89,6 +114,47 @@ CONSTANTES = {
                (0.5, 3), "Fatores de custo"),
     "f_ch4": _c(1.00, "—", "Fator de custo do duto — CH₄", "gás natural: a própria referência", (0.5, 3),
                 "Fatores de custo"),
+    "poco_usd_m_terra": _c(2074.0, "US$/m", "Poço em terra, por metro perfurado",
+                           "ANP, Relatório Anual de Exploração 2025, tabela 2.2: média dos poços exploratórios de 2016 a 2025",
+                           (100, 50000), "Custos além do duto"),
+    "poco_usd_m_mar": _c(16469.0, "US$/m", "Poço no mar, por metro perfurado",
+                         "ANP, Relatório Anual de Exploração 2025, tabela 2.2: média dos poços exploratórios de 2016 a 2025",
+                         (100, 100000), "Custos além do duto"),
+    "comp_eur_mw": _c(5.10, "milhões de €/MW", "Estação de compressão (CO₂ e CH₄)",
+                      "ACER, custos unitários de infraestrutura de 2026, tabela I.4: média das estações de gás natural de 10 a "
+                      "50 MW; para CO₂ é uma aproximação", (0.1, 50), "Custos além do duto"),
+    "comp_eur_mw_h2": _c(3.4, "milhões de €/MW", "Estação de compressão (H₂)",
+                         "European Hydrogen Backbone (abril de 2021), tabela 2: valor médio", (0.1, 50), "Custos além do duto"),
+    "ef_comp": _c(0.75, "—", "Eficiência dos compressores", "McCollum e Ogden (2006), compressão de CO₂", (0.3, 1),
+                  "Custos além do duto"),
+    "n_estagios": _c(5.0, "—", "Estágios de compressão", "McCollum e Ogden (2006), compressão de CO₂", (1, 10),
+                     "Custos além do duto"),
+    "t_entrada": _c(40.0, "°C", "Temperatura na entrada de cada estágio", "McCollum e Ogden (2006): 313,15 K", (0, 80),
+                    "Custos além do duto"),
+    "rho_bomba": _c(630.0, "kg/m³", "Densidade do CO₂ no bombeamento", "McCollum e Ogden (2006)", (200, 1100),
+                    "Custos além do duto"),
+    "p_ent_co2": _c(1.0, "bar", "Pressão com que o CO₂ chega à compressão",
+                    "McCollum e Ogden (2006): CO₂ capturado sai a 0,1 MPa", (0.5, 500), "Custos além do duto"),
+    "p_ent_h2": _c(30.0, "bar", "Pressão com que o H₂ chega à compressão",
+                   "estimativa do SIAPP, sem fonte publicada: informe a do seu projeto", (0.5, 500), "Custos além do duto"),
+    "p_ent_ch4": _c(40.0, "bar", "Pressão com que o CH₄ chega à compressão",
+                    "estimativa do SIAPP, sem fonte publicada: informe a do seu gasoduto", (0.5, 500), "Custos além do duto"),
+    "k_co2": _c(1.289, "—", "CO₂: razão entre os calores específicos (Cp/Cv)", "NIST, gás ideal a 25 °C", (1.01, 1.7),
+                "Custos além do duto"),
+    "k_h2": _c(1.405, "—", "H₂: razão entre os calores específicos (Cp/Cv)", "NIST, gás ideal a 25 °C", (1.01, 1.7),
+               "Custos além do duto"),
+    "k_ch4": _c(1.304, "—", "CH₄: razão entre os calores específicos (Cp/Cv)", "NIST, gás ideal a 25 °C", (1.01, 1.7),
+                "Custos além do duto"),
+    "energia_eur_mwh": _c(50.0, "€/MWh", "Preço da energia elétrica",
+                          "European Hydrogen Backbone (abril de 2021), tabela 2: valor médio, na Europa; informe o seu contrato",
+                          (0, 1000), "Custos além do duto"),
+    "om_duto": _c(2.5, "% ao ano", "Operação e manutenção do duto e dos poços, sobre o investimento",
+                  "McCollum e Ogden (2006), dutos; para os poços é uma aproximação", (0, 30), "Custos além do duto"),
+    "om_comp": _c(4.0, "% ao ano", "Operação e manutenção da compressão, sobre o investimento",
+                  "McCollum e Ogden (2006)", (0, 30), "Custos além do duto"),
+    "dias_estoque": _c(200.0, "dias/ano", "Dias de injeção por ano (H₂ e CH₄ armazenados)",
+                       "NETL, projeto SHASTA (2022): estocagem em campo depletado injeta de 200 a 250 dias por ano", (1, 365),
+                       "Custos além do duto"),
 }
 _FLUIDOS_BASE = {          # Tc (K), Pc (bar), ω, M (g/mol), Z_RA (Rackett) — DIPPR/NIST
     "co2": ("CO₂", 304.1282, 73.773, 0.22394, 44.0095, 0.27256),
@@ -104,14 +170,26 @@ for _k, (_r, _tc, _pc, _w, _m, _z) in _FLUIDOS_BASE.items():
                                  (0.1, 0.5), f"Fluido {_r}")
 
 # constantes que são só um valor típico; as demais são convenção, definição ou propriedade física publicada
-CONSTANTES_APROXIMADAS = {"bw", "gg_padrao", "f_co2", "f_h2"}
+CONSTANTES_APROXIMADAS = {"bw", "gg_padrao", "f_co2", "f_h2", "poco_usd_m_terra", "poco_usd_m_mar", "comp_eur_mw",
+                          "comp_eur_mw_h2", "ef_comp", "n_estagios", "t_entrada", "rho_bomba", "p_ent_co2", "p_ent_h2",
+                          "p_ent_ch4", "energia_eur_mwh", "om_duto", "om_comp", "dias_estoque"}
 # passos que são correlação empírica, não uma conta exata: o resultado é aproximado mesmo com entradas medidas
 EQUACOES_CORRELACAO = {"rs_scf", "bo", "tpc", "ppc", "z_gas"}
-# faixa mostrada junto do indicador: do custo por polegada·km mais baixo ao mais alto entre as referências da EPE, e o
-# duto da linha reta até 30% mais longo (premissa do SIAPP, não é norma)
+# faixas da incerteza (motor/incerteza.py): quanto pode variar cada valor que o SIAPP supôs. As dos valores lidos nos poços vêm
+# da diferença entre os poços. O traçado até 30% mais longo é premissa do SIAPP, não é norma.
 TRACADO_MAX_FAIXA = 1.3
+FAIXAS = {
+    "grad_p": (0.09792, 0.10516, "gradiente de pressão da água doce à água salgada (SLB, 0,0979 a 0,1052 bar/m)"),
+    "grad_t": (19.0, 33.0, "gradiente geotérmico de 19 a 33 °C/km (bacias sedimentares brasileiras, Gomes e Hamza, 2005)"),
+    "ef": (0.45, 1.0, "eficiência de 0,45 a 1 (IEAGHG 2009/01: capacidade prática até a teórica)"),
+    "colchao": (0.5, 0.8, "gás de colchão de 50% a 80% (NETL, projeto SHASTA, 2022)"),
+    "usd_m_mar": (13555.0, 17347.0, "poço no mar entre US$ 13.555 e 17.347 por metro (ANP: média do pós-sal e do pré-sal)"),
+    "eur_mw": (4.77, 5.45, "compressão entre 4,77 e 5,45 milhões de € por MW (ACER, 2026)"),
+    "eur_mw_h2": (2.2, 6.7, "compressão entre 2,2 e 6,7 milhões de € por MW (European Hydrogen Backbone, 2021)"),
+    "energia": (40.0, 90.0, "energia entre 40 e 90 € por MWh (European Hydrogen Backbone, 2021)"),
+}
 PROF_MIN_CO2_M = 800.0          # IPCC (2005), relatório especial sobre captura e armazenamento de CO₂
-CUSTO_EM_TERRA = "as referências de custo da EPE são de dutos em terra"
+CUSTO_EM_TERRA = "a referência de custo usada é de duto em terra"
 
 FLUIDOS = {"co2": {"rotulo": "CO₂", "armazenado": False},
            "h2": {"rotulo": "H₂", "armazenado": True},
@@ -124,17 +202,29 @@ ORIGENS = {
 }
 
 PADROES = {
-    "fonte_custo": "pig2024", "custo_mil_pol_km": 488.0, "custo_fixo_km": 0.0, "diametro_pol": 8.0,
+    "fonte_custo": "auto", "custo_mil_pol_km": None, "custo_fixo_km": 0.0, "diametro_pol": 8.0,
     "fator_tracado": 1.0, "fluido": "co2", "bo": None, "bg": None, "rs": None,
     "profundidade_m": None, "pressao_bar": None, "temperatura_c": None, "densidade_kg_m3": None,
     "t_superficie_c": 25.0, "gradiente_t_c_km": 30.0, "gradiente_p_bar_m": 0.1,
-    "eficiencia": 1.0, "colchao": 0.5, "api": None, "densidade_gas": None, "estimar_pvt": "sim",
+    "eficiencia": 0.75, "colchao": 0.5, "api": None, "densidade_gas": None, "estimar_pvt": "sim",
     # diâmetro pela vazão (0.52)
     "diametro_modo": "informado", "vazao_sm3_d": None, "p_duto_bar": None, "t_duto_c": None, "vel_max_m_s": 15.0,
     # correção pela inflação (0.52): o fator é calculado fora (indices.py) e chega aqui
     "corrigir_inflacao": "nao", "data_ref": None, "data_base_custo": None, "fator_inflacao": 1.0,
     # que infraestrutura entra na medição (viabilidade.py): só a que existe, ou também a planejada e a parada
     "infraestrutura": "existente",
+    # profundidade, pressão e temperatura lidas nos documentos dos poços (condicoes.py) no lugar dos valores típicos
+    "usar_lidos": "sim",
+    # custos além do duto (2.5): poços, compressão e operação. Câmbio: PTAX de venda do Banco Central
+    "n_pocos": 1.0, "anos": 30.0, "taxa": 7.63, "cambio_usd": 5.6768, "cambio_eur": 6.0288, "data_cambio": None,
+}
+DATA_CAMBIO_PADRAO = "30/12/2026"
+FONTES_PADRAO = {               # de onde vem o valor de partida de cada parâmetro que tem fonte publicada
+    "eficiencia": "padrão do SIAPP: IEAGHG 2009/01, capacidade efetiva = 75% da teórica em campos de óleo e gás",
+    "colchao": "padrão do SIAPP: NETL, projeto SHASTA (2022), pelo menos 50% em campo depletado",
+    "taxa": "padrão do SIAPP: ANP, taxa de retorno real do transporte de gás no ciclo tarifário de 2026 a 2030",
+    "anos": "padrão do SIAPP: menor vida útil de duto do European Hydrogen Backbone (2021), 30 a 55 anos",
+    "n_pocos": "padrão do SIAPP: o mínimo possível",
 }
 MODOS_DIAMETRO = ("informado", "vazao", "vazao_comercial")
 INFRAESTRUTURAS = ("existente", "todas")
@@ -148,7 +238,8 @@ LIMITES = {
     "t_superficie_c": (-10, 50), "gradiente_t_c_km": (5, 80), "gradiente_p_bar_m": (0.05, 0.3),
     "eficiencia": (0.01, 1), "colchao": (0, 0.95), "api": (5, 70), "densidade_gas": (0.55, 1.8),
     "vazao_sm3_d": (1, 1e10), "p_duto_bar": (1, 500), "t_duto_c": (-20, 150), "vel_max_m_s": (0.1, 60),
-    "fator_inflacao": (0.5, 20),
+    "fator_inflacao": (0.5, 20), "n_pocos": (0, 1000), "anos": (1, 100), "taxa": (0.1, 40), "cambio_usd": (0.1, 100),
+    "cambio_eur": (0.1, 100),
 }
 ROTULOS = {"custo_mil_pol_km": "Custo (R$ mil por polegada·km)", "custo_fixo_km": "Parcela fixa (R$ mil por km)",
            "diametro_pol": "Diâmetro (pol)", "fator_tracado": "Fator de traçado", "bo": "Bo", "bg": "Bg", "rs": "Rs",
@@ -158,7 +249,9 @@ ROTULOS = {"custo_mil_pol_km": "Custo (R$ mil por polegada·km)", "custo_fixo_km
            "eficiencia": "Eficiência", "colchao": "Gás de colchão (fração)", "api": "Grau API do óleo",
            "densidade_gas": "Densidade relativa do gás", "vazao_sm3_d": "Vazão (m³ padrão/dia)",
            "p_duto_bar": "Pressão de operação do duto (bar)", "t_duto_c": "Temperatura de operação do duto (°C)",
-           "vel_max_m_s": "Velocidade máxima no duto (m/s)", "fator_inflacao": "Fator de correção pela inflação"}
+           "vel_max_m_s": "Velocidade máxima no duto (m/s)", "fator_inflacao": "Fator de correção pela inflação",
+           "n_pocos": "Número de poços novos", "anos": "Anos de operação", "taxa": "Taxa de desconto (% ao ano)",
+           "cambio_usd": "Dólar (R$)", "cambio_eur": "Euro (R$)"}
 
 # ====================================================================== símbolos e equações
 SIMBOLOS = {
@@ -216,8 +309,9 @@ EQUACOES = {
     "pressao": _e("Pressão do reservatório", "P", "bar", "p_atm + grad_p * prof",
                   "Pressão hidrostática inicial na profundidade do reservatório: a pressão a que o reservatório "
                   "volta com a injeção."),
-    "temperatura": _e("Temperatura do reservatório", "T", "°C", "t_sup + grad_t * prof / 1000",
-                      "Temperatura na superfície mais o gradiente geotérmico."),
+    "temperatura": _e("Temperatura do reservatório", "T", "°C", "t_sup + grad_t * max(0, prof - lamina) / 1000",
+                      "Temperatura na superfície mais o gradiente geotérmico. No mar, parte da temperatura do fundo do mar e "
+                      "conta só a rocha, sem a lâmina d'água."),
     "massa": _e("Massa que cabe no espaço poroso", "m", "t", "V * rho * ef / 1000",
                 "Espaço poroso vezes a densidade do fluido nas condições do reservatório e a eficiência de ocupação."),
     "massa_util": _e("Massa útil", "m_util", "t", "m * (1 - colchao)",
@@ -248,6 +342,62 @@ SIMBOLOS.update({
     "rho_op": ("densidade do fluido nas condições do duto", "kg/m³"), "Qop": ("vazão nas condições do duto", "m³/d"),
     "v": ("velocidade máxima admitida no duto", "m/s"), "Dm": ("diâmetro interno mínimo", "m"),
     "Dcalc": ("diâmetro interno mínimo", "pol"), "f_infl": ("fator de correção pela inflação", "—"),
+})
+
+SIMBOLOS.update({
+    "lamina": ("lâmina d'água (0 em terra)", "m"), "anos": ("anos de operação", "anos"), "dias": ("dias de injeção por ano", "dias/ano"),
+    "m_ano": ("massa injetada por ano", "t/ano"), "m_kg_s": ("vazão mássica nos dias de injeção", "kg/s"),
+    "P_ent": ("pressão com que o fluido chega à compressão", "bar"), "P_comp": ("pressão na saída dos compressores", "bar"),
+    "n_est": ("estágios de compressão", "—"), "k_gas": ("Cp/Cv do fluido", "—"), "T_ent": ("temperatura na entrada de cada estágio", "°C"),
+    "ef_comp": ("eficiência dos compressores", "—"), "W": ("potência de compressão", "MW"),
+    "rho_bomba": ("densidade do CO₂ no bombeamento", "kg/m³"), "eur_mw": ("custo da estação de compressão", "milhões de €/MW"),
+    "cambio_eur": ("euro", "R$/€"), "cambio_usd": ("dólar", "R$/US$"), "usd_m": ("custo do poço por metro perfurado", "US$/m"),
+    "n_pocos": ("poços novos", "—"), "c_pocos": ("custo dos poços", "R$"), "c_comp": ("custo da compressão", "R$"),
+    "energia_eur": ("preço da energia elétrica", "€/MWh"), "c_energia": ("gasto com energia", "R$/ano"),
+    "taxa": ("taxa de desconto real", "% ao ano"), "frc": ("parcela anual do investimento (recuperação do capital)", "por ano"),
+    "om_duto": ("operação e manutenção do duto e dos poços", "% ao ano"),
+    "om_comp": ("operação e manutenção da compressão", "% ao ano"), "invest": ("investimento total", "R$"),
+    "c_om": ("operação e manutenção", "R$/ano"), "c_ano": ("custo por ano", "R$/ano"),
+    "nivelado": ("custo completo por tonelada", "R$/t"),
+})
+EQUACOES.update({
+    "massa_ano": _e("Massa injetada por ano (CO₂)", "m_ano", "t/ano", "m_util / anos",
+                    "Enche o campo ao longo dos anos de operação, com a mesma quantidade por ano."),
+    "massa_ano_estoque": _e("Massa injetada por ano (gás armazenado)", "m_ano", "t/ano", "m_util",
+                            "O estoque útil entra e sai uma vez por ano, para ser usado nos meses de maior consumo."),
+    "massa_ano_vazao": _e("Massa injetada por ano, limitada pela vazão", "m_ano", "t/ano", "min(m_ano, Qstd * rho_std * dias / 1000)",
+                          "Se você informou a vazão do duto, não entra por ano mais do que ela leva."),
+    "vazao_massa": _e("Vazão mássica", "m_kg_s", "kg/s", "m_ano * 1000 / (dias * 86400)", "Massa do ano nos dias de injeção."),
+    "p_saida_co2": _e("Pressão na saída dos compressores (CO₂)", "P_comp", "bar", "min(P, Pc)",
+                      "Até a pressão crítica o CO₂ é comprimido como gás. Daí em diante é bombeado como líquido "
+                      "(McCollum e Ogden, 2006)."),
+    "p_saida": _e("Pressão na saída dos compressores", "P_comp", "bar", "P",
+                  "A pressão do reservatório. O peso do fluido no poço ajuda a injetar e não é descontado: a potência fica "
+                  "um pouco acima da real."),
+    "potencia": _e("Potência de compressão", "W", "MW",
+                   "m_kg_s / (M / 1000) * 8.314462618 * (T_ent + 273.15) * n_est * k_gas / (k_gas - 1) * "
+                   "(max(1, P_comp / P_ent) ^ ((k_gas - 1) / (k_gas * n_est)) - 1) / ef_comp / 1000000",
+                   "Compressão em estágios iguais, com resfriamento entre eles, para gás ideal."),
+    "potencia_bomba": _e("Potência com o bombeamento do CO₂", "W", "MW",
+                         "W + m_kg_s * max(0, P - max(P_comp, P_ent)) * 100000 / (rho_bomba * ef_comp) / 1000000",
+                         "Soma a bomba que leva o CO₂ denso da pressão crítica até a do reservatório."),
+    "custo_pocos": _e("Custo dos poços", "c_pocos", "R$", "n_pocos * prof * usd_m * cambio_usd",
+                      "Metros perfurados até o reservatório vezes o custo médio por metro. Se você vai reaproveitar poços do campo, "
+                      "ponha 0 ou o número de poços novos."),
+    "custo_compressao": _e("Custo da estação de compressão", "c_comp", "R$", "W * eur_mw * 1000000 * cambio_eur",
+                           "Potência vezes o custo por MW instalado."),
+    "energia_compressao": _e("Gasto com energia por ano", "c_energia", "R$/ano", "W * 24 * dias * energia_eur * cambio_eur",
+                             "A potência, ligada o dia todo nos dias de injeção."),
+    "recuperacao": _e("Parcela anual do investimento", "frc", "por ano",
+                      "(taxa / 100) * (1 + taxa / 100) ^ anos / ((1 + taxa / 100) ^ anos - 1)",
+                      "Fator de recuperação do capital: espalha o investimento em parcelas iguais, com a taxa de desconto."),
+    "investimento": _e("Investimento total", "invest", "R$", "custo + c_pocos + c_comp", "Duto, poços e compressão."),
+    "operacao": _e("Operação e manutenção por ano", "c_om", "R$/ano",
+                   "(custo + c_pocos) * om_duto / 100 + c_comp * om_comp / 100", "Uma fração do investimento por ano."),
+    "custo_ano": _e("Custo por ano", "c_ano", "R$/ano", "invest * frc + c_om + c_energia",
+                    "Parcela do investimento, operação e energia."),
+    "custo_nivelado": _e("Custo completo por tonelada", "nivelado", "R$/t", "c_ano / m_ano",
+                         "Quanto custa cada tonelada injetada, com duto, poços, compressão e operação."),
 })
 
 _ST = "Standing (1947), correlação para óleos da Califórnia; faixa original: 16,5–63,8 °API, 100–258 °F. "
@@ -398,6 +548,11 @@ class Memoria:
         self.entradas: list[dict] = []
         self.passos: list[dict] = []
         self.origens: dict = {}             # símbolo → (categoria, símbolos aproximados de que depende)
+        self.faixas: dict = {}              # símbolo → {min, max, texto}: o que varia na faixa de incerteza
+
+    def variar(self, simb: str, menor: float, maior: float, texto: str):
+        if maior > menor:
+            self.faixas[simb] = {"min": float(menor), "max": float(maior), "texto": texto}
 
     def entrada(self, simb: str, valor, fonte: str, grupo: str = "", unidade: str | None = None,
                 origem: str | None = None, depende: list[str] | None = None):
@@ -504,17 +659,37 @@ def _num(v):
     return x
 
 
-def parametros(dados: dict | None) -> dict:
-    """Os parâmetros do usuário sobre os padrões, conferidos (inclusive constantes e equações)."""
+def guardados(salvos: dict | None) -> dict:
+    """Os valores que a pessoa usou no campo. Até a 2.4 a tela gravava também os padrões da época: sem isto, a eficiência 1 e a
+    referência em terra voltariam como se tivessem sido escolhidas."""
+    g = dict(salvos or {})
+    if g and "usar_lidos" not in g:
+        if _num(g.get("eficiencia")) == 1:
+            g.pop("eficiencia")
+        if g.get("fonte_custo") == "pig2024" and _num(g.get("custo_mil_pol_km")) in (None, 488):
+            g.pop("fonte_custo")
+            g.pop("custo_mil_pol_km", None)
+    return g
+
+
+def _para_mar(ambiente: str | None) -> bool:
+    """Campo só no mar. Em parte em terra, vale a referência em terra, com aviso."""
+    return (ambiente or "").strip().lower() == "mar"
+
+
+def parametros(dados: dict | None, ambiente: str | None = None) -> dict:
+    """Os parâmetros do usuário sobre os padrões, conferidos (inclusive constantes e equações). `ambiente` ("terra", "mar"…)
+    escolhe a referência de custo quando ela é automática."""
     dados = dados or {}
     p = dict(PADROES)
     for k, v in dados.items():
         if k not in PADROES:
             continue
-        if k in ("fonte_custo", "fluido", "estimar_pvt", "diametro_modo", "corrigir_inflacao", "infraestrutura"):
+        if k in ("fonte_custo", "fluido", "estimar_pvt", "diametro_modo", "corrigir_inflacao", "infraestrutura",
+                 "usar_lidos"):
             p[k] = str(v) if v else PADROES[k]
             continue
-        if k in ("data_ref", "data_base_custo"):
+        if k in ("data_ref", "data_base_custo", "data_cambio"):
             p[k] = str(v).strip() if v else None
             continue
         x = _num(v)
@@ -535,7 +710,15 @@ def parametros(dados: dict | None) -> dict:
         raise ErroEconomia(f"Correção pela inflação: use {', '.join(INDICES_INFLACAO)}.")
     if p["infraestrutura"] not in INFRAESTRUTURAS:
         raise ErroEconomia(f"Infraestrutura: use {', '.join(INFRAESTRUTURAS)}.")
+    if p["usar_lidos"] not in ("sim", "nao"):
+        raise ErroEconomia("Usar o que foi lido nos poços: use sim ou nao.")
     p["inflacao"] = dados.get("inflacao") if isinstance(dados.get("inflacao"), dict) else None
+    p["referencia_auto"] = p["fonte_custo"] == "auto"
+    if p["referencia_auto"]:
+        p["fonte_custo"] = REFERENCIA_AUTO["mar" if _para_mar(ambiente) else "terra"]
+        por_amb = dados.get("inflacao_mar")
+        if _para_mar(ambiente) and isinstance(por_amb, dict):       # cada referência tem a sua data-base, logo o seu fator
+            p["inflacao"], p["fator_inflacao"] = por_amb, float(por_amb["fator"])
     fonte = next((f for f in FONTES_CUSTO if f["id"] == p["fonte_custo"]), None)
     if fonte is None and p["fonte_custo"] != "manual":
         raise ErroEconomia(f"Referência de custo desconhecida: {p['fonte_custo']}.")
@@ -544,6 +727,9 @@ def parametros(dados: dict | None) -> dict:
             p["custo_mil_pol_km"] = float(fonte["r_mil_pol_km"])
         elif abs(p["custo_mil_pol_km"] - fonte["r_mil_pol_km"]) > 1e-9:
             p["fonte_custo"] = "manual"
+            p["referencia_auto"] = False
+    elif p["custo_mil_pol_km"] is None:
+        raise ErroEconomia("Informe o custo por polegada·km ou escolha uma referência.")
     # constantes
     const = {}
     for k, v in (dados.get("constantes") or {}).items():
@@ -818,7 +1004,7 @@ ROTULO_FALTA_EST = {"Bo": "Bo (ou o grau API, para estimar)", "Bg": "Bg (ou prof
 
 
 def _informado(p: dict, k: str) -> str:
-    return "informado pelo usuário" if p.get(k) != PADROES.get(k) else "padrão do SIAPP"
+    return "informado pelo usuário" if p.get(k) != PADROES.get(k) else FONTES_PADRAO.get(k, "padrão do SIAPP")
 
 
 def _origem_param(p: dict, k: str) -> str:
@@ -833,6 +1019,11 @@ def _custo_por_km(mem: "Memoria", p: dict):
     mem.entrada("custo_pol_km", p["custo_mil_pol_km"],
                 f"{ref['rotulo']}, data-base {ref['data_base']}" if ref else "informado pelo usuário", G,
                 origem=mor.APROXIMADO if ref else mor.INFORMADO)
+    if ref and p["corrigir_inflacao"] == "nao":          # corrigido, cada referência teria a sua data-base: fica fixo
+        vs = [f["r_mil_pol_km"] for f in FONTES_CUSTO if f["ambiente"] == ref["ambiente"]]
+        onde = "no mar" if ref["ambiente"] == "mar" else "em terra"
+        mem.variar("custo_pol_km", min(vs), max(vs),
+                   f"custo de referência de R$ {fmt(min(vs))} a {fmt(max(vs))} mil por pol·km (projetos da EPE {onde})")
     mem.entrada("custo_fixo_km", p["custo_fixo_km"], _informado(p, "custo_fixo_km"), G,
                 origem=_origem_param(p, "custo_fixo_km"))
     D, fonte_D, origem_D, atras_D = _diametro(mem, p)
@@ -842,6 +1033,9 @@ def _custo_por_km(mem: "Memoria", p: dict):
                 origem=_origem_const(p, f"f_{fl}"))
     mem.entrada("f_tracado", p["fator_tracado"], _informado(p, "fator_tracado"), G,
                 origem=_origem_param(p, "fator_tracado"))
+    if p["fator_tracado"] == PADROES["fator_tracado"]:
+        mem.variar("f_tracado", 1.0, TRACADO_MAX_FAIXA,
+                   f"duto da linha reta até {round((TRACADO_MAX_FAIXA - 1) * 100)}% mais longo")
     custo = mem.calcular("custo_km", "custo")
     if p["corrigir_inflacao"] != "nao" and abs(p["fator_inflacao"] - 1.0) > 1e-12:
         inf = p.get("inflacao") or {}
@@ -896,29 +1090,54 @@ def _resumo_custo(p: dict, custo_km: float, ref) -> dict:
             "motivo_fator": CONSTANTES[f"f_{fl}"]["fonte"], "r_mil_pol_km": p["custo_mil_pol_km"],
             "diametro_pol": p.get("diametro_usado_pol", p["diametro_pol"]), "diametro_modo": p["diametro_modo"],
             "referencia": ref["rotulo"] if ref else "informado pelo usuário",
-            "data_base": ref["data_base"] if ref else None,
+            "data_base": ref["data_base"] if ref else None, "ambiente_referencia": ref["ambiente"] if ref else None,
             "fator_inflacao": p["fator_inflacao"] if p["corrigir_inflacao"] != "nao" else 1.0,
             "inflacao": p.get("inflacao") if p["corrigir_inflacao"] != "nao" else None}
 
 
-def custos_duto(dados: dict | None, distancias_km: list) -> dict:
-    """Custo do duto para uma lista de distâncias (áreas em lote), com a memória do custo por km."""
-    p = parametros(dados)
-    mem = Memoria(p["equacoes"])
-    custo_km, ref = _custo_por_km(mem, p)
+def custos_duto(dados: dict | None, distancias_km: list, ambientes: list | None = None) -> dict:
+    """Custo do duto para uma lista de distâncias (áreas em lote), com a memória do custo por km. `ambientes`: "terra", "mar"…
+    de cada uma. Com a referência automática, o que está no mar usa a do mar; `por_ambiente` traz a conta de cada uma."""
+    ambientes = ambientes or [None] * len(distancias_km)
+    contas: dict = {}
+    for mar in sorted({_para_mar(a) for a in ambientes} or {False}):
+        p = parametros(dados, "mar" if mar else None)
+        if not p["referencia_auto"] and contas:
+            contas[mar] = contas[False]
+            continue
+        mem = Memoria(p["equacoes"])
+        custo_km, ref = _custo_por_km(mem, p)
+        contas[mar] = {"p": p, "mem": mem, "custo": _resumo_custo(p, custo_km, ref)}
     linhas = []
-    for d in distancias_km:
+    for d, a in zip(distancias_km, ambientes):
         if d is None:
             linhas.append((None, None))
             continue
-        lixo: list = []
+        mem, lixo = contas[_para_mar(a)]["mem"], []
         L = mem.calcular("comprimento", "linha", {"dist": d}, guardar=False, destino=lixo)
         c = mem.calcular("custo_duto", "linha", {"dist": d, "L": L}, guardar=False, destino=lixo)
         linhas.append((L, c))
-    return {"parametros": p, "custo": _resumo_custo(p, custo_km, ref), "linhas": linhas,
-            "memoria": {"entradas": mem.entradas, "passos": mem.passos},
-            "formulas": {k: f"{EQUACOES[k]['resultado']} = {p['equacoes'].get(k) or EQUACOES[k]['padrao']}"
-                         for k in ("custo_km", "comprimento", "custo_duto")}}
+    base = contas.get(False) or contas[True]
+    p = base["p"]
+    out = {"parametros": p, "custo": base["custo"], "linhas": linhas,
+           "memoria": {"entradas": base["mem"].entradas, "passos": base["mem"].passos}, "por_ambiente": {},
+           "formulas": {k: f"{EQUACOES[k]['resultado']} = {p['equacoes'].get(k) or EQUACOES[k]['padrao']}"
+                        for k in ("custo_km", "comprimento", "custo_duto")}}
+    if p["referencia_auto"]:
+        out["por_ambiente"] = {("mar" if m else "terra"): {"custo": c["custo"], "memoria": {
+            "entradas": c["mem"].entradas, "passos": c["mem"].passos}} for m, c in contas.items()}
+    return out
+
+
+def ano_inicio(banco: Banco, campo: str) -> int | None:
+    """Ano em que o campo começou a produzir: ficha da ANP, Plano de Desenvolvimento ou, com todo o histórico lido, a série."""
+    ficha = mpr.campo_guardado(banco, campo) or {}
+    ano = _ano((ficha.get("ficha") or {}).get("inicio_producao")) or _ano((ficha.get("pd") or {}).get("inicio_producao"))
+    if ano or not ficha.get("anos_lidos") or ficha["anos_lidos"][0] > ANO_INICIAL_ANP:
+        return ano
+    with banco.leitura() as c:
+        r = c.execute("SELECT MIN(periodo) FROM producao_poco WHERE campo = ?", (mpr.chave_campo(campo),)).fetchone()
+    return int(r[0][:4]) if r and r[0] else None
 
 
 def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None,
@@ -928,9 +1147,14 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
     documentos dos poços ({"api": {"valor", "fonte", "origem"}, "densidade_gas": {...}}), usados
     quando o usuário não informa. `contexto`: o relatório de `viabilidade.relatorio`, de onde saem os avisos sobre o
     ambiente (terra ou mar) e as áreas protegidas dentro do campo; pode trazer também `profundidade_m`, a mediana do fim
-    dos poços já calculada."""
+    dos poços já calculada, e `condicoes`, o que foi lido nos poços (`condicoes.Leitor.campo`)."""
     from . import __version__
-    p = parametros(dados)
+    from . import condicoes as mco
+    from . import incerteza as min_
+    contexto = contexto or {}
+    ambiente = contexto.get("ambiente")
+    p = parametros(dados, ambiente)
+    lido = (contexto.get("condicoes") or {}) if p["usar_lidos"] == "sim" else {}
     fl = p["fluido"]
     mem = Memoria(p["equacoes"])
     avisos: list[str] = []
@@ -964,34 +1188,73 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
     cond: dict = {}
     falta_pt: list[str] = []
     precisa_prof = p["pressao_bar"] is None or p["temperatura_c"] is None
+    lp, fim = lido.get("profundidade"), (contexto.get("condicoes") or {}).get("fim")
+    if p["profundidade_m"] is not None:
+        prof, origem, cat, como = p["profundidade_m"], "informada pelo usuário", mor.INFORMADO, "informada"
+    elif lp:
+        prof, origem, cat, como = lp["valor"], lp["fonte"], lp["origem"], lp["como"]
+        if lp["faixa"]:
+            mem.variar("prof", *lp["faixa"], f"profundidade de {fmt(round(lp['faixa'][0]))} a {fmt(round(lp['faixa'][1]))} m "
+                                             "(a diferença entre os poços do campo)")
+    else:
+        prof = contexto["profundidade_m"] if "profundidade_m" in contexto else profundidade_campo(banco, campo)
+        origem = ("mediana da profundidade vertical final dos poços do campo (cadastro)" if prof is not None
+                  else "não informada e sem poços do campo com profundidade no cadastro")
+        cat, como = (mor.APROXIMADO, "fim") if prof is not None else (None, None)
+        if fim and fim["faixa"] and prof is not None:
+            mem.variar("prof", *fim["faixa"], f"profundidade de {fmt(round(fim['faixa'][0]))} a {fmt(round(fim['faixa'][1]))} m "
+                                              "(onde terminam os poços do campo)")
+    mem.entrada("prof", prof, origem, G, origem=cat)
     if precisa_prof:
-        if p["profundidade_m"] is not None:
-            prof, origem = p["profundidade_m"], "informada pelo usuário"
+        cond.update(profundidade_m=prof, origem_profundidade=origem if prof is not None else None, como_profundidade=como)
+    # gradientes: o seu, o medido nos poços ou o típico, nesta ordem
+    ts, t_fonte, t_cat = p["t_superficie_c"], _informado(p, "t_superficie_c"), _origem_param(p, "t_superficie_c")
+    lamina = (contexto.get("condicoes") or {}).get("lamina_m") or 0.0
+    if ambiente and "mar" not in ambiente.split():
+        lamina = 0.0
+    if lamina and t_cat != mor.INFORMADO:
+        ts = mco.fundo_do_mar(ts, lamina)
+        t_fonte = (f"aproximação do SIAPP para o fundo do mar a {fmt(lamina)} m: cai de {fmt(p['t_superficie_c'])} °C na superfície a "
+                   f"{fmt(mco.FUNDO_DO_MAR_C)} °C a {fmt(mco.LAMINA_FUNDA_M)} m ou mais")
+    grads: dict = {}
+    for simb, chave_p, chave_l in (("grad_p", "gradiente_p_bar_m", "pressao"), ("grad_t", "gradiente_t_c_km", "temperatura")):
+        li = lido.get(chave_l)
+        if _origem_param(p, chave_p) == mor.INFORMADO:
+            grads[simb] = (p[chave_p], "informado pelo usuário", mor.INFORMADO, [])
+        elif li and li.get("usar", True):
+            grads[simb] = (li["valor"], li["fonte"], mor.CALCULADO, ["t_sup"] if simb == "grad_t" else [])
+            if li["faixa"]:
+                a, b = li["faixa"]
+                nome, un = ("pressão", "bar/m") if simb == "grad_p" else ("temperatura", "°C/km")
+                mem.variar(simb, a, b, f"gradiente de {nome} de {fmt(float(f'{a:.3g}'))} a {fmt(float(f'{b:.3g}'))} {un} (a diferença "
+                                       "entre os poços medidos)")
         else:
-            prof = contexto["profundidade_m"] if contexto and "profundidade_m" in contexto else profundidade_campo(banco, campo)
-            origem = ("mediana da profundidade vertical final dos poços do campo (cadastro)" if prof is not None
-                      else "não informada e sem poços do campo com profundidade no cadastro")
-        cat = mor.INFORMADO if p["profundidade_m"] is not None else mor.APROXIMADO if prof is not None else None
-        mem.entrada("prof", prof, origem, G, origem=cat)
-        cond.update(profundidade_m=prof, origem_profundidade=origem if prof is not None else None)
+            grads[simb] = (p[chave_p], _informado(p, chave_p), _origem_param(p, chave_p), [])
+            mem.variar(simb, *FAIXAS[simb])
+        if li and li.get("nota") and p[{"grad_p": "pressao_bar", "grad_t": "temperatura_c"}[simb]] is None:
+            avisos.append(li["nota"])
+    medido = {k: v[2] == mor.CALCULADO for k, v in grads.items()}
+    lamina_fonte = ("mediana da lâmina d'água dos poços do campo (cadastro da ANP)" if lamina else
+                    "campo em terra, ou sem lâmina d'água no cadastro: não se aplica (0)")
     for simb, chave_p, eq, rot, extras in (
             ("P", "pressao_bar", "pressao", "pressao_bar",
-             (("p_atm", constante(p, "p_atm"), _fonte_const(p, "p_atm"), _origem_const(p, "p_atm")),
-              ("grad_p", p["gradiente_p_bar_m"], _informado(p, "gradiente_p_bar_m"), _origem_param(p, "gradiente_p_bar_m")))),
+             (("p_atm", constante(p, "p_atm"), _fonte_const(p, "p_atm"), _origem_const(p, "p_atm"), []),
+              ("grad_p", *grads["grad_p"]))),
             ("T", "temperatura_c", "temperatura", "temperatura_c",
-             (("t_sup", p["t_superficie_c"], _informado(p, "t_superficie_c"), _origem_param(p, "t_superficie_c")),
-              ("grad_t", p["gradiente_t_c_km"], _informado(p, "gradiente_t_c_km"), _origem_param(p, "gradiente_t_c_km"))))):
+             (("t_sup", ts, t_fonte, t_cat, []),
+              ("lamina", lamina, lamina_fonte, mor.MEDIDO if lamina else None, []), ("grad_t", *grads["grad_t"])))):
         if p[chave_p] is not None:
             mem.entrada(simb, p[chave_p], "informada pelo usuário", G, origem=mor.INFORMADO)
             cond[rot] = p[chave_p]
             cond["origem_" + ("pressao" if simb == "P" else "temperatura")] = "informada"
             continue
-        for s, v, fonte, cat in extras:
-            mem.entrada(s, v, fonte, G, origem=cat)
+        for s, v, fonte, cat, atras in extras:
+            mem.entrada(s, v, fonte, G, origem=cat, depende=atras)
         try:
             cond[rot] = mem.calcular(eq, "condicoes")
             cond["origem_" + ("pressao" if simb == "P" else "temperatura")] = \
-                ("hidrostática pela profundidade" if simb == "P" else "gradiente geotérmico pela profundidade")
+                (("pelas pressões medidas nos poços" if medido["grad_p"] else "hidrostática pela profundidade") if simb == "P" else
+                 "pelas temperaturas lidas nos poços" if medido["grad_t"] else "gradiente geotérmico pela profundidade")
         except Falta:
             mem.valores[simb] = None
             if "profundidade ou P e T" not in falta_pt:
@@ -1139,8 +1402,12 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
     avisos_poroso = avisos[n_avisos:]         # só importam para quem usa o espaço poroso (ou a massa, que sai dele)
     G = "Fluido"
     mem.entrada("ef", p["eficiencia"], _informado(p, "eficiencia"), G, origem=_origem_param(p, "eficiencia"))
+    if p["eficiencia"] == PADROES["eficiencia"]:
+        mem.variar("ef", *FAIXAS["ef"])
     if FLUIDOS[fl]["armazenado"]:
         mem.entrada("colchao", p["colchao"], _informado(p, "colchao"), G, origem=_origem_param(p, "colchao"))
+        if p["colchao"] == PADROES["colchao"]:
+            mem.variar("colchao", *FAIXAS["colchao"])
     else:
         mem.entrada("colchao", 0.0, "CO₂: armazenamento permanente, sem gás de colchão", G, origem=mor.CONSTANTE)
     mol: dict = {"metodo": "molecula", "rotulo": f"Pela molécula ({FLUIDOS[fl]['rotulo']})", "fluido": fl,
@@ -1184,9 +1451,12 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
         else:
             mol.update(valor=mu, unidade="t de CO₂", massa_mt=mu / 1e6, volume_padrao_milhoes_m3=vp / 1e6)
     metodos["molecula"] = mol
+    metodos["completo"] = _custos_alem_do_duto(mem, p, mol, _para_mar(ambiente))
+    aviso_duto = _duto_pequeno(p, metodos["completo"], mem.valores)
+    if aviso_duto:
+        avisos.append(aviso_duto)
     # ------------------------------------------------ por infraestrutura
     linhas = []
-    extremos = _custos_extremos(p)
     for d in distancias:
         if not d.get("baixada") or d.get("distancia_km") is None:
             continue
@@ -1197,9 +1467,14 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
         L = mem.calcular("comprimento", "linha", local, guardar=False, destino=passos, origens=orig)
         custo = mem.calcular("custo_duto", "linha", {**local, "L": L}, guardar=False, destino=passos, origens=orig)
         ind: dict = {}
-        faixa: dict = {}
         for nome, mt in metodos.items():
             v = mt.get("valor")
+            if nome == "completo":              # também vale no campo: os poços e a compressão continuam sendo pagos
+                loc = {**local, "L": L, "custo": custo}
+                for eq in ("investimento", "operacao", "custo_ano", "custo_nivelado") if v else ():
+                    loc[EQUACOES[eq]["resultado"]] = mem.calcular(eq, nome, loc, guardar=False, destino=passos, origens=orig)
+                ind[nome] = loc.get("nivelado")
+                continue
             # no campo não há duto a pagar: 0 ÷ capacidade diria "o mais viável de todos", e não é isso que se mediu
             if not v or no_campo:
                 ind[nome] = None
@@ -1207,8 +1482,7 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
             orig["capacidade"] = mem.origens.get(SIMBOLO_CAPACIDADE[nome], (mor.CALCULADO, []))
             ind[nome] = mem.calcular("indicador", nome, {**local, "L": L, "custo": custo, "capacidade": v},
                                      guardar=False, destino=passos, origens=orig)
-            faixa[nome] = _faixa(mem, extremos, d["distancia_km"], v)
-        extra = {"faixa": faixa}
+        extra: dict = {"investimento_r": loc.get("invest")}
         if mol.get("energia_util_mwh") and not no_campo:
             orig["capacidade"] = mem.origens["E"]
             extra["r_por_mwh"] = mem.calcular("indicador", "molecula_mwh",
@@ -1221,10 +1495,11 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
                        "fonte_distancia": f"camada {d['rotulo']} ({d.get('fonte') or 'sig'}); feição mais próxima: "
                                           f"{feicao or '—'}; distância geodésica entre os pontos mais próximos",
                        "memoria": passos})
+    faixas = min_.calcular(mem, p, linhas, metodos, SIMBOLO_CAPACIDADE)
     if any(l["toca_o_campo"] for l in linhas):
         avisos.append("\"No campo\": a infraestrutura já cruza o polígono, então não há duto novo a pagar neste modelo e o "
                       "indicador não se aplica. Falta saber se ela aceita o fluido e se tem capacidade livre.")
-    avisos += _avisos_do_campo(p, cond, contexto or {})
+    avisos += _avisos_do_campo(p, cond, contexto)
     alteradas = [{"id": k, "titulo": EQUACOES[k]["titulo"], "equacao": v, "padrao": EQUACOES[k]["padrao"]}
                  for k, v in p["equacoes"].items()]
     if alteradas:
@@ -1248,46 +1523,98 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
             "custo": _resumo_custo(p, custo_km, ref),
             "acumulados": {k: v for k, v in ac.items() if k != "avisos"}, "metodos": metodos, "linhas": linhas,
             "avisos": avisos, "avisos_poroso": avisos_poroso,
-            "unidades_indicador": {"simples": "R$/m³ oe", "poroso": "R$/m³ res", "molecula": "R$/t"},
-            "faixa_premissas": extremos["premissas"], "ambiente": (contexto or {}).get("ambiente"),
+            "unidades_indicador": {"simples": "R$/m³ oe", "poroso": "R$/m³ res", "molecula": "R$/t", "completo": "R$/t"},
+            "faixa_premissas": [f["texto"] for f in mem.faixas.values()], "fora_da_faixa": faixas["fora"], "ambiente": ambiente,
             "memoria": {"meta": meta, "entradas": mem.entradas, "passos": mem.passos}}
 
 
-SIMBOLO_CAPACIDADE = {"simples": "oe", "poroso": "V", "molecula": "m_util"}
+SIMBOLO_CAPACIDADE = {"simples": "oe", "poroso": "V", "molecula": "m_util", "completo": "m_util"}
 
 
-def _custos_extremos(p: dict) -> dict:
-    """Custo por km e fator de traçado, do menor ao maior, para a faixa do indicador. Só varia o que é aproximação do
-    SIAPP: custo ou traçado informado por você fica fixo. Com correção pela inflação o custo também fica fixo (cada
-    referência tem a sua data-base)."""
-    def por_km(c: float):
-        m = Memoria(p["equacoes"])
-        return m, _custo_por_km(m, {**p, "custo_mil_pol_km": float(c)})[0]
-    casos, premissas = [por_km(p["custo_mil_pol_km"])], []
-    if p["fonte_custo"] != "manual" and p["corrigir_inflacao"] == "nao":
-        refs = [f["r_mil_pol_km"] for f in FONTES_CUSTO]
-        extremos = [por_km(min(refs)), por_km(max(refs))]
-        if extremos[0][1] != extremos[1][1]:              # iguais: a equação escolhida não usa a referência
-            casos = extremos
-            premissas.append(f"custo de referência de R$ {fmt(min(refs))} a {fmt(max(refs))} mil por pol·km (projetos da EPE)")
-    tracado = [p["fator_tracado"]]
-    if p["fator_tracado"] == PADROES["fator_tracado"]:
-        tracado = [1.0, TRACADO_MAX_FAIXA]
-        premissas.append(f"duto da linha reta até {round((TRACADO_MAX_FAIXA - 1) * 100)}% mais longo")
-    return {"casos": [(m, km, t) for m, km in casos for t in tracado] if premissas else [], "premissas": premissas}
+FORA_DO_COMPLETO = ("compra do gás de colchão", "reaproveitamento ou fechamento de poços antigos", "monitoramento",
+                    "captura do CO₂ ou produção do hidrogênio", "licenças e impostos")
 
 
-def _faixa(mem: "Memoria", extremos: dict, dist: float, capacidade: float) -> list[float] | None:
-    """[menor, maior] indicador nos casos extremos de custo e traçado, com as mesmas equações."""
-    valores = []
-    for m, custo_km, tracado in extremos["casos"]:
-        local = {**mem.valores, **m.valores, "custo_km": custo_km, "dist": dist, "f_tracado": tracado,
-                 "capacidade": capacidade}
-        lixo: list = []
-        for eq in ("comprimento", "custo_duto", "indicador"):
-            local[EQUACOES[eq]["resultado"]] = mem.calcular(eq, "faixa", local, guardar=False, destino=lixo)
-        valores.append(local["ind"])
-    return [min(valores), max(valores)] if valores else None
+def _custos_alem_do_duto(mem: "Memoria", p: dict, mol: dict, mar: bool) -> dict:
+    """Poços, compressão e operação: tudo que não depende do destino. O duto entra depois, em cada infraestrutura."""
+    fl, G = p["fluido"], "Custos além do duto"
+    out = {"metodo": "completo", "rotulo": "Custo completo: duto, poços, compressão e operação", "valor": None, "unidade": mol.get("unidade"),
+           "formula": p["equacoes"].get("custo_nivelado") or EQUACOES["custo_nivelado"]["padrao"],
+           "nao_inclui": (["plataforma no mar"] if mar else []) + list(FORA_DO_COMPLETO)}
+    if not mol.get("valor"):
+        return {**out, "falta": mol.get("falta") or ["espaço livre no campo"]}
+    if mem.valores.get("prof") is None:
+        return {**out, "falta": ["profundidade"]}
+    guardado = FLUIDOS[fl]["armazenado"]
+
+    def const(simb: str, k: str, grupo: str = G):
+        mem.entrada(simb, constante(p, k), f"constante {k}: " + _fonte_const(p, k), grupo, origem=_origem_const(p, k))
+
+    def param(simb: str, k: str):
+        mem.entrada(simb, p[k], _informado(p, k), G, origem=_origem_param(p, k))
+    for simb, k in (("anos", "anos"), ("taxa", "taxa"), ("n_pocos", "n_pocos")):
+        param(simb, k)
+    for simb in ("cambio_usd", "cambio_eur"):
+        if p["data_cambio"]:
+            mem.entrada(simb, p[simb], f"PTAX de venda de {p['data_cambio']}, Banco Central", G, origem=mor.MEDIDO)
+        elif p[simb] == PADROES[simb]:
+            mem.entrada(simb, p[simb], f"PTAX de venda de {DATA_CAMBIO_PADRAO}, Banco Central", G, origem=mor.APROXIMADO)
+        else:
+            param(simb, simb)
+    if guardado:
+        const("dias", "dias_estoque")
+    else:
+        mem.entrada("dias", 365.0, "injeção o ano todo", G, origem=mor.APROXIMADO)
+    if "M" not in mem.valores:                  # densidade informada: a massa molar ainda não entrou
+        const("M", f"{fl}_m", "Constantes do fluido")
+    if fl == "co2" and "Pc" not in mem.valores:
+        const("Pc", "co2_pc", "Constantes do fluido")
+    mem.calcular("massa_ano_estoque" if guardado else "massa_ano", "completo")
+    if p["vazao_sm3_d"] is not None:
+        if "Qstd" not in mem.valores:
+            mem.entrada("Qstd", p["vazao_sm3_d"], "informada pelo usuário", G, origem=mor.INFORMADO)
+            mem.entrada("rho_std", mem.valores["rho_padrao"], "a densidade na condição padrão, já calculada", G,
+                        origem=mor.CALCULADO, depende=["rho_padrao"])
+        mem.calcular("massa_ano_vazao", "completo")
+    mem.calcular("vazao_massa", "completo")
+    for simb, k in (("P_ent", f"p_ent_{fl}"), ("T_ent", "t_entrada"), ("n_est", "n_estagios"), ("k_gas", f"k_{fl}"),
+                    ("ef_comp", "ef_comp")):
+        const(simb, k)
+    mem.calcular("p_saida_co2" if fl == "co2" else "p_saida", "completo")
+    mem.calcular("potencia", "completo")
+    if fl == "co2":
+        const("rho_bomba", "rho_bomba")
+        mem.calcular("potencia_bomba", "completo")
+    k_poco, k_comp = "poco_usd_m_mar" if mar else "poco_usd_m_terra", "comp_eur_mw_h2" if fl == "h2" else "comp_eur_mw"
+    const("usd_m", k_poco)
+    if mar and k_poco not in p["constantes"]:
+        mem.variar("usd_m", *FAIXAS["usd_m_mar"])
+    const("eur_mw", k_comp)
+    if k_comp not in p["constantes"]:
+        mem.variar("eur_mw", *FAIXAS["eur_mw_h2" if fl == "h2" else "eur_mw"])
+    const("energia_eur", "energia_eur_mwh")
+    if "energia_eur_mwh" not in p["constantes"]:
+        mem.variar("energia_eur", *FAIXAS["energia"])
+    const("om_duto", "om_duto")
+    const("om_comp", "om_comp")
+    for eq in ("custo_pocos", "custo_compressao", "energia_compressao", "recuperacao"):
+        mem.calcular(eq, "completo")
+    v = mem.valores
+    return {**out, "valor": mol["valor"], "massa_ano_t": v["m_ano"], "vazao_kg_s": v["m_kg_s"], "potencia_mw": v["W"],
+            "pocos_r": v["c_pocos"], "compressao_r": v["c_comp"], "energia_r_ano": v["c_energia"], "n_pocos": p["n_pocos"]}
+
+
+def _duto_pequeno(p: dict, completo: dict, valores: dict) -> str | None:
+    """O custo completo supõe uma vazão; se ela não passa no diâmetro usado, o custo do duto está baixo demais."""
+    if completo.get("vazao_kg_s") is None:
+        return None
+    rho = densidade(p["fluido"], valores["P_comp"], valores["T_ent"], p)
+    pol = math.sqrt(4 * completo["vazao_kg_s"] / (rho * math.pi * p["vel_max_m_s"])) / 0.0254
+    usado = p.get("diametro_usado_pol", p["diametro_pol"])
+    if pol <= usado:
+        return None
+    return (f"Duto pequeno para o custo completo: levar {fmt(completo['massa_ano_t'])} t por ano pede uns {math.ceil(pol)} pol, e a conta "
+            f"usa {fmt(usado)} pol (a até {fmt(p['vel_max_m_s'])} m/s, na pressão de saída dos compressores). Aumente o diâmetro.")
 
 
 def _avisos_do_campo(p: dict, cond: dict, contexto: dict) -> list[str]:
@@ -1296,15 +1623,16 @@ def _avisos_do_campo(p: dict, cond: dict, contexto: dict) -> list[str]:
     prof, P, T = cond.get("profundidade_m"), cond.get("pressao_bar"), cond.get("temperatura_c")
     if p["fluido"] == "co2":
         if prof is not None and prof < PROF_MIN_CO2_M:
-            de_onde = " (mediana do fim dos poços)" if p["profundidade_m"] is None else ""
+            de_onde = " (mediana do fim dos poços)" if cond.get("como_profundidade") == "fim" else ""
             avisos.append(f"Campo raso para CO₂: {fmt(prof)} m{de_onde}. A menos de uns 800 m de profundidade o CO₂ costuma "
                           "ficar em forma de gás e ocupa muito mais espaço (IPCC, 2005).")
         elif P is not None and T is not None and P < constante(p, "co2_pc"):
             avisos.append(f"A {fmt(P)} bar o CO₂ fica em forma de gás ou líquido comum, abaixo da pressão crítica "
                           f"({fmt(constante(p, 'co2_pc'))} bar): cabe bem menos massa do que num reservatório mais fundo.")
-    if "mar" in (contexto.get("ambiente") or "").split() and p["fonte_custo"] != "manual":
-        avisos.append(f"Campo no mar: {CUSTO_EM_TERRA}. Um duto submarino costuma custar mais. Informe o seu custo em Ajustes "
-                      "avançados, se tiver.")
+    ref = next((f for f in FONTES_CUSTO if f["id"] == p["fonte_custo"]), None)
+    if "mar" in (contexto.get("ambiente") or "").split() and ref and ref["ambiente"] == "terra":
+        avisos.append(f"Campo no mar: {CUSTO_EM_TERRA}. Um duto submarino costuma custar mais. Escolha uma referência no "
+                      "mar em Ajustes avançados ou informe o seu custo.")
     for a in (contexto.get("protegidas") or {}).get("areas", []):
         parte = f"{round(a['fracao'] * 100)}% do campo" if a["fracao"] >= 0.01 else "menos de 1% do campo"
         avisos.append(f"Área protegida dentro do campo: {a['nome']} ({a['rotulo']}), cerca de {parte}.")
@@ -1313,7 +1641,8 @@ def _avisos_do_campo(p: dict, cond: dict, contexto: dict) -> list[str]:
 
 # ====================================================================== saídas
 COLUNAS_CSV = ["infraestrutura", "situacao", "distancia_km", "comprimento_km", "custo_milhoes_r", "r_por_m3_oe",
-               "r_por_m3_reservatorio", "r_por_t", "r_por_mwh", "origem_tipica"]
+               "r_por_m3_reservatorio", "r_por_t", "r_por_mwh", "investimento_total_milhoes_r", "custo_completo_r_por_t",
+               "custo_completo_baixo", "custo_completo_alto", "origem_tipica"]
 
 
 def linhas_csv(av: dict) -> list[list]:
@@ -1322,7 +1651,8 @@ def linhas_csv(av: dict) -> list[list]:
         i = l["indicadores"]
         out.append([l["rotulo"], "no campo" if l["toca_o_campo"] else l.get("situacao") or "", l["distancia_km"], round(l["comprimento_km"], 3), round(l["custo_r"] / 1e6, 3),
                     _r(i.get("simples")), _r(i.get("poroso")), _r(i.get("molecula")), _r(l.get("r_por_mwh")),
-                    "sim" if l["origem_tipica"] else ""])
+                    None if l.get("investimento_r") is None else round(l["investimento_r"] / 1e6, 3), _r(i.get("completo")),
+                    *[_r(v) for v in (l["faixa"].get("completo") or [None, None])], "sim" if l["origem_tipica"] else ""])
     return out
 
 
@@ -1381,14 +1711,27 @@ def memoria_html(av: dict) -> str:
         out.append(f"<tr><td>{e(mt['rotulo'])}</td><td class='n'>{val}</td><td><code>{e(mt.get('formula') or '')}</code></td></tr>")
     out.append("</table>")
     out.append("<table><tr><th>Até</th><th>Distância (km)</th><th>Duto (R$)</th><th>R$/m³ oe</th><th>R$/m³ res</th>"
-               "<th>R$/t</th><th>R$/MWh</th></tr>")
+               "<th>R$/t</th><th>R$/MWh</th><th>Custo completo (R$/t)</th></tr>")
     for l in av["linhas"]:
         i = l["indicadores"]
         out.append(f"<tr><td>{'★ ' if l['origem_tipica'] else ''}{e(l['rotulo'])}</td><td class='n'>{fmt(l['distancia_km'])}</td>"
                    f"<td class='n'>{fmt(l['custo_r'])}</td><td class='n'>{fmt(i.get('simples'))}</td>"
                    f"<td class='n'>{fmt(i.get('poroso'))}</td><td class='n'>{fmt(i.get('molecula'))}</td>"
-                   f"<td class='n'>{fmt(l.get('r_por_mwh'))}</td></tr>")
+                   f"<td class='n'>{fmt(l.get('r_por_mwh'))}</td><td class='n'>{fmt(i.get('completo'))}</td></tr>")
     out.append("</table>")
+    if av.get("faixa_premissas"):
+        out.append("<h2>Faixa de incerteza</h2><p class='sub'>Baixo, médio e alto: em 8 de cada 10 combinações dos valores abaixo, o "
+                   "resultado fica entre o baixo e o alto. Só varia o que é suposição do SIAPP ou muda de um poço para outro.</p><ul>"
+                   + "".join(f"<li>{e(x)}</li>" for x in av["faixa_premissas"]) + "</ul>")
+        if av.get("fora_da_faixa"):
+            out.append(f"<p class='sub'>Também são aproximados, mas ficaram fixos: {e('; '.join(av['fora_da_faixa']))}.</p>")
+        out.append("<table><tr><th>Até</th><th>Resultado</th><th>Baixo</th><th>Médio</th><th>Alto</th><th>O que mais pesa</th></tr>")
+        for l in av["linhas"]:
+            for k, x in l["incerteza"].items():
+                pesa = "; ".join(f"{w['rotulo']} ({fmt(w['no_min'])} a {fmt(w['no_max'])})" for w in x["pesos"][:3])
+                out.append(f"<tr><td>{e(l['rotulo'])}</td><td>{e(av['metodos'][k]['rotulo'])} ({e(av['unidades_indicador'][k])})</td>"
+                           + "".join(f"<td class='n'>{fmt(x[c])}</td>" for c in ("baixo", "medio", "alto")) + f"<td>{e(pesa)}</td></tr>")
+        out.append("</table>")
     # entradas
     out.append("<h2>1. Dados de entrada e de onde vieram</h2>")
     out.append("<p class='sub'>" + " ".join(f"<b>{e(c['rotulo'])}</b>: {e(c['explicacao'])}"
@@ -1410,7 +1753,7 @@ def memoria_html(av: dict) -> str:
     out.append("<h2>2. Passo a passo</h2>")
     nomes_m = {"custo": "Custo do duto por km", "simples": "Método simples (PIBIC)", "poroso": "Espaço poroso",
                "molecula": "Pela molécula", "condicoes": "Condições do reservatório",
-               "pvt": "Propriedades dos fluidos (correlações)"}
+               "pvt": "Propriedades dos fluidos (correlações)", "completo": "Custos além do duto"}
     atual = None
     for s in m["passos"]:
         if s["metodo"] != atual:
@@ -1447,7 +1790,7 @@ def _passo_html(s: dict, curto: bool = False) -> str:
         tag = " <span class='tag'>" + ("alternativa: " + e(s["alternativa"]) if s["alternativa"] else "fórmula do usuário") \
               + "</span>"
     rot = {"simples": " (simples)", "poroso": " (espaço poroso)", "molecula": " (molécula)",
-           "molecula_mwh": " (molécula, por MWh)"}.get(s["metodo"], "") if curto else ""
+           "molecula_mwh": " (molécula, por MWh)", "completo": " (custo completo)"}.get(s["metodo"], "") if curto else ""
     expl = "" if curto else f"<br><span class='sub'>{e(s['explicacao'])}</span>"
     return (f"<p><b>{e(s['titulo'])}{rot}</b>{tag}{expl}"
             f"<span class='eq{' alt' if s['alterada'] else ''}'>{e(s['resultado_simbolo'])} = {e(s['equacao'])}</span>"

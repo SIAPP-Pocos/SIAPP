@@ -191,6 +191,11 @@ class Leitor:
               if (r.get("terra_mar") or "").upper().startswith("M") and (r.get("lamina_agua") or 0) > 0]
         return float(median(vs)) if vs else None
 
+    def fim(self, pocos: list[str]) -> dict | None:
+        """Onde terminam os poços, segundo o cadastro: o que resta quando ninguém leu o intervalo do reservatório."""
+        zs = {p: r.get("prof_vertical") or r.get("prof_sondador") for p, r in ((p, self.cadastro.get(p) or {}) for p in pocos)}
+        return _resumo({p: [{"z": z}] for p, z in zs.items() if z and z > 0}, "z")
+
     def profundidade(self, pocos: list[str], campo: str | None = None) -> dict | None:
         achados = [x for x in (self.poco(p)["intervalo"] for p in pocos) if x]
         r = _resumo({x["poco"]: [x] for x in achados}, "z")
@@ -284,7 +289,7 @@ class Leitor:
         ids = sorted(self.por_campo.get(mpr.chave_campo(nome), []))
         lidos = [p for p in ids if p in self.com_dado]
         return {"profundidade": self.profundidade(ids if not lidos else lidos, nome), "pressao": self.pressao(lidos, ano_inicio),
-                "temperatura": self.temperatura(lidos, superficie_c, fixa), "lamina_m": self.lamina(ids), "pocos": len(ids),
+                "temperatura": self.temperatura(lidos, superficie_c, fixa), "lamina_m": self.lamina(ids), "fim": self.fim(ids), "pocos": len(ids),
                 "pocos_com_dado": len(lidos)}
 
 
