@@ -101,3 +101,29 @@ def test_topo_da_formacao_que_mais_produz(b):
         c.execute("INSERT INTO producao_zona (campo, zona, poco_anp, periodo, oleo_m3) VALUES ('CAMPO A', 'PENDENCIA100', 'x', '2020-01', 5)")
     r = mco.Leitor(b).campo("CAMPO A")["profundidade"]
     assert r["valor"] == 640 and r["como"] == "topo" and r["origem"] == "aproximado" and "AÇU0250" in r["fonte"]
+
+
+def test_pressoes_do_agp(b):
+    dados = {"formato": "antigo", "testes": [{"topo": 990, "base": 1010, "pressao_estatica": 102.0, "pressao_unidade": "kgf/cm2"},
+                                             {"topo": 990, "base": 1010, "pressao_estatica": None, "pressao_unidade": ""}],
+             "pressoes_cabo": [{"prof": 1000.0, "estatica": 1500.0, "unidade": "", "qualidade": "ESTABILIZADA"},       # sem unidade
+                               {"prof": 1000.0, "estatica": 900.0, "unidade": "psi", "qualidade": "LONGE DA ESTABILIZACAO"},
+                               {"prof": 1000.0, "estatica": 1470.0, "unidade": "psi", "qualidade": "ESTABILIZADA"}]}
+    novo = {"formato": "novo", "testes": [{"topo": 990, "base": 1010, "pressao_estatica": 60.0, "pressao_unidade": "kgf/cm2"}]}
+    with b.conexao() as c:
+        for pid, d in (("1-A-1-RN", dados), ("3-A-2-RN", novo)):
+            c.execute("INSERT INTO agp (bacia, caminho, poco_id, confere, tamanho, dados, lido_em) VALUES ('B', ?, ?, 1, 1, ?, '')",
+                      (f"{pid}.agp", pid, json.dumps(d)))
+    leitor = mco.Leitor(b)
+    ps = leitor.poco("1-A-1-RN")["pressoes"]
+    assert [round(x["bar"], 1) for x in ps] == [100.0, 101.4] and all("AGP" in x["texto"] for x in ps)
+    assert leitor.poco("3-A-2-RN")["pressoes"] == []            # a do registrador não é a pressão estática do reservatório
+
+
+def test_profundidade_errada_no_cadastro_nao_entra():
+    f = mco.fim_do_poco
+    assert f({"prof_vertical": 528084.0, "prof_sondador": 5617.0, "mesa_rotativa": 25}) == 5617.0
+    assert f({"prof_vertical": 31880.0, "prof_sondador": 0.0, "mesa_rotativa": 25}) is None
+    assert f({"prof_vertical": -2318.7, "prof_sondador": 8613.0, "mesa_rotativa": 30.0}) == pytest.approx(2348.7)      # cota do fundo
+    assert f({"prof_vertical": 1950.0, "prof_sondador": 2000.0}) == 1950.0
+    assert f({"prof_vertical": None, "prof_sondador": None}) is None

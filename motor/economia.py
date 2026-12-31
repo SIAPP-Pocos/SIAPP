@@ -188,6 +188,8 @@ FAIXAS = {
     "eur_mw_h2": (2.2, 6.7, "compressão entre 2,2 e 6,7 milhões de € por MW (European Hydrogen Backbone, 2021)"),
     "energia": (40.0, 90.0, "energia entre 40 e 90 € por MWh (European Hydrogen Backbone, 2021)"),
 }
+AGUA_DEMAIS = 0.5                # água acima de metade do espaço poroso: o SIAPP avisa (limite do SIAPP, sem fonte)
+CO2_POR_POCO_T = 1e6             # t por ano; acima disso o SIAPP avisa (limite do SIAPP, sem fonte)
 PROF_MIN_CO2_M = 800.0          # IPCC (2005), relatório especial sobre captura e armazenamento de CO₂
 CUSTO_EM_TERRA = "a referência de custo usada é de duto em terra"
 
@@ -984,10 +986,11 @@ def densidade(fluido: str, pressao_bar: float, temperatura_c: float, p: dict | N
 
 def profundidade_campo(banco: Banco, campo: str) -> float | None:
     """Mediana da profundidade vertical final dos poços do campo no cadastro."""
+    from . import condicoes as mco
     alvo = mpr.chave_campo(campo)
     with banco.conexao() as c:
-        rows = c.execute("SELECT campo, prof_vertical, prof_sondador FROM pocos WHERE campo IS NOT NULL").fetchall()
-    profs = [r["prof_vertical"] or r["prof_sondador"] for r in rows if mpr.chave_campo(r["campo"] or "") == alvo]
+        rows = c.execute("SELECT campo, prof_vertical, prof_sondador, mesa_rotativa FROM pocos WHERE campo IS NOT NULL").fetchall()
+    profs = [mco.fim_do_poco(r) for r in rows if mpr.chave_campo(r["campo"] or "") == alvo]
     profs = [x for x in profs if x and x > 0]
     return float(median(profs)) if profs else None
 
@@ -1387,11 +1390,20 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
                           f"todo o gás produzido ({fmt(gp / 1e6)} milhões de m³). O Rs está alto demais para este campo, ou "
                           "parte do gás não foi declarada: o gás livre ficou em zero. Confira o Rs e o grau API.")
         V = mem.calcular("espaco_poroso", "poroso")
+        agua = _espaco_da_agua(p, mem.valores)
+        if agua > 0:                # o aquífero pode ter reposto de nada a quase toda a água produzida
+            wp, sobra = mem.valores["Wp"], mem.valores["Wp"] - mem.valores["Wi"]
+            mem.variar("Wp", wp - sobra * min(1.0, 0.98 / agua), wp, "a água que um aquífero pode ter reposto, de nada a toda a água "
+                       "produzida que não foi reinjetada")
         if V <= 0:
             avisos.append("A injeção já repôs todo o volume produzido: não sobra espaço pelo método do espaço poroso.")
             mem.valores["V"] = 0.0
         metodos["poroso"] = {"valor": max(V, 0.0)}
-        avisos.append("Espaço poroso sem influxo de aquífero (We): com aquífero ativo o espaço disponível é menor.")
+        metodos["poroso"]["fracao_agua"] = agua
+        avisos.append("Espaço poroso sem influxo de aquífero (We): com aquífero ativo o espaço disponível é menor." if agua <= AGUA_DEMAIS else
+                      f"{fmt(min(100, round(100 * agua)))}% do espaço poroso vem de água produzida. Tanta água costuma chegar de um aquífero, que ocupa de "
+                      "novo esse espaço, então o campo deve comportar bem menos do que a conta mostra. Para ver o resultado sem ela, "
+                      "escolha \"sem água e injeção\" em Equações, no espaço poroso.")
     except Falta as f:
         falta_poroso = [rotulos_falta.get(n, ROTULO_FALTA.get(n, n)) for n in f.args[0]]
         metodos["poroso"] = {"valor": None, "falta": falta_poroso}
@@ -1452,9 +1464,7 @@ def avaliar(banco: Banco, campo: str, distancias: list[dict], dados: dict | None
             mol.update(valor=mu, unidade="t de CO₂", massa_mt=mu / 1e6, volume_padrao_milhoes_m3=vp / 1e6)
     metodos["molecula"] = mol
     metodos["completo"] = _custos_alem_do_duto(mem, p, mol, _para_mar(ambiente))
-    aviso_duto = _duto_pequeno(p, metodos["completo"], mem.valores)
-    if aviso_duto:
-        avisos.append(aviso_duto)
+    avisos += [a for a in (_duto_pequeno(p, metodos["completo"], mem.valores), _poucos_pocos(p, metodos["completo"])) if a]
     # ------------------------------------------------ por infraestrutura
     linhas = []
     for d in distancias:
@@ -1540,7 +1550,8 @@ def _custos_alem_do_duto(mem: "Memoria", p: dict, mol: dict, mar: bool) -> dict:
     fl, G = p["fluido"], "Custos além do duto"
     out = {"metodo": "completo", "rotulo": "Custo completo: duto, poços, compressão e operação", "valor": None, "unidade": mol.get("unidade"),
            "formula": p["equacoes"].get("custo_nivelado") or EQUACOES["custo_nivelado"]["padrao"],
-           "nao_inclui": (["plataforma no mar"] if mar else []) + list(FORA_DO_COMPLETO)}
+           "nao_inclui": (["plataforma no mar"] if mar else []) + (["compressão para devolver o gás ao duto"] if FLUIDOS[fl]["armazenado"]
+                                                                            else []) + list(FORA_DO_COMPLETO)}
     if not mol.get("valor"):
         return {**out, "falta": mol.get("falta") or ["espaço livre no campo"]}
     if mem.valores.get("prof") is None:
@@ -1602,6 +1613,25 @@ def _custos_alem_do_duto(mem: "Memoria", p: dict, mol: dict, mar: bool) -> dict:
     v = mem.valores
     return {**out, "valor": mol["valor"], "massa_ano_t": v["m_ano"], "vazao_kg_s": v["m_kg_s"], "potencia_mw": v["W"],
             "pocos_r": v["c_pocos"], "compressao_r": v["c_comp"], "energia_r_ano": v["c_energia"], "n_pocos": p["n_pocos"]}
+
+
+def _espaco_da_agua(p: dict, valores: dict) -> float:
+    """Que parte do espaço poroso (0 a 1) vem da água produzida menos a injetada. Só com a equação padrão, que a soma."""
+    V = valores.get("V") or 0
+    if V <= 0 or p["equacoes"].get("espaco_poroso") or valores.get("Wp") is None:
+        return 0.0
+    return max(0.0, (valores["Wp"] - valores.get("Wi", 0)) * valores.get("Bw", 1) / V)
+
+
+def _poucos_pocos(p: dict, completo: dict) -> str | None:
+    """Um poço só é o mínimo; num campo grande, a vazão por poço fica fora do que já se fez."""
+    if p["fluido"] != "co2" or not p["n_pocos"] or completo.get("massa_ano_t") is None:
+        return None
+    por_poco = completo["massa_ano_t"] / p["n_pocos"]
+    if por_poco <= CO2_POR_POCO_T:
+        return None
+    return (f"Poucos poços para o custo completo: cada poço receberia {fmt(round(por_poco / 1e6, 1))} milhões de t de CO₂ por ano. Em In "
+            "Salah, na Argélia, três poços juntos recebiam até 1,2 milhão (IPCC, 2005). Aumente os poços novos em Ajustes avançados.")
 
 
 def _duto_pequeno(p: dict, completo: dict, valores: dict) -> str | None:

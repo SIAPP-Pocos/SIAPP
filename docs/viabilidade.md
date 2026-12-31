@@ -83,6 +83,10 @@ e **Usar o que foi lido nos poços: não** volta aos valores típicos.
 | Pressão | medidas de poços anteriores à produção do campo, levadas à profundidade da conta | — | hidrostática (0,1 bar/m) |
 | Temperatura | temperaturas lidas, com o gradiente do campo | — | superfície + 30 °C/km |
 
+- As pressões vêm dos documentos do poço (teste a cabo e teste de formação) e, sem eles, do AGP: a estática extrapolada dos testes de
+  formação e os testes a cabo com unidade e qualidade escritas. A do registrador, no AGP novo, fica de fora.
+- O cadastro da ANP tem profundidades com erro de digitação (um poço de Lapa aparece com 528.084 m). A vertical que passa da medida, ou
+  de 10.000 m, não entra. Em 4.835 poços a vertical vem negativa: é a cota do fundo, e a mesa rotativa é somada a ela.
 - Medida de poço terminado depois do início da produção pode estar abaixo da pressão original. Só entra se não houver outra e se
   estiver na hidrostática ou acima dela.
 - No mar, a profundidade conta a partir do nível do mar e o gradiente térmico começa no fundo. A temperatura do fundo é uma
@@ -109,6 +113,8 @@ sorteios são sempre os mesmos: a mesma entrada dá a mesma faixa.
 | Compressão, H₂ | 2,2 | 6,7 mi €/MW | European Hydrogen Backbone (2021) |
 | Energia elétrica | 40 | 90 €/MWh | European Hydrogen Backbone (2021) |
 
+- **Água produzida**: a que não foi reinjetada pode ter dado lugar a água de um aquífero. A faixa vai de nenhuma reposição (o número
+  principal) até a reposição de toda ela. Acima de metade do espaço, a tela avisa.
 - Profundidade, pressão e temperatura lidas em mais de um poço variam conforme a diferença entre os poços.
 - Valor informado por você fica parado, e o custo do duto também, quando há correção pela inflação. O que é aproximado mas não tem
   faixa publicada fica parado e aparece na lista "O que muda nesta conta e o que ficou parado".
@@ -126,6 +132,8 @@ Custo por tonelada (R$/t), com duto, poços, compressão, operação e energia:
 - **Compressão**: cinco estágios (McCollum e Ogden, 2006). O CO₂ é comprimido até a pressão crítica e bombeado daí em diante.
 - Onde a infraestrutura já cruza o campo o duto custa zero, e o resto continua sendo pago.
 - Se o diâmetro não comporta a vazão da conta, um aviso diz o diâmetro aproximado.
+- Se cada poço receberia mais de 1 milhão de t de CO₂ por ano, um aviso pede mais poços. Em In Salah, três poços recebiam juntos até
+  1,2 milhão (IPCC, 2005, capítulo 5).
 
 | Valor | Padrão | Fonte |
 |---|---|---|
@@ -138,7 +146,7 @@ Custo por tonelada (R$/t), com duto, poços, compressão, operação e energia:
 | Anos de operação | 30 | European Hydrogen Backbone (2021), dutos de 30 a 55 anos |
 | Câmbio | US$ 5,6768 e € 6,0288 | PTAX de venda de 30/12/2026; "Atualizar o câmbio" busca a última |
 
-**Não entram:** gás de colchão, reaproveitamento ou fechamento de poços antigos, monitoramento, captura do CO₂ ou produção do
+**Não entram:** compressão para devolver o gás ao duto (H₂ e CH₄), gás de colchão, reaproveitamento ou fechamento de poços antigos, monitoramento, captura do CO₂ ou produção do
 hidrogênio, licenças e impostos. No mar, também não entra a plataforma. As datas-base das fontes são diferentes e não são igualadas.
 
 Fontes: [EPE, PIPE 2023](https://www.epe.gov.br/sites-pt/publicacoes-dados-abertos/publicacoes/PublicacoesArquivos/publicacao-798/EPE%202023%20-%20PIPE%202023_08.04.24_SPG.pdf) ·
@@ -146,6 +154,17 @@ Fontes: [EPE, PIPE 2023](https://www.epe.gov.br/sites-pt/publicacoes-dados-abert
 [ANP, taxa do transporte de gás](https://www.gov.br/anp/pt-br/centrais-de-conteudo/apresentacoes-palestras/2026/arquivos/2026.04.simrevisaotarifariaciclo20262030.pdf) ·
 [European Hydrogen Backbone](https://www.ehb.eu/files/downloads/European-Hydrogen-Backbone-April-2021-V3.pdf) ·
 [McCollum e Ogden](https://escholarship.org/uc/item/1zg00532).
+
+## Conferência com campos reais (31/12/2026)
+
+Produção da ANP de todos os campos (cópia da Comunidade de 22/12/2026) e 261 AGPs do REATE em 15 campos de cinco bacias em terra (Potiguar,
+Recôncavo, Sergipe, Alagoas e Solimões; do Parnaíba e do Espírito Santo só a produção). Destino de teste, não a rede real de dutos.
+
+- Comparação completa de 428 campos: 369 com custo completo, 34 sem produção, o resto sem dado suficiente. Leva cerca de 12 s.
+- No mar não há documentos de poço no REATE. Os nove campos conferidos usaram a produção, a lâmina d'água e o fim dos poços do cadastro.
+- O que a conferência mudou: pressões do AGP entram na conta; profundidade errada no cadastro sai e a negativa é convertida; água produzida entra na faixa e vira
+  aviso; aviso de poucos poços em campos grandes.
+- Sem conferência: preço de projeto real. Não há, para comparar, custo publicado de um armazenamento de CO₂ ou H₂ em campo brasileiro.
 
 ## Escolhas para rever
 
@@ -163,7 +182,10 @@ Decididas sem o Ruan em 31/12/2026, para ele conferir quando puder. Todas se mud
 10. **Pressão na chegada à compressão**: 30 bar (H₂) e 40 bar (CH₄), estimativas do SIAPP.
 11. **Energia e compressão com preços europeus**, por falta de fonte brasileira aberta por MW.
 12. **Diâmetro de 8 pol como padrão**, igual ao de antes. O SIAPP avisa quando é pequeno, mas não troca sozinho.
-13. **O indicador do PIBIC não mudou**: custo do duto ÷ volume produzido. O custo completo é um resultado a mais.
+13. **A água produzida continua na conta**, como na 2.4. Em 75 dos 428 campos ela passa de metade do espaço, e o aquífero pode tê-la reposto.
+    O SIAPP avisa e alarga a faixa, mas não tira a água sozinho. Esses campos ainda podem aparecer no alto da comparação.
+14. **Limites dos avisos**: metade do espaço vindo de água, e 1 milhão de t de CO₂ por ano em cada poço. São do SIAPP, sem fonte.
+15. **O indicador do PIBIC não mudou**: custo do duto ÷ volume produzido. O custo completo é um resultado a mais.
 
 ## Avisos do campo (2.0)
 

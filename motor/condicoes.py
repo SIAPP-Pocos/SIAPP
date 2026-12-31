@@ -7,7 +7,7 @@ poços. Nada aqui inventa valor: sem leitura, a resposta é None e quem chamou d
   canhoneado, teste de formação, fluido analisado, análise de perfis do operador, zonas do AGP); entre os poços, a mediana.
   Sem nenhum intervalo, o topo da formação que mais produziu (produção por zona da ANP), pelos topos que valem no projeto.
 - **Pressão**: cada medida vira gradiente equivalente, (P − pressão na superfície) ÷ profundidade vertical. Ficam as estações
-  de teste a cabo estabilizadas e as pressões estáticas dos testes de formação. Mediana por poço e depois entre os poços.
+  de teste a cabo estabilizadas e as pressões estáticas dos testes de formação; no AGP, a estática extrapolada. Mediana por poço e depois entre os poços.
   Medida de poço terminado depois do início da produção pode estar depletada: só entra se não houver outra, e se mesmo assim
   não ficar abaixo da hidrostática. A conta da Viabilidade quer a pressão original, à qual o campo volta com a injeção.
 - **Temperatura**: (T − temperatura na superfície) ÷ profundidade, só abaixo de 500 m. Em cada poço vale o grupo melhor:
@@ -45,7 +45,10 @@ GRAD_P_AGUA_DOCE = 0.09792             # bar/m, SLB Energy Glossary ("normal pre
 LIMITES_GRAD_P = (0.05, 0.3)           # bar/m; fora disso a pressão ou a profundidade está errada
 LIMITES_GRAD_T = (5.0, 80.0)           # °C/km
 PROF_MIN_PRESSAO_M = 100.0
+PROF_MAX_M = 10_000.0                  # nenhum poço do cadastro chega a tanto
 QUALIDADES_BOAS = ("estabilizada", "quase estável")
+QUALIDADES_AGP = ("ESTABILIZADA", "PROXIMO DA ESTABILIZACAO")
+PSI_BAR = 0.0689476
 FUNDO_DO_MAR_C, LAMINA_FUNDA_M = 4.0, 1000.0
 ORDEM_T = {"revista": 0, "agp": 1, "maxima": 2}
 
@@ -55,6 +58,19 @@ def fundo_do_mar(superficie_c: float, lamina_m: float | None) -> float:
     if not lamina_m or lamina_m <= 0:
         return superficie_c
     return superficie_c + (FUNDO_DO_MAR_C - superficie_c) * min(1.0, lamina_m / LAMINA_FUNDA_M)
+
+
+def fim_do_poco(r) -> float | None:
+    """Profundidade vertical final no cadastro (sem ela, a medida). O cadastro da ANP tem erros de digitação: em Lapa há um poço
+    com 528.084 m. A vertical não passa da medida nem de PROF_MAX_M. Em 4.835 poços ela vem negativa: é a cota do fundo, abaixo do
+    nível do mar, e somada à altura da mesa dá a profundidade (nos poços verticais, bate com a medida)."""
+    medida = r["prof_sondador"] if 0 < (r["prof_sondador"] or 0) <= PROF_MAX_M else None
+    vertical = r["prof_vertical"]
+    if vertical and vertical < 0:
+        vertical = -vertical + (r["mesa_rotativa"] or 0)
+    if vertical and 0 < vertical <= min(PROF_MAX_M, 1.05 * (medida or PROF_MAX_M)):
+        return vertical
+    return medida
 
 
 def _n(v, casas: int = 0) -> str:
@@ -90,7 +106,7 @@ class Leitor:
         self._nomes = None
         with banco.leitura() as c:
             self.cadastro = {r["id"]: dict(r) for r in c.execute(
-                "SELECT id, campo, terra_mar, lamina_agua, prof_vertical, prof_sondador, inicio, termino, conclusao FROM pocos")}
+                "SELECT id, campo, terra_mar, lamina_agua, prof_vertical, prof_sondador, mesa_rotativa, inicio, termino, conclusao FROM pocos")}
             tipos = ("pressao_formacao", "teste_tfr", "teste_formacao", "temperatura", "canhoneado", "analise_perfil", "pvt")
             self.com_dado = {r[0] for r in c.execute(
                 f"SELECT DISTINCT poco_id FROM dados_poco WHERE tipo IN ({','.join('?' * len(tipos))})", tipos)}
@@ -113,8 +129,9 @@ class Leitor:
         t = self._traj[pid]
         if t:
             return float(mdi.posicao(t, md)[2][0])
-        final = (self.cadastro.get(pid) or {}).get("prof_vertical")
-        return min(float(md), final) if final and final > 0 else float(md)
+        r = self.cadastro.get(pid)
+        final = fim_do_poco(r) if r and r["prof_vertical"] else None
+        return min(float(md), final) if final else float(md)
 
     def poco(self, pid: str) -> dict:
         """{intervalo, pressoes, temperaturas} do poço, já na vertical. As temperaturas ainda sem gradiente."""
@@ -139,8 +156,20 @@ class Leitor:
                                  f"({', '.join(nomes[:2])}{' e outros' if len(nomes) > 2 else ''})"}
         return None
 
+    def _agp(self, pid: str) -> dict:
+        """O melhor AGP do poço."""
+        with self.banco.leitura() as c:
+            r = c.execute("SELECT dados FROM agp WHERE poco_id = ? AND dados IS NOT NULL "
+                          "ORDER BY coalesce(confere, 1) DESC, tamanho DESC, lido_em DESC LIMIT 1", (pid,)).fetchone()
+        return json.loads(r[0]) if r else {}
+
     def _pressoes(self, pid: str) -> list[dict]:
         out = []
+
+        def somar(md, bar, texto, doc):
+            z = self.vertical(pid, md)
+            if z and z >= PROF_MIN_PRESSAO_M and LIMITES_GRAD_P[0] <= (bar - P_ATM_BAR) / z <= LIMITES_GRAD_P[1]:
+                out.append({"poco": pid, "z": z, "bar": bar, "grad": (bar - P_ATM_BAR) / z, "texto": f"{pid} ({doc}): {texto} a {_n(z)} m"})
         for tipo in ("pressao_formacao", "teste_tfr", "teste_formacao"):
             for i in mdp.itens_do_poco(self.banco, pid, tipo):
                 x = i["extra"]
@@ -148,12 +177,18 @@ class Leitor:
                     continue
                 md = {"teste_tfr": x.get("prof_referencia") or x.get("prof_registro_medida"),
                       "teste_formacao": x.get("prof_registrador")}.get(tipo) or i["prof_topo"]
-                z = self.vertical(pid, md)
-                p = i["valor"] * mpvt.KGF_BAR
-                if not z or z < PROF_MIN_PRESSAO_M or not LIMITES_GRAD_P[0] <= (p - P_ATM_BAR) / z <= LIMITES_GRAD_P[1]:
-                    continue
-                out.append({"poco": pid, "z": z, "bar": p, "grad": (p - P_ATM_BAR) / z,
-                            "texto": f"{pid} ({_onde(i)}): {_n(i['valor'], 1)} kgf/cm² a {_n(z)} m"})
+                somar(md, i["valor"] * mpvt.KGF_BAR, f"{_n(i['valor'], 1)} kgf/cm²", _onde(i))
+        if out:                 # o documento original vale antes do resumo do AGP, que repetiria as mesmas medidas
+            return out
+        agp = self._agp(pid)
+        # só a estática extrapolada, do leiaute antigo; a do registrador, no novo, pode não ter chegado à do reservatório
+        for t in (agp.get("testes") or []) if agp.get("formato") != "novo" else []:
+            if t.get("pressao_estatica") and t.get("pressao_unidade") == "kgf/cm2" and t.get("topo") and t.get("base"):
+                somar((t["topo"] + t["base"]) / 2, t["pressao_estatica"] * mpvt.KGF_BAR,
+                      f"{_n(t['pressao_estatica'], 1)} kgf/cm²", "AGP, teste de formação")
+        for t in agp.get("pressoes_cabo") or []:         # sem unidade ou sem a qualidade escrita no arquivo, não entra
+            if t.get("estatica") and (t.get("unidade") or "").lower() == "psi" and (t.get("qualidade") or "").upper() in QUALIDADES_AGP:
+                somar(t.get("prof"), t["estatica"] * PSI_BAR, f"{_n(t['estatica'], 0)} psi", "AGP, teste a cabo")
         return out
 
     def _temperaturas(self, pid: str) -> list[dict]:
@@ -164,10 +199,7 @@ class Leitor:
             if z and z >= mte.PROF_MINIMA_M and c is not None:
                 out.append({"poco": pid, "z": z, "c": float(c), "grupo": grupo,
                             "texto": f"{pid} ({doc}): {_n(c, 1)} °C a {_n(z)} m"})
-        with self.banco.leitura() as c:
-            r = c.execute("SELECT json_extract(dados, '$.temperaturas') FROM agp WHERE poco_id = ? AND dados IS NOT NULL "
-                          "ORDER BY coalesce(confere, 1) DESC, tamanho DESC, lido_em DESC LIMIT 1", (pid,)).fetchone()
-        for t in json.loads(r[0]) if r and r[0] else []:
+        for t in self._agp(pid).get("temperaturas") or []:
             if t.get("temperatura_f") is not None:
                 rev = mte.revista(t.get("metodo") or "")
                 somar(t.get("prof"), mte.f_para_c(t["temperatura_f"]), "revista" if rev else "agp", "AGP")
@@ -193,8 +225,8 @@ class Leitor:
 
     def fim(self, pocos: list[str]) -> dict | None:
         """Onde terminam os poços, segundo o cadastro: o que resta quando ninguém leu o intervalo do reservatório."""
-        zs = {p: r.get("prof_vertical") or r.get("prof_sondador") for p, r in ((p, self.cadastro.get(p) or {}) for p in pocos)}
-        return _resumo({p: [{"z": z}] for p, z in zs.items() if z and z > 0}, "z")
+        zs = {p: fim_do_poco(self.cadastro[p]) for p in pocos if p in self.cadastro}
+        return _resumo({p: [{"z": z}] for p, z in zs.items() if z}, "z")
 
     def profundidade(self, pocos: list[str], campo: str | None = None) -> dict | None:
         achados = [x for x in (self.poco(p)["intervalo"] for p in pocos) if x]
