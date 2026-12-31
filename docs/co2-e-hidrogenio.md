@@ -13,8 +13,8 @@ Primeiro o valor do meio de cada poço, depois o valor do meio entre os poços.
 | Medida | Fonte, na ordem | Selo |
 |---|---|---|
 | Profundidade do topo | topos que valem no projeto; na vertical se há arquivo direcional | Interpretado |
-| Espessura de reservatório | litologia do AGP: soma de arenito, areia, conglomerado, calcarenito, dolomito e coquina | Calculado |
-| Rocha selante acima | litologia do AGP: folhelho, argilito, anidrita e sal | Calculado |
+| Espessura de reservatório | litologia do AGP: soma de arenito, areia, conglomerado, calcarenito, dolomito, calcário e coquina | Calculado |
+| Rocha selante acima | litologia do AGP: folhelho, argilito, argila, anidrita e sais | Calculado |
 | Porosidade | plugs e ensaios; depois, avaliação de perfis (trechos de reservatório) | Medido ou Calculado |
 | Permeabilidade | plugs horizontais e ensaios; depois, teste de formação | Medido ou Interpretado |
 | Salinidade | água sem lama de teste ou amostra a cabo do AGP; depois, amostra com lama | Medido ou Aproximado |
@@ -60,3 +60,23 @@ Fora da tabela, porque o projeto não tem como medir: falhas, fechamento da estr
 
 Na tabela `meta` do projeto, chave `armazenamento`: limites mudados, valores informados e conclusões por bacia. **Exportar as tabelas** grava duas
 planilhas em `exportacoes/co2_h2`: as formações, com a origem de cada número, e os valores poço por poço.
+
+## Escolhas para rever
+
+Decididas sem o Ruan em 31/12/2026, para ele conferir quando puder. As da Viabilidade estão em [Viabilidade](viabilidade.md#escolhas-para-rever).
+
+1. **Limites publicados.** CO₂ de Chadwick (2008) e hidrogênio de van Rooijen e Hajibeygi (2025). Mudam na tela e valem no projeto inteiro, não por bacia.
+2. **Permeabilidade para CO₂**: atenção abaixo de 100 mD. O trabalho original fala em "10 a 100 mD ou menos".
+3. **O que é reservatório**: arenito, areia, conglomerado, calcarenito, dolomito, calcário e coquina.
+4. **O que é selo**: folhelho, argilito, argila, anidrita e sais. Siltito, calcilutito e basalto não contam, e por isso bacias em que o selo é um deles
+   (a do Paraná, por exemplo) aparecem com selo fino.
+5. **Selo da melhor camada** com 10 m ou mais de reservatório abaixo, até a próxima rocha-reservatório acima.
+6. **Valores no topo da formação**, e o típico é o valor do meio entre os poços, não a média.
+7. **Laboratório antes de perfil.** Porosidade e permeabilidade medidas em plug valem antes das calculadas. Plugs verticais ficam de fora.
+8. **Pressão abaixo da coluna de água** é tratada como de reservatório já produzido e trocada pela da coluna de água, com o selo "Aproximado".
+9. **Capacidade de CO₂ por km² de reservatório**, sem estimar o volume total. Para hidrogênio só há densidade e energia por m³ de poro.
+10. **Formações recolhidas** quando têm menos de 3 poços ou menos de 10 m de reservatório.
+11. **Lugar da tela**: Geologia e Reservatório. O combinado antes era pôr CO₂ e hidrogênio na Viabilidade; os custos continuam lá.
+12. **a, m e n do laboratório** só entram na avaliação de formação quando a pessoa clica em Usar. As planilhas com número estranho recebem aviso, sem correção.
+
+Possíveis próximos passos, não feitos: mapa por formação, altura de CO₂ ou hidrogênio que o selo segura (pela pressão capilar) e falhas perto do poço.
