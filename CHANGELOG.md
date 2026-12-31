@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versões seguem [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
 
+## [2.5.0] — em preparo
+### Novidades
+
 ## [2.4.0] — 2026-12-30
 ### Novidades
 - **A barra do alto agora é por área, sem números.** As telas de um mesmo assunto ficam juntas:

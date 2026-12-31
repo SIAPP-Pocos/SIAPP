@@ -164,6 +164,8 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
       cada tipo de arquivo. "Achar dados no acervo" vem por objetivo ("Para achar um poço pelo nome"…), sem números.
 - [ ] Tema escuro: textos, botões e o QR continuam legíveis.
 
+## 2.5.0 — viabilidade completa e reservatórios para CO₂ e hidrogênio
+
 ## 2.4.0 — barra por área, rocha geradora e tabelas
 
 Instale por cima da versão anterior. Precisa de internet. Traz também tudo da 2.3.0, na seção abaixo.
