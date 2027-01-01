@@ -45,6 +45,19 @@ def test_ler_mes_aceita_varias_formas_e_ano_so_e_aproximado():
             mix.ler_mes(ruim)
 
 
+def test_cambio_do_banco_central():
+    class Sessao(SessaoFalsa):
+        def get(self, url, **kw):
+            self.dados = [{"data": "30/12/2026", "valor": "5.1"}] if ".21619/" in url else [{"data": "29/12/2026", "valor": "4.9"}]
+            return super().get(url, **kw)
+    s = Sessao()
+    assert mix.baixar_cambio(s) == {"usd": 4.9, "eur": 5.1, "data": "29/12/2026"}      # vale a data mais antiga das duas
+    assert len(s.chamadas) == 2
+    for ruim in (SessaoFalsa(erro=OSError("sem internet")), SessaoFalsa([], 503), SessaoFalsa([{"x": 1}]), SessaoFalsa([])):
+        with pytest.raises(mix.ErroIndices, match="Banco Central"):
+            mix.baixar_cambio(ruim)
+
+
 def test_fator_acumulado_depois_da_data_base_ate_a_referencia():
     serie = [[2024, 6, 0.21], [2024, 7, 0.38], [2024, 8, -0.02], [2024, 9, 0.44]]
     f, n = mix.fator_acumulado(serie, (2024, 6), (2024, 9))                  # jul, ago e set

@@ -53,8 +53,8 @@ async function carregarComparacao() {
   }
   mostrarProducaoCampos(r.producao);
   const n = $("vb-ajustes-n").textContent;
-  $("cp-ajustes").textContent = `Custo de referência, traçado, constantes e equações são os de Um campo › Ajustes avançados${n ? " " + n : ""}. ` +
-    "Pressão, profundidade, Bo, Bg, Rs e grau API não passam de um campo para outro: valem os que você já usou em cada um.";
+  $("cp-ajustes").textContent = `Custo de referência, traçado, poços, constantes e equações são os de Um campo › Ajustes avançados${n ? " " + n : ""}. ` +
+    "Pressão, profundidade, Bo, Bg, Rs e grau API não passam de um campo para outro: valem os que você já usou em cada um e, sem eles, os lidos nos documentos dos poços.";
 }
 
 function mostrarProducaoCampos(p) {
@@ -151,8 +151,10 @@ function desenharComparacao(enquadrar) {
 
 function resumoComparacao(lista, pos, fluido) {
   const res = cp.resultado, n = (f) => lista.filter(f).length;
-  const cruzados = n((x) => x.toca), sem = n((x) => x.sem_producao && !x.toca), resto = lista.length - pos.size - cruzados - sem;
-  $("cp-resumo").textContent = `${fluido} até ${res.rotulo_alvo}, duto de ${numero(res.custo.diametro_pol, 1)} pol (R$ ${numero(res.custo.r_por_km / 1e6, 2)} mi por km). ` +
+  const completo = cp.metodo === "completo";
+  const cruzados = completo ? 0 : n((x) => x.toca), sem = n((x) => x.sem_producao && (completo || !x.toca)), resto = lista.length - pos.size - cruzados - sem;
+  const mar = (res.por_ambiente || {}).mar, porKm = (c) => `R$ ${numero(c.r_por_km / 1e6, 2)} mi por km`;
+  $("cp-resumo").textContent = `${fluido} até ${res.rotulo_alvo}, duto de ${numero(res.custo.diametro_pol, 1)} pol (${porKm(res.custo)}${mar ? ` em terra e ${porKm(mar.custo)} no mar` : ""}). ` +
     `${pos.size} de ${lista.length} campos com indicador.`;
   const partes = [];
   if (cruzados) partes.push(`${cruzados} já cruzado(s) pela infraestrutura: não há duto novo a pagar.`);
@@ -170,7 +172,8 @@ function tabelaComparacao(lista, pos) {
   const un = cp.resultado.unidades_indicador[cp.metodo] || "";
   const t = el("table", "cp-tab"), cab = el("tr"), cabeca = el("thead"), corpo = el("tbody");
   cab.appendChild(el("th", "cp-pos", "nº"));
-  for (const [id, [rot]] of Object.entries(COLUNAS_CP)) {
+  for (const [id, [rotulo]] of Object.entries(COLUNAS_CP)) {
+    const rot = id === "indicador" && cp.metodo === "completo" ? "Custo completo" : rotulo;
     const th = el("th"), ativa = cp.ordem[0] === id;
     th.scope = "col";
     th.setAttribute("aria-sort", !ativa ? "none" : cp.ordem[1] > 0 ? "ascending" : "descending");
@@ -179,7 +182,7 @@ function tabelaComparacao(lista, pos) {
     b.dataset.cpOrdem = id;
     b.onclick = () => { cp.ordem = [id, ativa ? -cp.ordem[1] : 1]; desenharComparacao(false); };
     th.appendChild(b);
-    if (id === "capacidade") th.appendChild(el("span", "vb-sub", { simples: "m³ oe", poroso: "m³ res", molecula: "t" }[cp.metodo]));
+    if (id === "capacidade") th.appendChild(el("span", "vb-sub", { simples: "m³ oe", poroso: "m³ res", molecula: "t", completo: "t" }[cp.metodo]));
     if (id === "indicador" && un) th.appendChild(el("span", "vb-sub", un));
     cab.appendChild(th);
   }
@@ -199,9 +202,9 @@ function tabelaComparacao(lista, pos) {
     km.title = Object.values(x.feicao).slice(0, 2).join(" · ");
     const ind = el("td", "vb-km", reais(m.indicador));
     if (m.faixa) ind.appendChild(el("span", "vb-sub", `${reais(m.faixa[0])} a ${reais(m.faixa[1])}`));
-    else if (!x.toca && m.falta) ind.appendChild(el("span", "vb-sub", "falta " + m.falta.map((f) => f.replace(/ \(.*/, "")).join(", ")));
+    else if ((!x.toca || cp.metodo === "completo") && m.falta) ind.appendChild(el("span", "vb-sub", "falta " + m.falta.map((f) => f.replace(/ \(.*/, "")).join(", ")));
     const suposto = x.api_suposto && cp.metodo !== "simples" && m.capacidade != null;
-    const at = el("td", "cp-atencao", [...x.atencao, ...(suposto ? ["API suposto"] : [])].join(", "));
+    const at = el("td", "cp-atencao", [...x.atencao.filter((a) => cp.metodo !== "simples" || !a.startsWith("muita água")), ...(suposto ? ["API suposto"] : [])].join(", "));
     at.title = x.avisos.join("\n\n");
     tr.append(nPos, th, km, el("td", "", x.toca || x.custo_r == null ? "—" : numero(x.custo_r / 1e6, x.custo_r < 1e7 ? 2 : 0)),
       el("td", "", capacidadeCp(m.capacidade)), ind, at);
@@ -220,24 +223,28 @@ function capacidadeCp(v) {
 }
 
 // ---------------------------------------------------------------- de onde vem cada coluna
+const refCp = (c) => `${c.referencia}${c.data_base ? ", " + c.data_base : ""}`;
+
 function origemComparacao() {
   const res = cp.resultado, f = res.formulas, ent = (s) => res.memoria.entradas.find((e) => e.simbolo === s) || {};
   const ex = res.linhas.map(dadosCp).find((m) => m.indicador != null) || {}, usado = "No custo do duto e na ordem da tabela.";
   const itens = [
-    { titulo: "Custo ÷ capacidade", valor: "menor é melhor", origem: "calculado", com_aproximacao: ex.indicador_aprox ?? true,
-      vem: "As duas colunas ao lado.", como: "O investimento no duto dividido por quanto o campo comporta. A faixa embaixo do número muda só isto: " +
-        `${res.faixa_premissas.join("; ") || "nada, porque você informou o custo e o traçado"}.`, usado: "Na ordem e nas cores do mapa." },
+    { titulo: cp.metodo === "completo" ? "Custo completo" : "Custo ÷ capacidade", valor: "menor é melhor", origem: "calculado", com_aproximacao: ex.indicador_aprox ?? true,
+      vem: "As duas colunas ao lado.", como: (cp.metodo === "completo" ? "Duto, poços, compressão, operação e energia, por tonelada. "
+        : "O investimento no duto dividido por quanto o campo comporta. ") + "Embaixo do número, o baixo e o alto: em 8 de cada 10 combinações o resultado " +
+        `fica entre eles. O que muda: ${res.faixa_premissas.join("; ")}.`, usado: "Na ordem e nas cores do mapa." },
     { titulo: "Distância", valor: "linha reta", origem: "calculado", vem: `Limite dos campos: ${res.fonte_areas}. ${res.rotulo_alvo}: ${res.fonte_alvo}.`,
       como: "Entre os dois pontos mais próximos. O caminho real do duto não é conhecido.", usado },
     { titulo: "Custo do duto", valor: `R$ ${numero(res.custo.r_por_km / 1e6, 2)} mi por km`, origem: "calculado", com_aproximacao: true,
-      vem: `Referência de custo: ${res.custo.referencia}${res.custo.data_base ? ", " + res.custo.data_base : ""}. É igual para todos os campos.`,
-      como: "Custo por km vezes a distância. As referências são de dutos em terra; no mar, o valor serve só de comparação.",
+      vem: `Referência de custo: ${refCp(res.custo)}. ` + ((res.por_ambiente || {}).mar && res.por_ambiente.terra
+        ? `Nos campos só no mar: ${refCp(res.por_ambiente.mar.custo)}.` : "É igual para todos os campos."),
+      como: "Custo por km vezes a distância. Um campo em parte no mar usa a referência em terra.",
       usado: "No indicador.", contas: [f.custo_km, f.comprimento, f.custo_duto].filter(Boolean) },
-    { titulo: "Capacidade", valor: METODOS_VB[cp.metodo], origem: "calculado", com_aproximacao: ex.aprox,
+    { titulo: "Capacidade", valor: METODOS_VB[cp.metodo === "completo" ? "molecula" : cp.metodo], origem: "calculado", com_aproximacao: ex.aprox,
       vem: cp.producao && cp.producao.campos ? "Produção mensal por poço da ANP, somada por campo." : "Produção baixada neste projeto.",
       como: cp.metodo === "simples" ? "Óleo, condensado e gás já produzidos, em óleo equivalente."
-        : "Do volume produzido, levado às condições do reservatório. Usa a profundidade mediana do fim dos poços e correlações, quando você não informou os valores do campo.",
-      usado: "No indicador.", contas: [f[cp.metodo]].filter(Boolean) },
+        : "Do volume produzido, levado às condições do reservatório. Usa a profundidade, a pressão e a temperatura lidas nos poços do campo; sem elas, o fim dos poços e valores típicos.",
+      usado: "No indicador.", contas: [f[cp.metodo === "completo" ? "molecula" : cp.metodo]].filter(Boolean) },
     { titulo: "Diâmetro do duto", valor: `${numero(res.custo.diametro_pol, 1)} pol`, origem: ent("D").origem, vem: ent("D").fonte, usado },
     { titulo: "Fator de traçado", valor: numero(res.parametros.fator_tracado, 2), origem: ent("f_tracado").origem, vem: ent("f_tracado").fonte, usado },
   ];
@@ -260,7 +267,7 @@ function mapaComparacao(lista, pos, enquadrar) {
     if (!x.ponto) continue;
     const p = pos.get(x.indice), m = dadosCp(x);
     const marca = L.circleMarker(x.ponto, { radius: 5, weight: 1, color: "#1b1f23", fillColor: p ? p.cor : x.toca ? "#2980b9" : "#9aa0a6", fillOpacity: 0.9 });
-    marca.bindTooltip(escaparHtml(`${x.campo}: ${x.toca ? "a infraestrutura já cruza o campo" : p
+    marca.bindTooltip(escaparHtml(`${x.campo}: ${x.toca && !p ? "a infraestrutura já cruza o campo" : p
       ? `${p.pos}º, ${reais(m.indicador)} ${cp.resultado.unidades_indicador[cp.metodo]}` : "sem indicador"}`));
     marca.on("click", () => abrirCampoComparado(x));
     g.addLayer(marca);

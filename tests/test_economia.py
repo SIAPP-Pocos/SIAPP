@@ -3,9 +3,11 @@ memória de cálculo (constantes e equações editáveis)."""
 import json
 import os
 
+import numpy as np
 import pytest
 
 from motor import economia as mec
+from motor import incerteza as min_
 from motor import producao as mpr
 from motor.banco import Banco
 
@@ -75,6 +77,7 @@ def test_parametros_padrao_referencia_manual_constantes_e_equacoes():
 
 # ------------------------------------------------------------------ produção acumulada
 def _banco(tmp_path, inicio="01/01/2010", pd=True):
+    os.makedirs(tmp_path, exist_ok=True)
     b = Banco(str(tmp_path / "p.sqlite"))
     dados = {"ficha": {"nome": "CAMPO TESTE", "inicio_producao": inicio}}
     if pd:
@@ -184,7 +187,7 @@ def test_poroso_e_molecula(tmp_path):
     assert g["indicadores"]["molecula"] == pytest.approx(g["custo_r"] / m["valor"])
     # H₂: colchão e energia
     av = mec.avaliar(b, "Campo Teste", DIST, {"bo": 1.2, "bg": 0.005, "rs": 100, "pressao_bar": 100,
-                                               "temperatura_c": 40, "fluido": "h2", "colchao": 0.4})
+                                               "temperatura_c": 40, "fluido": "h2", "colchao": 0.4, "eficiencia": 1})
     util = V * mec.densidade("h2", 100, 40) / 1000 * 0.6
     m = av["metodos"]["molecula"]
     assert m["valor"] == pytest.approx(util) and m["energia_util_mwh"] == pytest.approx(util * 33.33)
@@ -192,7 +195,7 @@ def test_poroso_e_molecula(tmp_path):
     assert av["custo"]["fator_fluido"] == 1.05
     # densidade informada
     av = mec.avaliar(b, "Campo Teste", DIST, {"bo": 1.2, "bg": 0.005, "rs": 100, "pressao_bar": 100,
-                                               "temperatura_c": 40, "densidade_kg_m3": 600})
+                                               "temperatura_c": 40, "densidade_kg_m3": 600, "eficiencia": 1})
     assert av["metodos"]["molecula"]["valor"] == pytest.approx(V * 600 / 1000)
 
 
@@ -302,6 +305,7 @@ def test_bo_rs_bg_estimados_por_correlacao(tmp_path):
 
 
 def test_campo_de_gas_so_precisa_de_bg(tmp_path):
+    os.makedirs(tmp_path, exist_ok=True)
     b = Banco(str(tmp_path / "p.sqlite"))
     mpr.guardar_campo(b, "Campo Teste", ficha={"nome": "CAMPO TESTE", "inicio_producao": "2010"},
                       pd={"fonte": "BAR", "acumulada": {"data": "31/12/2021", "gas_total_milhoes_m3": 500.0}})
@@ -351,7 +355,10 @@ def test_avisos_do_campo(tmp_path):
     ctx = {"ambiente": "mar", "protegidas": {"areas": [{"nome": "PARQUE X", "rotulo": "UC federal", "fracao": 0.25}]}}
     av = mec.avaliar(b, "Campo Teste", DIST, {"profundidade_m": 600}, contexto=ctx)
     t = " ".join(av["avisos"])
-    assert "raso para CO₂: 600 m" in t and "Campo no mar" in t and "PARQUE X" in t and "25% do campo" in t
+    assert "raso para CO₂: 600 m" in t and "PARQUE X" in t and "25% do campo" in t
+    assert "Campo no mar" not in t and av["custo"]["ambiente_referencia"] == "mar"      # a referência automática já é a do mar
+    av = mec.avaliar(b, "Campo Teste", DIST, {"fonte_custo": "pig2024"}, contexto=ctx)
+    assert "Campo no mar" in " ".join(av["avisos"]) and av["custo"]["r_mil_pol_km"] == 488
     t = " ".join(mec.avaliar(b, "Campo Teste", DIST, {"profundidade_m": 1200, "custo_mil_pol_km": 900}, contexto=ctx)["avisos"])
     assert "raso" not in t and "Campo no mar" not in t                    # custo informado: a referência em terra não entra
     assert "raso" not in " ".join(mec.avaliar(b, "Campo Teste", DIST, {"profundidade_m": 600, "fluido": "h2"})["avisos"])
@@ -384,5 +391,172 @@ def test_procedencia_passa_de_uma_conta_para_a_outra(tmp_path):
 def test_faixa_do_indicador_a_mao(tmp_path):
     av = mec.avaliar(_banco(tmp_path), "Campo Teste", DIST, {})
     por_pol = 10 * 8 * 1.2 * 1000 / (NP + GP / 1000)                       # 10 km, 8 pol, CO₂
-    assert av["linhas"][0]["faixa"]["simples"] == pytest.approx([325 * por_pol, 694 * por_pol * 1.3])
-    assert len(av["faixa_premissas"]) == 2
+    l = av["linhas"][0]
+    inc = l["incerteza"]["simples"]
+    # cada valor sozinho, no mínimo e no máximo, com o outro parado
+    assert [(w["simbolo"], w["no_min"], w["no_max"]) for w in inc["pesos"]] == [
+        ("custo_pol_km", pytest.approx(325 * por_pol), pytest.approx(694 * por_pol)),
+        ("f_tracado", pytest.approx(488 * por_pol), pytest.approx(488 * 1.3 * por_pol))]
+    # P10, P50 e P90 do produto de duas triangulares (325, 488, 694) × (1, 1, 1,3), por um sorteio independente e maior
+    g = np.random.default_rng(7)
+    y = g.triangular(325, 488, 694, 400000) * g.triangular(1, 1, 1.3, 400000) * por_pol
+    assert [inc["baixo"], inc["medio"], inc["alto"]] == pytest.approx(list(np.percentile(y, [10, 50, 90])), rel=0.02)
+    assert l["faixa"]["simples"] == [inc["baixo"], inc["alto"]] and len(av["faixa_premissas"]) >= 2
+    # a mesma conta dá sempre a mesma faixa
+    assert mec.avaliar(_banco(tmp_path / "b"), "Campo Teste", DIST, {})["linhas"][0]["faixa"] == l["faixa"]
+
+
+def test_faixa_refaz_a_conta_inteira(tmp_path):
+    """Os pesos de cada valor têm de bater com a conta feita de novo com ele no mínimo e no máximo."""
+    b = _banco(tmp_path)
+    base = {"profundidade_m": 1500, "api": 32}
+    for fluido in ("co2", "h2"):
+        d = {**base, "fluido": fluido}
+        av = mec.avaliar(b, "Campo Teste", DIST, d)
+        for metodo in ("poroso", "molecula", "completo"):
+            pesos = {w["simbolo"]: w for w in av["linhas"][0]["incerteza"][metodo]["pesos"]}
+            chaves = {"grad_p": "gradiente_p_bar_m", "grad_t": "gradiente_t_c_km", "ef": "eficiencia", "f_tracado": "fator_tracado",
+                      "colchao": "colchao", "custo_pol_km": "custo_mil_pol_km"}
+            for s, w in pesos.items():
+                for lado, x in (("no_min", w["de"]), ("no_max", w["ate"])):
+                    novo = ({"constantes": {{"eur_mw": "comp_eur_mw_h2" if fluido == "h2" else "comp_eur_mw",
+                                             "energia_eur": "energia_eur_mwh"}[s]: x}} if s not in chaves else {chaves[s]: x})
+                    v = mec.avaliar(b, "Campo Teste", DIST, {**d, **novo})["linhas"][0]["indicadores"][metodo]
+                    assert w[lado] == pytest.approx(v), (fluido, metodo, s, lado)
+        assert "custo_pol_km" in pesos and "eur_mw" in pesos
+    assert "colchao" in pesos and "fator de custo do fluido" in av["fora_da_faixa"]
+
+
+def test_densidade_de_varias_de_uma_vez():
+    p = mec.parametros({})
+    P, T = np.array([80.0, 100, 200, 300, 10]), np.array([35.0, 40, 60, 80, 20])
+    for fl in mec.FLUIDOS:
+        assert min_.densidade(fl, P, T, p) == pytest.approx([mec.densidade(fl, a, b) for a, b in zip(P, T)])
+
+
+# ------------------------------------------------------------------ 2.5: lido nos poços, mar e custo completo
+def _condicoes(**k):
+    return {"profundidade": None, "pressao": None, "temperatura": None, "lamina_m": None, "fim": None, **k}
+
+
+def _lido(valor, faixa=None, **k):
+    return {"valor": valor, "faixa": faixa, "fonte": "1-A-1-RN (RFP, p. 3)", "origem": "calculado", "como": "intervalos", "pocos": 1, **k}
+
+
+def test_o_que_foi_lido_nos_pocos_entra_no_lugar_do_tipico(tmp_path):
+    b = _banco(tmp_path)
+    ctx = {"ambiente": "terra", "profundidade_m": 3000.0, "condicoes": _condicoes(
+        profundidade=_lido(1200.0, [1000.0, 1400.0]), pressao=_lido(0.105, usar=True, nota=None), temperatura=_lido(40.0, nota="veja"))}
+    av = mec.avaliar(b, "Campo Teste", DIST, {"api": 30}, contexto=ctx)
+    c = av["metodos"]["molecula"]["condicoes"]
+    assert c["profundidade_m"] == 1200 and c["pressao_bar"] == pytest.approx(1.01325 + 0.105 * 1200)
+    assert c["temperatura_c"] == pytest.approx(25 + 40 * 1.2) and "medidas" in c["origem_pressao"] and "veja" in av["avisos"]
+    assert "1-A-1-RN" in _entrada(av, "grad_p")["fonte"] and _entrada(av, "prof")["origem"] == "calculado"
+    assert "prof" in {w["simbolo"] for w in av["linhas"][0]["incerteza"]["molecula"]["pesos"]}
+    # um poço só não diz quanto varia: a pressão medida fica parada
+    assert "grad_p" not in {w["simbolo"] for w in av["linhas"][0]["incerteza"]["molecula"]["pesos"]}
+    # o seu valor vale antes, e dá para desligar
+    av = mec.avaliar(b, "Campo Teste", DIST, {"api": 30, "gradiente_p_bar_m": 0.12, "profundidade_m": 900}, contexto=ctx)
+    assert _entrada(av, "grad_p")["valor"] == 0.12 and _entrada(av, "prof")["valor"] == 900
+    av = mec.avaliar(b, "Campo Teste", DIST, {"api": 30, "usar_lidos": "nao"}, contexto=ctx)
+    assert _entrada(av, "prof")["valor"] == 3000 and _entrada(av, "grad_p")["origem"] == "aproximado"
+    # pressão depletada não entra, mas o aviso fica
+    ctx["condicoes"]["pressao"] = _lido(0.06, usar=False, nota="depletado")
+    av = mec.avaliar(b, "Campo Teste", DIST, {}, contexto=ctx)
+    assert _entrada(av, "grad_p")["valor"] == 0.1 and "depletado" in av["avisos"]
+
+
+def test_no_mar_a_temperatura_comeca_no_fundo_e_o_duto_e_submarino(tmp_path):
+    b = _banco(tmp_path)
+    ctx = {"ambiente": "mar", "profundidade_m": 3000.0, "condicoes": _condicoes(lamina_m=2000.0)}
+    av = mec.avaliar(b, "Campo Teste", DIST, {}, contexto=ctx)
+    assert av["metodos"]["molecula"]["condicoes"]["temperatura_c"] == pytest.approx(4 + 30 * 1.0)
+    assert av["parametros"]["fonte_custo"] == "pipe2023_mexilhao" and av["custo"]["r_mil_pol_km"] == 581
+    assert _entrada(av, "lamina")["origem"] == "medido"
+    em_terra = mec.avaliar(b, "Campo Teste", DIST, {}, contexto={**ctx, "ambiente": "terra"})
+    assert em_terra["metodos"]["molecula"]["condicoes"]["temperatura_c"] == pytest.approx(25 + 90)
+    # em lote: cada área com a referência do seu ambiente
+    r = mec.custos_duto({"diametro_pol": 10, "fluido": "ch4"}, [1.0, 1.0, None], ["terra", "mar", "mar"])
+    assert [c for _, c in r["linhas"]] == [pytest.approx(4.88e6), pytest.approx(5.81e6), None] and set(r["por_ambiente"]) == {"terra", "mar"}
+    r = mec.custos_duto({"fonte_custo": "pig2022"}, [1.0, 1.0], ["terra", "mar"])
+    assert r["linhas"][0] == r["linhas"][1] and not r["por_ambiente"]
+
+
+def test_custo_completo_a_mao(tmp_path):
+    b = _banco(tmp_path)
+    d = {"bo": 1.2, "bg": 0.005, "rs": 100, "pressao_bar": 150, "temperatura_c": 60, "profundidade_m": 1500, "n_pocos": 2}
+    av = mec.avaliar(b, "Campo Teste", DIST, d)
+    m, l = av["metodos"]["completo"], av["linhas"][0]
+    massa = av["metodos"]["molecula"]["valor"]
+    kg_s = massa / 30 * 1000 / (365 * 86400)
+    gama = 1.289
+    ideal = kg_s / 0.0440095 * 8.314462618 * 313.15 * 5 * gama / (gama - 1) * ((73.773 / 1) ** ((gama - 1) / (gama * 5)) - 1) / 0.75 / 1e6
+    w = ideal + kg_s * (150 - 73.773) * 1e5 / (630 * 0.75) / 1e6
+    assert m["potencia_mw"] == pytest.approx(w) and m["valor"] == massa
+    pocos, comp = 2 * 1500 * 2074 * 5.6768, w * 5.10e6 * 6.0288
+    assert m["pocos_r"] == pytest.approx(pocos) and m["compressao_r"] == pytest.approx(comp)
+    inv = l["custo_r"] + pocos + comp
+    frc = 0.0763 * 1.0763 ** 30 / (1.0763 ** 30 - 1)
+    ano = inv * frc + (l["custo_r"] + pocos) * 0.025 + comp * 0.04 + w * 24 * 365 * 50 * 6.0288
+    assert l["investimento_r"] == pytest.approx(inv) and l["indicadores"]["completo"] == pytest.approx(ano / (massa / 30))
+    # onde a infraestrutura já cruza o campo não há duto, mas o resto continua sendo pago
+    no_campo = av["linhas"][2]
+    assert no_campo["toca_o_campo"] and no_campo["indicadores"]["molecula"] is None
+    assert 0 < no_campo["indicadores"]["completo"] < l["indicadores"]["completo"] and no_campo["faixa"]["completo"]
+    # poço no mar custa mais; gás armazenado entra uma vez por ano
+    mar = mec.avaliar(b, "Campo Teste", DIST, d, contexto={"ambiente": "mar"})["metodos"]["completo"]
+    assert mar["pocos_r"] == pytest.approx(2 * 1500 * 16469 * 5.6768)
+    av = mec.avaliar(b, "Campo Teste", DIST, {**d, "fluido": "h2"})
+    assert av["metodos"]["completo"]["massa_ano_t"] == pytest.approx(av["metodos"]["molecula"]["valor"])
+    # o duto que não comporta a vazão da conta é avisado
+    assert not any("Duto pequeno" in a for a in av["avisos"])
+    fino = mec.avaliar(b, "Campo Teste", DIST, {**d, "fluido": "h2", "diametro_pol": 1})
+    assert any("Duto pequeno" in a for a in fino["avisos"]) == (fino["metodos"]["completo"]["vazao_kg_s"] > 0.0005067 * 15
+                                                               * mec.densidade("h2", 150, 40))
+    # a vazão informada limita o que entra por ano
+    av = mec.avaliar(b, "Campo Teste", DIST, {**d, "fluido": "h2", "vazao_sm3_d": 1000})
+    assert av["metodos"]["completo"]["massa_ano_t"] == pytest.approx(1000 * mec.densidade("h2", 1.01325, 20) * 200 / 1000)
+    # sem massa, diz o que falta
+    av = mec.avaliar(b, "Campo Teste", DIST, {"estimar_pvt": "nao"})
+    assert av["metodos"]["completo"]["falta"] and av["linhas"][0]["indicadores"]["completo"] is None
+
+
+def test_valores_antigos_da_tela_nao_viram_escolha_sua():
+    velho = {"fonte_custo": "pig2024", "custo_mil_pol_km": "488", "eficiencia": "1", "bo": "1,2"}
+    assert mec.guardados(velho) == {"bo": "1,2"}
+    assert mec.guardados({**velho, "usar_lidos": "sim"})["eficiencia"] == "1"          # gravado já na 2.5: é escolha
+    assert mec.guardados({"fonte_custo": "pig2022", "custo_mil_pol_km": "694"}) == {"fonte_custo": "pig2022", "custo_mil_pol_km": "694"}
+    assert mec.guardados(None) == {}
+
+
+def test_ano_em_que_o_campo_comecou(tmp_path):
+    assert mec.ano_inicio(_banco(tmp_path), "Campo Teste") == 2010
+    b = Banco(str(tmp_path / "x.sqlite"))
+    assert mec.ano_inicio(b, "Campo Teste") is None
+    _mes(b, "1985-02", oleo=1)
+    mpr.guardar_campo(b, "Campo Teste", anos_lidos=[1990, 2026])
+    assert mec.ano_inicio(b, "Campo Teste") is None                        # a série pode começar antes do que foi baixado
+    mpr.guardar_campo(b, "Campo Teste", anos_lidos=[1941, 2026])
+    assert mec.ano_inicio(b, "Campo Teste") == 1985
+
+
+
+def test_agua_produzida_demais_e_poucos_pocos(tmp_path, monkeypatch):
+    """Campo em que quase todo o espaço vem da água: avisa, e a faixa vai até o caso em que o aquífero repôs tudo."""
+    b, real = _banco(tmp_path), mec.acumulados
+    d = {"bo": 1.2, "bg": 0.005, "rs": 100, "pressao_bar": 150, "temperatura_c": 60, "profundidade_m": 1500}
+    seco = mec.avaliar(b, "Campo Teste", DIST, {**d, "equacoes": {"espaco_poroso": "Np * Bo + Gl * Bg"}})
+    sem_agua = seco["metodos"]["poroso"]["valor"]
+    assert "fracao_agua" in seco["metodos"]["poroso"] and not any("água produzida" in a for a in seco["avisos"])
+    monkeypatch.setattr(mec, "acumulados", lambda *a: {**real(*a), "wp": 9 * sem_agua, "wi": 0.0, "gi": 0.0})
+    av = mec.avaliar(b, "Campo Teste", DIST, d)
+    por = av["metodos"]["poroso"]
+    assert por["fracao_agua"] == pytest.approx(0.9, abs=0.01) and any("90% do espaço poroso vem de água" in a for a in av["avisos"])
+    peso = next(w for w in por["incerteza"]["pesos"] if w["simbolo"] == "Wp")
+    assert peso["no_min"] == pytest.approx(sem_agua) and peso["no_max"] == pytest.approx(por["valor"])
+    # vazão por poço fora do que já se fez
+    assert not any("Poucos poços" in a for a in av["avisos"])
+    monkeypatch.setattr(mec, "acumulados", lambda *a: {**real(*a), "wp": 9e8, "wi": 0.0, "gi": 0.0})
+    grande = mec.avaliar(b, "Campo Teste", DIST, d)
+    assert any("Poucos poços" in a for a in grande["avisos"])
+    assert not any("Poucos poços" in a for a in mec.avaliar(b, "Campo Teste", DIST, {**d, "n_pocos": 100})["avisos"])

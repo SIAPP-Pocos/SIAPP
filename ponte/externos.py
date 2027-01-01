@@ -9,6 +9,7 @@ from datetime import date, datetime
 
 from motor import camadas as mca
 from motor import comparacao as mcf
+from motor import condicoes as mco
 from motor import documentos as mdoc
 from motor import economia as mec
 from motor import fluidos as mfl
@@ -267,7 +268,7 @@ class ExternosAPI:
         return rel
 
     def _parametros_guardados(self, campo: str) -> dict:
-        return (mpr.campo_guardado(self._banco, campo) or {}).get("viabilidade") or {}
+        return mec.guardados((mpr.campo_guardado(self._banco, campo) or {}).get("viabilidade"))
 
     @resposta_segura
     def origem_categorias(self):
@@ -299,7 +300,8 @@ class ExternosAPI:
     def viabilidade_opcoes(self):
         """Tudo que a tela precisa para mostrar e editar: referências, constantes (com fonte),
         equações (padrão, alternativas, explicação) e o significado de cada símbolo."""
-        return {"fontes_custo": mec.FONTES_CUSTO, "padroes": mec.PADROES,
+        return {"fontes_custo": mec.FONTES_CUSTO, "referencia_auto": mec.REFERENCIA_AUTO, "padroes": mec.PADROES,
+                "data_cambio_padrao": mec.DATA_CAMBIO_PADRAO,
                 "alvos": [{"id": a[0], "rotulo": a[1]} for a in mvi.alvos(self._projeto.pasta if self._projeto is not None else None)],
                 "fluidos": [{"id": k, "rotulo": v["rotulo"], "fator": mec.CONSTANTES[f"f_{k}"]["valor"],
                              "motivo": mec.CONSTANTES[f"f_{k}"]["fonte"], "armazenado": v["armazenado"]}
@@ -319,6 +321,7 @@ class ExternosAPI:
         """Parâmetros com o fator de correção pela inflação calculado (série oficial do Banco Central)."""
         pr = dict(parametros or {})
         pr.pop("inflacao", None)
+        pr.pop("inflacao_mar", None)
         try:
             p0 = mec.parametros(pr)
         except mec.ErroEconomia as e:
@@ -331,10 +334,21 @@ class ExternosAPI:
         self._status("Buscando a série de inflação no Banco Central…")
         try:
             info = mix.corrigir(self._projeto.pasta, p0["corrigir_inflacao"], data_base, p0["data_ref"])
+            if p0["referencia_auto"]:               # a referência do mar tem outra data-base, logo outro fator
+                do_mar = next(f for f in mec.FONTES_CUSTO if f["id"] == mec.REFERENCIA_AUTO["mar"])
+                pr["inflacao_mar"] = mix.corrigir(self._projeto.pasta, p0["corrigir_inflacao"], do_mar["data_base"], p0["data_ref"])
         except mix.ErroIndices as e:
             raise ErroUsuario(str(e)) from e
         pr["fator_inflacao"], pr["inflacao"] = info["fator"], info
         return pr
+
+    @resposta_segura
+    def viabilidade_cambio(self):
+        """A última cotação do dólar e do euro (PTAX de venda, Banco Central)."""
+        try:
+            return {"cambio": mix.baixar_cambio()}
+        except mix.ErroIndices as e:
+            raise ErroUsuario(str(e)) from e
 
     def _avaliar(self, campo: str, parametros) -> dict:
         self._exigir_projeto()
@@ -345,7 +359,10 @@ class ExternosAPI:
         rel = self._relatorio_vb(campo, self._quer_planejadas(parametros))
         sugeridos = self._resumo_fluidos(campo)["escolha"]
         fonte = mcf.fonte_producao(self._banco, mcf.totais(base.pasta_acervo_comum()), campo)
-        contexto = {**rel, "profundidade_m": mec.profundidade_campo(self._banco, campo)}
+        ts = mec._num((parametros or {}).get("t_superficie_c"))
+        ts = mec.PADROES["t_superficie_c"] if ts is None else ts
+        contexto = {**rel, "profundidade_m": mec.profundidade_campo(self._banco, campo), "condicoes": mco.Leitor(self._banco).campo(
+            campo, mec.ano_inicio(fonte, campo), ts, ts != mec.PADROES["t_superficie_c"])}
         try:
             av = mec.avaliar(fonte, campo, rel["distancias"], parametros or {}, sugeridos, contexto)
         except mec.ErroEconomia as e:
@@ -358,7 +375,7 @@ class ExternosAPI:
     def viabilidade_economia(self, campo: str, parametros: dict | None = None):
         """Custo do duto ÷ capacidade de injeção, nos três métodos; guarda os parâmetros do campo."""
         av = self._avaliar(campo, parametros)
-        fora = (parametros or {}).get("nao_guardar") or []
+        fora = {*((parametros or {}).get("nao_guardar") or []), "fator_inflacao"}
         guardar = {k: v for k, v in (parametros or {}).items() if k in mec.PADROES and v not in (None, "") and k not in fora}
         for k in ("constantes", "equacoes"):
             if av["parametros"][k]:
@@ -457,12 +474,14 @@ class ExternosAPI:
             r = mvi.distancias_areas(self._projeto.pasta, str(ident_areas), str(ident_alvo), progresso=self._status,
                                      cancelar=self._cancelar_externos,
                                      incluir_planejadas=self._quer_planejadas(parametros))
-            custos = mec.custos_duto(parametros or {}, [l.get("distancia_km") for l in r["linhas"]])
+            ambientes = [mcf._ambiente(next((v for k, v in l["atributos"].items() if k.upper() in ("AMBIENTE", "LOCALIZACA")), None))
+                         for l in r["linhas"]]
+            custos = mec.custos_duto(parametros or {}, [l.get("distancia_km") for l in r["linhas"]], ambientes)
         except (mvi.ErroViabilidade, mec.ErroEconomia) as e:
             raise ErroUsuario(str(e)) from e
         for l, (L, c) in zip(r["linhas"], custos["linhas"]):
             l["comprimento_km"], l["custo_r"] = L, c
-        r.update(custo=custos["custo"], memoria=custos["memoria"], formulas=custos["formulas"],
+        r.update(custo=custos["custo"], por_ambiente=custos["por_ambiente"], memoria=custos["memoria"], formulas=custos["formulas"],
                  parametros=custos["parametros"], quando=datetime.now().isoformat(timespec="seconds"))
         pasta = os.path.join(self._projeto.pasta, "execucoes", "viabilidade")
         os.makedirs(pasta, exist_ok=True)
@@ -473,6 +492,14 @@ class ExternosAPI:
         self._ultimo_areas = r
         self._projeto.registrar("mediu_areas", areas=ident_areas, alvo=ident_alvo, n=len(r["linhas"]), memoria=r["arquivo"])
         return {"resultado": r}
+
+    @staticmethod
+    def _csv_referencia_mar(w, r: dict, fmt) -> None:
+        """No CSV, a referência de custo das áreas no mar, quando é outra."""
+        mar = (r.get("por_ambiente") or {}).get("mar")
+        if mar and "terra" in r["por_ambiente"]:
+            c = mar["custo"]
+            w.writerow(["# custo do duto no mar (R$/km)", fmt(round(c["r_por_km"], 2)), "referência", c["referencia"], c["data_base"] or ""])
 
     @resposta_segura
     def areas_csv(self):
@@ -494,6 +521,7 @@ class ExternosAPI:
                 w.writerow(["# fórmula", fm])
             for e in r["memoria"]["entradas"]:
                 w.writerow(["# entrada", e["simbolo"], fmt(e["valor"]), e["unidade"], e["fonte"]])
+            self._csv_referencia_mar(w, r, fmt)
             for ps in r["memoria"]["passos"]:
                 w.writerow(["# passo", f"{ps['resultado_simbolo']} = {ps['equacao']}", ps["substituida"],
                             fmt(ps["resultado"]), ps["unidade"]])
@@ -596,6 +624,7 @@ class ExternosAPI:
             for e in r["memoria"]["entradas"]:
                 w.writerow(["# entrada", e["simbolo"], fmt(e["valor"]), e["unidade"], e["fonte"],
                             mor.rotulo(e.get("origem"), e.get("com_aproximacao", False))])
+            self._csv_referencia_mar(w, r, fmt)
             w.writerow(mcf.COLUNAS_CSV)
             for linha in mcf.linhas_csv(r, metodo):
                 w.writerow([fmt(v) for v in linha])

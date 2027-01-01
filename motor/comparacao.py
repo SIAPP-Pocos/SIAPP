@@ -7,8 +7,9 @@ Duas partes:
   com uma linha por campo, mês e ambiente no lugar de uma por poço; por isso `economia.acumulados` serve sem mudança.
   Um arquivo que não mudou não é lido de novo;
 - **comparação**: a distância de cada campo sai de `viabilidade.distancias_areas` e o resto de `economia.avaliar`, campo a
-  campo. Custo, traçado, fluido, diâmetro, constantes e equações são os mesmos para todos. Os dados do reservatório
-  (pressão, temperatura, profundidade, Bo, Bg, Rs, API) são de cada campo: valem os que você já usou nele.
+  campo. Custo, traçado, fluido, diâmetro, constantes e equações são os mesmos para todos; só a referência automática de custo
+  muda entre terra e mar. Os dados do reservatório (pressão, temperatura, profundidade, Bo, Bg, Rs, API) são de cada campo:
+  valem os que você já usou nele e, sem eles, os lidos nos documentos dos poços (`condicoes.Leitor`).
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ import os
 from datetime import date
 from statistics import median
 
+from . import condicoes as mco
 from . import copia_anp as mcp
 from . import economia as mec
 from . import origem as mor
@@ -232,9 +234,9 @@ def profundidades(banco: Banco) -> dict[str, float]:
     por: dict[str, list] = {}
     chaves: dict[str, str] = {}
     with banco.leitura() as c:
-        for r in c.execute("SELECT campo, prof_vertical, prof_sondador FROM pocos WHERE campo IS NOT NULL"):
-            p = r["prof_vertical"] or r["prof_sondador"]
-            if p and p > 0:
+        for r in c.execute("SELECT campo, prof_vertical, prof_sondador, mesa_rotativa FROM pocos WHERE campo IS NOT NULL"):
+            p = mco.fim_do_poco(r)
+            if p:
                 k = chaves.setdefault(r["campo"], mpr.chave_campo(r["campo"]))
                 por.setdefault(k, []).append(p)
     return {k: float(median(v)) for k, v in por.items()}
@@ -255,6 +257,8 @@ def _atencao(av: dict, amb: str | None, situacao_alvo: str | None) -> list[str]:
     prof = av["metodos"]["molecula"]["condicoes"].get("profundidade_m")
     if av["parametros"]["fluido"] == "co2" and prof is not None and prof < mec.PROF_MIN_CO2_M:
         out.append("raso para CO₂")
+    if av["metodos"]["poroso"].get("fracao_agua", 0) > mec.AGUA_DEMAIS:
+        out.append("muita água no espaço")
     if amb and "mar" in amb:
         out.append("no mar")
     if ac["origem"] == mor.APROXIMADO:
@@ -279,7 +283,8 @@ def comparar(banco: Banco, pasta_projeto: str, pasta_comum: str, alvo: str, dado
     if cancelar and cancelar():
         raise mpr.Cancelado()
     todos = totais(pasta_comum)
-    profs = profundidades(banco)
+    profs, leitor = profundidades(banco), mco.Leitor(banco)
+    fixa = p0["t_superficie_c"] != mec.PADROES["t_superficie_c"]
     with banco.leitura() as c:
         meus = {r["chave"]: json.loads(r["dados"] or "{}") for r in c.execute("SELECT chave, dados FROM campos_anp")}
     linhas, primeira = [], None
@@ -308,7 +313,8 @@ def comparar(banco: Banco, pasta_projeto: str, pasta_comum: str, alvo: str, dado
             base["api_suposto"] = True
         try:
             av = mec.avaliar(fonte, nome, dist, {**comuns, **do_campo}, achados,
-                             {"ambiente": amb, "profundidade_m": profs.get(chave)})
+                             {"ambiente": amb, "profundidade_m": profs.get(chave), "condicoes":
+                              leitor.campo(nome, mec.ano_inicio(fonte, nome), p0["t_superficie_c"], fixa)})
         except mec.ErroEconomia:
             linhas.append({**base, "sem_producao": True, "metodos": {}, "atencao": ["sem produção registrada"], "avisos": []})
             continue
@@ -317,31 +323,55 @@ def comparar(banco: Banco, pasta_projeto: str, pasta_comum: str, alvo: str, dado
         metodos = {}
         for k, mt in av["metodos"].items():
             passo = next((s for s in (li or {}).get("memoria", []) if s["id"] == "indicador" and s.get("metodo") == k), None)
+            if k == "completo":
+                passo = next((s for s in (li or {}).get("memoria", []) if s["id"] == "custo_nivelado"), None)
             metodos[k] = {"capacidade": mt.get("valor"), "origem": mt.get("origem"), "aprox": mt.get("com_aproximacao"),
                           "falta": mt.get("falta"), "indicador": li["indicadores"][k] if li else None,
                           "faixa": li["faixa"].get(k) if li else None,
                           "indicador_aprox": bool(passo and passo["com_aproximacao"])}
         linhas.append({**base, "sem_producao": False, "custo_r": li["custo_r"] if li else None,
                        "comprimento_km": li["comprimento_km"] if li else None, "metodos": metodos,
-                       "fonte_producao": av["acumulados"]["fonte"], "profundidade_m": profs.get(chave),
+                       "investimento_r": li["investimento_r"] if li else None,
+                       "fonte_producao": av["acumulados"]["fonte"],
+                       "profundidade_m": av["metodos"]["molecula"]["condicoes"].get("profundidade_m", profs.get(chave)),
                        "atencao": _atencao(av, amb, m.get("situacao")), "avisos": av["avisos"]})
-    custos = mec.custos_duto(comuns, [x["distancia_km"] for x in linhas])
+    custos = mec.custos_duto(comuns, [x["distancia_km"] for x in linhas], [x["ambiente"] for x in linhas])
     for x, (L, r) in zip(linhas, custos["linhas"]):            # campo sem produção também tem custo de duto
         x.setdefault("comprimento_km", L)
         x.setdefault("custo_r", r)
     return {"alvo": alvo, "rotulo_alvo": med["rotulo_alvo"], "fonte_areas": med["fonte_areas"], "fonte_alvo": med["fonte_alvo"],
             "fora_da_conta": med["fora_da_conta"], "linhas": linhas, "custo": custos["custo"],
-            "parametros": custos["parametros"], "memoria": custos["memoria"],
+            "parametros": custos["parametros"], "memoria": custos["memoria"], "por_ambiente": custos["por_ambiente"],
             "medidas": med, "api_para_todos": api_para_todos or None,
             "formulas": {**custos["formulas"], **({k: v["formula"] for k, v in primeira["metodos"].items()} if primeira else {})},
             "unidades": {k: (primeira["metodos"][k].get("unidade") or "") for k in primeira["metodos"]} if primeira else {},
             "unidades_indicador": primeira["unidades_indicador"] if primeira else {},
-            "faixa_premissas": primeira["faixa_premissas"] if primeira else [], "producao": situacao(pasta_comum)}
+            "faixa_premissas": _premissas(comuns), "producao": situacao(pasta_comum)}
 
 
 COLUNAS_CSV = ["posicao", "campo", "bacia", "operador", "ambiente", "distancia_km", "infraestrutura_ja_cruza_o_campo",
                "comprimento_km", "custo_r", "capacidade", "unidade_capacidade", "indicador", "unidade_indicador",
-               "indicador_minimo", "indicador_maximo", "tipo_do_dado", "falta", "producao", "atencao", "avisos"]
+               "indicador_baixo", "indicador_alto", "tipo_do_dado", "falta", "producao", "atencao", "avisos",
+               "investimento_total_r"]
+
+
+def _premissas(comuns: dict) -> list[str]:
+    """O que varia na faixa, dito para todos os campos: o detalhe de cada um está em Um campo."""
+    p = mec.parametros(comuns)
+    out = []
+    if p["referencia_auto"] or p["fonte_custo"] != "manual":
+        out.append("o custo de referência, entre os projetos da EPE do mesmo ambiente (terra ou mar)")
+    if p["fator_tracado"] == mec.PADROES["fator_tracado"]:
+        out.append(f"o duto, da linha reta até {round((mec.TRACADO_MAX_FAIXA - 1) * 100)}% mais longo")
+    out.append("a profundidade, a pressão e a temperatura que você não informou no campo")
+    if p["eficiencia"] == mec.PADROES["eficiencia"]:
+        out.append("a eficiência")
+    if not p["equacoes"].get("espaco_poroso"):
+        out.append("a água que um aquífero pode ter reposto")
+    if mec.FLUIDOS[p["fluido"]]["armazenado"] and p["colchao"] == mec.PADROES["colchao"]:
+        out.append("o gás de colchão")
+    out.append("no custo completo, o poço no mar, a compressão e a energia")
+    return out
 
 
 def ordenar(linhas: list[dict], metodo: str) -> list[dict]:
@@ -365,5 +395,6 @@ def linhas_csv(res: dict, metodo: str) -> list[list]:
                     "sim" if x["toca"] else "não", x.get("comprimento_km"), x.get("custo_r"), m.get("capacidade"),
                     res["unidades"].get(metodo), m.get("indicador"), res["unidades_indicador"].get(metodo), *faixa,
                     mor.rotulo(mor.CALCULADO, m.get("indicador_aprox")) if tem else None, ", ".join(m.get("falta") or []),
-                    x.get("fonte_producao"), "; ".join(x["atencao"] + (["API suposto"] if suposto else [])), " | ".join(x["avisos"])])
+                    x.get("fonte_producao"), "; ".join(x["atencao"] + (["API suposto"] if suposto else [])), " | ".join(x["avisos"]),
+                    x.get("investimento_r")])
     return out

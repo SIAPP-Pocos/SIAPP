@@ -80,6 +80,30 @@ def baixar_serie(indice: str, sessao=None, timeout: float = 60) -> list[list]:
     return sorted(serie)
 
 
+CAMBIO = {"usd": 1, "eur": 21619}          # séries diárias do SGS: PTAX de venda
+
+
+def baixar_cambio(sessao=None, timeout: float = 30) -> dict:
+    """{"usd": R$/US$, "eur": R$/€, "data": "dd/mm/aaaa"}: a última PTAX de venda publicada pelo Banco Central."""
+    import requests
+    sessao = sessao or requests.Session()
+    out, datas = {}, []
+    for moeda, codigo in CAMBIO.items():
+        try:
+            r = sessao.get(URL.format(codigo=codigo) + "/ultimos/1", params={"formato": "json"}, timeout=timeout)
+        except Exception as e:  # noqa: BLE001 — sem internet, tempo esgotado…
+            raise ErroIndices(f"Não consegui falar com o Banco Central ({type(e).__name__}).") from e
+        if r.status_code != 200:
+            raise ErroIndices(f"O Banco Central respondeu HTTP {r.status_code} para o câmbio.")
+        try:
+            d = r.json()[-1]
+            out[moeda] = float(str(d["valor"]).replace(",", "."))
+            datas.append(datetime.strptime(d["data"], "%d/%m/%Y"))
+        except (ValueError, KeyError, TypeError, IndexError) as e:
+            raise ErroIndices("A resposta do Banco Central não está no formato esperado.") from e
+    return {**out, "data": min(datas).strftime("%d/%m/%Y")}
+
+
 def _caminho(pasta_projeto: str, indice: str) -> str:
     return os.path.join(pasta_projeto, PASTA, f"{indice}.json")
 
