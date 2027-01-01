@@ -234,9 +234,9 @@ def profundidades(banco: Banco) -> dict[str, float]:
     por: dict[str, list] = {}
     chaves: dict[str, str] = {}
     with banco.leitura() as c:
-        for r in c.execute("SELECT campo, prof_vertical, prof_sondador FROM pocos WHERE campo IS NOT NULL"):
-            p = r["prof_vertical"] or r["prof_sondador"]
-            if p and p > 0:
+        for r in c.execute("SELECT campo, prof_vertical, prof_sondador, mesa_rotativa FROM pocos WHERE campo IS NOT NULL"):
+            p = mco.fim_do_poco(r)
+            if p:
                 k = chaves.setdefault(r["campo"], mpr.chave_campo(r["campo"]))
                 por.setdefault(k, []).append(p)
     return {k: float(median(v)) for k, v in por.items()}
@@ -257,6 +257,8 @@ def _atencao(av: dict, amb: str | None, situacao_alvo: str | None) -> list[str]:
     prof = av["metodos"]["molecula"]["condicoes"].get("profundidade_m")
     if av["parametros"]["fluido"] == "co2" and prof is not None and prof < mec.PROF_MIN_CO2_M:
         out.append("raso para CO₂")
+    if av["metodos"]["poroso"].get("fracao_agua", 0) > mec.AGUA_DEMAIS:
+        out.append("muita água no espaço")
     if amb and "mar" in amb:
         out.append("no mar")
     if ac["origem"] == mor.APROXIMADO:
@@ -364,6 +366,8 @@ def _premissas(comuns: dict) -> list[str]:
     out.append("a profundidade, a pressão e a temperatura que você não informou no campo")
     if p["eficiencia"] == mec.PADROES["eficiencia"]:
         out.append("a eficiência")
+    if not p["equacoes"].get("espaco_poroso"):
+        out.append("a água que um aquífero pode ter reposto")
     if mec.FLUIDOS[p["fluido"]]["armazenado"] and p["colchao"] == mec.PADROES["colchao"]:
         out.append("o gás de colchão")
     out.append("no custo completo, o poço no mar, a compressão e a energia")

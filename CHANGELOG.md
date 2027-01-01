@@ -30,11 +30,16 @@ Enquanto a versão for 0.x, a interface e os formatos de arquivo podem mudar.
   alto. **O que mais pesa** diz qual valor vale a pena descobrir primeiro.
 - **Viabilidade: usa o que já foi lido nos poços.** Profundidades, pressões e temperaturas dos documentos do campo entram na conta no
   lugar dos valores típicos, com o poço e o documento de cada uma. Dá para desligar.
+- **Viabilidade: novos avisos.** O SIAPP avisa quando a maior parte do espaço vem de água produzida, quando o duto é pequeno para a vazão e
+  quando há poucos poços para um campo grande.
 - **Viabilidade no mar.** O custo do duto passa a usar referências de dutos no mar, e a temperatura do reservatório conta a partir do
   fundo do mar.
 ### Mudanças
 - **A massa que o campo comporta ficou menor.** O SIAPP supõe agora que 75% do espaço é aproveitado, e não 100%, com base em estudo publicado
   sobre campos de óleo e gás. Se você tinha informado a eficiência, vale a sua.
+### Correções
+- **Viabilidade: profundidade dos poços no cadastro da ANP.** Milhares de poços têm a profundidade vertical escrita como cota negativa, e a conta
+  os deixava de fora. Agora eles contam, e valores com erro de digitação são ignorados. Mais campos passam a ter resultado.
 
 ## [2.4.0] — 2026-12-30
 ### Novidades

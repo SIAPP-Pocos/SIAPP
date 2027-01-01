@@ -539,3 +539,24 @@ def test_ano_em_que_o_campo_comecou(tmp_path):
     mpr.guardar_campo(b, "Campo Teste", anos_lidos=[1941, 2026])
     assert mec.ano_inicio(b, "Campo Teste") == 1985
 
+
+
+def test_agua_produzida_demais_e_poucos_pocos(tmp_path, monkeypatch):
+    """Campo em que quase todo o espaço vem da água: avisa, e a faixa vai até o caso em que o aquífero repôs tudo."""
+    b, real = _banco(tmp_path), mec.acumulados
+    d = {"bo": 1.2, "bg": 0.005, "rs": 100, "pressao_bar": 150, "temperatura_c": 60, "profundidade_m": 1500}
+    seco = mec.avaliar(b, "Campo Teste", DIST, {**d, "equacoes": {"espaco_poroso": "Np * Bo + Gl * Bg"}})
+    sem_agua = seco["metodos"]["poroso"]["valor"]
+    assert "fracao_agua" in seco["metodos"]["poroso"] and not any("água produzida" in a for a in seco["avisos"])
+    monkeypatch.setattr(mec, "acumulados", lambda *a: {**real(*a), "wp": 9 * sem_agua, "wi": 0.0, "gi": 0.0})
+    av = mec.avaliar(b, "Campo Teste", DIST, d)
+    por = av["metodos"]["poroso"]
+    assert por["fracao_agua"] == pytest.approx(0.9, abs=0.01) and any("90% do espaço poroso vem de água" in a for a in av["avisos"])
+    peso = next(w for w in por["incerteza"]["pesos"] if w["simbolo"] == "Wp")
+    assert peso["no_min"] == pytest.approx(sem_agua) and peso["no_max"] == pytest.approx(por["valor"])
+    # vazão por poço fora do que já se fez
+    assert not any("Poucos poços" in a for a in av["avisos"])
+    monkeypatch.setattr(mec, "acumulados", lambda *a: {**real(*a), "wp": 9e8, "wi": 0.0, "gi": 0.0})
+    grande = mec.avaliar(b, "Campo Teste", DIST, d)
+    assert any("Poucos poços" in a for a in grande["avisos"])
+    assert not any("Poucos poços" in a for a in mec.avaliar(b, "Campo Teste", DIST, {**d, "n_pocos": 100})["avisos"])

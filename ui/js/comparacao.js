@@ -204,7 +204,7 @@ function tabelaComparacao(lista, pos) {
     if (m.faixa) ind.appendChild(el("span", "vb-sub", `${reais(m.faixa[0])} a ${reais(m.faixa[1])}`));
     else if ((!x.toca || cp.metodo === "completo") && m.falta) ind.appendChild(el("span", "vb-sub", "falta " + m.falta.map((f) => f.replace(/ \(.*/, "")).join(", ")));
     const suposto = x.api_suposto && cp.metodo !== "simples" && m.capacidade != null;
-    const at = el("td", "cp-atencao", [...x.atencao, ...(suposto ? ["API suposto"] : [])].join(", "));
+    const at = el("td", "cp-atencao", [...x.atencao.filter((a) => cp.metodo !== "simples" || !a.startsWith("muita água")), ...(suposto ? ["API suposto"] : [])].join(", "));
     at.title = x.avisos.join("\n\n");
     tr.append(nPos, th, km, el("td", "", x.toca || x.custo_r == null ? "—" : numero(x.custo_r / 1e6, x.custo_r < 1e7 ? 2 : 0)),
       el("td", "", capacidadeCp(m.capacidade)), ind, at);
