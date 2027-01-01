@@ -23,7 +23,7 @@ const COMO_USAR = [
       "Em **Mapa**, verifique o posicionamento dos poços no mapa em relação a outros pontos de interesse e abra a " +
         "ficha de cada um.",
       "Com as informações registradas nas etapas anteriores, abra **Geologia e Reservatório**: monte a seção " +
-        "estratigráfica em **Correlação** e o bloco 3D em **Modelagem**, e compare as formações em **Rocha geradora**.",
+        "estratigráfica em **Correlação** e o bloco 3D em **Modelagem**, compare as formações em **Rocha geradora** e veja quais poderiam guardar gás em **CO₂ e hidrogênio**.",
       "Em **Viabilidade**, meça a distância do campo até a infraestrutura e o custo do duto.",
     ],
     dica: "Na barra do alto, **Dados** e **Geologia e Reservatório** abrem uma lista de telas. Não há ordem obrigatória: vá direto à que quiser.",
@@ -201,6 +201,22 @@ const COMO_USAR = [
     ],
     dica: "COT baixo em amostra de calha não descarta a formação: a calha mistura rochas de várias profundidades.",
     ir: ["Ir a Rocha geradora", "geradora"],
+  },
+  {
+    id: "armazenamento", titulo: "CO₂ e hidrogênio", pose: "pensando",
+    fala: "Que formações poderiam guardar CO₂ ou hidrogênio? Veja o que está a favor e o que ainda falta saber.",
+    intro: "A tela **Geologia e Reservatório** › **CO₂ e hidrogênio** junta o que o projeto já leu nos poços e põe cada formação ao lado de limites publicados.",
+    passos: [
+      "Leia os AGPs da bacia em **Dados** › **Acervo** › **Levantamento**. Eles dão os topos, as rochas, a temperatura e a salinidade.",
+      "Escolha a bacia. A tabela conta, em cada formação, quantos critérios estão a favor, quantos pedem atenção e quantos estão sem dado.",
+      "Clique numa formação para ver critério por critério, com o valor, de onde ele veio e o limite usado.",
+      "Se você tem um valor melhor, abra **Usar os seus valores**. Ele fica marcado como informado por você.",
+      "Abra **Ver poço por poço** para conferir de que poços saiu cada número.",
+      "**Os limites e de onde vêm**, no fim da tela, mostra a fonte de cada limite e deixa você mudar.",
+      "Escolha **A sua conclusão** e clique em **Guardar a conclusão**. Em **Exportar as tabelas (CSV)**, sai tudo com a origem de cada número.",
+    ],
+    dica: "Muitos critérios sem dado não querem dizer formação ruim. Querem dizer que falta ler ou medir.",
+    ir: ["Ir a CO₂ e hidrogênio", "armaz"],
   },
   {
     id: "viabilidade", titulo: "Viabilidade", pose: "pensando",

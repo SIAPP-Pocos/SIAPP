@@ -24,6 +24,7 @@ from motor.downloads import FilaDownloads
 
 from . import base
 from .base import BaseAPI, ErroUsuario, mesma_pasta, resposta_segura
+from .armazenamento import ArmazenamentoAPI
 from .arquivos import ArquivosAPI
 from .atualizacao import AtualizacaoAPI
 from .envio import EnvioAPI
@@ -63,7 +64,7 @@ class API(BaseAPI, LoteAPI, JanelasAPI, PocosAPI, CatalogoAPI, DocumentosAPI, Vo
           FatosAPI, PerfisAPI, LevantamentoAPI, SecaoAPI, FerramentasAPI,
           BlocoAPI, ExternosAPI, MarcacoesAPI, TiposAPI, ArquivosAPI, ProjetosAPI, AtualizacaoAPI, EnvioAPI, ConsultaBancoAPI,
           BasesAPI, MemorialAPI, SinteticoAPI, TemperaturaAPI,
-          SismicaAPI, AmarracaoAPI, SismicaReateAPI, RochaGeradoraAPI):
+          SismicaAPI, AmarracaoAPI, SismicaReateAPI, RochaGeradoraAPI, ArmazenamentoAPI):
     def __init__(self):
         self._janela = None
         self._janelas = {}            # abas destacadas em janela própria: {aba: janela}

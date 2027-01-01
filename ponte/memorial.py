@@ -14,6 +14,7 @@ from motor import pocos as mpo
 from motor import pressoes as mpr
 from motor import producao as mprod
 from motor import rocha_geradora as mrg
+from motor import armazenamento as mar
 from motor import projeto as mp
 
 from .base import ErroUsuario, resposta_segura
@@ -102,6 +103,10 @@ class MemorialAPI:
         bacia = a.get("bacia") or ""
         return mme.rocha_geradora(self._usar_geradora(bacia, mrg.detalhe, a.get("chave") or ""), bacia)
 
+    def _memorial_armaz(self, a: dict) -> dict:
+        bacia = a.get("bacia") or ""
+        return mme.armazenamento(self._usar_armaz(bacia, mar.formacao, a.get("chave") or ""), bacia, mar.limites(self._banco))
+
     def _memorial_pvt(self, a: dict) -> dict:
         return mme.pvt(*self._do_poco(a, "pvt", "Este poço não tem análise PVT lida."))
 
@@ -111,7 +116,7 @@ class MemorialAPI:
               "validacao": self._memorial_validacao, "secao": self._memorial_secao, "producao_campo": self._memorial_producao_campo,
               "producao_poco": self._memorial_producao_poco, "gradiente": self._memorial_gradiente, "checkshot": self._memorial_checkshot,
               "pvt": self._memorial_pvt, "sintetico": self._memorial_sintetico, "amarracao": self._memorial_amarracao,
-              "temperatura": self._memorial_temperatura, "geradora": self._memorial_geradora}.get(tipo)
+              "temperatura": self._memorial_temperatura, "geradora": self._memorial_geradora, "armaz": self._memorial_armaz}.get(tipo)
         if fn is None:
             raise ErroUsuario("Memorial desconhecido.")
         try:

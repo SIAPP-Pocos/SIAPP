@@ -18,6 +18,7 @@ Mais: as telas de um mesmo assunto ficam no menu da área.
 | Geologia e Reservatório ▾ | Correlação | seção estratigráfica |
 | | Modelagem | bloco 3D, camadas, falhas, volumetria e exportação para simulador |
 | | Rocha geradora | COT e pirólise por formação |
+| | CO₂ e hidrogênio | critérios para guardar CO₂ ou hidrogênio em cada formação |
 | Viabilidade | | campo × infraestrutura |
 | Comunidade | | contribuir, painel, biblioteca (com um ponto azul quando há base nova) |
 

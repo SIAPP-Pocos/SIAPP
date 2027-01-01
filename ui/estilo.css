@@ -2808,6 +2808,28 @@ button.bd-kpi:hover, button.bd-kpi:focus-visible { border-color: var(--destaque)
   background: var(--painel2); color: var(--suave); border: 1px solid var(--linha); }
 .rg-etiqueta.quente { background: var(--ambar-fundo); color: var(--ambar-letra); border-color: var(--ambar-linha); }
 .rg-etiqueta.fria { background: var(--azul-fundo); color: var(--azul-letra); border-color: var(--azul-linha); }
+/* CO₂ e hidrogênio (2.5): usa a grade e os cartões da Rocha geradora */
+.rg-etiqueta.ar-c-estudar { background: var(--verde-fundo); color: var(--verde-letra); border-color: var(--verde-linha); }
+.rg-etiqueta.ar-c-falta { background: var(--ambar-fundo); color: var(--ambar-letra); border-color: var(--ambar-linha); }
+.ar-linhas tr[data-chave] { cursor: pointer; }
+.ar-linhas .link { font-size: 13.5px; font-weight: 600; text-align: left; }
+.ar-linhas small.ar-linha { display: block; white-space: nowrap; }
+.tl-rolo.ar-inteira { max-height: none; }
+.ar-criterios td { vertical-align: top; }
+.ar-criterios small { display: block; margin-top: 2px; color: var(--suave); }
+.ar-valor { font-weight: 600; margin-right: 6px; }
+.ar-sit { display: inline-block; padding: 1px 9px; border-radius: 10px; font: 600 12px/1.6 var(--sans); background: var(--painel2); color: var(--suave); border: 1px solid var(--linha); }
+.ar-sit.ar-favor { background: var(--verde-fundo); color: var(--verde-letra); border-color: var(--verde-linha); }
+.ar-sit.ar-meio { background: var(--azul-fundo); color: var(--azul-letra); border-color: var(--azul-linha); }
+.ar-sit.ar-atencao { background: var(--ambar-fundo); color: var(--ambar-letra); border-color: var(--ambar-linha); }
+.ar-campo { display: block; margin-top: 8px; }
+.ar-campo select { margin-top: 4px; }
+.ar-valores, .ar-pocos { margin-top: 14px; }
+.ar-valores summary, .ar-pocos summary, .ar-caixa-limites summary { cursor: pointer; font-weight: 600; }
+.ar-caixa-limites { margin-top: 14px; }
+.ar-tab-limites input { width: 84px; }
+.ar-caixa-limites .tl-rolo + .tl-rolo { margin-top: 14px; }
+#ar-acervo { margin-bottom: 10px; }
 /* O modelo das tabelas (ui/js/tabelas.js põe as classes em toda tabela da tela).
    tab-lista: linhas com títulos em cima. tab-pares: rótulo à esquerda e valor à direita. */
 .tl-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }

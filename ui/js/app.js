@@ -12,6 +12,7 @@ const AO_ABRIR_ABA = {
   perfis: () => carregarPerfis(),
   interp: () => { if (ui.subInterp === "bloco") { carregarBloco(); carregarProducao(); } else carregarSecao(); },
   geradora: () => carregarGeradora(),
+  armaz: () => carregarArmazenamento(),
   viab: () => carregarViabilidade(),
   comunidade: () => carregarComunidade(),
 };

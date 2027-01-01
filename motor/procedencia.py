@@ -368,6 +368,47 @@ FICHAS: dict[str, dict] = {
                    "Tabela, Mapa, ficha do poço e Perfis desta bacia."),
     "rg.conclusao": _f("A sua conclusão", INTERPRETADO, "Você, na tela Rocha geradora.", "O SIAPP mostra as medidas e não decide.",
                        "Mapa e ficha do poço.", por="por você"),
+    # ------------------------------------------------------------ CO₂ e hidrogênio
+    "ar.poco": _f("Poços da formação", CALCULADO, "Topos que valem no projeto (AGP, transcrito, RFP ou calha).", "Conta os poços que têm o topo desta "
+                  "formação. Só os que chegam à base dizem a espessura.", "Julgar se há poço bastante."),
+    "ar.prof": _f("Profundidade do topo", INTERPRETADO, "Topos que valem no projeto (AGP, transcrito, RFP ou calha).", "O valor do meio entre os poços. "
+                  "É vertical quando o poço tem arquivo direcional, e contada da mesa rotativa.", "Pressão, temperatura e critérios de CO₂ e hidrogênio.",
+                  por="por quem marcou os topos"),
+    "ar.res": _f("Espessura de reservatório", CALCULADO, "Litologia descrita no AGP.", "Soma as camadas de arenito, areia, conglomerado, calcarenito, "
+                 "dolomito e coquina dentro da formação. É o valor do meio entre os poços que chegam à base.", "Critérios e capacidade de CO₂."),
+    "ar.selo": _f("Rocha selante acima", CALCULADO, "Litologia descrita no AGP.", "Soma folhelho, argilito, anidrita e sal logo acima de uma camada de "
+                  "reservatório da formação, até a próxima rocha-reservatório. Vale a melhor camada do poço que tem 10 m ou mais de reservatório embaixo do selo.",
+                  "Critérios de CO₂ e hidrogênio."),
+    "ar.phi": _f("Porosidade", MEDIDO, "Plugs e ensaios de laboratório.", "Primeiro o valor do meio de cada poço, depois o valor do meio entre os poços. Sem "
+                 "ensaio, vale a avaliação de perfis. Quem corta testemunho escolhe a melhor rocha, e isso puxa o valor para cima.",
+                 "Critérios e capacidade de CO₂."),
+    "ar.k": _f("Permeabilidade", MEDIDO, "Plugs e ensaios de laboratório.", "Primeiro o valor do meio de cada poço, depois o valor do meio entre os poços. Plugs "
+               "verticais ficam de fora. Sem ensaio, vale a do teste de formação.", "Critérios de CO₂ e hidrogênio."),
+    "ar.sal": _f("Salinidade da água", MEDIDO, "Água recuperada em teste de formação ou a cabo (AGP).", "Só entra amostra de água sem lama. Se não houver, "
+                 "entram as que vieram com lama, e o valor aparece como aproximado.", "Critérios de CO₂ e hidrogênio."),
+    "ar.p": _f("Pressão no topo da formação", CALCULADO, "Pressões medidas nos poços.", "Leva as medidas ao topo da formação pelo gradiente de cada uma.",
+               "Densidade do CO₂ e do hidrogênio; critérios.", "P = 1,01 bar + gradiente × profundidade", aprox=True),
+    "ar.gp": _f("Gradiente de pressão", CALCULADO, "Pressões medidas nos poços.", "Quanto a pressão cresce por metro. Água doce dá 9,8 kPa/m.",
+                "Critério de CO₂.", "gradiente = (P − 1,01 bar) ÷ profundidade"),
+    "ar.t": _f("Temperatura no topo da formação", CALCULADO, "Temperaturas lidas nos poços.", "Leva as leituras ao topo da formação pelo gradiente da bacia.",
+               "Densidade do CO₂ e do hidrogênio; critérios.", "T = temperatura do terreno + gradiente × profundidade", aprox=True),
+    "ar.estado": _f("Como o CO₂ fica", CALCULADO, "Pressão e temperatura no topo da formação.", "Compara com o ponto crítico do CO₂: 73,8 bar e 31 °C. Acima dos "
+                    "dois ele é supercrítico: denso como um líquido.", "Critério de CO₂.", aprox=True),
+    "ar.rocha": _f("Rocha do reservatório", CALCULADO, "Litologia descrita no AGP.", "Compara os metros de arenito com os de carbonato em todos os poços.",
+                   "Critério de hidrogênio e eficiência da capacidade de CO₂."),
+    "ar.situacao": _f("Quantos critérios estão a favor", CALCULADO, "As medidas desta formação e os limites publicados, que você pode mudar.", "Conta os "
+                      "critérios a favor. Não é nota nem veredito: um só critério ruim pode bastar para descartar.", "Comparar as formações.", aprox=True),
+    "ar.densidade": _f("Densidade no reservatório", CALCULADO, "Pressão e temperatura no topo da formação.", "Equação de Peng-Robinson com a correção de volume "
+                       "de Peneloux. Erra até cerca de 7% no CO₂ e 5% no hidrogênio.", "Capacidade de CO₂ e energia do hidrogênio.", aprox=True),
+    "ar.energia": _f("Energia do hidrogênio", CALCULADO, "Densidade do hidrogênio no reservatório.", "Energia que cabe em um metro cúbico de poro cheio de "
+                     "hidrogênio. Parte dele fica como colchão e não volta.", "Só mostrado nesta tela.", "energia = densidade × 33,33 kWh/kg", aprox=True),
+    "ar.capacidade": _f("Capacidade de CO₂ por área", CALCULADO, "Espessura de reservatório, porosidade e densidade desta formação.", "Método do Departamento "
+                        "de Energia dos Estados Unidos (Goodman e outros, 2011). A eficiência diz que parte do poro o CO₂ consegue ocupar.",
+                        "Só mostrado nesta tela.", "massa por km² = espessura × porosidade × densidade × eficiência", aprox=True),
+    "ar.limite": _f("Limites", INFORMADO, "Trabalhos publicados, indicados na linha.", "São pontos de partida. O que você mudar vale em todas as bacias deste "
+                    "projeto.", "Critérios de CO₂ e hidrogênio."),
+    "ar.conclusao": _f("A sua conclusão", INTERPRETADO, "Você, na tela CO₂ e hidrogênio.", "O SIAPP mostra as medidas e não decide.",
+                       "Tabela das formações e arquivo exportado.", por="por você"),
     # ------------------------------------------------------------ geoquímica e petrofísica
     "geo.valor": _f("Análise geoquímica", MEDIDO, "Planilha de geoquímica do laboratório.", _LIDO, _FICHA),
     "geo.leitura": _f("Leitura da origem do gás", CALCULADO, "δ¹³C do metano, ao lado.",

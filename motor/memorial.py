@@ -2,7 +2,7 @@
 
 Um memorial tem os dados de entrada (cada um com o selo de `motor/origem.py` e a fonte) e os passos (fórmula, a mesma fórmula
 com os números e o resultado). Serve à avaliação de formação, à tabela de vários poços, à volumetria, à validação cruzada, à
-seção, à produção, ao gradiente de pressão, à sísmica de poço, ao sismograma sintético, à temperatura, à rocha geradora e ao PVT. A viabilidade tem a sua própria memória, mais longa e
+seção, à produção, ao gradiente de pressão, à sísmica de poço, ao sismograma sintético, à temperatura, à rocha geradora, ao CO₂ e hidrogênio e ao PVT. A viabilidade tem a sua própria memória, mais longa e
 com fórmulas editáveis (`motor/economia.py`).
 
 O memorial **mostra** a conta; quem calcula continua sendo o módulo de cada assunto. Por isso cada função recebe o resultado
@@ -665,6 +665,67 @@ def rocha_geradora(d: dict, bacia: str) -> dict:
     m.nota("Calha é fragmento que sobe com a lama: mistura rochas de várias profundidades e costuma baixar o COT.")
     m.nota("Passar do limite não prova geração. O limite certo muda com o tipo de matéria orgânica, e a conclusão é sua.")
     return m.d
+
+
+# ================================================================ CO₂ e hidrogênio
+def armazenamento(f: dict, bacia: str, lims: dict) -> dict:
+    """A conta de uma formação: `f` é o motor.armazenamento.formacao."""
+    from . import armazenamento as mar
+    med = f["medidas"]
+    m = Memorial("Memorial de cálculo de CO₂ e hidrogênio", f"{f['nome']}, {bacia}")
+    for k, (nome, un, casas) in mar.MEDIDAS.items():
+        x = med[k]
+        if x and k != "gp":
+            m.entrada(nome, n(x["v"], casas), un, x["origem"], x["fonte"] + (f" {n(x['n'], 0)} medida(s) em {n(x['pocos'], 0)} poço(s)." if x["n"] else ""),
+                      com_aproximacao=k in ("p", "t"))
+    m.secao("Como o CO₂ e o hidrogênio ficam no reservatório", "Na pressão e na temperatura do topo da formação.")
+    if f["estado"]:
+        m.passo("Estado do CO₂", resultado=mar.NOME_ESTADO[f["estado"]], texto="O ponto crítico do CO₂ é 73,8 bar e 31 °C.", com_aproximacao=True)
+        for k, nome in (("co2", "CO₂"), ("h2", "hidrogênio")):
+            m.passo(f"Densidade do {nome}", "ρ(P, T), Peng-Robinson com a correção de Peneloux", f"P = {n(med['p']['v'], 0)} bar, T = {n(med['t']['v'], 0)} °C",
+                    f"{n(f['densidade'][k], 1)} kg/m³", com_aproximacao=True)
+        m.passo("Energia do hidrogênio por volume de poro", "ρ × 33,33 kWh/kg", f"{n(f['densidade']['h2'], 1)} × 33,33", f"{n(f['energia_h2'], 0)} kWh/m³",
+                com_aproximacao=True)
+    else:
+        m.passo("Sem conta", resultado="falta a temperatura", texto="Nenhum poço da bacia tem temperatura lida. Você pode informar uma na tela.")
+    m.secao("Critérios", "Cada medida ao lado dos limites. Entre a favor e atenção, o critério é intermediário.")
+    linhas = []
+    for u, nome in mar.USOS.items():
+        for i in f["usos"][u]["itens"]:
+            k = i["medida"]
+            if k in mar.MEDIDAS:
+                rot, un, casas = mar.MEDIDAS[k]
+                valor = f"{n(med[k]['v'], casas)} {un}" if med[k] else "sem dado"
+                limite = frase_limite(lims[u][k], un)
+            else:
+                rot = {"estado": "Como o CO₂ fica", "rocha": "Rocha do reservatório"}[k]
+                valor = mar.NOME_ESTADO.get(f["estado"], "sem dado") if k == "estado" else mar.NOME_ROCHA.get(f["rocha"], "sem dado")
+                limite = "a favor se supercrítico" if k == "estado" else "a favor se arenito"
+            linhas.append([nome, rot, valor, limite, mar.SITUACOES[i["situacao"]]])
+    m.passo("Resumo", tabela=_tabela(["Uso", "Critério", "Nesta formação", "Limites", "Situação"], linhas))
+    m.secao("Capacidade de CO₂ por área")
+    c = f["capacidade"]
+    if c.get("mt_km2"):
+        for rot, e, v in zip(("10%", "50%", "90%"), c["e"], c["mt_km2"]):
+            m.passo(f"Eficiência de {n(100 * e, 1)}% ({rot} de chance de ser menor)", "G = h · φ · ρ · E ÷ 1000",
+                    f"{n(c['h'], 1)} · {n(c['phi'], 3)} · {n(c['ro'], 0)} · {n(e, 3)} ÷ 1000", f"{n(v, 2)} milhões de t por km²", com_aproximacao=True)
+        m.nota("A capacidade vale por km² em que o reservatório existe com esta espessura. O tamanho da área e o fechamento da estrutura não entram na conta.")
+        for a in c["avisos"]:
+            m.nota(a)
+    else:
+        m.passo("Sem conta", resultado=c.get("motivo") or "falta " + ", ".join(c["falta"]))
+    m.nota("Falhas, fechamento da estrutura, poços antigos mal abandonados, micróbios e reação com os minerais não entram nos critérios.")
+    for x in (mar.FONTES[k] for k in ("chadwick", "ieaghg", "vanrooijen", "goodman")):
+        m.nota(f"{x['titulo']}. {x['endereco']}")
+    return m.d
+
+
+def frase_limite(lim: list, un: str) -> str:
+    """"a favor de 1.000 a 2.500 m; atenção abaixo de 800 m ou acima de 2.500 m"."""
+    a, b, c, d = (None if v is None else n(v, 1 if v % 1 else 0) for v in lim)
+    favor = f"a favor de {b} a {c} {un}" if b and c else f"a favor a partir de {b} {un}" if b else f"a favor até {c} {un}" if c else ""
+    ruim = " ou ".join(t for t in (f"abaixo de {a} {un}" if a else "", f"acima de {d} {un}" if d else "") if t)
+    return "; ".join(t for t in (favor, f"atenção {ruim}" if ruim else "") if t)
 
 
 # ================================================================ PVT

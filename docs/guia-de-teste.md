@@ -178,6 +178,18 @@ Precisa de internet. Comece por uma categoria pequena para ver o tempo.
 - [ ] Clique em **Exportar as curvas (CSV)** e abra no Excel: os números vêm certos, um ponto por linha.
 - [ ] Em Perfis, **Avaliação de formação**, num poço de Sergipe: abaixo de a, m e n aparece o que o laboratório mediu. Clique em **Usar** e calcule.
 
+### Tela CO₂ e hidrogênio
+
+- [ ] Abra **Geologia e Reservatório** › **CO₂ e hidrogênio**, num projeto com AGPs lidos. Escolha uma bacia que você conhece. Demora quanto para abrir?
+- [ ] As formações que você sabe que são reservatório aparecem com espessura parecida com a que você conhece? As de folhelho ficam recolhidas?
+- [ ] Clique numa formação e pare o mouse em cada valor: dá para entender de onde ele veio? O selo (Medido, Calculado, Aproximado) faz sentido?
+- [ ] Abra **Ver poço por poço** e compare um poço com o AGP dele: topo, metros de reservatório e rocha selante.
+- [ ] Abra **Usar os seus valores**, escreva uma porosidade e clique em **Usar estes valores**: o selo muda para "Informado por você" e a capacidade aparece.
+- [ ] Em **Os limites e de onde vêm**, mude um limite: a contagem da tabela muda. **Voltar ao publicado** desfaz.
+- [ ] Passe o mouse no gráfico: o cartão mostra densidade, pressão e temperatura. A profundidade em que o CO₂ fica denso é razoável?
+- [ ] Guarde **A sua conclusão**, abra o **Memorial de cálculo** e **Exporte as tabelas (CSV)**.
+- [ ] Os limites publicados são os que você usaria no TCC? Anote os que mudaria.
+
 ### Viabilidade: custo completo, faixa e dados dos poços
 
 - [ ] Em **Viabilidade** › **Um campo**, calcule um campo em terra que você conhece e clique em **Custo completo**. A tabela separa duto, poços e

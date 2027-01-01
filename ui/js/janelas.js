@@ -8,9 +8,9 @@
 "use strict";
 
 const MODO_JANELA = new URLSearchParams(location.search).get("janela") || "";
-const ABAS_SIAPP = ["projeto", "dados", "mapa", "docs", "perfis", "interp", "geradora", "viab", "comunidade"];
+const ABAS_SIAPP = ["projeto", "dados", "mapa", "docs", "perfis", "interp", "geradora", "armaz", "viab", "comunidade"];
 const NOMES_ABAS = { projeto: "Início", dados: "Acervo", mapa: "Mapa", docs: "Documentos", perfis: "Perfis",
-  interp: "Correlação e Modelagem", geradora: "Rocha geradora", viab: "Viabilidade", comunidade: "Comunidade" };
+  interp: "Correlação e Modelagem", geradora: "Rocha geradora", armaz: "CO₂ e hidrogênio", viab: "Viabilidade", comunidade: "Comunidade" };
 const PALETAS_SIAPP = [
   ["marinho", "Marinho e lima", "#1b2f5c", "#b6dd5a", "#141b2c", "Padrão do SIAPP. No claro o marinho é o destaque; no escuro, o lima."],
   ["petroleo", "Petróleo", "#0e6b70", "#e0f0f0", "#172026", "Verde-azulado sóbrio e técnico."],

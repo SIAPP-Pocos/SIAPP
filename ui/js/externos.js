@@ -376,6 +376,7 @@ function ligarExternos() {
   ligarViabilidade();
   ligarTemperatura();
   ligarGeradora();
+  ligarArmazenamento();
   ligarMagnetometria();
   ligarSismica();
   ligarSismicaReate();

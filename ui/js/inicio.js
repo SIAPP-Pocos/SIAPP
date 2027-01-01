@@ -14,7 +14,7 @@ const ICONES_MODULO = {
 // 2.4: as áreas da barra do alto. Primeiro as que têm várias telas, depois as de uma tela só.
 const AREAS_INICIO = [
   ["Dados", "dados", [["dados", "Acervo"], ["docs", "Documentos"]]],
-  ["Geologia e Reservatório", "secao", [["secao", "Correlação"], ["bloco", "Modelagem"], ["geradora", "Rocha geradora"]]],
+  ["Geologia e Reservatório", "secao", [["secao", "Correlação"], ["bloco", "Modelagem"], ["geradora", "Rocha geradora"], ["armaz", "CO₂ e hidrogênio"]]],
   ["Mapa", "mapa", [["mapa", "Mapa"]]], ["Perfis", "perfis", [["perfis", "Perfis"]]],
   ["Viabilidade", "viab", [["viab", "Viabilidade"]]],
 ];
@@ -77,6 +77,12 @@ function estadoModulo(k, r) {
     const d = r.geradora;
     if (!d.bacias.length) return { linhas: ["Geoquímica de nenhuma bacia baixada"], acao: "Começar" };
     return { linhas: [`${d.bacias.join(", ")}: geoquímica baixada`, `${numInicio(d.amostras)} amostras de ${numInicio(d.pocos)} poços`], acao: "Abrir" };
+  }
+  if (k === "armaz") {
+    const d = r.armaz;
+    if (!d.bacias) return { linhas: ["Falta ler os topos de uma bacia"], acao: "Abrir" };
+    return { linhas: [`${contar(d.bacias, "bacia", "bacias")} com topos, em ${contar(d.pocos, "poço", "poços")}`,
+      d.conclusoes ? `${contar(d.conclusoes, "conclusão guardada", "conclusões guardadas")}` : "Nenhuma conclusão guardada"], acao: "Abrir" };
   }
   if (k === "viab") {
     const d = r.viab;

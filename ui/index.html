@@ -39,6 +39,7 @@
           <button class="aba menu-item" id="aba-interp" data-vista="interp" data-sub-interp="secao" role="menuitem"><span class="aba-nome">Correlação</span><span class="aba-desc">Seção estratigráfica entre poços</span></button>
           <button class="aba menu-item" id="aba-modelo" data-vista="interp" data-sub-interp="bloco" role="menuitem"><span class="aba-nome">Modelagem</span><span class="aba-desc">Bloco 3D, camadas, falhas, volumetria e simulador</span></button>
           <button class="aba menu-item" id="aba-geradora" data-vista="geradora" role="menuitem"><span class="aba-nome">Rocha geradora</span><span class="aba-desc">COT e pirólise por formação</span></button>
+          <button class="aba menu-item" id="aba-armaz" data-vista="armaz" role="menuitem"><span class="aba-nome">CO₂ e hidrogênio</span><span class="aba-desc">O que favorece e o que falta em cada formação</span></button>
         </div>
       </div>
       <button class="aba" id="aba-viab" data-vista="viab" role="tab" aria-selected="false">Viabilidade</button>
@@ -681,6 +682,51 @@
       </div>
       <div id="fi-corpo"></div>
     </aside>
+  </main>
+
+  <main class="grade geradora armaz" id="vista-armaz" hidden>
+    <aside class="lateral" data-titulo="CO₂ e hidrogênio">
+      <section class="etapa">
+        <h2>Bacia</h2>
+        <p class="ajuda">Aparecem as bacias que têm poços com topos de formação no projeto.</p>
+        <select id="ar-bacia" aria-label="Bacia"></select>
+      </section>
+      <section class="etapa" id="ar-ler" hidden>
+        <h2>De onde vêm os dados</h2>
+        <p class="ajuda">Topos, rochas, temperatura e salinidade vêm dos AGPs. Porosidade, permeabilidade e pressão vêm dos ensaios, dos testes e da sua avaliação de perfis. Quanto mais documentos lidos, menos critérios ficam sem dado.</p>
+      </section>
+      <section class="etapa" id="ar-exportar" hidden>
+        <h2>Guardar</h2>
+        <p class="ajuda">A tabela das formações, com a origem de cada número, e os valores poço por poço.</p>
+        <button type="button" class="btn secundario pequeno" id="ar-exportar-csv">Exportar as tabelas (CSV)</button>
+      </section>
+    </aside>
+    <section class="principal rg-principal">
+      <div class="vazio" id="ar-vazio">
+        <p class="vazio-titulo">CO₂ e hidrogênio</p>
+        <p class="vazio-curto">Leia antes os AGPs de uma bacia: eles trazem os topos e as rochas de cada poço.</p>
+        <button type="button" class="btn" id="ar-acervo">Ir ao Levantamento</button>
+        <details class="saiba-mais"><summary>Saiba mais</summary>
+          <p>Para cada formação, o SIAPP junta profundidade, espessura, porosidade, permeabilidade, salinidade, pressão, temperatura e rocha selante, e põe
+            tudo ao lado de limites publicados para guardar CO₂ ou hidrogênio. A conclusão é sua.</p>
+        </details>
+      </div>
+      <div id="ar-corpo" hidden>
+        <section class="cartao rg-cartao">
+          <h2 id="ar-titulo"></h2>
+          <p>Quantos critérios estão a favor de guardar CO₂ ou hidrogênio em cada formação. Não é nota: um só critério ruim pode bastar para descartar.
+            Clique numa formação para ver cada um.</p>
+          <label class="opcao" id="ar-todas-caixa" hidden><input type="checkbox" id="ar-todas"> <span id="ar-todas-texto"></span></label>
+          <div class="tl-rolo" id="ar-tabela"></div>
+          <p class="ajuda" id="ar-conta" role="status"></p>
+        </section>
+        <section class="cartao rg-detalhe" id="ar-detalhe"></section>
+        <details class="cartao ar-caixa-limites" id="ar-limites-caixa"><summary>Os limites e de onde vêm</summary>
+          <p class="ajuda">São pontos de partida publicados. O que você mudar vale em todas as bacias deste projeto. Campo vazio não limita. Entre “atenção” e “a favor”, o critério é intermediário.</p>
+          <div id="ar-limites"></div>
+        </details>
+      </div>
+    </section>
   </main>
 
   <main class="grade geradora" id="vista-geradora" hidden>
@@ -2696,6 +2742,7 @@
   <script src="js/externos.js"></script>
   <script src="js/temperatura.js"></script>
   <script src="js/rocha_geradora.js"></script>
+  <script src="js/armazenamento.js"></script>
   <script src="js/magnetometria.js"></script>
   <script src="js/sismica.js"></script>
   <script src="js/amarracao.js"></script>

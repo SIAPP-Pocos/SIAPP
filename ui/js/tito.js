@@ -31,7 +31,7 @@ const DICAS_TITO = {
       quando: () => resumoInicio && resumoInicio.dados.pocos > 0,
       alvo: () => naTela("#btn-busca") },
     { id: "inicio-areas", tipo: "Atalho", pose: "mapa",
-      texto: "Acervo e Documentos ficam em **Dados**. Correlação, Modelagem e Rocha geradora, em **Geologia e Reservatório**.",
+      texto: "Acervo e Documentos ficam em **Dados**. Correlação, Modelagem, Rocha geradora e CO₂ e hidrogênio, em **Geologia e Reservatório**.",
       quando: () => resumoInicio && resumoInicio.dados.pocos > 0,
       alvo: () => naTela("#area-dados") },
   ],
@@ -199,6 +199,20 @@ const DICAS_TITO = {
       quando: () => Boolean(rg.tabela) && rg.modo === "formacoes",
       alvo: () => naTela("#rg-modos [data-rg-modo='poco']") },
   ],
+  armaz: [
+    { id: "armaz-topos", tipo: "Próximo passo", pose: "apontando",
+      texto: "Falta ler os AGPs de uma bacia. **Ir ao Levantamento** leva até lá.",
+      quando: () => Boolean(ar.info) && !ar.info.bacias.length,
+      alvo: () => naTela("#ar-acervo") },
+    { id: "armaz-sem-dado", tipo: "Confira", pose: "pensando",
+      texto: "Esta formação tem vários critérios sem dado. Se você conhece algum valor, escreva em **Usar os seus valores**.",
+      quando: () => Boolean(ar.formacao) && visivel($("ar-detalhe")) && ar.formacao.usos.co2.sem >= 3 && !Object.keys(ar.formacao.informados).length,
+      alvo: () => naTela("#ar-valores summary") },
+    { id: "armaz-limites", tipo: "Atalho", pose: "lupa", volta: true,
+      texto: "Em **Os limites e de onde vêm** está a fonte de cada limite. Você pode mudar todos.",
+      quando: () => Boolean(ar.tabela) && visivel($("ar-corpo")),
+      alvo: () => naTela("#ar-limites-caixa summary") },
+  ],
   viab: [
     { id: "viab-camadas", tipo: "Próximo passo", pose: "mapa",
       texto: "Baixe antes as **Camadas geográficas**, no Acervo. As distâncias são medidas com elas.",
@@ -215,7 +229,7 @@ const DICAS_TITO = {
   ],
 };
 const AJUDA_DA_VISTA = { projeto: "inicio", dados: "acervo", docs: "documentos", perfis: "perfis", mapa: "pocos",
-  secao: "correlacao", bloco: "modelo", geradora: "geradora", viab: "viabilidade", comunidade: "comunidade" };
+  secao: "correlacao", bloco: "modelo", geradora: "geradora", armaz: "armazenamento", viab: "viabilidade", comunidade: "comunidade" };
 
 // ---------------------------------------------------------------- o que dizer
 function titoDicas() {
